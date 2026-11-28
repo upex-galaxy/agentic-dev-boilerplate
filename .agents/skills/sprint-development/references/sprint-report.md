@@ -202,7 +202,7 @@ If a transition is skipped (manual merge, red CI, failed deploy), append a Sessi
 
 ### Stage 5 — Production Deploy
 
-Stage 5 never runs in batch mode. A production deploy is its own invocation, per ticket or per release, delivered on evidence through the git policy (`../SKILL.md` Stage 5). With a null integration branch, each ticket's PR into the production branch is its production delivery, so its Stage 5 checklist runs inside the loop, before that PR's auto-merge.
+Stage 5 never runs in batch mode. A production deploy is its own invocation, per ticket or per release, delivered on evidence through the git policy (`../SKILL.md` Stage 5). With a null integration branch, each ticket's PR into the production branch is its production delivery, so its Stage 5 checklist runs inside the loop, before that PR's merge.
 
 - On a successful prod deploy: **Status** `STAGING_DEPLOYED` to `PROD_DEPLOYED`, with a Session Log entry holding the deploy timestamp and the outcome of the monitoring window.
 - On rollback: **Status** to `BLOCKED`. Put a pointer to the rollback runbook entry in the row's `Blocking` field, and add a Session Log entry that summarizes the rollback decision.

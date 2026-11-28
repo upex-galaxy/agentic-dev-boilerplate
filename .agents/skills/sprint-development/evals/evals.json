@@ -3,7 +3,7 @@
     {
       "name": "should-trigger-single-user-story",
       "prompt": "Implement the user story UPEX-277. It's the empty-states story for the dashboard.",
-      "expected_behavior": "Activates sprint-development in single-story mode. Runs the 12-step workflow: epic precheck, Jira transition Ready-For-Dev -> In Progress, Stage 1 Planning (story-implementation-plan.md), Stage 2 Implementation (code + unit tests, may invoke /unit-testing for TDD slices), Stage 3 Code Review (review-pr.md, transitions to In Review), Stage 4 Staging Deploy. Runs the stages without pausing for a user OK between them: at the end of Stage 3 the evidence is attested at the change's depth, and /git-flow-master enables auto-merge per git_strategy.policy.merge_mode after bun run git:policy verify --merge <base>.",
+      "expected_behavior": "Activates sprint-development in single-story mode. Runs the 12-step workflow: epic precheck, Jira transition Ready-For-Dev -> In Progress, Stage 1 Planning (story-implementation-plan.md), Stage 2 Implementation (code + unit tests, may invoke /unit-testing for TDD slices), Stage 3 Code Review (review-pr.md, transitions to In Review), Stage 4 Staging Deploy. Runs the stages without pausing for a user OK between them: at the end of Stage 3 the evidence is attested at the change's depth, and /git-flow-master merges on green per git_strategy.policy.merge_mode after bun run git:policy verify --merge <base> (host auto-merge where the host requires the checks, the agent's own merge where it does not).",
       "category": "positive"
     },
     {
@@ -27,7 +27,7 @@
     {
       "name": "should-trigger-staging-deploy",
       "prompt": "Deploy to staging once the tests are green on the PR for UPEX-200.",
-      "expected_behavior": "Activates sprint-development in Stage 4 Staging Deploy mode. Verifies CI is green via gh, edd/evidence among the required checks. The merge follows git_strategy.policy.merge_mode through /git-flow-master with no user OK: under auto, the auto-merge enabled after bun run git:policy verify --merge <integration> lands it once the checks pass, and the merge commit is confirmed on the base with git merge-base --is-ancestor. It then watches the staging deploy until completion, posts the staging URL + version to Jira, transitions the ticket to Ready-For-QA. Does NOT chain into production: Stage 5 is a separate event.",
+      "expected_behavior": "Activates sprint-development in Stage 4 Staging Deploy mode. Verifies CI is green via gh, edd/evidence among the required checks. The merge follows git_strategy.policy.merge_mode through /git-flow-master with no user OK: under auto, the merge done the way bun run git:policy verify --merge <integration> says (host auto-merge where the host requires the checks, the agent's own merge where it does not) lands it once the checks pass, and the merge commit is confirmed on the base with git merge-base --is-ancestor. It then watches the staging deploy until completion, posts the staging URL + version to Jira, transitions the ticket to Ready-For-QA. Does NOT chain into production: Stage 5 is a separate event.",
       "category": "positive"
     },
     {
@@ -75,7 +75,7 @@
     {
       "name": "should-target-production-when-integration-is-null",
       "prompt": "Open the PR for UPEX-88 and take it through Stage 4. git_strategy is solo-main with branches.integration: null.",
-      "expected_behavior": "Opens the PR against `git_strategy.branches.production` through /git-flow-master, never against a literal `staging` or `develop`. Stage 4 verifies the PR's preview deployment instead of merging into an integration branch. The PR into production is the production delivery: the pre-deploy checklist and rollback plan run, the evidence is attested, and auto-merge is enabled per merge_mode, with no stop for a person's OK.",
+      "expected_behavior": "Opens the PR against `git_strategy.branches.production` through /git-flow-master, never against a literal `staging` or `develop`. Stage 4 verifies the PR's preview deployment instead of merging into an integration branch. The PR into production is the production delivery: the pre-deploy checklist and rollback plan run, the evidence is attested, and the PR merges on green per merge_mode, with no stop for a person's OK.",
       "category": "positive"
     },
     {
@@ -105,13 +105,13 @@
     {
       "name": "should-attest-at-standard-with-a-tester-subagent",
       "prompt": "Implement UPEX-512: the invoice list in src/features/billing/ gets a status filter. The project lists sprint-development in evidence.include, merge_mode is auto and the integration branch is staging.",
-      "expected_behavior": "The change touches app code, so the contract gives depth standard. After the Stage 3 review, the live-UI pass and the Spec Compliance Matrix, it dispatches a fresh-context tester subagent labelled <author label>/tester (never the author itself). The tester runs app-screens against the story's acceptance criteria on the running dev server through /playwright-cli, in a named in-memory session as the automation identity, after the last code commit, and writes the screenshots plus a verdict.json to <primary-root>/.session/evidence/artifacts/<subject-sha>/app-screens/local/. data-and-api is not required below deep. It runs bun run edd attest --tester <author label>/tester, then hands off to /git-flow-master, which pushes the attested head, renders the evidence into the PR body with bun run edd render --pr, runs bun run git:policy verify --merge staging, enables gh pr merge --auto --merge and arms the PR watcher. No question to the user before the push or the merge.",
+      "expected_behavior": "The change touches app code, so the contract gives depth standard. After the Stage 3 review, the live-UI pass and the Spec Compliance Matrix, it dispatches a fresh-context tester subagent labelled <author label>/tester (never the author itself). The tester runs app-screens against the story's acceptance criteria on the running dev server through /playwright-cli, in a named in-memory session as the automation identity, after the last code commit, and writes the screenshots plus a verdict.json to <primary-root>/.session/evidence/artifacts/<subject-sha>/app-screens/local/. data-and-api is not required below deep. It runs bun run edd attest --tester <author label>/tester, then hands off to /git-flow-master, which pushes the attested head, renders the evidence into the PR body with bun run edd render --pr, runs bun run git:policy verify --merge staging, merges the way it says (gh pr merge --auto --merge where the host requires the checks, a plain gh pr merge --merge --match-head-commit once every contract check reads green where it does not) and arms the PR watcher. No question to the user before the push or the merge.",
       "category": "positive"
     },
     {
-      "name": "should-auto-merge-the-pr-into-production-when-integration-is-null",
+      "name": "should-merge-the-pr-into-production-on-green-when-integration-is-null",
       "prompt": "Take UPEX-88 all the way. git_strategy is github-flow with branches.integration null, merge_mode auto and direct_push_to_protected forbidden.",
-      "expected_behavior": "Opens the PR against git_strategy.branches.production through /git-flow-master. Stage 4 verifies the PR's preview deployment; the PR into production is the production delivery, so the pre-deploy checklist and the rollback plan run before auto-merge is enabled. After the attest at the change's depth it runs bun run git:policy verify --merge <production> and gh pr merge --auto with a merge commit unless feature_merge declares another, watches the PR until it merges and confirms the merge commit with git merge-base --is-ancestor. It never stops at the open PR waiting for a Stage 5 approval and never asks the user to push or merge.",
+      "expected_behavior": "Opens the PR against git_strategy.branches.production through /git-flow-master. Stage 4 verifies the PR's preview deployment; the PR into production is the production delivery, so the pre-deploy checklist and the rollback plan run before the merge. After the attest at the change's depth it runs bun run git:policy verify --merge <production> and merges the way it says (gh pr merge --auto only where the host requires the checks, otherwise a plain gh pr merge once every contract check reads green) with a merge commit unless feature_merge declares another, watches the PR until it merges and confirms the merge commit with git merge-base --is-ancestor. It never stops at the open PR waiting for a Stage 5 approval and never asks the user to push or merge.",
       "category": "positive"
     },
     {

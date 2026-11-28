@@ -1,6 +1,6 @@
 # Pre-deploy checklist (Stage 5 go/no-go)
 
-Run this before deploying to production: before the promotion push or PR, or, with a null integration branch, before auto-merge is enabled on the feature PR into the production branch. With the rollback plan it is the promotion's evidence. Every box must be ticked, or the item named as skipped with its reason. One unticked box with no reason is a no-go.
+Run this before deploying to production: before the promotion push or PR, or, with a null integration branch, before the merge of the feature PR into the production branch. With the rollback plan it is the promotion's evidence. Every box must be ticked, or the item named as skipped with its reason. One unticked box with no reason is a no-go.
 
 ## 1. Tests (dev scope)
 

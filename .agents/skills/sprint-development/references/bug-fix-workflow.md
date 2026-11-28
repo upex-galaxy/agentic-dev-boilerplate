@@ -646,7 +646,7 @@ gh pr create \
   --base <production>
 ```
 
-Step 4. After the Stage 3 review (`../SKILL.md`), attest and hand off the merge. From depth `light` a tester (never the author from `standard`) runs the contract's agentic checks and `bun run edd attest --tester <label>` (`../SKILL.md` `#### Evidence and attest`); then `/git-flow-master` pushes the attested head, runs `bun run git:policy verify --merge <base>`, enables auto-merge per `git_strategy.policy.merge_mode` and arms the PR watcher.
+Step 4. After the Stage 3 review (`../SKILL.md`), attest and hand off the merge. From depth `light` a tester (never the author from `standard`) runs the contract's agentic checks and `bun run edd attest --tester <label>` (`../SKILL.md` `#### Evidence and attest`); then `/git-flow-master` pushes the attested head, runs `bun run git:policy verify --merge <base>`, merges on green per `git_strategy.policy.merge_mode` (host auto-merge where the host requires the checks, the agent's own merge where it does not) and arms the PR watcher.
 
 Report the PR:
 
@@ -660,7 +660,7 @@ Base: [integration branch, or production when integration is null]
 
 Next steps:
 1. Stage 3 review, then the evidence attested at the change's depth
-2. Auto-merge per merge_mode; after the merge lands, I'll update Jira
+2. Merge on green per merge_mode; after the merge lands, I'll update Jira
 ```
 
 ---

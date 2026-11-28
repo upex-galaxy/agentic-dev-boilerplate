@@ -46,7 +46,7 @@ These go through the conductor and never through a worker, because each one chan
 
 | Operation | Why conductor-only |
 |---|---|
-| Stage 4: merge into the integration branch, staging deploy and its verification | one staging environment, one correct merge order; two workers deploying is a race neither can see. Enable each PR's auto-merge per `git_strategy.policy.merge_mode` (after `bun run git:policy verify --merge <base>`) in dependency order, one ticket at a time, and verify that the deployment for each merge SHA reads `READY` before the next (Critical Rule #16). This coordinates shared state; it is not a human gate |
+| Stage 4: merge into the integration branch, staging deploy and its verification | one staging environment, one correct merge order; two workers deploying is a race neither can see. Merge each PR on green per `git_strategy.policy.merge_mode` (after `bun run git:policy verify --merge <base>`; host auto-merge or the conductor's own merge) in dependency order, one ticket at a time, and verify that the deployment for each merge SHA reads `READY` before the next (Critical Rule #16). This coordinates shared state; it is not a human gate |
 | Stage 5: production deploy | its own event per ticket or per release, delivered on evidence exactly as in N=1 |
 | Applying a migration to a shared database | irreversible, and it hits every worker at once. The conductor reads the DB MCP's migration history at apply time and applies per `{{stack.database.migrations_tool}}` (`agentic-dev-core/references/db-change-doctrine.md`); a worker sends its SQL and waits |
 | Regenerating output from a live instance (Supabase types, `bun run api:sync` into `api/schemas/`) | one writer, after the last migration lands; a worker's regeneration silently absorbs a sibling's unmerged schema |
@@ -139,7 +139,7 @@ Run: <run id — ONLY when this worker was launched without a supervised dispatc
 <label> <KEY> <one-line scope>   ← so a worker can broadcast a fact that changes another's decision
 
 ## Rules
-- single-ticket mode on <KEY>; Stages 1-3 and the attest; stop at an open PR; no merge (auto-merge included), no deploy, no shared-DB migration
+- single-ticket mode on <KEY>; Stages 1-3 and the attest; stop at an open PR; no merge (host auto-merge included), no deploy, no shared-DB migration
 - start from the current tip of the integration branch, not the tip the round was planned on: before the first edit run `git fetch` and confirm the worktree contains `origin/<base>`, and when it does not, merge `origin/<base>` into your branch (never rebase). Before you report the PR, merge the tip in again so the conductor lands your branch without conflicts. The conductor briefs you with pointers (the plan, the ticket, the research notes, earlier commits) and never pastes summaries; you pass pointers back in your report the same way. A conflict you cannot resolve is a `BLOCKED:` line (§9), and the rest of your Stage 1 to 3 work continues
 - run every stage without returning to the prompt until the done-report is sent; stage boundaries are not checkpoints
 - no sprint-report writes, no bulk sync, no registry regeneration

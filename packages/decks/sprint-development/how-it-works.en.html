@@ -2494,7 +2494,7 @@ playwright-cli list   <span class="c"># the proof: &lt;KEY&gt; is gone</span></d
           <div class="eyebrow"><span class="num">11</span> · Stage 4 · staging deploy</div>
           <h2>Merged is not deployed: it is verified at the destination</h2>
           <p class="sub">
-            The PR merge follows the git policy: by default, <b>auto-merge once the evidence passes</b>, with no OK from you. After that, CI
+            The PR merge follows the git policy: by default, <b>merge on green once the evidence passes</b> (host auto-merge where the host requires the checks, the agent's own merge where it does not), with no OK from you. After that, CI
             runs and the staging deploy is watched until the deployment of that commit says
             <span class="mono">READY</span>.
           </p>
@@ -2515,7 +2515,7 @@ playwright-cli list   <span class="c"># the proof: &lt;KEY&gt; is gone</span></d
             <ul>
               <li>It happens with <span class="mono">solo-main</span>, <span class="mono">github-flow</span> and <span class="mono">trunk-based</span>.</li>
               <li>There is no merge to staging: Stage 4 verifies the Preview deployment of the PR's branch.</li>
-              <li>The PR into <span class="mono">git_strategy.branches.production</span> is the production delivery: the checklist first, then auto-merge.</li>
+              <li>The PR into <span class="mono">git_strategy.branches.production</span> is the production delivery: the checklist first, then the merge.</li>
             </ul>
           </div>
         </div>
