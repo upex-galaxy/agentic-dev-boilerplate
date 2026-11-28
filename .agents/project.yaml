@@ -316,6 +316,7 @@ evidence:
       - '**/.editorconfig'
       - '**/bunfig.toml'
       - '**/.oxlintrc*.json'
+      - 'supabase/migrations/**'
     keys:
       [
         evidence,

@@ -425,6 +425,7 @@ evidence:
       - '**/.editorconfig'
       - '**/bunfig.toml'
       - '**/.oxlintrc*.json'
+      - 'supabase/migrations/**'
     keys: # keys of .agents/project.yaml that are gate keys; the four git_strategy keys and evidence are gate keys whatever this list says
       [
         evidence,
