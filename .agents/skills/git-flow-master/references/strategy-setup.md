@@ -57,7 +57,7 @@ Run it after the strategy slug is resolved (Step 2), and ask the questions in or
      - A missing or null value, or a missing block, reads as `evidence`.
      - Default per strategy: `solo-main` is `evidence`; every PR strategy (`main-integration`, `enterprise`, `gitflow`, `github-flow`, `gitlab-flow`, `trunk-based`) is `forbidden`.
   2. `merge_mode` sets how a PR reaches a protected base (SKILL.md 3.4): `auto` | `human-approves` | `manual`. Default `auto` for every PR strategy.
-     - `auto`: the agent runs `gh pr merge --auto --<method>` once the PR is open and its head carries its evidence, after `bun run git:policy verify --merge <base>` passes, and GitHub merges when the required checks, `edd/evidence` among them, pass. Zero approvals.
+     - `auto`: once the PR is open and its head carries its evidence, the agent runs `bun run git:policy verify --merge <base>` and merges on green: `gh pr merge --auto --<method>` where the host requires the checks (the `forbidden` push preset), and GitHub merges when they pass, `edd/evidence` among them; its own `gh pr merge --<method>` under the shipped `evidence` push default, where nothing on the host requires a check. Zero approvals.
      - `human-approves`: the same call, but the ruleset requires a person's approval. Choosing it means `CODEOWNERS` must cover the gate paths (`evidence.human.paths` in `.agents/project.yaml`): when an entry is missing, add it as an ordinary commit and report it. `git:policy` only reports on `CODEOWNERS`; it does not manage the file.
      - `manual`: the agent opens the PR and stops. A person merges.
      - A missing or null value reads as `auto`. The merge method comes from `git_strategy.decisions.feature_merge` (Q2), a merge commit when it is `n/a` or missing.

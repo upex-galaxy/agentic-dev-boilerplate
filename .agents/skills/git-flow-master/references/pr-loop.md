@@ -6,7 +6,7 @@ The loop has no approval step. Every step below is the agent's call, made and re
 
 ## 1. Metadata before review
 
-Set the metadata right after `gh pr create`, before anyone is asked to look and before auto-merge is enabled. A PR without an assignee or labels is not waiting on anyone.
+Set the metadata right after `gh pr create`, before anyone is asked to look and before the merge. A PR without an assignee or labels is not waiting on anyone.
 
 ```bash
 gh label list --limit 200                     # the labels this repo actually has
@@ -29,7 +29,7 @@ Read `git_strategy.policy.merge_mode` in `.agents/project.yaml`. A missing or nu
 
 | `merge_mode` | Action |
 | --- | --- |
-| `auto`, `human-approves` | `bun run git:policy verify --merge <base>`, then on exit 0 `gh pr merge <n> --auto --<method>` |
+| `auto`, `human-approves` | `bun run git:policy verify --merge <base>`, then on exit 0 `gh pr merge <n> --auto --<method> --match-head-commit <sha>` where the host requires the checks, or `gh pr merge <n> --<method> --match-head-commit <sha>` where nothing requires them and it read them green on that sha (under `human-approves`, also a person's approval) |
 | `manual` | no merge call. A person merges (human gate 7). Go to section 3 |
 
 The method:
@@ -44,8 +44,9 @@ A squash folds the evidence commit into a message body and loses its signature, 
 
 When `verify --merge` fails:
 
-- **Protected base** (listed in `git_strategy.protected`, or carrying a ruleset): stop and tell the person what `verify --merge` reported. No `--auto` (human gate 10). The PR stays open and the watcher still runs.
-- **Base with no ruleset** (a stacked PR on another feature branch, an unprotected trunk): skip `--auto`. Arm the watcher and wait for the `edd/evidence` check from the "EDD Evidence" workflow on the current head (the watcher prints `CHECK EDD Evidence/edd/evidence success on <head>`), then run `gh pr merge <n> --<method>`. This is the auto-merge trap in `.agents/skills/edd/references/flows.md`: on a base that requires no check, `--auto` merges at once, red or not. A green check catches mistakes and drift, not a deliberately forged check (`.agents/skills/edd/SKILL.md` "What the evidence proves").
+- **Checks red or pending**: wait through the watcher, fix what is red, run `verify --merge` again. Not a human stop.
+- **Host unreadable** (no GitHub origin, no auth, no network): stop and tell the person what `verify --merge` reported (human gate 10). The PR stays open and the watcher still runs.
+- **Nothing on the host requires a check** (the shipped `evidence` push default, a stacked PR on another feature branch, an unprotected trunk): skip `--auto`. Arm the watcher and wait for the `edd/evidence` check from the "EDD Evidence" workflow on the current head (the watcher prints `CHECK EDD Evidence/edd/evidence success on <head>`) and the other contract checks; once `verify --merge` reads them all green, run `gh pr merge <n> --<method>`. This is the auto-merge trap in `.agents/skills/edd/references/flows.md`: on a base that requires no check, `--auto` merges at once, red or not. A green check catches mistakes and drift, not a deliberately forged check (`.agents/skills/edd/SKILL.md` "What the evidence proves").
 
 A draft PR gets no merge call until it is marked ready (`gh pr ready <n>`), then this section runs.
 
@@ -74,7 +75,7 @@ On each wake, read the events and act on each line per the event table in `.agen
 | --- | --- |
 | a required check fails | read the failing job, make a fix commit (never an amend), re-attest if the patch-id changed, push. When the fix changes behaviour, re-run the agentic check the depth asks for (`/sprint-development`'s verify stage) before the attest |
 | the branch falls behind or conflicts (`MERGE STATE BEHIND` or `DIRTY`) | merge the base in (`git fetch origin`, then `git merge origin/<base>`), never rebase a pushed branch; resolve per `conflict-resolution.md`; re-attest only if the patch-id changed, because a clean merge of the base keeps the evidence |
-| auto-merge was disabled (`AUTO-MERGE off`) | run `bun run git:policy verify --merge <base>` again and re-enable it (section 2) |
+| auto-merge was disabled (`AUTO-MERGE off`) | run `bun run git:policy verify --merge <base>` again and merge the way it says (section 2) |
 | someone else pushed (`HEAD moved` to a commit that is not yours) | read what they pushed before acting; their commit needs its own evidence, and you never overwrite it |
 | a review or a comment arrives | answer it, or run the review-bot loop (section 5) |
 

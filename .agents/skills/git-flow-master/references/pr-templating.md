@@ -144,7 +144,7 @@ Request a reviewer only when `git_strategy.policy.merge_mode` in `.agents/projec
 
 ## Draft vs ready-for-review
 
-Open as `--draft` only when the change is knowingly incomplete: follow-up commits are still due, or the user said "draft". A draft gets no auto-merge; once the missing work lands, `gh pr ready <n>` and run the merge enable in `pr-loop.md` section 2.
+Open as `--draft` only when the change is knowingly incomplete: follow-up commits are still due, or the user said "draft". A draft is never merged; once the missing work lands, `gh pr ready <n>` and run the merge step in `pr-loop.md` section 2.
 
 Otherwise open as ready-for-review with the appropriate label.
 
@@ -178,7 +178,7 @@ Open the PR as soon as the body is rendered: the body, base and labels are the a
 ## After creation
 
 - Return the PR URL.
-- Run `pr-loop.md`: metadata, merge enable (`bun run git:policy verify --merge <base>` first, then `gh pr merge <n> --auto` with the flag from `git_strategy.decisions.feature_merge`, a merge commit by default), the watcher, the review-bot loop, the ready block, the announcement and the close-out. Whether a person approves or merges is `git_strategy.policy.merge_mode` in `.agents/project.yaml`, never a question at PR open.
+- Run `pr-loop.md`: metadata, merge on green (`bun run git:policy verify --merge <base>` first, then `gh pr merge <n>` with `--auto` only where the host requires the checks, the flag from `git_strategy.decisions.feature_merge`, a merge commit by default), the watcher, the review-bot loop, the ready block, the announcement and the close-out. Whether a person approves or merges is `git_strategy.policy.merge_mode` in `.agents/project.yaml`, never a question at PR open.
 
 
 ## Worked example
