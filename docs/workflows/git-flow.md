@@ -123,17 +123,17 @@ Si el bloque `git_strategy` falta o está en `null` (proyecto recién scaffoldea
 Cuando la feature está completa:
 
 - La AI pushea la branch y crea el PR con `gh pr create`, hacia la base que dicta la estrategia (`staging` en este sabor, `main` en `solo-main` o `github-flow`)
-- Antes de activar el auto-merge corre `bun run git:policy verify --merge <base>`; si una base protegida no lo pasa, la AI se detiene y te avisa
+- Antes de mergear corre `bun run git:policy verify --merge <base>` y mergea como dice; con checks en rojo o pendientes espera y arregla, y si no puede leer el host se detiene y te avisa
 - `git_strategy.policy.merge_mode` decide quién mergea:
 
 | Valor            | Qué pasa con el PR hacia una branch protegida                                                                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `auto`           | Por defecto. La AI corre `gh pr merge --auto --<método>` una vez abierto el PR y con su evidencia en el head, y GitHub mergea cuando pasan los checks requeridos (`edd/evidence` entre ellos), sin aprobaciones |
+| `auto`           | Por defecto. Una vez abierto el PR y con su evidencia en el head, donde el host exige los checks la AI corre `gh pr merge <n> --auto --<método> --match-head-commit <sha>` y GitHub mergea cuando pasan; con el default `evidence` del push el host no exige ningún check, así que la AI corre `gh pr merge <n> --<método> --match-head-commit <sha>` ella misma cuando `verify --merge` lee verdes todos los checks del contrato en el head. Sin aprobaciones |
 | `human-approves` | Igual, pero el ruleset exige aprobaciones: GitHub mergea cuando una persona aprueba (opt-in)                                               |
 | `manual`         | La AI se detiene al abrir el PR y una persona mergea (opt-in)                                                                              |
 
 - El método es un merge commit salvo que `git_strategy.decisions.feature_merge` declare otro: un squash pierde la firma del commit de evidencia
-- Una base sin ruleset (PR apilado, trunk sin protección) nunca recibe `--auto`: la AI espera `edd/evidence` en verde y recién ahí corre `gh pr merge --<método>`
+- Una base que no exige ningún check (el default `evidence`, un PR apilado, un trunk sin protección) nunca recibe `--auto`, porque mergea de inmediato, en rojo o no: la AI espera con el vigía a que `verify --merge` lea todos los checks verdes en el head y recién ahí corre `gh pr merge --<método>`
 - La AI arma el vigía del PR (`.agents/skills/edd/scripts/pr-watch.sh`) y, al ver el merge, confirma con `git fetch` y `git merge-base --is-ancestor <merge-commit> origin/<base>`
 
 Si un cambio supera unas 400 líneas, `git-flow-master` propone partirlo en PRs encadenados (stacked) antes de empezar.
