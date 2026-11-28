@@ -17,10 +17,15 @@
  * COMMANDS
  *   verify   Read the host, diff against git_strategy, report. Read-only.
  *            `--stamp` writes meta.policy_verified / policy_source when clean.
- *            `--merge <base>` checks only that `edd/evidence` is a required
- *            check carrying an integration_id on <base>; exit 1 otherwise,
- *            including an unreadable host or no GitHub origin, because it
- *            guards `gh pr merge --auto`.
+ *            `--merge <base> [--head <sha>]` exits 0 when `edd/evidence` is a
+ *            required check carrying an integration_id on <base> (the host
+ *            enforces, `gh pr merge --auto` is safe), or else when every
+ *            contract check is green on <sha> (default HEAD), so the agent
+ *            merges without --auto; exit 1 otherwise, including an
+ *            unreadable host or no GitHub origin. merge_mode comes from
+ *            origin/<base>: `manual` always exits 1, and `human-approves`
+ *            also needs a host rule that requires an approval of the last
+ *            push, or a person's approval of <sha> itself.
  *            Exit 1 on UNACCEPTED drift; 0 in parity, when every drift is listed
  *            in `policy.accepted_divergences`, or when the host is unreachable
  *            (warned, not verified — absence of data is not drift).
@@ -225,6 +230,21 @@ function readStrategy(): GitStrategy {
   return gs;
 }
 
+export const INHERITED_EVIDENCE_STRATEGY: GitStrategy = {
+  strategy: 'solo-main',
+  branches: { production: 'main', integration: null, ephemeral_pattern: null },
+  protected: ['main'],
+  decisions: { promote_method: 'n/a', feature_merge: 'n/a', hotfix_policy: 'n/a' },
+  policy: { direct_push_to_protected: 'evidence', admin_bypass: false, require_pr_reviews: null },
+  meta: { strategy_source: 'inherited' },
+};
+
+export function strategyForVerify(doc: unknown): { gs: GitStrategy | null, missingBlock: boolean } {
+  const gs = (doc as { git_strategy?: unknown } | null)?.git_strategy;
+  if (gs === undefined || gs === null) { return { gs: INHERITED_EVIDENCE_STRATEGY, missingBlock: true }; }
+  return { gs: null, missingBlock: false };
+}
+
 function readEvidence(): EvidenceContract | null {
   const doc = parseYaml(readFileSync(PROJECT_YAML, 'utf8')) as Record<string, unknown> | null;
   const block = doc?.evidence;
@@ -412,12 +432,48 @@ export function resolveIntegrationId(body: unknown): number | null {
   return (latestEdd ?? actions[0])?.app.id ?? null;
 }
 
+function reported(run: (CheckRun & { conclusion?: string | null }) | null, context: string): boolean {
+  if (run?.name !== context) { return false; }
+  return context !== EDD_CHECK || (run.app?.slug === 'github-actions' && run.conclusion === 'success');
+}
+
 export function missingCheckRuns(contexts: string[], checkRunsBody: unknown): string[] {
   const runs = (checkRunsBody as { check_runs?: unknown } | null)?.check_runs;
-  const names = new Set((Array.isArray(runs) ? runs : [])
-    .map(r => (r as CheckRun | null)?.name)
-    .filter((n): n is string => typeof n === 'string'));
-  return [...new Set(contexts)].filter(c => !names.has(c));
+  const list = (Array.isArray(runs) ? runs : []) as ((CheckRun & { conclusion?: string | null }) | null)[];
+  return [...new Set(contexts)].filter(c => !list.some(r => reported(r, c)));
+}
+
+export function prHeadCheckRuns(read: (path: string) => unknown | null, slug: string, production: string): unknown | null {
+  const pulls = read(`repos/${slug}/pulls?state=all&base=${production}&sort=created&direction=desc&per_page=10`);
+  if (!Array.isArray(pulls)) { return null; }
+  for (const pr of pulls as { head?: { sha?: unknown } }[]) {
+    const sha = pr?.head?.sha;
+    if (typeof sha !== 'string') { continue; }
+    const runs = read(`repos/${slug}/commits/${sha}/check-runs?check_name=${encodeURIComponent(EDD_CHECK)}&per_page=100`);
+    if (missingCheckRuns([EDD_CHECK], runs).length === 0) { return runs; }
+  }
+  return { check_runs: [] };
+}
+
+export function missingRequiredChecks(contexts: string[], tipCheckRuns: unknown, prCheckRuns: unknown): { tip: string[], pr: string[], prUnread: boolean } {
+  const wanted = [...new Set(contexts)];
+  const tip = missingCheckRuns(wanted.filter(c => c !== EDD_CHECK), tipCheckRuns);
+  const eddSeen = missingCheckRuns([EDD_CHECK], tipCheckRuns).length === 0 || missingCheckRuns([EDD_CHECK], prCheckRuns).length === 0;
+  const pr = wanted.includes(EDD_CHECK) && !eddSeen ? [EDD_CHECK] : [];
+  return { tip, pr, prUnread: pr.length > 0 && prCheckRuns === null };
+}
+
+export function prChecksUnread(production: string): string {
+  return `the pull requests into ${production} could not be read (network, token scope or rate limit), so whether ${EDD_CHECK} has reported on one is unknown; re-run when gh api can read them`;
+}
+
+export function evidenceWorkflowWarning(root: string): string | null {
+  if (existsSync(join(root, '.github', 'workflows', 'evidence.yml'))) { return null; }
+  return `.github/workflows/evidence.yml is missing: nothing posts the ${EDD_CHECK} check, so a required ${EDD_CHECK} would hold every pull request. bun sync delivers it once when it is missing.`;
+}
+
+export function firstPullRequestNeeded(production: string): string {
+  return `${EDD_CHECK} has not reported on any of the latest pull requests into ${production}. It runs only on pull requests (pull_request_target), never on ${production} itself, so the first one has to be a pull request into ${production} opened after .github/workflows/evidence.yml is on ${production} (a draft is enough, it is never merged for this); its run reports ${EDD_CHECK} on the PR head. Then re-run.`;
 }
 
 export function mergeGuard(rules: unknown): { ok: boolean, reason: string } {
@@ -461,6 +517,67 @@ export function actionsApprovalFinding(gs: GitStrategy, perms: ActionsWorkflowPe
     declared: 'false (a workflow must never approve a pull request)',
     enforced: 'true ("Allow GitHub Actions to create and approve pull requests" is on)',
     note: 'bun run git:policy apply --yes (or setup) turns it off.',
+  };
+}
+
+export const ACTIONS_POLICY_API = ['-H', 'X-GitHub-Api-Version: 2026-03-10'];
+export const EVIDENCE_WORKFLOW = '.github/workflows/evidence.yml';
+
+export interface ActionsPolicy {
+  name?: string
+  enforcement?: string
+  conditions?: { workflow_path?: { include?: string[], exclude?: string[] } }
+  rules?: { type?: string, parameters?: { allowed_events?: string[] } }[]
+}
+
+function workflowMatches(globs: string[] | undefined, path: string): boolean {
+  return (globs ?? []).some(g => g === path || new Bun.Glob(g).match(path));
+}
+
+export function readActionsPolicies(read: (path: string, args?: string[]) => unknown | null, slug: string): ActionsPolicy[] | null {
+  const list = read(`repos/${slug}/actions/policies?per_page=100`, ACTIONS_POLICY_API) as { policies?: { id?: unknown }[], total_count?: unknown } | null;
+  if (!Array.isArray(list?.policies)) { return null; }
+  if (typeof list.total_count === 'number' && list.total_count > list.policies.length) { return null; }
+  const out: ActionsPolicy[] = [];
+  for (const p of list.policies) {
+    if (typeof p?.id !== 'number') { return null; }
+    const detail = read(`repos/${slug}/actions/policies/${p.id}`, ACTIONS_POLICY_API);
+    if (detail === null) { return null; }
+    out.push(detail as ActionsPolicy);
+  }
+  return out;
+}
+
+export function pullRequestTargetVerdict(visibility: unknown, policies: ActionsPolicy[] | null): { allowed: boolean | null, reason: string } {
+  if (visibility !== 'public') {
+    return { allowed: true, reason: `the repository is ${typeof visibility === 'string' ? visibility : 'not public'}, and GitHub's default block on pull_request_target applies to public repositories only` };
+  }
+  if (policies === null) {
+    return { allowed: null, reason: `the repository Actions policies could not be read, so whether ${EVIDENCE_WORKFLOW} may run on pull_request_target is unknown` };
+  }
+  const restricting = policies.filter(p => p.enforcement === 'active'
+    && (p.conditions?.workflow_path?.include?.length ? workflowMatches(p.conditions.workflow_path.include, EVIDENCE_WORKFLOW) : true)
+    && !workflowMatches(p.conditions?.workflow_path?.exclude, EVIDENCE_WORKFLOW)
+    && (p.rules ?? []).some(r => r.type === 'restrict_action_events'));
+  const events = (p: ActionsPolicy): string[] => (p.rules ?? []).filter(r => r.type === 'restrict_action_events').flatMap(r => r.parameters?.allowed_events ?? []);
+  const blocking = restricting.find(p => !events(p).includes('pull_request_target'));
+  if (blocking) {
+    return { allowed: false, reason: `the active Actions policy "${blocking.name ?? 'unnamed'}" restricts the events of ${EVIDENCE_WORKFLOW} and does not list pull_request_target` };
+  }
+  if (restricting.length > 0) {
+    return { allowed: true, reason: `the active Actions policy "${restricting[0].name ?? 'unnamed'}" allows pull_request_target for ${EVIDENCE_WORKFLOW} (organization policies were not read)` };
+  }
+  return { allowed: false, reason: `no repository Actions policy allows pull_request_target for ${EVIDENCE_WORKFLOW}, and GitHub blocks that event by default in public repositories, so ${EDD_CHECK} would not run (organization policies were not read)` };
+}
+
+export function pullRequestTargetFinding(verdict: { allowed: boolean | null, reason: string }): Finding | null {
+  if (verdict.allowed === true) { return null; }
+  return {
+    severity: 'info',
+    field: 'repo.pull_request_target',
+    declared: `${EVIDENCE_WORKFLOW} may run on pull_request_target`,
+    enforced: verdict.reason,
+    note: `A repository admin allows it in Settings > Actions > Policies: an active policy for ${EVIDENCE_WORKFLOW} that restricts events to pull_request_target.`,
   };
 }
 
@@ -680,11 +797,16 @@ export function buildRules(
 
   // An accepted divergence on direct_push_to_protected means "the host's side of
   // this field is intended". Deriving our own pull_request rule (or omitting it)
-  // would overwrite exactly what was accepted — carry the host's rule forward as-is.
+  // would overwrite exactly what was accepted — carry the host's rule forward as-is,
+  // except the approvals, which a declared auto or human-approves merge_mode owns.
   const acceptedDirectPush = acceptedFields(gs).some(f => f.endsWith('.direct_push_to_protected'));
   if (acceptedDirectPush) {
     const hostPr = current.find(r => r.type === 'pull_request');
-    if (hostPr) { rules.push(hostPr); }
+    if (hostPr) {
+      rules.push(mergeModeDeclared(gs) && mergesOnChecks(gs)
+        ? { ...hostPr, parameters: { ...(hostPr.parameters ?? {}), ...pullRequestModeParams(gs) } }
+        : hostPr);
+    }
   }
   else if (!directPushOpen(directPushPolicy(gs))) {
     const currentPr = current.find(r => r.type === 'pull_request');
@@ -878,8 +1000,6 @@ function verify(gs: GitStrategy, slug: string, stamp: boolean): number {
   const modeParams = pullRequestModeParams(gs);
   const reviewsFollowMode = mergeModeDeclared(gs) && onChecks;
   const contexts = requiredCheckContexts(readEvidence());
-  // An accepted direct-push divergence carries the host pull_request rule verbatim, so apply never changes its approvals.
-  const hostPrAccepted = acceptedFields(gs).some(f => f.endsWith('.direct_push_to_protected'));
   const pushModeFinding = (field: string, declared: string[], enforced: string[], unknown: string[]): void => {
     if (declared.length > 0) {
       findings.push({ severity: 'drift', field, declared: declared.join(', '), enforced: enforced.join(', ') });
@@ -981,7 +1101,7 @@ function verify(gs: GitStrategy, slug: string, stamp: boolean): number {
         modeEnforced.push('allow_auto_merge false');
       }
     }
-    if (pr && onChecks && !hostPrAccepted) {
+    if (pr && onChecks) {
       const gotApprovals = p.required_approving_review_count ?? 0;
       if (gotApprovals !== modeParams.required_approving_review_count) {
         modeDeclared.push(`approvals ${modeParams.required_approving_review_count}`);
@@ -1081,6 +1201,8 @@ function verify(gs: GitStrategy, slug: string, stamp: boolean): number {
   // --- the Actions approval switch, reported from the EDD rollout on (corrections 17) ---
   const actionsFinding = actionsApprovalFinding(gs, gh(`repos/${slug}/actions/permissions/workflow`) as ActionsWorkflowPermissions | null);
   if (actionsFinding) { findings.push(actionsFinding); }
+  const prtFinding = pullRequestTargetFinding(pullRequestTargetVerdict((repo as { visibility?: unknown }).visibility, readActionsPolicies((p, a) => gh(p, a), slug)));
+  if (prtFinding) { findings.push(prtFinding); }
 
   // --- accepted divergences: declared drift the project has formally signed off ---
   const acceptedByField = classifyAccepted(findings, accepted);
@@ -1234,12 +1356,17 @@ function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosening: bo
     const checkRuns = gh(`repos/${slug}/commits/${ref}/check-runs?per_page=100`);
     integrationId = resolveIntegrationId(checkRuns);
     if (integrationId === null) {
-      log.err(`No GitHub Actions check run exists yet on ${ref} to read the GitHub Actions app id (integration_id) from. Run the ${EDD_CHECK} workflow once, then re-run apply.`);
+      log.err(`No GitHub Actions check run exists yet on ${ref} to read the GitHub Actions app id (integration_id) from. Run any GitHub Actions workflow on ${ref} once, then re-run apply.`);
       return 1;
     }
-    const missing = missingCheckRuns(contexts, checkRuns);
-    if (missing.length > 0) {
-      log.err(`No check run on ${ref} has the name of these required contexts: ${missing.join(', ')}. A required check that never reports blocks every merge. Run the CI jobs with those names on ${ref} (or fix the ids in evidence.static), then re-run apply.`);
+    const needPr = contexts.includes(EDD_CHECK) && missingCheckRuns([EDD_CHECK], checkRuns).length > 0;
+    const missing = missingRequiredChecks(contexts, checkRuns, needPr ? prHeadCheckRuns(p => gh(p), slug, ref) : null);
+    if (missing.tip.length > 0) {
+      log.err(`No check run on ${ref} has the name of these required contexts: ${missing.tip.join(', ')}. A required check that never reports blocks every merge. Run the CI jobs with those names on ${ref} (or fix the ids in evidence.static), then re-run apply.`);
+      return 1;
+    }
+    if (missing.pr.length > 0) {
+      log.err(missing.prUnread ? prChecksUnread(ref) : firstPullRequestNeeded(ref));
       return 1;
     }
   }
@@ -1351,20 +1478,116 @@ function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosening: bo
   return 0;
 }
 
-function verifyMerge(base: string): number {
+export function headChecksVerdict(contexts: string[], checkRunsBody: unknown): { green: string[], notGreen: string[] } {
+  const runs = (checkRunsBody as { check_runs?: unknown } | null)?.check_runs;
+  const list = ((Array.isArray(runs) ? runs : []) as (CheckRun & { conclusion?: string | null, status?: string })[])
+    .filter(r => r?.app?.slug === 'github-actions');
+  const green: string[] = [];
+  const notGreen: string[] = [];
+  for (const c of [...new Set(contexts)]) {
+    const latest = list.filter(r => r?.name === c).sort((a, b) => runStartedAt(b) - runStartedAt(a))[0];
+    if (latest?.conclusion === 'success') { green.push(c); }
+    else { notGreen.push(`${c} (${latest ? latest.conclusion ?? latest.status ?? 'pending' : 'never ran'})`); }
+  }
+  return { green, notGreen };
+}
+
+export function approvedFromReviews(reviews: unknown, sha: string): boolean {
+  if (!Array.isArray(reviews)) { return false; }
+  const latest = new Map<string, { state: string, commit: unknown }>();
+  for (const r of reviews as { user?: { login?: unknown }, state?: unknown, commit_id?: unknown }[]) {
+    if (typeof r?.user?.login === 'string' && typeof r.state === 'string' && r.state !== 'COMMENTED') { latest.set(r.user.login, { state: r.state, commit: r.commit_id }); }
+  }
+  const last = [...latest.values()];
+  return last.some(r => r.state === 'APPROVED' && r.commit === sha) && !last.some(r => r.state === 'CHANGES_REQUESTED');
+}
+
+export function hostRequiresApproval(rules: unknown): boolean {
+  return Array.isArray(rules) && (rules as Rule[]).some((r) => {
+    const p = r?.type === 'pull_request' ? r.parameters as { required_approving_review_count?: unknown, require_last_push_approval?: unknown } | undefined : undefined;
+    return typeof p?.required_approving_review_count === 'number' && p.required_approving_review_count >= 1 && p.require_last_push_approval === true;
+  });
+}
+
+export function baseStrategy(projectYaml: string | null): GitStrategy | null {
+  if (projectYaml === null) { return null; }
+  let doc: unknown;
+  try { doc = parseYaml(projectYaml); }
+  catch { return null; }
+  const gs = (doc as { git_strategy?: unknown } | null)?.git_strategy;
+  if (gs === undefined || gs === null) { return INHERITED_EVIDENCE_STRATEGY; }
+  return typeof gs === 'object' && !Array.isArray(gs) ? gs as GitStrategy : null;
+}
+
+export interface MergeInputs {
+  base: string
+  sha: string
+  guard: { ok: boolean, reason: string }
+  mode: string
+  verdict: { green: string[], notGreen: string[] } | null
+  approved: boolean
+  hostApproves: boolean
+}
+
+export function mergeDecision(i: MergeInputs): { code: 0 | 1, message: string } {
+  const at = i.sha.slice(0, 12);
+  if (!['auto', 'human-approves', 'manual'].includes(i.mode)) {
+    return { code: 1, message: `${i.base}: merge_mode ${JSON.stringify(i.mode)} at the base is not auto, human-approves or manual, so the agent does not merge; fix the value in .agents/project.yaml.` };
+  }
+  if (i.mode === 'manual') {
+    return { code: 1, message: `${i.base}: merge_mode is manual at the base, so a person merges; the agent stops after opening the pull request.` };
+  }
+  if (i.guard.ok && i.mode === 'human-approves' && !i.hostApproves && !i.approved) {
+    return { code: 1, message: `${i.base}: ${i.guard.reason}, but merge_mode is human-approves and the host does not require an approval of the last push, so the agent merges only after a person approved ${at}; no approval of ${at} is read.` };
+  }
+  if (i.guard.ok) {
+    return { code: 0, message: `${i.base}: ${i.guard.reason}. The host enforces the checks: gh pr merge --auto --match-head-commit ${i.sha} is safe.` };
+  }
+  if (i.verdict === null) {
+    return { code: 1, message: `${i.base}: ${i.guard.reason}, and the check runs on ${at} or the base contract could not be read, so nothing shows the checks are green. Do not merge.` };
+  }
+  if (i.verdict.notGreen.length > 0) {
+    return { code: 1, message: `${i.base}: ${i.guard.reason}, and on ${at} these contract checks are not green: ${i.verdict.notGreen.join(', ')}. Wait for them or fix them, then run this again; do not merge.` };
+  }
+  if (i.mode === 'human-approves' && !i.approved) {
+    return { code: 1, message: `${i.base}: merge_mode is human-approves and nothing on the host requires the approval, so the agent merges only after a person approved this pull request; no approval of ${at} is read.` };
+  }
+  return { code: 0, message: `${i.base}: ${i.guard.reason}. Every contract check is green on ${at} (${i.verdict.green.join(', ')}), so the agent merges now with gh pr merge --match-head-commit ${i.sha} and no --auto. Nobody on the host enforces these checks: the agent does.` };
+}
+
+function evidenceAt(ref: string): EvidenceContract | null {
+  const p = Bun.spawnSync(['git', 'show', `${ref}:.agents/project.yaml`], { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' });
+  if (p.exitCode !== 0) { return null; }
+  try { return ((parseYaml(p.stdout.toString()) as { evidence?: EvidenceContract } | null)?.evidence) ?? {}; }
+  catch { return null; }
+}
+
+function verifyMerge(base: string, head: string | null): number {
   const url = originUrl();
   const slug = url === null ? null : slugFromRemote(url);
   if (slug === null) {
-    log.err(url === null ? 'No `origin` remote: no host to prove the merge guard against.' : `origin is not a GitHub remote (${url}): no host to prove the merge guard against.`);
+    log.err(url === null ? 'No \`origin\` remote: no host to prove the merge guard against.' : `origin is not a GitHub remote (${url}): no host to prove the merge guard against.`);
     return 1;
   }
-  const guard = mergeGuard(gh(`repos/${slug}/rules/branches/${base}`));
-  if (guard.ok) {
-    log.ok(`${base}: ${guard.reason}`);
-    return 0;
+  const shown = Bun.spawnSync(['git', 'show', `origin/${base}:.agents/project.yaml`], { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' });
+  const gs = baseStrategy(shown.exitCode === 0 ? shown.stdout.toString() : null);
+  if (gs === null) {
+    log.err(`${base}: .agents/project.yaml cannot be read from origin/${base}, so its merge_mode is unknown. Fetch origin/${base} and run this again; do not merge.`);
+    return 1;
   }
-  log.err(`${base}: ${guard.reason}`);
-  return 1;
+  const sha = head ?? Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: REPO_ROOT, stdout: 'pipe' }).stdout.toString().trim();
+  const rules = gh(`repos/${slug}/rules/branches/${base}`);
+  const guard = mergeGuard(rules);
+  const contract = guard.ok ? null : evidenceAt(`origin/${base}`);
+  const runs = guard.ok || contract === null ? null : gh(`repos/${slug}/commits/${sha}/check-runs?per_page=100`);
+  const verdict = runs === null ? null : headChecksVerdict(requiredCheckContexts(contract), runs);
+  const prs = mergeMode(gs) === 'human-approves' ? gh(`repos/${slug}/commits/${sha}/pulls`) as { number?: unknown, base?: { ref?: unknown } }[] | null : null;
+  const pr = Array.isArray(prs) ? prs.find(p => typeof p?.number === 'number' && p.base?.ref === base) : undefined;
+  const approved = pr ? approvedFromReviews(gh(`repos/${slug}/pulls/${pr.number as number}/reviews?per_page=100`), sha) : false;
+  const d = mergeDecision({ base, sha, guard, mode: mergeMode(gs), verdict, approved, hostApproves: hostRequiresApproval(rules) });
+  if (d.code === 0) { log.ok(d.message); }
+  else { log.err(d.message); }
+  return d.code;
 }
 
 export function lineDiff(before: string, after: string): string[] {
@@ -1420,7 +1643,7 @@ function setupDeps(slug: string | null): SetupDeps {
     readProject: () => (existsSync(PROJECT_YAML) ? readFileSync(PROJECT_YAML, 'utf8') : null),
     writeProject: (text) => { writeFileSync(PROJECT_YAML, text); },
     slug,
-    gh: path => gh(path),
+    gh: (path, args) => gh(path, args),
     scopes: ghScopes,
     gateReady: gateHere().ready,
     codeowners: () => (codeownersPath === null ? null : readFileSync(codeownersPath, 'utf8')),
@@ -1500,9 +1723,11 @@ COMMANDS
                       findings are warnings until git_strategy.policy.merge_mode
                       is declared, and direct_push_to_protected findings until
                       that key is declared.
-  verify --merge <b>  Exit 0 only when edd/evidence is a required check with an
-                      integration_id on base <b>. Unreadable host, no origin or a
-                      non-GitHub origin = exit 1 (it guards gh pr merge --auto).
+  verify --merge <b>  Exit 0 when edd/evidence is a required check with an
+                      integration_id on base <b> (gh pr merge --auto is safe), or
+                      when every contract check is green on the PR head (--head
+                      <sha>, default HEAD), and the agent merges without --auto.
+                      Unreadable host, no origin or a non-GitHub origin = exit 1.
   apply               Write the ruleset and repo merge settings git_strategy and
                       the evidence: contract imply. Dry-run unless --yes.
                       An accepted direct_push_to_protected divergence keeps the
@@ -1526,7 +1751,8 @@ COMMANDS
 
 FLAGS
   --stamp             (verify) write meta.policy_verified / policy_source when in parity
-  --merge <base>      (verify) check only the auto-merge guard on <base>
+  --merge <base>      (verify) the merge guard on <base>, then the PR head's checks
+  --head <sha>        (verify --merge) the PR head to read the checks on (default HEAD)
   --yes               (apply, migrate) actually write; without it, a dry run
   --allow-loosening   (apply) permit a change that removes a guard or lowers the review bar
   --strategy <slug>   (setup) answer the strategy question
@@ -1554,8 +1780,11 @@ function main(): void {
   const cmd = argv[0];
   if (cmd === 'verify' && argv.includes('--merge')) {
     const base = argv[argv.indexOf('--merge') + 1];
-    if (!base || base.startsWith('--')) { fail('verify --merge needs a base branch: bun run git:policy verify --merge <base>'); }
-    process.exit(verifyMerge(base));
+    if (!base || base.startsWith('--')) { fail('verify --merge needs a base branch: bun run git:policy verify --merge <base> [--head <sha>]'); }
+    const headArg = argv.includes('--head') ? argv[argv.indexOf('--head') + 1] : null;
+    if (argv.includes('--head') && (!headArg || headArg.startsWith('--'))) { fail('--head needs a commit sha: bun run git:policy verify --merge <base> --head <sha>'); }
+    const head = headArg ?? null;
+    process.exit(verifyMerge(base, head));
   }
   if (cmd === 'migrate') {
     process.exit(migrate(argv.includes('--yes')));
@@ -1567,7 +1796,17 @@ function main(): void {
     void runSetup(setupDeps(url === null ? null : slugFromRemote(url)), flags).then(code => process.exit(code));
     return;
   }
-  const gs = readStrategy();
+  let gs: GitStrategy;
+  if (cmd === 'verify') {
+    const workflowWarning = evidenceWorkflowWarning(REPO_ROOT);
+    if (workflowWarning) { log.warn(workflowWarning); }
+    const read = strategyForVerify(existsSync(PROJECT_YAML) ? parseYaml(readFileSync(PROJECT_YAML, 'utf8')) : null);
+    if (read.missingBlock) {
+      log.warn('No `git_strategy:` block in .agents/project.yaml: verify reads it as an inherited `evidence` policy on main (Critical Rule #4). Run the git-flow-master Strategy Setup to declare one.');
+    }
+    gs = read.gs ?? readStrategy();
+  }
+  else { gs = readStrategy(); }
 
   switch (cmd) {
     case 'verify':

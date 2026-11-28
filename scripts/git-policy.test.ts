@@ -36,7 +36,9 @@ import {
   acceptedFields,
   actionsApprovalFinding,
   actionsSettingsPatch,
+  approvedFromReviews,
   assessBypass,
+  baseStrategy,
   buildRules,
   classifyAccepted,
   detectLoosening,
@@ -47,17 +49,25 @@ import {
   EDD_CHECK,
   eddGateReady,
   effectiveForApply,
+  evidenceWorkflowWarning,
   expectedApprovals,
+  headChecksVerdict,
+  hostRequiresApproval,
   MANAGED_RULE_TYPES,
   MERGE_MODES,
+  mergeDecision,
   mergeGuard,
   mergeMethodWidening,
   mergeMode,
   mergeModeDeclared,
   migrationFor,
   missingCheckRuns,
+  missingRequiredChecks,
+  prHeadCheckRuns,
   protectedBranches,
   pullRequestModeParams,
+  pullRequestTargetFinding,
+  pullRequestTargetVerdict,
   repoSettingsPatch,
   requiredCheckContexts,
   resolveIntegrationId,
@@ -66,6 +76,7 @@ import {
   spliceKeys,
   spliceMigration,
   statusChecksManaged,
+  strategyForVerify,
 } from './git-policy.ts';
 
 const ACCEPTED_DIRECT_PUSH: AcceptedDivergence = {
@@ -168,6 +179,19 @@ describe('buildRules: apply never bulldozes an accepted divergence', () => {
   test('without the acceptance, `allowed` derives NO pull_request rule', () => {
     const rules = buildRules(strategy(), false, [HOST_PR_RULE]);
     expect(rules.some(r => r.type === 'pull_request')).toBe(false);
+  });
+
+  test('under a declared auto merge_mode the carried rule takes the mode approvals (a loosening of the host)', () => {
+    const gs = strategy({ accepted_divergences: [ACCEPTED_DIRECT_PUSH], merge_mode: 'auto' });
+    const pr = buildRules(gs, false, [HOST_PR_RULE]).find(r => r.type === 'pull_request');
+    expect(pr?.parameters).toMatchObject({ ...HOST_PR_RULE.parameters, required_approving_review_count: 0, require_last_push_approval: false });
+    expect(detectLoosening([HOST_PR_RULE], [pr!], 'o/r', 'main').join(' ')).toContain('approval');
+  });
+
+  test('under a declared human-approves merge_mode the carried rule requires the last-push approval', () => {
+    const gs = strategy({ accepted_divergences: [ACCEPTED_DIRECT_PUSH], merge_mode: 'human-approves', require_pr_reviews: 2 });
+    const pr = buildRules(gs, false, [HOST_PR_RULE]).find(r => r.type === 'pull_request');
+    expect(pr?.parameters).toMatchObject({ required_approving_review_count: 2, require_last_push_approval: true });
   });
 
   test('accepted with no host rule derives none either', () => {
@@ -795,12 +819,20 @@ describe('effectiveForApply: an undeclared merge_mode derives as manual', () => 
 
 describe('missingCheckRuns: a required context must have reported at least once', () => {
   test('lists the contexts no check run is named after, de-duplicated', () => {
-    const body = { check_runs: [{ name: EDD_CHECK, app: { id: 1, slug: 'github-actions' } }, { name: 'lint' }] };
+    const body = { check_runs: [{ name: EDD_CHECK, app: { id: 1, slug: 'github-actions' }, conclusion: 'success' }, { name: 'lint' }] };
     expect(missingCheckRuns([EDD_CHECK, 'lint', 'types', 'types'], body)).toEqual(['types']);
   });
 
   test('every context reported means nothing is missing', () => {
-    expect(missingCheckRuns([EDD_CHECK], { check_runs: [{ name: EDD_CHECK }] })).toEqual([]);
+    expect(missingCheckRuns([EDD_CHECK], { check_runs: [{ name: EDD_CHECK, app: { id: 1, slug: 'github-actions' }, conclusion: 'success' }] })).toEqual([]);
+  });
+
+  test('edd/evidence counts only from the GitHub Actions app and only when it concluded success', () => {
+    const run = (slug: string, conclusion: string | null): Record<string, unknown> => ({ name: EDD_CHECK, app: { id: 1, slug }, conclusion, status: conclusion === null ? 'queued' : 'completed' });
+    for (const r of [run('other-app', 'success'), run('github-actions', 'failure'), run('github-actions', 'cancelled'), run('github-actions', null), { name: EDD_CHECK }]) {
+      expect(missingCheckRuns([EDD_CHECK], { check_runs: [r] })).toEqual([EDD_CHECK]);
+    }
+    expect(missingCheckRuns([EDD_CHECK], { check_runs: [run('other-app', 'success'), run('github-actions', 'success')] })).toEqual([]);
   });
 
   test('an empty or unreadable body misses every context', () => {
@@ -924,5 +956,173 @@ describe('rulesetBody: one payload for apply and the hand-off', () => {
     expect(rulesetBody(strategy({ admin_bypass: true }), ['main'], [], true)).not.toHaveProperty('bypass_actors');
     expect(rulesetBody(strategy({ admin_bypass: true }), ['main'], [], false).bypass_actors).toEqual([{ actor_type: 'OrganizationAdmin', bypass_mode: 'always' }]);
     expect(rulesetBody(strategy({ admin_bypass: false }), ['main', 'staging'], [], false)).toMatchObject({ bypass_actors: [], conditions: { ref_name: { include: ['refs/heads/main', 'refs/heads/staging'] } } });
+  });
+});
+
+describe('the edd/evidence guard reads pull request heads, never the production tip alone', () => {
+  const ACTIONS = { app: { id: 15368, slug: 'github-actions' } };
+  const tip = { check_runs: [{ name: 'lint', ...ACTIONS }, { name: 'edd/evidence (push)', ...ACTIONS }] };
+  const onPr = { check_runs: [{ name: EDD_CHECK, ...ACTIONS, conclusion: 'success' }] };
+
+  test('edd/evidence reported on a PR head is enough, the static ids still need the tip', () => {
+    expect(missingRequiredChecks([EDD_CHECK, 'lint'], tip, onPr)).toEqual({ tip: [], pr: [], prUnread: false });
+    expect(missingRequiredChecks([EDD_CHECK, 'lint', 'types'], tip, onPr)).toEqual({ tip: ['types'], pr: [], prUnread: false });
+  });
+
+  test('no PR has reported it yet: the first pull request is what is missing', () => {
+    expect(missingRequiredChecks([EDD_CHECK, 'lint'], tip, { check_runs: [] })).toEqual({ tip: [], pr: [EDD_CHECK], prUnread: false });
+  });
+
+  test('an unreadable PR list is reported as unknown, not as a missing first pull request', () => {
+    expect(missingRequiredChecks([EDD_CHECK, 'lint'], tip, null)).toEqual({ tip: [], pr: [EDD_CHECK], prUnread: true });
+  });
+
+  test('prHeadCheckRuns walks the latest PRs into the base until one head carries the check', () => {
+    const calls: string[] = [];
+    const read = (path: string): unknown => {
+      calls.push(path);
+      if (path.startsWith('repos/o/r/pulls')) { return [{ head: { sha: 'a1' } }, { head: { sha: 'b2' } }]; }
+      return path.includes('/commits/b2/') ? onPr : { check_runs: [] };
+    };
+    expect(prHeadCheckRuns(read, 'o/r', 'main')).toBe(onPr);
+    expect(calls[0]).toContain('pulls?state=all&base=main');
+    expect(calls.some(c => c.includes('check_name=edd%2Fevidence'))).toBe(true);
+  });
+
+  test('prHeadCheckRuns returns an empty reading with no PR, and null when the list cannot be read', () => {
+    expect(prHeadCheckRuns(() => [], 'o/r', 'main')).toEqual({ check_runs: [] });
+    expect(prHeadCheckRuns(() => null, 'o/r', 'main')).toBeNull();
+  });
+});
+
+describe('verify with no git_strategy block reads an inherited evidence policy', () => {
+  test('a missing block becomes the inherited evidence default', () => {
+    const read = strategyForVerify({ project: {} });
+    expect(read.missingBlock).toBe(true);
+    expect(directPushPolicy(read.gs)).toBe('evidence');
+    expect(read.gs?.meta.strategy_source).toBe('inherited');
+  });
+
+  test('a declared block is left to readStrategy', () => {
+    expect(strategyForVerify({ git_strategy: { strategy: 'solo-main' } })).toEqual({ gs: null, missingBlock: false });
+  });
+});
+
+describe('verify warns when nothing posts edd/evidence', () => {
+  test('a project without .github/workflows/evidence.yml gets the warning, this repo does not', () => {
+    expect(evidenceWorkflowWarning(join(import.meta.dir, '..'))).toBeNull();
+    expect(evidenceWorkflowWarning(join(import.meta.dir, 'no-such-project'))).toContain('evidence.yml is missing');
+  });
+});
+
+describe('verify --merge under the shipped default: the agent reads the PR head checks', () => {
+  const run = (name: string, conclusion: string | null, started: string): Record<string, unknown> => ({ name, conclusion, status: conclusion === null ? 'in_progress' : 'completed', started_at: started, app: { id: 15368, slug: 'github-actions' } });
+
+  test('every contract check green on the head lets the agent merge', () => {
+    const body = { check_runs: [run(EDD_CHECK, 'success', '2026-11-28T09:22:00Z'), run('lint', 'success', '2026-11-28T09:20:00Z')] };
+    expect(headChecksVerdict([EDD_CHECK, 'lint'], body)).toEqual({ green: [EDD_CHECK, 'lint'], notGreen: [] });
+  });
+
+  test('a red, pending or missing check refuses, and the latest run of a name wins', () => {
+    const body = { check_runs: [run(EDD_CHECK, 'cancelled', '2026-11-28T09:21:00Z'), run(EDD_CHECK, 'success', '2026-11-28T09:22:00Z'), run('lint', null, '2026-11-28T09:20:00Z'), run('types', 'failure', '2026-11-28T09:20:00Z')] };
+    expect(headChecksVerdict([EDD_CHECK, 'lint', 'types', 'unit'], body)).toEqual({ green: [EDD_CHECK], notGreen: ['lint (in_progress)', 'types (failure)', 'unit (never ran)'] });
+  });
+});
+
+describe('the Actions event policy that lets evidence.yml run on pull_request_target', () => {
+  const allow = { name: 'Allow pull_request_target for evidence.yml', enforcement: 'active', conditions: { workflow_path: { include: ['.github/workflows/evidence.yml'], exclude: [] } }, rules: [{ type: 'restrict_action_events', parameters: { allowed_events: ['pull_request_target'] } }] };
+
+  test('a public repository with the allowing policy (the shape of policy 18068) runs it', () => {
+    expect(pullRequestTargetVerdict('public', [allow]).allowed).toBe(true);
+    expect(pullRequestTargetFinding(pullRequestTargetVerdict('public', [allow]))).toBeNull();
+  });
+
+  test('a public repository with no policy, or one that restricts the events without it, is blocked', () => {
+    expect(pullRequestTargetVerdict('public', []).allowed).toBe(false);
+    const narrow = { ...allow, name: 'push only', rules: [{ type: 'restrict_action_events', parameters: { allowed_events: ['push'] } }] };
+    expect(pullRequestTargetVerdict('public', [allow, narrow])).toMatchObject({ allowed: false });
+    expect(pullRequestTargetFinding(pullRequestTargetVerdict('public', []))?.field).toBe('repo.pull_request_target');
+  });
+
+  test('a policy for another workflow or a disabled one does not count; a private repository is not blocked; unreadable is unknown', () => {
+    const other = { ...allow, conditions: { workflow_path: { include: ['.github/workflows/other.yml'], exclude: [] } } };
+    expect(pullRequestTargetVerdict('public', [other, { ...allow, enforcement: 'disabled' }]).allowed).toBe(false);
+    expect(pullRequestTargetVerdict('private', []).allowed).toBe(true);
+    expect(pullRequestTargetVerdict('public', null).allowed).toBeNull();
+  });
+});
+
+describe('mergeDecision: which merge verify --merge allows', () => {
+  const green = { green: [EDD_CHECK, 'lint'], notGreen: [] };
+  const open = { ok: false, reason: 'edd/evidence is not a required status check on the base' };
+  const base = { base: 'main', sha: 'a'.repeat(40), guard: open, mode: 'auto', verdict: green, approved: false, hostApproves: false };
+  const required = { ok: true, reason: 'required' };
+
+  test('the host enforces: --auto, pinned to the head it read', () => {
+    expect(mergeDecision({ ...base, guard: { ok: true, reason: 'required' } })).toMatchObject({ code: 0, message: expect.stringContaining(`--auto --match-head-commit ${'a'.repeat(40)}`) });
+  });
+
+  test('nothing required and all green: the agent merges, without --auto', () => {
+    const d = mergeDecision(base);
+    expect(d.code).toBe(0);
+    expect(d.message).toContain('no --auto');
+  });
+
+  test('red, pending or unreadable checks refuse', () => {
+    expect(mergeDecision({ ...base, verdict: { green: [], notGreen: ['lint (failure)'] } }).code).toBe(1);
+    expect(mergeDecision({ ...base, verdict: null }).code).toBe(1);
+  });
+
+  test('human-approves needs a read approval where the host does not require one; manual never lets the agent merge', () => {
+    expect(mergeDecision({ ...base, mode: 'human-approves' }).code).toBe(1);
+    expect(mergeDecision({ ...base, mode: 'human-approves', approved: true }).code).toBe(0);
+    expect(mergeDecision({ ...base, mode: 'manual' }).code).toBe(1);
+  });
+
+  test('a run from another app does not count as the check', () => {
+    const body = { check_runs: [{ name: 'lint', conclusion: 'success', started_at: '2026-11-28T09:30:00Z', app: { id: 9, slug: 'other-app' } }, { name: 'lint', conclusion: 'failure', started_at: '2026-11-28T09:20:00Z', app: { id: 15368, slug: 'github-actions' } }] };
+    expect(headChecksVerdict(['lint'], body)).toEqual({ green: [], notGreen: ['lint (failure)'] });
+  });
+
+  test('approval: the latest review of each person counts, and a change request blocks', () => {
+    const sha = 'a'.repeat(40);
+    expect(approvedFromReviews([{ user: { login: 'ana' }, state: 'APPROVED', commit_id: sha }], sha)).toBe(true);
+    expect(approvedFromReviews([{ user: { login: 'ana' }, state: 'APPROVED', commit_id: sha }, { user: { login: 'bob' }, state: 'CHANGES_REQUESTED', commit_id: sha }], sha)).toBe(false);
+    expect(approvedFromReviews([{ user: { login: 'ana' }, state: 'CHANGES_REQUESTED', commit_id: sha }, { user: { login: 'ana' }, state: 'APPROVED', commit_id: sha }, { user: { login: 'ana' }, state: 'COMMENTED', commit_id: sha }], sha)).toBe(true);
+    expect(approvedFromReviews(null, sha)).toBe(false);
+  });
+
+  test('approval: only an approval of the head commit being merged counts', () => {
+    const sha = 'a'.repeat(40);
+    expect(approvedFromReviews([{ user: { login: 'ana' }, state: 'APPROVED', commit_id: 'c'.repeat(40) }], sha)).toBe(false);
+    expect(approvedFromReviews([{ user: { login: 'ana' }, state: 'APPROVED', commit_id: 'c'.repeat(40) }, { user: { login: 'bob' }, state: 'APPROVED', commit_id: sha }], sha)).toBe(true);
+  });
+
+  test('manual never lets the agent merge, even where the host requires edd/evidence', () => {
+    expect(mergeDecision({ ...base, guard: required, mode: 'manual' }).code).toBe(1);
+  });
+
+  test('an unknown merge_mode fails closed', () => {
+    for (const mode of ['Manual', 'human-approve', '']) {
+      expect(mergeDecision({ ...base, mode }).code).toBe(1);
+      expect(mergeDecision({ ...base, guard: required, mode }).code).toBe(1);
+    }
+  });
+
+  test('human-approves on a guarded base needs the host to require a last-push approval, or a read approval of the head', () => {
+    expect(mergeDecision({ ...base, guard: required, mode: 'human-approves' }).code).toBe(1);
+    expect(mergeDecision({ ...base, guard: required, mode: 'human-approves', hostApproves: true }).code).toBe(0);
+    expect(mergeDecision({ ...base, guard: required, mode: 'human-approves', approved: true }).code).toBe(0);
+    expect(hostRequiresApproval([{ type: 'pull_request', parameters: { required_approving_review_count: 1, require_last_push_approval: true } }])).toBe(true);
+    expect(hostRequiresApproval([{ type: 'pull_request', parameters: { required_approving_review_count: 1, require_last_push_approval: false } }])).toBe(false);
+    expect(hostRequiresApproval([{ type: 'pull_request', parameters: { required_approving_review_count: 0, require_last_push_approval: true } }])).toBe(false);
+    expect(hostRequiresApproval(null)).toBe(false);
+  });
+
+  test('the merge mode is read from the base copy of project.yaml', () => {
+    expect(baseStrategy(null)).toBeNull();
+    expect(baseStrategy('git_strategy: [')).toBeNull();
+    expect(mergeMode(baseStrategy('project:\n  project_name: x\n')!)).toBe('auto');
+    expect(mergeMode(baseStrategy('git_strategy:\n  strategy: solo-main\n  policy:\n    merge_mode: manual\n')!)).toBe('manual');
   });
 });
