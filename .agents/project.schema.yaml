@@ -335,15 +335,18 @@ evidence:
           '.agents/edd/**',
           'CODEOWNERS',
           '.agents/skills/*/evidence.yaml',
-          'eslint.config*',
+          '**/eslint.config*',
           '*-eslint-plugin.js',
           '**/tsconfig*.json',
-          '.prettierrc*',
-          '.prettierignore',
-          'bunfig.toml',
-          '.oxlintrc*.json',
+          '**/.prettierrc*',
+          '**/prettier.config.*',
+          '**/.prettierignore',
+          '**/.editorconfig',
+          '**/bunfig.toml',
+          '**/.oxlintrc*.json',
           '.agents/project.yaml',
-          'package.json',
+          '**/package.json',
+          '**/package.yaml',
         ]
     - id: data-and-api
       kind: api-calls
@@ -384,13 +387,15 @@ evidence:
               '.agents/edd/**',
               'CODEOWNERS',
               '.agents/skills/*/evidence.yaml',
-              'eslint.config*',
+              '**/eslint.config*',
               '*-eslint-plugin.js',
               '**/tsconfig*.json',
-              '.prettierrc*',
-              '.prettierignore',
-              'bunfig.toml',
-              '.oxlintrc*.json',
+              '**/.prettierrc*',
+              '**/prettier.config.*',
+              '**/.prettierignore',
+              '**/.editorconfig',
+              '**/bunfig.toml',
+              '**/.oxlintrc*.json',
             ],
           depth: standard,
         }
@@ -411,13 +416,15 @@ evidence:
       - '.agents/edd/**'
       - 'CODEOWNERS'
       - '.agents/skills/*/evidence.yaml'
-      - 'eslint.config*'
+      - '**/eslint.config*'
       - '*-eslint-plugin.js'
       - '**/tsconfig*.json'
-      - '.prettierrc*'
-      - '.prettierignore'
-      - 'bunfig.toml'
-      - '.oxlintrc*.json'
+      - '**/.prettierrc*'
+      - '**/prettier.config.*'
+      - '**/.prettierignore'
+      - '**/.editorconfig'
+      - '**/bunfig.toml'
+      - '**/.oxlintrc*.json'
     keys: # keys of .agents/project.yaml that are gate keys; the four git_strategy keys and evidence are gate keys whatever this list says
       [
         evidence,
