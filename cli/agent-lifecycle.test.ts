@@ -8,12 +8,13 @@
  * they are the committed contract the engine validates, not generated output.
  */
 
+import type { ReportSink } from './lib/updater-types';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+
 import { dirname, join, resolve } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
-
 import { diagnoseAgentCompatibility } from './doctor.ts';
 import {
   addCommunitySkill,
@@ -36,6 +37,7 @@ import {
 } from './install.ts';
 import { declaredMcpIds } from './lib/agent-compatibility-contracts.ts';
 import { CLAUDE_INSTRUCTIONS_SHIM, claudeSkillsAliasPlan, repairClaudeSkillsAlias } from './lib/agent-compatibility.ts';
+import { makeAgentCompatibilityHook } from './update-boilerplate.ts';
 
 const REPO_ROOT = resolve(import.meta.dir, '..');
 const temporaryRoots: string[] = [];
@@ -422,6 +424,17 @@ describe('compatibility repair lifecycle', () => {
     expect(() => repairClaudeSkillsAlias(root, 'linux')).toThrow('Refusing to replace');
     expect(() => repairRepositoryCompatibility(root, 'linux')).toThrow('Refusing to replace');
     expect(readFileSync(join(root, '.claude/skills/owned.txt'), 'utf8')).toBe('preserve me\n');
+  });
+
+  test.skipIf(!HAS_CLAUDE)('the updater hook reports a refused alias as a step and a broken contract, not as a thrown hook', async () => {
+    const root = compatibilityFixture();
+    mkdirSync(join(root, '.claude/skills/own'), { recursive: true });
+    writeFileSync(join(root, '.claude/skills/own/SKILL.md'), 'mine\n');
+    const steps: string[] = [];
+    const sink = { step: (message: string) => steps.push(message) } as unknown as ReportSink;
+    await makeAgentCompatibilityHook(sink, root)({ applied: [] } as never);
+    expect(steps.at(-1)).toContain('no se pudo reparar: Refusing to replace');
+    expect(steps.join('\n')).not.toContain('Compatibilidad lista');
   });
 
   test.skipIf(!HAS_CODEX)('surfaces contract errors the repair cannot fix', () => {

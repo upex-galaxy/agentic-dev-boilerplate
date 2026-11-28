@@ -1248,7 +1248,10 @@ function migrationCommitPending(cwd: string): boolean {
   }
 }
 
-function makeAgentCompatibilityHook(sink: ReportSink): (summary: RunSummary) => Promise<void> {
+export function makeAgentCompatibilityHook(
+  sink: ReportSink,
+  root = process.cwd(),
+): (summary: RunSummary) => Promise<void> {
   return async (): Promise<void> => {
     // --adopt with the app's instructions still waiting for their composition:
     // CLAUDE.md is the app's own text, which the repair refuses by contract.
@@ -1259,17 +1262,25 @@ function makeAgentCompatibilityHook(sink: ReportSink): (summary: RunSummary) => 
       // The alias waits with them (it needs AGENTS.md): deferred, not missing,
       // so the adoption itself can be committed through the gates.
       // Only the real run's chain carries this hook, so nothing here is a dry run.
-      const marker = path.join(process.cwd(), SKILLS_ALIAS_DEFERRED_MARKER);
+      const marker = path.join(root, SKILLS_ALIAS_DEFERRED_MARKER);
       fs.mkdirSync(path.dirname(marker), { recursive: true });
       fs.writeFileSync(marker, `${new Date().toISOString()}\n`);
       runFacts.aliasDeferred = true;
       return;
     }
-    const deferSkillsAlias = runFacts.migration?.applied === true || migrationCommitPending(process.cwd());
+    const deferSkillsAlias = runFacts.migration?.applied === true || migrationCommitPending(root);
     sink.step(deferSkillsAlias
       ? 'Revisando superficies de los harnesses (el alias .claude/skills espera al commit de la migración)…'
       : 'Regenerando superficies de los harnesses (alias .claude/skills)…');
-    const repair = repairAgentSurfaces(process.cwd(), { deferSkillsAlias });
+    let repair: ReturnType<typeof repairAgentSurfaces>;
+    try { repair = repairAgentSurfaces(root, { deferSkillsAlias }); }
+    catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const check = checkAgentCompatibility(root);
+      runFacts.compat = { ...check, ok: false, errors: [message, ...check.errors] };
+      sink.step(`El alias .claude/skills no se pudo reparar: ${message.split('\n')[0]}`);
+      return;
+    }
     runFacts.compat = repair.check;
     runFacts.aliasDeferred = repair.aliasDeferred;
     runFacts.shadowingCommandsMoved = repair.shadowingCommandsMoved;
