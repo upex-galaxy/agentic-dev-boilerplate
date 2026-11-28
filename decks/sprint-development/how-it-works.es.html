@@ -2494,7 +2494,7 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
           <div class="eyebrow"><span class="num">11</span> · Stage 4 · staging deploy</div>
           <h2>Mergeado no es desplegado: se verifica en el destino</h2>
           <p class="sub">
-            El merge del PR sigue la política de git: por defecto, <b>auto-merge cuando pasa la evidencia</b>, sin tu OK. Después, el CI
+            El merge del PR sigue la política de git: por defecto, <b>merge en verde cuando pasa la evidencia</b> (auto-merge del host donde el host exige los checks, merge propio del agente donde no), sin tu OK. Después, el CI
             corre y el deploy de staging se vigila hasta que el deployment de ese commit dice
             <span class="mono">READY</span>.
           </p>
@@ -2515,7 +2515,7 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
             <ul>
               <li>Pasa con <span class="mono">solo-main</span>, <span class="mono">github-flow</span> y <span class="mono">trunk-based</span>.</li>
               <li>No hay merge a staging: el Stage 4 verifica el Preview deployment de la rama del PR.</li>
-              <li>El PR a <span class="mono">git_strategy.branches.production</span> es la entrega a producción: primero el checklist, después el auto-merge.</li>
+              <li>El PR a <span class="mono">git_strategy.branches.production</span> es la entrega a producción: primero el checklist, después el merge.</li>
             </ul>
           </div>
         </div>

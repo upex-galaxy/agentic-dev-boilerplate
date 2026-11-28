@@ -1750,7 +1750,7 @@
                 <span class="mono">github-flow</span>, <span class="mono">trunk-based</span>). Un
                 <span class="mono">integration: null</span> es válido y no termina la corrida: en
                 ese caso el PR a la rama de producción es la entrega y sigue la política de merge
-                como cualquier otro: se activa el auto-merge después del attest.
+                como cualquier otro: se mergea en verde después del attest.
               </li>
               <li>
                 <span class="mono">.context/dev-roadmap.md</span> como fuente de las aristas de
@@ -1979,7 +1979,7 @@
             ><span
               ><span class="mono">gh auth status</span> contra
               <span class="mono">automation_gh_account</span>: en la fase 0, justo antes del primer
-              push y justo antes de activar el auto-merge. Una CLI con varias cuentas puede cambiar de
+              push y justo antes del merge. Una CLI con varias cuentas puede cambiar de
               identidad en el medio, y el error recién aparece en el merge, disfrazado de protección
               de rama.</span
             >
@@ -2303,7 +2303,7 @@ git merge-base --is-ancestor <span class="s">&lt;merge-commit&gt;</span> origin/
                 despacho de <span class="mono">story</span> o <span class="mono">bug</span> puede ir
                 a un worker por ticket. Lock, auditoría, selección, topes y compuertas siguen siendo
                 de esta skill; el worker para en un PR abierto y el merge queda en la corrida:
-                activa el auto-merge después del attest, según <span class="mono">merge_mode</span>,
+                mergea en verde después del attest, según <span class="mono">merge_mode</span> (auto-merge del host donde el host exige los checks, merge propio donde no),
                 y no espera a nadie. Con <span class="mono">integration: null</span> pasa lo mismo
                 en toda la corrida: el PR a producción sigue la misma política.
               </li>

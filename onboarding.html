@@ -1311,9 +1311,9 @@
               </li>
               <li>
                 <b>Historia intocable:</b> nunca se reescribe lo que ya está pusheado, nunca se
-                fuerza un push sobre una rama compartida, y el merge de un PR lo hace GitHub cuando
-                pasan los checks requeridos (<code>edd/evidence</code>), según
-                <code>merge_mode</code>.
+                fuerza un push sobre una rama compartida, y el merge de un PR se hace en verde,
+                según <code>merge_mode</code>: GitHub donde el host exige los checks
+                (<code>edd/evidence</code>), el agente donde no.
               </li>
             </ul>
             <p>
@@ -1324,6 +1324,23 @@
               <code>bun run git:policy setup</code> en una terminal: si administras el repositorio
               te muestra el cambio y te pregunta antes de escribir; si no, te deja un mensaje listo
               para quien lo administre, con los comandos <code>gh api</code>.
+            </p>
+            <p>
+              Antes de esas preguntas, el instalador escribe tu clave pública de firma en
+              <code>.agents/edd/allowed_signers</code> (<code>bun run edd signers</code>): la clave
+              con la que firma git, con su huella SHA256 y el archivo del que la leyó, para que
+              compruebes que es tuya. Es el primer firmante del proyecto y se acepta sin firma
+              mientras la base no liste ninguno, así que súbela en un cambio aparte. Si no tienes
+              una clave SSH de firma configurada, no escribe nada y te dice qué configurar.
+            </p>
+            <p>
+              Con la política de push por defecto, GitHub no exige ningún check, así que con la
+              fusión
+              <code>auto</code> el agente fusiona su propio pull request:
+              <code>bun run git:policy verify --merge &lt;base&gt;</code> lee en verde todos los
+              checks del contrato sobre el último commit, y el agente fusiona ese commit. Con
+              <code>human-approves</code> espera además a que una persona apruebe ese commit, y con
+              <code>manual</code> fusiona una persona.
             </p>
           </div>
         </section>

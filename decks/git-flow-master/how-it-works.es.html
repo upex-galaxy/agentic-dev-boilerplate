@@ -1598,7 +1598,7 @@
             <b>.agents/project.yaml</b></span
           >
           <span class="chip agent"
-            ><span class="dot"></span> mergea con <b>evidencia</b>: auto-merge cuando pasan los checks</span
+            ><span class="dot"></span> mergea con <b>evidencia</b>: en verde, después de verify --merge</span
           >
         </div>
 
@@ -1741,7 +1741,7 @@
             >
             <a class="wf" href="#pr"
               ><span class="lt">PR</span
-              ><span><b>Pull request</b><span>Base según la estrategia; auto-merge con evidencia, y vigila su PR.</span></span></a
+              ><span><b>Pull request</b><span>Base según la estrategia; mergea en verde con evidencia, y vigila su PR.</span></span></a
             >
             <a class="wf" href="#conflictos"
               ><span class="lt sig">X</span
@@ -2324,8 +2324,7 @@
             <h3>Merge según el modo</h3>
             <p>
               <span class="mono">auto</span>: cuando <span class="mono">bun run git:policy verify --merge {base}</span>
-              sale con 0, <span class="mono">gh pr merge --auto --{method}</span>, y GitHub mergea cuando pasan los
-              checks, <span class="mono">edd/evidence</span> incluido. <span class="mono">human-approves</span>: la
+              sale con 0, mergea como dice: donde el host exige los checks, <span class="mono">gh pr merge --auto --{method}</span> y GitHub mergea cuando pasan, <span class="mono">edd/evidence</span> incluido; con el default <span class="mono">evidence</span> del push el host no exige ningún check, así que el agente corre <span class="mono">gh pr merge --{method}</span> él mismo cuando cada check del contrato sale verde en el head. <span class="mono">human-approves</span>: la
               misma llamada, y una persona aprueba. <span class="mono">manual</span>: abre el PR y se detiene. El
               método es un merge commit salvo que <span class="mono">decisions.feature_merge</span> diga otro.
             </p>
@@ -2349,9 +2348,8 @@
         </div>
 
         <div class="gate r">
-          <b>Compuerta</b> Nada de <span class="mono">--auto</span> antes de que pase
-          <span class="mono">bun run git:policy verify --merge {base}</span>; en una base protegida que no lo
-          pasa, la skill se detiene y te lo dice. La compuerta atrapa errores y deriva, no un check
+          <b>Compuerta</b> Nada de <span class="mono">--auto</span> en una base que no exige ningún check, porque mergea de inmediato, en rojo o no. Con checks en rojo o pendientes
+          se espera y se arregla; si <span class="mono">bun run git:policy verify --merge {base}</span> no puede leer el host, la skill se detiene y te lo dice. La compuerta atrapa errores y deriva, no un check
           falsificado a propósito.
         </div>
       </div>
