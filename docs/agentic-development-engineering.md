@@ -68,7 +68,7 @@ That works until it doesn't. The moment the product handles **real money**, **re
 
 The goal of this boilerplate is therefore not to "add some AI to a project," but to install — end-to-end — the **infrastructure, knowledge layer, and workflows** that make agentic development engineering possible at all. A team that adopts this repository gets, on day one:
 
-- A three-tier pipeline (foundation → management → implementation) owned by AI skills, with human checkpoints between stages.
+- A three-tier pipeline (foundation → management → implementation) owned by AI skills, which run stage to stage and report what they decided; a person is asked only for product behaviour, a new security posture and an irreversible or outward action.
 - A structured context layer (`.context/`) the AI reads before it acts.
 - A spec-first artefact chain (Constitution → PRD → SRS → story AC → implementation plan) that every change walks before code is written.
 - A backlog seeded from the PRD with INVEST-validated stories and Gherkin acceptance criteria.
@@ -485,21 +485,22 @@ This is the most important architectural decision in the practice, and the one m
   │ PLANNING │  👤     │   IMPL   │  👤     │  REVIEW  │   👤
   └──────────┘         └──────────┘         └──────────┘
 
-  ● = Human checkpoint. The developer reviews, approves, modifies, or vetoes.
-      Nothing proceeds without review.
+  ● = Report point. The stage summary lands in the report and the run goes on.
+      A project that wants a person to approve at a point declares that stop in
+      `.agents/instructions/agent-project.md`.
 ```
 
 ### Three guarantees
 
 1. **Every subagent reports back.** No silent work. The orchestrator presents a structured summary at the end of each stage.
-2. **The human can stop, redirect, or modify at any checkpoint.** Veto at any gate forces the skill to replan.
+2. **The human can stop, redirect, or modify at any report point.** A veto forces the skill to replan.
 3. **Full transcript is logged.** Every decision, every dispatch, every output is auditable after the fact.
 
 ### Why the checkpoints exist
 
 AI makes mistakes — misreading an AC, picking the wrong abstraction, breaking an unrelated test. Catching those mistakes **between stages** prevents them from cascading. A wrong decision in Planning that reaches Implementation produces broken code. Caught at the Planning gate, it is a two-minute correction.
 
-This is what gives the practice AI **speed** without losing human **judgment**. The skill does the mechanical work; the engineer does the deciding.
+The default is continuous delivery: the Stage 1 plan, the resume of interrupted work and the move to the next ticket of a batch do not wait for a person. The review that stays is the closed list in `.agents/skills/edd/references/human-gates.md`, plus any stop a project declares. This is what gives the practice AI **speed** without losing human **judgment**. The skill does the mechanical work; the engineer does the deciding.
 
 ### Delegation rules
 
@@ -580,7 +581,7 @@ The commands above are the names in this repo's `package.json`; a scaffolded app
 
 Before any push to a protected branch:
 
-- [ ] Plan presented and approved before coding (skill-internal in `/sprint-development`).
+- [ ] Plan stated and reported before coding (skill-internal in `/sprint-development`; a project that wants a person to approve it declares that in `agent-project.md`).
 - [ ] Imports use the aliases `tsconfig.json` `paths` declares (Next.js `@/`). No deep relative imports.
 - [ ] Credentials referenced by variable name (values in `.env`), never hardcoded or printed.
 - [ ] Unit tests pass (when applicable; see `/unit-testing`).

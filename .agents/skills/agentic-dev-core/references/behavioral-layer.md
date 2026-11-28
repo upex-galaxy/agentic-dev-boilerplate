@@ -107,7 +107,7 @@ These guidelines are working when you see:
 - fewer unnecessary changes in diffs;
 - fewer rewrites caused by overcomplication;
 - clarifying questions before implementation instead of after mistakes;
-- plans presented and approved before code is written;
+- plans stated and reported before code is written;
 - sub-agent dispatches that use the 7-component briefing instead of vague hand-offs;
 - for PM Voice, fewer "what does that mean?" follow-ups, faster sign-off on reported work, and headlines that paste into Slack or Jira without rewriting;
 - for Visual Mapping, users who grasp the impact at a glance and paste tables or diagrams into docs without redrawing them.
