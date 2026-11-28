@@ -8,9 +8,9 @@ import { describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 
 import { eddGateReady, migrationFor } from './git-policy.ts';
-import { codeownersLines, gatePaths } from './lib/git-policy-setup.ts';
 import { loadContract, PROJECT_YAML, treeReader } from './lib/edd/contract.ts';
 import { changeDepth, requiredAgentic } from './lib/edd/depth.ts';
+import { codeownersLines, gatePaths } from './lib/git-policy-setup.ts';
 
 const ROOT = resolve(import.meta.dir, '..');
 
@@ -64,7 +64,8 @@ describe('every path the contract asks evidence for resolves to an agentic check
     expect(requiredAgentic(agentic, 'standard', ['src/app/page.tsx']).map(c => c.id)).toContain('app-screens');
     for (const file of ['supabase/migrations/20260101_x.sql', 'middleware.ts', 'src/middleware.ts']) {
       expect(changeDepth([file], depth).depth, file).toBe('deep');
-      expect(requiredAgentic(agentic, 'deep', [file]).map(c => c.id).sort(), file).toEqual(['app-screens', 'data-and-api']);
+      const ids = requiredAgentic(agentic, 'deep', [file]).map(c => c.id).sort();
+      expect(ids, file).toEqual(file.startsWith('supabase/') ? ['app-screens', 'data-and-api', 'gate-tests'] : ['app-screens', 'data-and-api']);
     }
     expect(requiredAgentic(agentic, 'standard', ['src/app/page.test.tsx']).map(c => c.id)).toContain('changed-tests');
   });

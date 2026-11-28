@@ -239,6 +239,7 @@ evidence:
           '**/.editorconfig',
           '**/bunfig.toml',
           '**/.oxlintrc*.json',
+          'supabase/migrations/**',
           '.agents/project.yaml',
           '**/package.json',
           '**/package.yaml',
