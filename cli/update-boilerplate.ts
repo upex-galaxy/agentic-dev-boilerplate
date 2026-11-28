@@ -1096,9 +1096,10 @@ const PBI_MIGRATION_PROMPT_PATH = path.join('.agents', 'prompts', 'pbi-cache-mig
 // back on the next sync.
 //
 // Reachability per TEMPLATE_EXCLUDES entry (only sync-reachable ones live here):
-//  - `.github/workflows/pages.yml` + `ci.yml`: no component syncs `.github`
-//    TODAY, so these are defense-in-depth — the moment a `.github` component (or
-//    a root file-list entry) appears, the guard already stands. Both workflows
+//  - `.github/workflows/pages.yml` + `ci.yml`: only `edd-workflows` syncs
+//    `.github/workflows`, by explicit file name, so these are defense-in-depth —
+//    the moment a wider `.github` component (or a root file-list entry) appears,
+//    the guard already stands. Both workflows
 //    run the boilerplate's own publishing / quality gates; a consumer defines
 //    its own CI.
 //  - `.context/master-implementation-plan.md`: REACHABLE. `.context` is a
