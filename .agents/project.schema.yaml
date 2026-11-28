@@ -313,6 +313,7 @@ evidence:
           'src/**',
           'components/**',
           'lib/**',
+          'middleware.ts',
           '**/*.css',
           '**/*.scss',
           'styles/**',
