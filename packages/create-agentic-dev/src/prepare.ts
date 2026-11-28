@@ -474,6 +474,8 @@ export const TEMPLATE_EXCLUDES: readonly string[] = [
   // "already populated" on first install).
   '.agents/jira-fields.json',
   '.agents/jira-workflows.json',
+  // The maintainers' evidence signer: a project gets its own user's key from bun run edd signers.
+  '.agents/edd/allowed_signers',
   // The boilerplate's own test fixtures. Mirrors BOILERPLATE_TEST_PATHS
   // (cli/lib/boilerplate-only.ts); a test holds the two lists equal.
   'scripts/lib/heavy-e2e.ts',
