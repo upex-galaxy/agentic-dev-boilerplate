@@ -152,6 +152,7 @@ const AGENTS_ROOT_FILES = [...AGENTS_FRAMEWORK_FILES, ...AGENTS_BOOTSTRAP_FILES]
 const CODEX_FRAMEWORK_FILES = ['hooks.json'];
 const PI_ADAPTER_FILES = ['agentic-dev.js'];
 const PI_CONFIG_FILES = ['mcp.json'];
+export const EDD_WORKFLOW_FILES = ['evidence.yml', 'evidence-push.yml', 'contract-checks.yml'];
 const CLAUDE_ROOT_CONFIG_FILES = ['settings.json'];
 // The gitignored files a Claude Code or Codex-managed worktree copies in.
 const WORKTREE_INCLUDE_FILES = ['.worktreeinclude'];
@@ -357,6 +358,7 @@ export const COMPONENTS: Component[] = [
   // Delivered once when missing, then project-owned: a project tunes its own
   // viewport, timeouts or test-id attribute, and a later sync must not undo that.
   { name: 'playwright-cli-config', type: 'file-list', paths: ['.playwright'], files: PLAYWRIGHT_CLI_CONFIG_FILES, bootstrapOnly: true },
+  { name: 'edd-workflows', type: 'file-list', paths: ['.github/workflows'], files: EDD_WORKFLOW_FILES, bootstrapOnly: true },
 ];
 
 // --- ARG PARSE ---
@@ -1134,6 +1136,19 @@ const REPO_ONLY_PATHS = [
 ];
 
 // --- HOOK COMPOSITION ---
+
+export function eddWorkflowsDelivered(summary: Pick<RunSummary, 'applied'>): string[] {
+  const wanted = new Set(EDD_WORKFLOW_FILES.map(f => `.github/workflows/${f}`));
+  return summary.applied.map(a => a.entry.path).filter(p => wanted.has(p));
+}
+
+function makeEddWorkflowsHook(sink: ReportSink): (summary: RunSummary) => Promise<void> {
+  return async (summary: RunSummary): Promise<void> => {
+    for (const p of eddWorkflowsDelivered(summary)) {
+      sink.step(`EDD: delivered ${p} because it was missing; bun sync never overwrites it once it exists.`);
+    }
+  };
+}
 
 /** Run several afterApply hooks in sequence (each isolated; one failure warns, never aborts). */
 function composeHooks(
@@ -2364,6 +2379,7 @@ async function main(): Promise<void> {
             // Alias next: a Claude Code session opened right after
             // the sync must already resolve skills through `.claude/skills`.
             makeAgentCompatibilityHook(sink),
+            makeEddWorkflowsHook(sink),
             // Before the gates: `instructions:check` reads `agent-project.md`'s frontmatter.
             makeProjectInstructionsHook(sink, false),
             makeGatesHook(sink, !parsed.noGates, adoptedRepo, parsed.adopt),

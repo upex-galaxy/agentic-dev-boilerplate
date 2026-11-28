@@ -10,7 +10,7 @@ import { stripYamlComments } from './lib/agents-schema.ts';
 import { unusedHarnessPaths } from './lib/harness-selection.ts';
 import { cleanupDeprecated, isRepoOnlyPath, validateComponentRegistry } from './lib/updater-core.ts';
 import { RETIRED_HARNESS_LAUNCHER, RETIRED_HARNESS_SCRIPTS } from './lib/updater-parity.ts';
-import { backfillProjectYamlFromSchema, COMPONENTS, DEPRECATED_FILES, GATE_SCRIPTS, gateScriptsFor, gatesSummaryLine, MCP_TEMPLATE_AGENTS, MCP_TEMPLATE_FILE, parseArgs, resolveProtectedWatchlist, RETIRED_COMMAND_WRAPPERS, RETIRED_DOCS_FILES, RETIRED_ORCHESTRATION_FILES, RETIRED_SECTION_FILES, RETIRED_SKILL_FILES, runGate, summarizeGates, worktreeRefusal } from './update-boilerplate.ts';
+import { backfillProjectYamlFromSchema, COMPONENTS, DEPRECATED_FILES, eddWorkflowsDelivered, GATE_SCRIPTS, gateScriptsFor, gatesSummaryLine, MCP_TEMPLATE_AGENTS, MCP_TEMPLATE_FILE, parseArgs, resolveProtectedWatchlist, RETIRED_COMMAND_WRAPPERS, RETIRED_DOCS_FILES, RETIRED_ORCHESTRATION_FILES, RETIRED_SECTION_FILES, RETIRED_SKILL_FILES, runGate, summarizeGates, worktreeRefusal } from './update-boilerplate.ts';
 
 const temporaryRoots: string[] = [];
 
@@ -68,6 +68,17 @@ describe('component registry', () => {
   test('.oxlintrc.json ships once (bootstrap-only): downstream receives a config agents:compat:check accepts, and keeps its own overrides', () => {
     expect(COMPONENTS.find(c => c.name === 'oxlint-config')).toMatchObject({ type: 'file-list', paths: ['.'], files: ['.oxlintrc.json'], bootstrapOnly: true });
     expect(COMPONENTS.find(c => c.name === 'tooling')?.files).toEqual(expect.arrayContaining(['.oxlintrc.base.json', 'guard-eslint-plugin.js']));
+  });
+
+  test('bun sync never walks .agents/edd: a project\'s allowed_signers is its own', () => {
+    const covered = COMPONENTS.flatMap(c => c.type === 'file-list' ? (c.files ?? []).map(f => `${c.paths[0]}/${f}`.replace(/^\.\//, '')) : c.paths);
+    expect(covered.filter(p => p === '.agents' || p.startsWith('.agents/edd'))).toEqual([]);
+  });
+
+  test('the three EDD workflows ship once (bootstrap-only): the required checks get a poster, a project copy is never overwritten', () => {
+    expect(COMPONENTS.find(c => c.name === 'edd-workflows')).toMatchObject({ type: 'file-list', paths: ['.github/workflows'], files: ['evidence.yml', 'evidence-push.yml', 'contract-checks.yml'], bootstrapOnly: true });
+    const applied = ['.github/workflows/evidence.yml', '.github/workflows/ci.yml', 'scripts/edd.ts'].map(path => ({ entry: { path } }));
+    expect(eddWorkflowsDelivered({ applied } as unknown as Parameters<typeof eddWorkflowsDelivered>[0])).toEqual(['.github/workflows/evidence.yml']);
   });
 
   test('.claude/settings.json ships once (bootstrap-only) and stays out of every directory component', () => {
