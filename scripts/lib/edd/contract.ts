@@ -11,7 +11,7 @@ export type Depth = typeof DEPTHS[number];
 export const WHERE = ['pre-push', 'ci'] as const;
 
 export interface StaticCheck { id: string, cmd: string, where: string[] }
-export interface AgenticCheck { id: string, kind: string, tool: string | null, envs: string[], min_depth: Depth }
+export interface AgenticCheck { id: string, kind: string, tool: string | null, envs: string[], min_depth: Depth, paths?: string[] }
 export interface DepthRule { paths: string[], depth: Depth }
 export interface Contract {
   include: string[]
@@ -43,8 +43,9 @@ export type Reader = (path: string) => string | null;
 export const PROJECT_YAML = '.agents/project.yaml';
 export const ALLOWED_SIGNERS = '.agents/edd/allowed_signers';
 
-export const DEFAULT_GATE_PATHS = ['.github/workflows/**', '.husky/**', 'scripts/edd.ts', 'scripts/lib/edd/**', 'scripts/git-policy.ts', '.agents/edd/**', 'CODEOWNERS', '.agents/skills/*/evidence.yaml'];
-export const DEFAULT_GATE_KEYS = ['evidence', 'git_strategy.policy'];
+export const DEFAULT_GATE_PATHS = ['.github/workflows/**', '.husky/**', 'scripts/edd.ts', 'scripts/lib/edd/**', 'scripts/git-policy.ts', '.agents/edd/**', 'CODEOWNERS', '.agents/skills/*/evidence.yaml', 'eslint.config*', 'kata-eslint-plugin.js', '**/tsconfig*.json', '.prettierrc*', '.prettierignore', 'bunfig.toml', '.oxlintrc*.json'];
+export const ALWAYS_GATE_KEYS = ['evidence', 'git_strategy.strategy', 'git_strategy.branches', 'git_strategy.protected', 'git_strategy.policy'];
+export const DEFAULT_GATE_KEYS = ALWAYS_GATE_KEYS;
 export const OFF_POLICIES = ['forbidden', 'confirm', 'allowed'];
 
 const DEFAULT_STATIC: { id: string, keys: string[] }[] = [
@@ -101,7 +102,8 @@ function agenticList(v: unknown, what: string): AgenticCheck[] {
     if (!isObject(e) || typeof e.id !== 'string' || !e.id || typeof e.kind !== 'string' || !e.kind) { throw new ContractError(`${what}[${i}] needs a string id and kind`); }
     const envs = strings(e.envs, `${what}[${i}].envs`);
     if (envs.length === 0) { throw new ContractError(`${what}[${i}].envs must name at least one environment`); }
-    return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: depthOf(e.min_depth ?? 'standard', `${what}[${i}].min_depth`) };
+    const paths = strings(e.paths, `${what}[${i}].paths`);
+    return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: depthOf(e.min_depth ?? 'standard', `${what}[${i}].min_depth`), ...(paths.length > 0 ? { paths } : {}) };
   });
 }
 

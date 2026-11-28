@@ -10,7 +10,7 @@ Two artifacts carry a delivery's evidence. The **record** is the gate's full acc
 | Artifacts | `<primary-root>/.session/evidence/artifacts/<subject-sha>/<check-id>/<env>/`: traces, screenshots, transcripts, plus one `verdict.json` per folder |
 | In git | never; `.session/` is ignored |
 | Writer | `bun run edd gate` (pre-push hook) and `bun run edd verify --ci` (CI). The agent never writes it |
-| When | every push the hook sees and every CI run of the verifier; the CI copy goes to the job summary and an Actions artifact |
+| When | every gate run of the pre-push hook and every CI run of the verifier. One file per gate run: a later hook gate can still refuse the push. The CI copy goes to the job summary and an Actions artifact |
 
 The schema is `edd-evidence/1`. Its sections, in order:
 
@@ -26,11 +26,11 @@ The schema is `edd-evidence/1`. Its sections, in order:
 | `producer` | hash of the gate script that wrote it, worktree and session |
 | `result` | `pass` or `fail` |
 
-How a person sees it: in a PR, the body's evidence section is rendered from the record (`bun run edd render --pr`) and the CI verifier keeps one sticky comment with the verified copy. After a direct push the hook prints the record path and a one-line verdict, and `git log --format='%(trailers:key=Evidence-Digest)'` lists every attested push. Heavy artifacts are published for a person separately; the record holds only their hashes.
+How a person sees it: in a PR, the body's evidence section is a fresh verification against the merge base (`bun run edd render --pr` never reads a local record), and the CI verifier keeps one sticky comment with the verified copy. After a direct push the hook prints the record path and a one-line verdict, and `git log --format='%(trailers:key=Evidence-Digest)'` lists every attested push. Heavy artifacts are published for a person separately; the record holds only their hashes.
 
 ## The evidence commit
 
-After the agentic run, the author or tester session runs `bun run edd attest`. The script, not the agent, hashes every artifact, checks that each required agentic check left at least one artifact of its `kind`, that traces and screenshots are newer than the code commit and that traces hit the host of the declared environment. Then it creates an empty, signed commit on top of the code.
+After the agentic run, the author or tester session runs `bun run edd attest`. The script, not the agent, hashes every artifact, checks that each required agentic check left at least one artifact of its `kind`, that traces and screenshots are newer than the code commit, that traces hit the host of the declared environment, and that a `test-run` check's JUnit XML or Playwright JSON report ran at least one test with none failing. Then it creates an empty, signed commit on top of the code.
 
 The layout `attest` reads: one folder per required check and environment, `.session/evidence/artifacts/<subject-sha>/<check-id>/<env>/`, holding the artifact files and a `verdict.json` with `verdict` (`pass` to deliver), an optional `verdict_by` and an optional `claim`. At depth `deep` every environment of the check needs its folder; below it, one is enough. The tester passes its own label with `bun run edd attest --tester <label>` (or `EDD_TESTER`): it becomes the `verdict_by` of every folder whose `verdict.json` names none, a different `verdict_by` in the file is refused, and at depth `standard` or deeper it must differ from the `Session:` trailer of every code commit. A subagent tester uses `<author label>/tester`:
 
@@ -58,12 +58,20 @@ The check `edd/evidence` runs the verifier from the **default** branch's code (`
 |---|---|
 | the evidence commit changes no file (its tree equals its parent's) | evidence never smuggles code |
 | its subject is the commit below it, or the patch-id still matches | a clean merge of the base keeps the evidence; any change to the PR's own diff voids it |
-| the signature is valid against the allowed-signers list read from the base | a PR cannot add its own key |
+| the signature is valid against the allowed-signers list read from the base | a PR cannot add its own key once a signer is listed |
 | the contract digest matches the base's contract | a PR cannot weaken its own contract |
 | recomputed depth is not above the attested depth | the attest cannot under-declare |
-| every `verdict_by` differs from the `Session:` trailer of the code commits | the author is not its own tester |
+| at depth `standard` or deeper, every `verdict_by` differs from the `Session:` trailer of the code commits | the author is not its own tester |
 
 Static checks run as ordinary required CI jobs next to it.
+
+**The first signer is trusted on first use.** The installer and `bun run agents:setup` write the user's own public signing key (`git config user.signingkey`) to `.agents/edd/allowed_signers` with `bun run edd signers`, and say what to configure when there is none. While the base lists no signer, the change that adds the file needs no signature for it; anything else in that change that needs agentic evidence still needs evidence signed by a key the base lists, so the first signer lands in a change of its own. From then on only a key already listed at the base can add another. `bun sync` never writes the file.
+
+A line counts as a signer only when it parses as `principal [options] keytype base64` and the base64 key names its own key type, so a file with only its comment header, blank lines or a malformed line lists no signer, and the next change can still seat the first one. The verifier never follows a symlink at that path: at the base a symlink lists no signer, and in a change it fails the verification with the fix (`git rm` the link, run `bun run edd signers`, commit the file it writes on its own). `bun run edd signers` refuses to write through one.
+
+**A copy seats its own first signer too.** A fork, a clone or an old template copy carries the boilerplate's committed `allowed_signers`, which lists only the maintainer's key, so nobody in the copy could ever sign. The verifier treats such a base as listing no signer when it is an untouched copy: its `allowed_signers`, at the base and in every earlier version of the file, lists only boilerplate maintainer keys; every evidence commit in its history verifies against those keys alone; and the repository is not one of the boilerplates themselves (in CI, by the repository name GitHub reports; on the local gate, by the `origin` remote). A project that ever seated a signer of its own, or delivered under evidence with one, is not an untouched copy, and getting back to a maintainer-only file takes evidence signed by its own key, which that history then shows. `bun run edd signers` and `bun run agents:setup` replace the maintainer key with the user's in an untouched copy and commit the file on its own; the boilerplates keep the maintainer's key.
+
+Trust is per key, not per committer. Git finds the principal by the key that signed, so the principal in `allowed_signers` is a label and never binds to the commit's author, and the record's `signer` is the key fingerprint. `bun run edd signers` resolves a relative `user.signingkey` from the top of the worktree, the way git does when it runs `ssh-keygen` to sign, and prints the key's SHA256 fingerprint and the file it read it from, so the user can check that the key is their own.
 
 ## What this can and cannot guarantee
 
@@ -72,10 +80,10 @@ The gate protects against mistakes and drift, not against an agent that delibera
 | Caught: mistakes and drift | Not caught: an agent that deliberately forges |
 |---|---|
 | a static check that fails: the pre-push gate re-runs it and CI runs it again | a green `edd/evidence` posted by a workflow the PR itself adds: same Actions app, same name, so the ruleset accepts it |
-| evidence attested for another diff, or left stale by a later code change (patch-id) | a weakened static level: the static jobs run the PR's own workflow files and `package.json` scripts, so a PR that edits them is judged by its edited checks |
+| evidence attested for another diff, or left stale by a later code change (patch-id) | a weakened static level below the script a contract `cmd` names: the static jobs run the PR's own workflow files, tool configs and the files that script runs, so a PR that edits them is judged by its edited checks (a changed `package.json` script itself is a gate key, `contract.md`) |
 | a contract, signer list or verifier weakened by the change it judges, when the real verifier runs | that the agentic test happened as claimed: an agent holding the signing key and the tools can fabricate artifacts and the tester's claim |
 | the author giving its own agentic verdict (`verdict_by` against the `Session:` trailer) | that session labels are real: they are self-declared and as honest as the harness's identity hook |
-| a status posted with a personal token | a direct push beyond the local hook: the agent controls that machine, and CI on the pushed branch catches a problem only after the fact |
+| a status posted with a personal token | a direct push beyond the local hook: the agent controls that machine, and CI on the pushed branch catches a problem only after the fact. A force push to the default branch fails that CI run, and so does a push that recreates it while the repository holds other branches or tags, because no previous tip and no base contract remain to verify against. The first push of a new repository, with no other branch or tag, passes with a note. A push to any other branch is judged against the contract of `origin/<default>`, and the pre-push gate refuses to delete a protected branch |
 | every attested delivery stays in git history with its digests | the artifacts themselves after the retention window |
 
 A change to the gate itself is delivered like any other change, so the right column includes a PR that loosens the gate. What covers it: the change takes depth `standard` or deeper, the record flags it as `touches_gate`, and a repo on `human-approves` lists the gate paths in CODEOWNERS so a person reviews them. Agents push with the owner's own GitHub identity, so the host cannot tell the owner from the agent, and the owner accepted this risk for their repositories.

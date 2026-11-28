@@ -7,14 +7,14 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFile
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, parseEvidenceMessage, readEvidenceMessage } from './attest.ts';
-import { contractDigest, ContractError, gateKeysTouched, loadContract, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
-import { changeDepth, gatePathsTouched, requiredAgentic } from './depth.ts';
+import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, parseEvidenceMessage, readEvidenceMessage, testRunProblems } from './attest.ts';
+import { contractDigest, ContractError, gateKeysTouched, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
+import { changeDepth, gatePathsTouched, globMatch, requiredAgentic } from './depth.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { primaryRoot } from './git.ts';
 import { patchId } from './patch-id.ts';
 import { pruneArtifacts, readRecord, renderMarkdown, writeRecord } from './record.ts';
-import { checkSignature, verifyAgentic } from './verify.ts';
+import { checkSignature, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
 
 const repos: Repo[] = [];
 function repo(): Repo {
@@ -468,6 +468,158 @@ describe('record', () => {
     expect(md).toContain('## Evidence');
     expect(md).toContain('Touches gate files: yes (.husky/pre-push). Informational only');
     expect(md).toContain('a &#124; b');
+    expect(md).not.toContain('signed by an allowed key');
+    expect(md).toContain('No evidence commit with a valid signature is bound to this diff');
+  });
+
+  test('the proof sentence appears only over a valid signature', () => {
+    const signed = { ...rec('abc'), agentic: { required: ['screens'], evidence_commit: 'e', signature: 'valid' as const, signer: 'SHA256:x', checks: [] } };
+    const md = renderMarkdown(signed);
+    expect(md).toContain('signed by an allowed key');
     expect(md).toContain('it does not stop an agent that deliberately forges a check');
+  });
+});
+
+describe('a test-run check asks for a run of the changed tests', () => {
+  const specs = { id: 'changed-specs', kind: 'test-run', tool: 'playwright', envs: ['local'], min_depth: 'standard' as const, paths: ['tests/**'] };
+  const screens = { id: 'board-screens', kind: 'screenshots', tool: 'playwright-cli', envs: ['local'], min_depth: 'light' as const, paths: ['cli/sprint-board/app/**'] };
+
+  test('a check with paths is required only when the change touches them', () => {
+    expect(requiredAgentic([specs, screens], 'standard', ['tests/e2e/login.spec.ts']).map(c => c.id)).toEqual(['changed-specs']);
+    expect(requiredAgentic([specs, screens], 'standard', ['cli/sprint-board/app/styles.css']).map(c => c.id)).toEqual(['board-screens']);
+    expect(requiredAgentic([specs, screens], 'standard', ['.husky/pre-push'])).toEqual([]);
+    expect(requiredAgentic([{ ...specs, paths: undefined }], 'standard', ['.husky/pre-push']).map(c => c.id)).toEqual(['changed-specs']);
+  });
+
+  test('paths parse from the contract and stay out of the digest when absent', () => {
+    const r = repo();
+    r.write('.agents/project.yaml', projectYaml('evidence:\n  agentic:\n    - { id: changed-specs, kind: test-run, envs: [local], paths: [\'tests/**\'] }\n    - { id: screens, kind: screenshots, envs: [local] }\n'));
+    const loaded = loadContract(treeReader(r.dir), 'wt');
+    expect(loaded.contract.agentic[0].paths).toEqual(['tests/**']);
+    expect('paths' in loaded.contract.agentic[1]).toBe(false);
+  });
+
+  test('the report must show tests and no failure: JUnit XML or Playwright JSON', () => {
+    const r = repo();
+    const f = (name: string, text: string): string => { const p = join(r.dir, name); writeFileSync(p, text); return p; };
+    expect(testRunProblems([f('ok.xml', '<testsuites><testsuite name="a" tests="3" failures="0" errors="0"></testsuite></testsuites>')])).toEqual([]);
+    expect(testRunProblems([f('red.xml', '<testsuite name="a" tests="3" failures="1" errors="0"></testsuite>')])).toEqual(['the test-run report has 1 failing test(s)']);
+    expect(testRunProblems([f('ok.json', JSON.stringify({ stats: { expected: 2, unexpected: 0, flaky: 0 } }))])).toEqual([]);
+    expect(testRunProblems([f('skipped.xml', '<testsuite tests="3" skipped="3" failures="0"></testsuite>')])).toEqual(['the test-run report ran no test']);
+    expect(testRunProblems([f('empty.json', JSON.stringify({ stats: { expected: 0, unexpected: 0 } }))])).toEqual(['the test-run report ran no test']);
+    expect(testRunProblems([f('trace.zip', 'zip')])[0]).toContain('no JUnit XML or Playwright JSON report');
+  });
+
+  test('attest refuses a test-run folder whose report is red', () => {
+    const r = repo();
+    const root = join(r.dir, 'art');
+    mkdirSync(join(root, 'changed-specs', 'local'), { recursive: true });
+    writeFileSync(join(root, 'changed-specs', 'local', 'results.xml'), '<testsuite tests="2" failures="1"></testsuite>');
+    writeFileSync(join(root, 'changed-specs', 'local', 'verdict.json'), JSON.stringify({ verdict: 'pass', verdict_by: 't' }));
+    const { problems } = collectChecks({ root, required: [specs], depth: 'standard', subjectTime: 0, environments: { local: { web_url: null } } });
+    expect(problems).toEqual(['changed-specs/local: the test-run report has 1 failing test(s)']);
+  });
+});
+
+describe('the first signer never vouches for the rest of its own change', () => {
+  test('evidence signed by the key the change itself adds is not trusted', () => {
+    const r = repo();
+    const keyDir = join(r.dir, '..', 'key');
+    mkdirSync(keyDir);
+    const gen = Bun.spawnSync(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'test', '-f', join(keyDir, 'k')], { stdout: 'pipe', stderr: 'pipe' });
+    expect(gen.exitCode).toBe(0);
+    const pub = readFileSync(join(keyDir, 'k.pub'), 'utf8').trim().split(/\s+/).slice(0, 2).join(' ');
+    const contract = 'evidence:\n  agentic:\n    - { id: screens, kind: screenshots, envs: [local], min_depth: standard }\n  depth:\n    default: none\n    rules:\n      - { paths: [\'.agents/edd/**\', \'app/**\'], depth: standard }\n';
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(contract) });
+    const code = r.commit('feat: x\n\nSession: author', { '.agents/edd/allowed_signers': `test@example.com namespaces="git" ${pub}\n`, 'app/a.ts': '1\n' });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const payload = { schema: AGENTIC_SCHEMA, subject: code, patch_id: patchId(r.dir, base, code), depth: 'standard' as const, contract_digest: loaded.digest, checks: [{ id: 'screens', verdict: 'pass', verdict_by: 'tester', env: 'local', artifacts: [{ path: 'a.png', sha256: 'x', bytes: 1 }] }] };
+    const msg = join(r.dir, '..', 'EVMSG');
+    writeFileSync(msg, evidenceMessage(payload, 'wt', 'author'));
+    r.git('-c', 'gpg.format=ssh', '-c', `user.signingkey=${join(keyDir, 'k.pub')}`, 'commit', '-q', '--allow-empty', '-S', '-F', msg);
+    const head = r.git('rev-parse', 'HEAD');
+    const v = verifyAgentic({ cwd: r.dir, base, head, loaded, allowedSigners: null });
+    expect(v.signature).not.toBe('valid');
+    expect(v.ok).toBe(false);
+  });
+});
+
+describe('scriptRefs: the package.json scripts a command reaches', () => {
+  test.each([
+    ['bun run leaf', ['leaf']],
+    ['bun --bun run leaf', ['leaf']],
+    ['bun --filter=. run leaf', ['leaf']],
+    ['bun --filter . run leaf', ['leaf']],
+    ['bun run --silent leaf', ['leaf']],
+    ['bun run "leaf"', ['leaf']],
+    ['bun run \'leaf\'', ['leaf']],
+    ['bun leaf', ['leaf']],
+    ['npm run leaf', ['leaf']],
+    ['npm test', ['test']],
+    ['pnpm leaf', ['leaf']],
+    ['pnpm run leaf', ['leaf']],
+    ['yarn leaf', ['leaf']],
+    ['yarn run leaf', ['leaf']],
+    ['FOO=1 env BAR=2 bun run leaf', ['leaf']],
+    ['sh -c \'bun run leaf\'', ['leaf']],
+    ['bun run a && npm run b; yarn c | pnpm d', ['a', 'b', 'c', 'd']],
+    ['bun x leaf', []],
+    ['bunx --bun leaf', []],
+    ['npm install', []],
+  ] as const)('%s', (text, names) => {
+    expect(scriptRefs(text)).toEqual({ names: [...names], opaque: false });
+  });
+
+  test('a runner or a name it cannot read makes the reach opaque', () => {
+    expect(scriptRefs('$npm_execpath run leaf').opaque).toBe(true);
+    expect(scriptRefs('bun run $NAME').opaque).toBe(true);
+    expect(scriptRefs('bun run `echo leaf`').opaque).toBe(true);
+  });
+
+  test('the reach follows script to script and reports an opaque body', () => {
+    expect(reachedScripts(['bun run a'], { a: 'bun --bun run b', b: 'tsc' })).toEqual({ names: ['a', 'b'], opaque: false });
+    expect(reachedScripts(['bun run a'], { a: '$npm_execpath run b' }).opaque).toBe(true);
+  });
+});
+
+describe('the tool configs a static check reads are gate paths', () => {
+  const root = join(import.meta.dir, '..', '..', '..');
+  const schema = readFileSync(join(root, '.agents', 'project.schema.yaml'), 'utf8');
+  test.each([
+    ['this repo', loadContract(treeReader(root), 'working tree')],
+    ['the shipped schema', loadContract(p => (p === PROJECT_YAML ? schema : null), 'schema')],
+  ] as const)('%s', (_, loaded) => {
+    for (const file of ['eslint.config.js', 'eslint.config.base.js', 'kata-eslint-plugin.js', 'tsconfig.json', 'tsconfig.base.json', 'packages/x/tsconfig.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json', '.oxlintrc.base.json']) {
+      expect(changeDepth([file], loaded.contract.depth).depth, file).toBe('standard');
+      expect(gatePathsTouched([file], loaded.contract.human.paths), file).toEqual([file]);
+    }
+    for (const file of ['bun.lock', 'node_modules/.bin/prettier', 'scripts/lint-docs.ts']) {
+      expect(changeDepth([file], loaded.contract.depth).depth, file).toBe('none');
+    }
+  });
+});
+
+describe('a gate path never resolves to no agentic check', () => {
+  const root = join(import.meta.dir, '..', '..', '..');
+  const schema = readFileSync(join(root, '.agents', 'project.schema.yaml'), 'utf8');
+  const sample = (glob: string): string => glob.replace(/\*\*/g, 'a/b').replace(/\*/g, 'x');
+  test.each([
+    ['this repo', loadContract(treeReader(root), 'working tree')],
+    ['the shipped schema', loadContract(p => (p === PROJECT_YAML ? schema : null), 'schema')],
+  ] as const)('%s', (_, loaded) => {
+    const { agentic, depth, human } = loaded.contract;
+    for (const glob of human.paths) {
+      const file = sample(glob);
+      expect(globMatch(glob, file)).toBe(true);
+      expect(requiredAgentic(agentic, changeDepth([file], depth).depth, [file]).map(c => c.id), file).toContain('gate-tests');
+    }
+    for (const file of ['.agents/project.yaml', 'package.json']) {
+      expect(requiredAgentic(agentic, 'standard', [file]).map(c => c.id), file).toContain('gate-tests');
+    }
+    for (const file of ['eslint.config.js', 'tsconfig.json', 'tsconfig.base.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json']) {
+      expect(changeDepth([file], depth).depth, file).toBe('standard');
+    }
+    expect(requiredAgentic(agentic, 'light', ['cli/evidence-page/x.ts']).map(c => c.id)).not.toContain('board-screens');
+    expect(requiredAgentic(agentic, 'light', ['cli/sprint-board/app/x.ts']).map(c => c.id)).toContain('board-screens');
   });
 });

@@ -8,12 +8,13 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
-import { ALLOWED_SIGNERS, ContractError, DEPTHS, gateKeysTouched, loadContract, readProjectDoc, refReader, sha256, treeReader } from './lib/edd/contract.ts';
-import { changeDepth, gatePathsTouched, requiredAgentic } from './lib/edd/depth.ts';
-import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
+import { ContractError, DEPTHS, loadContract, readProjectDoc, refReader, sha256, treeReader } from './lib/edd/contract.ts';
+import { gatePathsTouched, requiredAgentic } from './lib/edd/depth.ts';
+import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { authorSessions, coverageProblems, isEvidenceCommit, testerProblems, verifyAgentic } from './lib/edd/verify.ts';
+import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
+import { authorSessions, changeDepthWithKeys, coverageProblems, gateKeysChanged, isEvidenceCommit, testerProblems, untouchedCopy, verifyAgentic } from './lib/edd/verify.ts';
 
 const USAGE = `Usage: bun run edd <command>
 
@@ -36,6 +37,11 @@ const USAGE = `Usage: bun run edd <command>
            Delete artifact folders past the retention; records are never deleted.
   check <id>
            Run one static check of the contract whose where includes ci.
+  check --list
+           Print the ids of the contract's ci checks as a JSON array.
+  signers [--replace]
+           Write the public key of git's user.signingkey to .agents/edd/allowed_signers
+           when the file lists no signer yet (--replace: even when it does).
 `;
 
 const argv = process.argv.slice(2);
@@ -90,9 +96,7 @@ function scriptSha(read: Reader): string | null {
 }
 
 function originSlug(): string | null {
-  const url = git(CWD, ['remote', 'get-url', 'origin']).out.trim();
-  const m = url.match(/github\.com[:/]([^/]+)\/(.+?)(?:\.git)?$/);
-  return m ? `${m[1]}/${m[2]}` : null;
+  return remoteSlug(CWD);
 }
 
 function load(read: Reader, source: string): LoadedContract {
@@ -135,12 +139,9 @@ function runStatic(checks: StaticCheck[]): StaticResult[] {
   return out;
 }
 
-function touches(files: string[], loaded: LoadedContract, head: string): EvidenceRecord['touches_gate'] {
+function touches(files: string[], loaded: LoadedContract, base: string, head: string): EvidenceRecord['touches_gate'] {
   const paths = gatePathsTouched(files, loaded.contract.human.paths);
-  let headDoc: Record<string, unknown> | null = null;
-  try { headDoc = readProjectDoc(refReader(CWD, head)); }
-  catch { headDoc = null; }
-  const keys = gateKeysTouched(loaded.doc, headDoc, loaded.contract.human.keys);
+  const keys = gateKeysChanged(CWD, base, head, loaded);
   return { touched: paths.length > 0 || keys.length > 0, paths, keys };
 }
 
@@ -190,9 +191,25 @@ function parseRefs(text: string): PushLine[] {
   return text.split('\n').map(l => l.trim().split(/\s+/)).filter(p => p.length >= 4).map(([localRef, localSha, remoteRef, remoteSha]) => ({ localRef, localSha, remoteRef, remoteSha }));
 }
 
+function declaredProduction(ref: string): string | null {
+  try {
+    const gs = readProjectDoc(refReader(CWD, ref))?.git_strategy as { branches?: { production?: unknown } } | undefined;
+    const declared = gs?.branches?.production;
+    return typeof declared === 'string' && declared ? declared : null;
+  }
+  catch { return null; }
+}
+
+function productionTip(production: string): string | null {
+  const head = resolveCommit(CWD, 'refs/remotes/origin/HEAD');
+  if (head === null) { return resolveCommit(CWD, `refs/remotes/origin/${production}`); }
+  const declared = declaredProduction(head);
+  return (declared === null ? null : resolveCommit(CWD, `refs/remotes/origin/${declared}`)) ?? head;
+}
+
 function baseFor(head: string, remoteSha: string, production: string): string {
   if (!isZeroOid(remoteSha) && isCommit(CWD, remoteSha)) { return remoteSha; }
-  const prod = resolveCommit(CWD, `refs/remotes/origin/${production}`);
+  const prod = productionTip(production);
   return (prod && mergeBase(CWD, head, prod)) ?? EMPTY_TREE;
 }
 
@@ -209,16 +226,33 @@ async function gate(): Promise<number> {
   else { refs = parseRefs(await Bun.stdin.text()); }
   let failed = false;
   for (const r of refs) {
-    if (isZeroOid(r.localSha) || !r.remoteRef.startsWith('refs/heads/')) { continue; }
+    if (!r.remoteRef.startsWith('refs/heads/')) { continue; }
+    if (isZeroOid(r.localSha)) {
+      const name = r.remoteRef.slice('refs/heads/'.length);
+      const tip = productionTip(wt.facts.production);
+      const judged = tip ? tryLoad(refReader(CWD, tip), tip) : wt;
+      const c = typeof judged === 'string' ? wt : judged;
+      if ((c.facts.policy === 'evidence' || wt.facts.policy === 'evidence') && c.facts.protected.includes(name)) {
+        say(`edd gate: FAIL deleting ${r.remoteRef}: ${name} is protected in the contract read from ${c.source}, and the evidence gate never deletes a protected branch.`);
+        failed = true;
+      }
+      continue;
+    }
     const base = baseFor(r.localSha, r.remoteSha, wt.facts.production);
-    const source = base === EMPTY_TREE ? 'working tree' : base;
+    let source = base === EMPTY_TREE ? 'working tree' : base;
     const problems: string[] = [];
-    const read = base === EMPTY_TREE ? treeReader(CWD) : refReader(CWD, base);
-    const tried = tryLoad(read, source);
+    let read = base === EMPTY_TREE ? treeReader(CWD) : refReader(CWD, base);
+    let tried = tryLoad(read, source);
+    const branch = r.remoteRef.startsWith('refs/heads/') ? r.remoteRef.slice('refs/heads/'.length) : null;
+    const prodTip = productionTip(wt.facts.production);
+    if (branch !== null && !(typeof tried === 'string' ? wt : tried).facts.protected.includes(branch) && prodTip && prodTip !== base) {
+      source = prodTip;
+      read = refReader(CWD, prodTip);
+      tried = tryLoad(read, source);
+    }
     const loaded = typeof tried === 'string' ? wt : tried;
     if (wt.facts.policy !== 'evidence' && loaded.facts.policy !== 'evidence' && typeof tried !== 'string') { continue; }
     if (typeof tried === 'string') { problems.push(tried); }
-    const branch = r.remoteRef.startsWith('refs/heads/') ? r.remoteRef.slice('refs/heads/'.length) : null;
     const isProtected = branch !== null && loaded.facts.protected.includes(branch);
     const head = resolveCommit(CWD, 'HEAD');
     if (head !== r.localSha) { problems.push(`HEAD is ${head?.slice(0, 12) ?? 'unborn'}, the push sends ${r.localSha.slice(0, 12)}: check out the commit you push so the checks run on it`); }
@@ -229,16 +263,16 @@ async function gate(): Promise<number> {
       : loaded.contract.static.filter(s => s.where.includes('pre-push')).map(s => ({ id: s.id, cmd: s.cmd, exit: null, ms: 0, output_sha256: null, ran_at: null, skipped: 'the pushed commit is not the checked-out tree' }));
     const files = changedFiles(CWD, base, r.localSha);
     const agentic = isProtected
-      ? verifyAgentic({ cwd: CWD, base, head: r.localSha, loaded, allowedSigners: base === EMPTY_TREE ? null : refReader(CWD, base)(ALLOWED_SIGNERS) })
+      ? verifyAgentic({ cwd: CWD, base, head: r.localSha, loaded, allowedSigners: base === EMPTY_TREE ? null : signersAt(CWD, base), untouchedCopy: base !== EMPTY_TREE && untouchedCopy(CWD, base, originSlug()) })
       : (() => {
-          const d = changeDepth(files, loaded.contract.depth);
+          const d = changeDepthWithKeys(CWD, base, files, r.localSha, loaded);
           try { return emptyAgentic(d.depth, d.reasons, patchId(CWD, base, r.localSha)); }
           catch (e) {
             if (!(e instanceof DiffTooLarge)) { throw e; }
             return { ...emptyAgentic(d.depth, d.reasons, 'unknown'), ok: false, problems: [e.message] };
           }
         })();
-    const rec = record({ sha: r.localSha, base, branch, repo: originSlug(), remoteRef: r.remoteRef, flow: isProtected ? 'direct' : 'pr', where: 'pre-push', loaded, read, agentic, statics, ready: null, touches: touches(files, loaded, r.localSha), problems });
+    const rec = record({ sha: r.localSha, base, branch, repo: originSlug(), remoteRef: r.remoteRef, flow: isProtected ? 'direct' : 'pr', where: 'pre-push', loaded, read, agentic, statics, ready: null, touches: touches(files, loaded, base, r.localSha), problems });
     const path = writeRecord(PRIMARY, rec);
     say(`edd gate: ${rec.result.toUpperCase()} ${r.localSha.slice(0, 12)} -> ${r.remoteRef} (depth ${rec.contract.depth}). Record: ${path}`);
     for (const p of rec.problems) { say(`  - ${p}`); }
@@ -265,8 +299,9 @@ async function attest(): Promise<number> {
   const contractSha = resolveCommit(CWD, contractRef) ?? base;
   const loaded = load(refReader(CWD, contractSha), contractSha === base ? baseRef : contractRef);
   for (const w of loaded.warnings) { say(`edd: warning: ${w}`); }
-  const { depth } = changeDepth(changedFiles(CWD, base, subject), loaded.contract.depth, raise as Depth | null);
-  const required = requiredAgentic(loaded.contract.agentic, depth);
+  const files = changedFiles(CWD, base, subject);
+  const { depth } = changeDepthWithKeys(CWD, base, files, subject, loaded, raise as Depth | null);
+  const required = requiredAgentic(loaded.contract.agentic, depth, files);
   if (required.length === 0) {
     say(`edd attest: depth ${depth} requires no agentic evidence; nothing to attest.`);
     return 0;
@@ -300,7 +335,7 @@ function verifyLocal(): number {
   const head = resolveCommit(CWD, positional()[0] ?? 'HEAD');
   if (!base || !head) { return die('base or head is not a commit'); }
   const read = refReader(CWD, base);
-  const v = verifyAgentic({ cwd: CWD, base, head, loaded: load(read, baseRef), allowedSigners: read(ALLOWED_SIGNERS) });
+  const v = verifyAgentic({ cwd: CWD, base, head, loaded: load(read, baseRef), allowedSigners: signersAt(CWD, base), untouchedCopy: untouchedCopy(CWD, base, originSlug()) });
   say(`edd verify: ${v.ok ? 'PASS' : 'FAIL'} depth ${v.depth}, required [${v.required.join(', ')}], evidence ${v.evidenceCommit?.slice(0, 12) ?? 'none'}, signature ${v.signature}`);
   for (const p of v.problems) { say(`  - ${p}`); }
   return v.ok ? 0 : 1;
@@ -326,7 +361,7 @@ interface PullRequestEvent {
 
 const THREADS_QUERY = 'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved comments(first:1){nodes{author{login}}}}}}}}';
 
-function readyState(pr: PullRequestEvent, repo: string, loaded: LoadedContract, problems: string[]): ReadyState {
+function readyState(pr: PullRequestEvent, repo: string, loaded: LoadedContract): ReadyState {
   const [owner, name] = repo.split('/');
   const res = ghJson(['graphql', '-f', `query=${THREADS_QUERY}`, '-F', `owner=${owner}`, '-F', `name=${name}`, '-F', `number=${pr.number}`]) as { data?: { repository?: { pullRequest?: { reviewThreads?: { nodes?: { isResolved: boolean, comments?: { nodes?: { author?: { login?: string } }[] } }[] } } } } } | null;
   const threads = res?.data?.repository?.pullRequest?.reviewThreads?.nodes ?? null;
@@ -348,9 +383,6 @@ function readyState(pr: PullRequestEvent, repo: string, loaded: LoadedContract, 
     tracker_link: key === null || (pr.body ?? '').includes(key),
     title_ok: CONVENTIONAL.test(title) && title.length < 70,
   };
-  if (!state.assignee) { problems.push('the PR has no assignee'); }
-  if (!state.tracker_link) { problems.push(`the branch names ${key}, the PR body does not link it`); }
-  if (!state.title_ok) { problems.push('the PR title is not a conventional title under 70 characters'); }
   return state;
 }
 
@@ -364,11 +396,16 @@ function upsertComment(repo: string, number: number, body: string): void {
   if (ghJson(args) === null) { say('edd: warning: the PR comment could not be written'); }
 }
 
+function otherRefs(branch: string): string[] {
+  const out = git(CWD, ['for-each-ref', '--format=%(refname)', 'refs/remotes/origin', 'refs/tags']).out.split('\n').map(s => s.trim()).filter(Boolean);
+  return out.filter(r => r !== 'refs/remotes/origin/HEAD' && r !== `refs/remotes/origin/${branch}`);
+}
+
 function verifyCi(): number {
   const eventName = process.env.GITHUB_EVENT_NAME ?? '';
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (!eventPath) { return die('verify --ci needs GITHUB_EVENT_PATH (run it inside GitHub Actions)'); }
-  const ev = JSON.parse(readFileSync(eventPath, 'utf8')) as { pull_request?: PullRequestEvent, before?: string, after?: string, ref?: string, repository?: { full_name?: string, default_branch?: string } };
+  const ev = JSON.parse(readFileSync(eventPath, 'utf8')) as { pull_request?: PullRequestEvent, before?: string, after?: string, ref?: string, created?: boolean, forced?: boolean, repository?: { full_name?: string, default_branch?: string } };
   const repo = ev.repository?.full_name ?? null;
   const problems: string[] = [];
   let base: string;
@@ -376,6 +413,7 @@ function verifyCi(): number {
   let branch: string | null;
   let flow: EvidenceRecord['push']['flow'];
   let pr: PullRequestEvent | null = null;
+  let pushContract: string | null = null;
   if (eventName === 'pull_request_target' && ev.pull_request) {
     pr = ev.pull_request;
     base = pr.base.sha;
@@ -390,12 +428,27 @@ function verifyCi(): number {
     branch = ev.ref.startsWith('refs/heads/') ? ev.ref.slice('refs/heads/'.length) : null;
     const before = ev.before ?? '';
     const prod = ev.repository?.default_branch ?? 'main';
-    base = !isZeroOid(before) && isCommit(CWD, before) ? before : ((resolveCommit(CWD, `refs/remotes/origin/${prod}`) && mergeBase(CWD, head, `refs/remotes/origin/${prod}`)) ?? EMPTY_TREE);
+    const absent = before === '' || isZeroOid(before);
+    const known = !absent && isCommit(CWD, before);
+    if (branch === prod && (!known || ev.forced === true)) {
+      const others = absent ? otherRefs(branch) : [];
+      if (absent && ev.created === true && ev.forced !== true && others.length === 0) {
+        say(`edd verify: ${ev.ref} was created by this push and the repository holds no other branch or tag, so this is its first push: there is no previous tip to verify against. Nothing is verified; the next push is verified against this one.`);
+        return 0;
+      }
+      say(absent
+        ? `edd verify: ${ev.ref} was created by this push, but the repository already holds ${others.length > 0 ? others.slice(0, 3).join(', ') : 'a push GitHub did not mark as a creation'}, so this may be a delete and recreate of a branch that existed: there is no previous tip to verify against and no base contract to read; verification refused.`
+        : `edd verify: a force push rewrote the default branch ${ev.ref} (previous tip ${before.slice(0, 12)}${known ? '' : ', not in the checkout'}), so the range and its base contract cannot be trusted; verification refused.`);
+      return 1;
+    }
+    const prodTip = branch === prod ? null : resolveCommit(CWD, `refs/remotes/origin/${prod}`);
+    base = known ? before : ((prodTip && mergeBase(CWD, head, prodTip)) ?? EMPTY_TREE);
+    pushContract = prodTip;
     flow = 'direct';
   }
   else { return die(`verify --ci handles pull_request_target and push, not ${eventName || 'no event'}`); }
   const trusted = pr ? (resolveCommit(CWD, process.env.GITHUB_SHA ?? 'HEAD') ?? resolveCommit(CWD, 'HEAD')) : null;
-  const source = pr ? trusted : (base === EMPTY_TREE ? head : base);
+  const source = pr ? trusted : (pushContract ?? (base === EMPTY_TREE ? head : base));
   if (!source) { return die('the default branch commit of the checkout cannot be resolved'); }
   const read = refReader(CWD, source);
   const loaded = load(read, pr ? `default branch ${source}` : source);
@@ -408,9 +461,9 @@ function verifyCi(): number {
     say(`edd verify: direct_push_to_protected is ${loaded.facts.policy} at the base, not evidence; a direct push carries no evidence to verify.`);
     return 0;
   }
-  const agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : read(ALLOWED_SIGNERS) });
-  const ready = pr && repo ? readyState(pr, repo, loaded, problems) : null;
-  const rec = record({ sha: head, base, branch, repo, remoteRef: pr ? `refs/heads/${pr.base.ref}` : (ev.ref ?? null), flow, where: 'ci', loaded, read, agentic, statics: [], ready, touches: touches(changedFiles(CWD, base, head), loaded, head), problems });
+  const agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : signersAt(CWD, source), untouchedCopy: repo !== null && untouchedCopy(CWD, source, repo) });
+  const ready = pr && repo ? readyState(pr, repo, loaded) : null;
+  const rec = record({ sha: head, base, branch, repo, remoteRef: pr ? `refs/heads/${pr.base.ref}` : (ev.ref ?? null), flow, where: 'ci', loaded, read, agentic, statics: [], ready, touches: touches(changedFiles(CWD, base, head), loaded, base, head), problems });
   const path = writeRecord(PRIMARY, rec);
   const md = renderMarkdown(rec);
   say(`edd verify --ci: ${rec.result.toUpperCase()} ${head.slice(0, 12)}. Record: ${path}`);
@@ -424,7 +477,7 @@ function render(): number {
   const ref = positional()[0] ?? 'HEAD';
   const sha = resolveCommit(CWD, ref);
   if (!sha) { return die(`${ref} is not a commit`); }
-  const rec = readRecord(PRIMARY, sha);
+  const rec = has('--pr') ? null : readRecord(PRIMARY, sha);
   if (rec) {
     console.log(renderMarkdown(rec));
     say(`<!-- rendered from the record ${sha.slice(0, 12)}.json -->`);
@@ -436,10 +489,10 @@ function render(): number {
   const base = baseTip ? (mergeBase(CWD, sha, baseTip) ?? EMPTY_TREE) : EMPTY_TREE;
   const read = baseTip ? refReader(CWD, baseTip) : treeReader(CWD);
   const loaded = load(read, baseTip ? baseRef : 'working tree');
-  const agentic = verifyAgentic({ cwd: CWD, base, head: sha, loaded, allowedSigners: baseTip ? read(ALLOWED_SIGNERS) : null });
-  const fresh = record({ sha, base, branch: null, repo: originSlug(), remoteRef: null, flow: 'pr', where: 'pre-push', loaded, read, agentic, statics: [], ready: null, touches: touches(changedFiles(CWD, base, sha), loaded, sha), problems: [] });
+  const agentic = verifyAgentic({ cwd: CWD, base, head: sha, loaded, allowedSigners: baseTip ? signersAt(CWD, baseTip) : null, untouchedCopy: baseTip !== null && untouchedCopy(CWD, baseTip, originSlug()) });
+  const fresh = record({ sha, base, branch: null, repo: originSlug(), remoteRef: null, flow: 'pr', where: 'pre-push', loaded, read, agentic, statics: [], ready: null, touches: touches(changedFiles(CWD, base, sha), loaded, base, sha), problems: [] });
   console.log(renderMarkdown(fresh));
-  say(`<!-- no record for ${sha.slice(0, 12)}: rendered from a fresh verification of ${baseRef}...${sha.slice(0, 12)}; static checks were not run, the pre-push gate or CI runs them -->`);
+  say(`<!-- ${has('--pr') ? 'the local record is ignored' : `no record for ${sha.slice(0, 12)}`}: rendered from a fresh verification of ${baseRef}...${sha.slice(0, 12)}; static checks were not run, the pre-push gate or CI runs them -->`);
   return 0;
 }
 
@@ -456,11 +509,15 @@ function prune(): number {
 }
 
 function check(): number {
-  const id = positional()[0];
-  if (!id) { return die('check needs a static check id'); }
   const baseRef = flag('--base') ?? process.env.EDD_BASE ?? '';
   const base = baseRef && !isZeroOid(baseRef) ? resolveCommit(CWD, baseRef) : null;
   const wt = base ? load(refReader(CWD, base), base) : load(treeReader(CWD), 'working tree');
+  if (has('--list')) {
+    say(JSON.stringify(wt.contract.static.filter(c => c.where.includes('ci')).map(c => c.id)));
+    return 0;
+  }
+  const id = positional()[0];
+  if (!id) { return die('check needs a static check id'); }
   const s = wt.contract.static.find(c => c.id === id && c.where.includes('ci'));
   if (!s) {
     say(`edd check: ${id} is not a ci check of the evidence contract; nothing to run.`);
@@ -479,6 +536,16 @@ async function main(): Promise<number> {
     case 'render': return render();
     case 'prune': return prune();
     case 'check': return check();
+    case 'signers': {
+      const copy = untouchedCopy(CWD, 'HEAD', originSlug());
+      const seed = seedAllowedSigners(CWD, { replace: has('--replace') || copy, copy });
+      say(seed.message);
+      if (copy && seed.status === 'written') {
+        const sha = commitSigners(CWD);
+        say(sha ? `edd signers: committed .agents/edd/allowed_signers on its own as ${sha.slice(0, 12)}.` : 'edd signers: the commit failed; commit .agents/edd/allowed_signers on its own before anything else.');
+      }
+      return seedWarns(seed) ? 1 : 0;
+    }
     case undefined:
     case '--help':
     case '-h':
