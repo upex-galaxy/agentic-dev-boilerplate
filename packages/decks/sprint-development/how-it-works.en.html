@@ -2493,7 +2493,7 @@ playwright-cli list   <span class="c"># the proof: &lt;KEY&gt; is gone</span></d
           <div class="eyebrow"><span class="num">11</span> · Stage 4 · staging deploy</div>
           <h2>Merged is not deployed: it is verified at the destination</h2>
           <p class="sub">
-            The PR merge follows the git policy: by default, <b>merge on green once the evidence passes</b> (host auto-merge where the host requires the checks, the agent's own merge where it does not), with no OK from you. After that, CI
+            The PR merge follows the git policy: by default, <b>merge on green once the evidence passes</b> (under the shipped default the agent merges its own PR once <span class="mono">verify --merge</span> reads the checks green; host auto-merge belongs to the <span class="mono">forbidden</span> push preset, where the host requires them), with no OK from you. After that, CI
             runs and the staging deploy is watched until the deployment of that commit says
             <span class="mono">READY</span>.
           </p>
