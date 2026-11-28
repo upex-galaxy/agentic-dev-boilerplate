@@ -43,7 +43,7 @@ export type Reader = (path: string) => string | null;
 export const PROJECT_YAML = '.agents/project.yaml';
 export const ALLOWED_SIGNERS = '.agents/edd/allowed_signers';
 
-export const DEFAULT_GATE_PATHS = ['.github/workflows/**', '.husky/**', 'scripts/edd.ts', 'scripts/lib/edd/**', 'scripts/git-policy.ts', '.agents/edd/**', 'CODEOWNERS', '.agents/skills/*/evidence.yaml', 'eslint.config*', 'kata-eslint-plugin.js', '**/tsconfig*.json', '.prettierrc*', '.prettierignore', 'bunfig.toml', '.oxlintrc*.json'];
+export const DEFAULT_GATE_PATHS = ['.github/workflows/**', '.husky/**', 'scripts/edd.ts', 'scripts/lib/edd/**', 'scripts/git-policy.ts', '.agents/edd/**', 'CODEOWNERS', '.agents/skills/*/evidence.yaml', '**/eslint.config*', 'kata-eslint-plugin.js', '**/tsconfig*.json', '**/.prettierrc*', '**/prettier.config.*', '**/.prettierignore', '**/.editorconfig', '**/bunfig.toml', '**/.oxlintrc*.json'];
 export const ALWAYS_GATE_KEYS = ['evidence', 'git_strategy.strategy', 'git_strategy.branches', 'git_strategy.protected', 'git_strategy.policy'];
 export const DEFAULT_GATE_KEYS = ALWAYS_GATE_KEYS;
 export const OFF_POLICIES = ['forbidden', 'confirm', 'allowed'];
@@ -225,7 +225,30 @@ export function loadContract(read: Reader, source: string): LoadedContract {
     review: { bot: typeof review.bot === 'string' ? review.bot : null, max_rounds: typeof review.max_rounds === 'number' ? review.max_rounds : 2 },
     record: { artifact_retention_days: days },
   };
+  const uncovered = declared ? uncoveredDepths(contract) : [];
+  if (uncovered.length > 0) { throw new ContractError(`a depth above none must ask for at least one agentic check: ${uncovered.join('; ')}`); }
   return { contract, digest: contractDigest(contract), declared, source, warnings, facts: facts(doc), doc };
+}
+
+function covers(check: AgenticCheck, glob: string | null): boolean {
+  if (!check.paths) { return true; }
+  return glob !== null && check.paths.some(q => q === glob || q === '**' || q === '**/*' || (q.endsWith('/**') && glob.startsWith(q.slice(0, -2))));
+}
+
+export function uncoveredDepths(contract: Contract): string[] {
+  const rank = (d: Depth): number => DEPTHS.indexOf(d);
+  const can = (d: Depth, glob: string | null): boolean => contract.agentic.some(c => rank(c.min_depth) <= rank(d) && covers(c, glob));
+  const out: string[] = [];
+  if (rank(contract.depth.default) > 0 && !can(contract.depth.default, null)) {
+    out.push(`evidence.depth.default is ${contract.depth.default}, and no agentic check without paths and with min_depth up to ${contract.depth.default} applies to every file: add one, or set the default to none`);
+  }
+  contract.depth.rules.forEach((r, i) => {
+    if (rank(r.depth) === 0) { return; }
+    for (const glob of r.paths.filter(g => !can(r.depth, g))) {
+      out.push(`evidence.depth.rules[${i}] gives ${glob} depth ${r.depth}, and no agentic check with min_depth up to ${r.depth} covers it: add one whose paths cover ${glob}, or set the rule's depth to none`);
+    }
+  });
+  return out;
 }
 
 function valueAt(doc: Record<string, unknown> | null, path: string): unknown {

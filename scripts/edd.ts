@@ -9,7 +9,7 @@ import { basename, join } from 'node:path';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
 import { ContractError, DEPTHS, loadContract, readProjectDoc, refReader, sha256, treeReader } from './lib/edd/contract.ts';
-import { gatePathsTouched, requiredAgentic } from './lib/edd/depth.ts';
+import { gatePathsTouched } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
@@ -300,8 +300,7 @@ async function attest(): Promise<number> {
   const loaded = load(refReader(CWD, contractSha), contractSha === base ? baseRef : contractRef);
   for (const w of loaded.warnings) { say(`edd: warning: ${w}`); }
   const files = changedFiles(CWD, base, subject);
-  const { depth } = changeDepthWithKeys(CWD, base, files, subject, loaded, raise as Depth | null);
-  const required = requiredAgentic(loaded.contract.agentic, depth, files);
+  const { depth, required } = changeDepthWithKeys(CWD, base, files, subject, loaded, raise as Depth | null);
   if (required.length === 0) {
     say(`edd attest: depth ${depth} requires no agentic evidence; nothing to attest.`);
     return 0;
@@ -405,7 +404,7 @@ function verifyCi(): number {
   const eventName = process.env.GITHUB_EVENT_NAME ?? '';
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (!eventPath) { return die('verify --ci needs GITHUB_EVENT_PATH (run it inside GitHub Actions)'); }
-  const ev = JSON.parse(readFileSync(eventPath, 'utf8')) as { pull_request?: PullRequestEvent, before?: string, after?: string, ref?: string, created?: boolean, forced?: boolean, repository?: { full_name?: string, default_branch?: string } };
+  const ev = JSON.parse(readFileSync(eventPath, 'utf8')) as { pull_request?: PullRequestEvent, before?: string, after?: string, ref?: string, created?: boolean, forced?: boolean, repository?: { id?: number, full_name?: string, default_branch?: string } };
   const repo = ev.repository?.full_name ?? null;
   const problems: string[] = [];
   let base: string;
@@ -461,7 +460,7 @@ function verifyCi(): number {
     say(`edd verify: direct_push_to_protected is ${loaded.facts.policy} at the base, not evidence; a direct push carries no evidence to verify.`);
     return 0;
   }
-  const agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : signersAt(CWD, source), untouchedCopy: repo !== null && untouchedCopy(CWD, source, repo) });
+  const agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : signersAt(CWD, source), untouchedCopy: repo !== null && untouchedCopy(CWD, source, repo, typeof ev.repository?.id === 'number' ? ev.repository.id : null) });
   const ready = pr && repo ? readyState(pr, repo, loaded) : null;
   const rec = record({ sha: head, base, branch, repo, remoteRef: pr ? `refs/heads/${pr.base.ref}` : (ev.ref ?? null), flow, where: 'ci', loaded, read, agentic, statics: [], ready, touches: touches(changedFiles(CWD, base, head), loaded, base, head), problems });
   const path = writeRecord(PRIMARY, rec);
@@ -541,7 +540,8 @@ async function main(): Promise<number> {
       const seed = seedAllowedSigners(CWD, { replace: has('--replace') || copy, copy });
       say(seed.message);
       if (copy && seed.status === 'written') {
-        const sha = commitSigners(CWD);
+        const id = identity();
+        const sha = commitSigners(CWD, id.session === 'unknown' ? null : id);
         say(sha ? `edd signers: committed .agents/edd/allowed_signers on its own as ${sha.slice(0, 12)}.` : 'edd signers: the commit failed; commit .agents/edd/allowed_signers on its own before anything else.');
       }
       return seedWarns(seed) ? 1 : 0;

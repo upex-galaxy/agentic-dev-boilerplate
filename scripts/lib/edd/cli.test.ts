@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { fakeKey, makeRepo, projectYaml } from './fixture.ts';
-import { MAINTAINER_KEYS } from './signers.ts';
+import { BOILERPLATE_REPO_IDS, MAINTAINER_KEYS } from './signers.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const GATES = resolve(import.meta.dir, '..', '..', '..', '.husky', 'framework-gates.sh');
@@ -541,6 +541,15 @@ describe('a copy of the boilerplate seats its own first signer', () => {
     }
   });
 
+  test('a renamed or transferred boilerplate is known by its repository id; another id stays a copy', () => {
+    for (const [id, code] of [[BOILERPLATE_REPO_IDS[0], 1], [BOILERPLATE_REPO_IDS[1], 1], [42, 0]] as const) {
+      const { r, base } = copy('upex-galaxy/agentic-qa-boilerplate-v2');
+      const head = r.commit('chore(edd): own signer', { '.agents/edd/allowed_signers': `me namespaces="git" ${ME}\n` });
+      const ci = ciPush(r, base, head, 'refs/heads/main', { repository: { id, full_name: 'upex-galaxy/agentic-qa-boilerplate-v2', default_branch: 'main' } });
+      expect(ci.code, String(id)).toBe(code);
+    }
+  });
+
   test('a copy that ever listed a signer of its own, or holds evidence not signed by the maintainer, is not untouched', () => {
     const { r } = copy('someone/my-copy');
     r.commit('chore(edd): own signer', { '.agents/edd/allowed_signers': `me namespaces="git" ${ME}\n` });
@@ -555,6 +564,24 @@ describe('a copy of the boilerplate seats its own first signer', () => {
     expect(run(other.r.dir, ['gate'], `refs/heads/main ${h2} refs/heads/main ${ev}\n`).code).toBe(1);
   });
 
+  test('a signer seated and removed through merges is still seen in the history', () => {
+    const { r, base } = copy('someone/my-copy');
+    r.git('checkout', '-q', '-b', 'x', base);
+    r.commit('chore(edd): seat a', { '.agents/edd/allowed_signers': `a namespaces="git" ${fakeKey('a')}\n` });
+    r.git('checkout', '-q', '-b', 'y', base);
+    r.commit('feat: y', { 'y.txt': '1\n' });
+    r.git('checkout', '-q', 'main');
+    r.git('merge', '-q', '--no-ff', '-m', 'merge x', 'x');
+    r.git('merge', '-q', '--no-ff', '--no-commit', 'y');
+    r.git('checkout', 'y', '--', '.agents/edd/allowed_signers');
+    r.git('commit', '-q', '-m', 'merge y');
+    const tip = r.git('rev-parse', 'HEAD');
+    r.git('update-ref', 'refs/remotes/origin/main', tip);
+    expect(r.git('log', '--format=%s', 'HEAD', '--', '.agents/edd/allowed_signers')).not.toContain('seat a');
+    const head = r.commit('chore(edd): seat b', { '.agents/edd/allowed_signers': `b namespaces="git" ${fakeKey('b')}\n` });
+    expect(run(r.dir, ['verify', '--base', tip, head]).code).toBe(1);
+  });
+
   test('edd signers replaces the maintainer key in a copy and commits the file on its own', () => {
     const { r, base } = copy('someone/my-copy');
     r.git('config', 'gpg.format', 'ssh');
@@ -566,8 +593,21 @@ describe('a copy of the boilerplate seats its own first signer', () => {
     expect(res.out).toContain('in place of the boilerplate maintainer\'s key');
     expect(r.git('rev-parse', 'HEAD~1')).toBe(base);
     expect(r.git('show', '--name-only', '--format=%s', 'HEAD')).toBe('chore(edd): seat the project signer in place of the boilerplate maintainer key\n\n.agents/edd/allowed_signers');
+    expect(r.git('log', '-1', '--format=%B')).toContain('seats the first signer of this project');
     expect(r.git('diff', '--cached', '--name-only')).toBe('notes.txt');
     expect(readFileSync(join(r.dir, '.agents', 'edd', 'allowed_signers'), 'utf8')).toContain(ME);
+  });
+
+  test('the seating commit carries the Worktree and Session trailers when a session identity exists', () => {
+    for (const [env, trailers] of [[{ EDD_SESSION: 's-1', EDD_WORKTREE: 'w-1' }, ['w-1', 's-1']], [{ EDD_SESSION: '', EDD_WORKTREE: '' }, []], [{ EDD_SESSION: '  ', EDD_WORKTREE: '' }, []], [{ EDD_SESSION: 's-2\nCo-Authored-By: x', EDD_WORKTREE: 'w-2\nWorktree: forged' }, ['w-2', 's-2']]] as const) {
+      const { r } = copy('someone/my-copy');
+      r.git('config', 'gpg.format', 'ssh');
+      r.git('config', 'user.signingkey', `key::${ME}`);
+      const p = Bun.spawnSync(['bun', EDD, 'signers'], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...env } });
+      expect(p.exitCode).toBe(0);
+      expect(r.git('log', '-1', '--format=%(trailers:key=Worktree,valueonly)%(trailers:key=Session,valueonly)').split('\n')).toEqual(trailers.length > 0 ? [...trailers] : ['']);
+      expect(r.git('log', '-1', '--format=%(trailers:key=Co-Authored-By)')).toBe('');
+    }
   });
 
   test('edd signers keeps the maintainer key in the boilerplate itself', () => {
@@ -595,15 +635,59 @@ describe('edd signers and the path-scoped attest', () => {
     expect(none.out).toContain('git config --global gpg.format ssh');
   });
 
+  test('a depth rule that asks for no agentic check: edd check reports it and the gate refuses', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml('evidence:\n  static:\n    - { id: lint, cmd: \'true\', where: [pre-push, ci] }\n  depth:\n    default: none\n    rules:\n      - { paths: [\'api/**\'], depth: standard }\n') });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: x', { 'api/a.ts': '1\n' });
+    const check = run(r.dir, ['check', '--list']);
+    expect(check.code).toBe(1);
+    expect(check.out).toContain('gives api/** depth standard, and no agentic check');
+    const gate = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+    expect(gate.code).toBe(1);
+    expect(gate.out).toContain('no agentic check');
+  });
+
+  test('verify and attest ask for the checks of the tool config that reaches a changed file', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', {
+      '.agents/project.yaml': projectYaml('evidence:\n  agentic:\n    - { id: gate-tests, kind: test-run, envs: [local], min_depth: standard, paths: [\'**/.oxlintrc*.json\'] }\n  depth:\n    default: none\n    rules:\n      - { paths: [\'**/.oxlintrc*.json\'], depth: standard }\n'),
+      '.oxlintrc.probe.json': '{ "extends": ["./config/ox-a.json"] }\n',
+      'config/ox-a.json': '{}\n',
+    });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('chore: loosen', { 'config/ox-a.json': '{ "rules": {} }\n' });
+    const v = run(r.dir, ['verify', '--base', base, head]);
+    expect(v.code).toBe(1);
+    expect(v.out).toContain('required [gate-tests]');
+    const a = run(r.dir, ['attest']);
+    expect(a.code).toBe(1);
+    expect(a.out).toContain('gate-tests');
+  });
+
+  test('attest asks for gate-review when the base contract declares no agentic check', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml('evidence:\n  static:\n    - { id: lint, cmd: \'true\', where: [pre-push, ci] }\n  depth:\n    default: none\n') });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.commit('ci: x', { '.github/workflows/ci.yml': 'x\n' });
+    const a = run(r.dir, ['attest']);
+    expect(a.code).toBe(1);
+    expect(a.out).toContain('gate-review');
+  });
+
   test('attest asks only for the checks whose paths the change touches', () => {
     const r = makeRepo();
     repos.push(r);
-    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml('evidence:\n  agentic:\n    - { id: changed-specs, kind: test-run, envs: [local], min_depth: standard, paths: [\'tests/**\'] }\n  depth:\n    default: standard\n') });
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml('evidence:\n  agentic:\n    - { id: changed-specs, kind: test-run, envs: [local], min_depth: standard, paths: [\'tests/**\'] }\n    - { id: app-screens, kind: screenshots, envs: [local], min_depth: standard, paths: [\'app/**\'] }\n  depth:\n    default: none\n    rules:\n      - { paths: [\'app/**\', \'tests/**\'], depth: standard }\n') });
     r.git('update-ref', 'refs/remotes/origin/main', base);
     r.commit('feat: x', { 'app/a.ts': '1\n' });
     const res = run(r.dir, ['attest']);
-    expect(res.code).toBe(0);
-    expect(res.out).toContain('requires no agentic evidence');
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('app-screens');
+    expect(res.out).not.toContain('changed-specs');
   });
 });
 

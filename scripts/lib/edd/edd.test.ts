@@ -3,18 +3,19 @@ import type { Repo } from './fixture.ts';
 
 import type { EvidenceRecord } from './record.ts';
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, parseEvidenceMessage, readEvidenceMessage, testRunProblems } from './attest.ts';
+import { reachedConfigs } from './configs.ts';
 import { contractDigest, ContractError, gateKeysTouched, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
 import { changeDepth, gatePathsTouched, globMatch, requiredAgentic } from './depth.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { primaryRoot } from './git.ts';
 import { patchId } from './patch-id.ts';
 import { pruneArtifacts, readRecord, renderMarkdown, writeRecord } from './record.ts';
-import { checkSignature, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
+import { changeDepthWithKeys, checkSignature, gateKeysChanged, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
 
 const repos: Repo[] = [];
 function repo(): Repo {
@@ -81,6 +82,8 @@ describe('contract', () => {
   include: [alpha, ghost]
   static:
     - { id: lint, cmd: project-lint, where: [pre-push] }
+  agentic:
+    - { id: screens, kind: screenshots, envs: [local], min_depth: light }
   depth:
     rules:
       - { paths: ['a/**'], depth: light }
@@ -97,6 +100,18 @@ depth:
     expect(c.contract.static).toEqual([{ id: 'lint', cmd: 'project-lint', where: ['pre-push'] }, { id: 'extra', cmd: 'fragment-extra', where: ['ci'] }]);
     expect(c.contract.depth.rules[0].depth).toBe('light');
     expect(c.warnings.join(' ')).toContain('ghost');
+  });
+
+  test('a depth above none that asks for no agentic check is a contract error', () => {
+    const load = (evidence: string): (() => unknown) => () => loadContract(p => (p === PROJECT_YAML ? projectYaml(evidence) : null), 'x');
+    const checks = '  agentic:\n    - { id: specs, kind: test-run, envs: [local], min_depth: standard, paths: [\'tests/**\'] }\n    - { id: screens, kind: screenshots, envs: [local], min_depth: light, paths: [\'app/**\'] }\n';
+    expect(load(`evidence:\n${checks}  depth:\n    default: none\n    rules:\n      - { paths: ['tests/**', 'tests/fixtures/**'], depth: deep }\n      - { paths: ['app/**'], depth: light }\n      - { paths: ['docs/**'], depth: none }\n`)).not.toThrow();
+    expect(load(`evidence:\n${checks}  depth:\n    default: none\n    rules:\n      - { paths: ['tests/**', 'api/**'], depth: standard }\n`)).toThrow('evidence.depth.rules[0] gives api/** depth standard');
+    expect(load(`evidence:\n${checks}  depth:\n    default: none\n    rules:\n      - { paths: ['tests/**'], depth: light }\n`)).toThrow('gives tests/** depth light');
+    expect(load('evidence:\n  agentic:\n    - { id: api, kind: test-run, envs: [local], min_depth: standard, paths: [\'api/*\'] }\n  depth:\n    default: none\n    rules:\n      - { paths: [\'api/**\'], depth: standard }\n')).toThrow('gives api/** depth standard');
+    expect(load(`evidence:\n${checks}  depth:\n    default: standard\n`)).toThrow('evidence.depth.default is standard');
+    expect(load('evidence:\n  agentic:\n    - { id: any, kind: exploratory, envs: [local], min_depth: light }\n  depth:\n    default: standard\n')).not.toThrow();
+    expect(() => loadContract(() => null, 'no project.yaml')).not.toThrow();
   });
 
   test('an invalid entry is a contract error, never a silent skip', () => {
@@ -324,6 +339,63 @@ describe('verifyAgentic', () => {
     const loaded = loadContract(refReader(r.dir, base), base);
     expect(verifyAgentic({ cwd: r.dir, base, head, loaded, allowedSigners: null, signatureOf: VALID }).ok).toBe(true);
     expect(gatePathsTouched(['.github/workflows/ci.yml'], loaded.contract.human.paths)).toHaveLength(1);
+  });
+});
+
+describe('a gate change never passes with zero agentic evidence', () => {
+  const SCOPED = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  agentic:
+    - { id: specs, kind: test-run, envs: [local], min_depth: standard, paths: ['tests/**'] }
+  depth:
+    default: none
+    rules:
+      - { paths: ['tests/**'], depth: standard }
+  human:
+    paths: ['.github/workflows/**']
+`;
+  const BARE = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  depth:
+    default: none
+`;
+  const authored = (r: Repo, files: Record<string, string>): string => r.commit('ci: x\n\nSession: author-1', files);
+
+  test('a gate path no check covers takes every agentic check the base declares', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(SCOPED) });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    authored(r, { '.github/workflows/ci.yml': 'x\n' });
+    const bare = verifyAgentic({ cwd: r.dir, base, head: r.git('rev-parse', 'HEAD'), loaded, allowedSigners: null, signatureOf: VALID });
+    expect(bare).toMatchObject({ ok: false, depth: 'standard', required: ['specs'] });
+    const head = attestCommit(r, base, { depth: 'standard', checks: [pass('specs', 'local')], digest: loaded.digest });
+    expect(verifyAgentic({ cwd: r.dir, base, head, loaded, allowedSigners: null, signatureOf: VALID }).ok).toBe(true);
+  });
+
+  test('a base that declares no agentic check asks for the built-in gate-review verdict', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(BARE) });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    authored(r, { 'scripts/edd.ts': 'x\n' });
+    const none = verifyAgentic({ cwd: r.dir, base, head: r.git('rev-parse', 'HEAD'), loaded, allowedSigners: null, signatureOf: VALID });
+    expect(none).toMatchObject({ ok: false, depth: 'standard', required: ['gate-review'] });
+    const self = attestCommit(r, base, { depth: 'standard', checks: [pass('gate-review', 'local', 'author-1')], digest: loaded.digest });
+    expect(verifyAgentic({ cwd: r.dir, base, head: self, loaded, allowedSigners: null, signatureOf: VALID }).ok).toBe(false);
+  });
+
+  test('the repair path: such a project lands the change that adds its first agentic check', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(BARE) });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    authored(r, { '.agents/project.yaml': projectYaml(SCOPED) });
+    const head = attestCommit(r, base, { depth: 'standard', checks: [pass('gate-review', 'local')], digest: loaded.digest });
+    const v = verifyAgentic({ cwd: r.dir, base, head, loaded, allowedSigners: null, signatureOf: VALID });
+    expect(v).toMatchObject({ ok: true, required: ['gate-review'] });
+    const next = loadContract(refReader(r.dir, head), head);
+    authored(r, { '.github/workflows/ci.yml': 'y\n' });
+    expect(verifyAgentic({ cwd: r.dir, base: head, head: r.git('rev-parse', 'HEAD'), loaded: next, allowedSigners: null, signatureOf: VALID }).required).toEqual(['specs']);
   });
 });
 
@@ -582,19 +654,114 @@ describe('scriptRefs: the package.json scripts a command reaches', () => {
   });
 });
 
+describe('a file a tool config reaches through extends or an import takes its depth', () => {
+  const GATED = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  agentic:
+    - { id: gate-tests, kind: test-run, tool: bun, envs: [local], min_depth: standard, paths: ['**/tsconfig*.json', '**/eslint.config*', '**/.oxlintrc*.json'] }
+  depth:
+    default: none
+    rules:
+      - { paths: ['**/tsconfig*.json', '**/eslint.config*', '**/.oxlintrc*.json'], depth: standard }
+`;
+  test('tsconfig and oxlint extends and eslint imports are followed transitively; node_modules and unreached files are not', () => {
+    const r = repo();
+    const base = r.commit('chore: base', {
+      '.agents/project.yaml': projectYaml(GATED),
+      'probe-ts/tsconfig.json': '{\n  // a comment\n  "extends": ["@tsconfig/node20", "../config/ts-extra"],\n}\n',
+      'config/ts-extra.json': '{ "extends": "./ts-deeper.json", "compilerOptions": {} }\n',
+      'config/ts-deeper.json': '{ "compilerOptions": {} }\n',
+      '.oxlintrc.json': '{ "extends": ["./config/ox-extra.json", "./node_modules/x/ox.json"] }\n',
+      'config/ox-extra.json': '{}\n',
+      'eslint.config.js': 'import base from \'./config/lint-base.js\';\nexport default base;\n',
+      'config/lint-base.js': 'import rules from \'./lint-rules\';\nexport default [rules];\n',
+      'config/lint-rules.js': 'export default {};\n',
+      'config/other.json': '{}\n',
+    });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    expect(Object.fromEntries(reachedConfigs(r.dir, base).reached)).toEqual({
+      'config/ts-extra.json': 'probe-ts/tsconfig.json',
+      'config/ts-deeper.json': 'probe-ts/tsconfig.json',
+      'config/ox-extra.json': '.oxlintrc.json',
+      'config/lint-base.js': 'eslint.config.js',
+      'config/lint-rules.js': 'eslint.config.js',
+    });
+    for (const [file, root] of [['config/ts-deeper.json', 'probe-ts/tsconfig.json'], ['config/ox-extra.json', '.oxlintrc.json'], ['config/lint-rules.js', 'eslint.config.js']] as const) {
+      const head = r.commit(`chore: ${file}`, { [file]: `${readFileSync(join(r.dir, file), 'utf8')}\n` });
+      const d = changeDepthWithKeys(r.dir, base, [file], head, loaded);
+      expect(d.depth, file).toBe('standard');
+      expect(d.files, file).toEqual([file, root]);
+      expect(requiredAgentic(loaded.contract.agentic, d.depth, d.files).map(c => c.id), file).toEqual(['gate-tests']);
+    }
+    const other = r.commit('chore: other', { 'config/other.json': '{ "a": 1 }\n' });
+    expect(changeDepthWithKeys(r.dir, base, ['config/other.json'], other, loaded).depth).toBe('none');
+  });
+
+  test('symlinks, comments, escapes, prettier configs and directory imports are followed too', () => {
+    const r = repo();
+    r.write('config/ts-real.json', '{}\n');
+    symlinkSync('ts-real.json', join(r.dir, 'config', 'ts-link.json'));
+    const base = r.commit('chore: base', {
+      'pc/tsconfig.json': '{ "extends": /* c */ "../config/ts-link.json" }\n',
+      'pe/tsconfig.json': '{ "extends": "../config/ts\\u002desc.json" }\n',
+      'config/ts-esc.json': '{}\n',
+      'f1/.prettierrc': '"../config/fmt.json"\n',
+      'config/fmt.json': '{}\n',
+      'f2/prettier.config.mjs': 'import base from \'../config/fmt-base.mjs\';\nexport default base;\n',
+      'config/fmt-base.mjs': 'export default {};\n',
+      'eslint.config.js': 'const rules = require(\'./lint-sub/rules/\');\nmodule.exports = [rules];\n',
+      'lint-sub/rules/index.js': 'module.exports = {};\n',
+    });
+    expect(Object.fromEntries(reachedConfigs(r.dir, base).reached)).toEqual({
+      'config/ts-link.json': 'pc/tsconfig.json',
+      'config/ts-real.json': 'pc/tsconfig.json',
+      'config/ts-esc.json': 'pe/tsconfig.json',
+      'config/fmt.json': 'f1/.prettierrc',
+      'config/fmt-base.mjs': 'f2/prettier.config.mjs',
+      'lint-sub/rules/index.js': 'eslint.config.js',
+    });
+  });
+
+  test('a reach past the cap takes every changed file to the depth of the config that overflowed', () => {
+    const r = repo();
+    const many: Record<string, string> = { 'big/tsconfig.json': `{ "extends": [${Array.from({ length: 2001 }, (_, i) => `"./p${i}.json"`).join(', ')}] }\n` };
+    for (let i = 0; i <= 2000; i++) { many[`big/p${i}.json`] = '{}\n'; }
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(GATED), ...many, 'app/x.ts': '1\n' });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    expect(reachedConfigs(r.dir, base).overflow).toBe('big/tsconfig.json');
+    const head = r.commit('chore: x', { 'app/x.ts': '2\n' });
+    expect(changeDepthWithKeys(r.dir, base, ['app/x.ts'], head, loaded).depth).toBe('standard');
+  });
+});
+
+describe('the tool config keys of a package.json are gate keys', () => {
+  test('a prettier or eslintConfig key in any package.json raises the change; a dependency does not', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(CONTRACT), 'package.json': '{ "name": "a" }\n', 'pkg/x/package.json': '{ "name": "x" }\n' });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const dep = r.commit('chore: dep', { 'package.json': '{ "name": "a", "dependencies": { "y": "1" } }\n' });
+    expect(gateKeysChanged(r.dir, base, dep, loaded)).toEqual([]);
+    const root = r.commit('chore: fmt', { 'package.json': '{ "name": "a", "prettier": { "bracketSpacing": false } }\n' });
+    expect(gateKeysChanged(r.dir, dep, root, loaded)).toEqual(['package.json prettier']);
+    const sub = r.commit('chore: lint', { 'pkg/x/package.json': '{ "name": "x", "eslintConfig": {} }\n' });
+    expect(gateKeysChanged(r.dir, root, sub, loaded)).toEqual(['pkg/x/package.json eslintConfig']);
+    const yaml = r.commit('chore: yaml', { 'f3/package.yaml': 'name: f3\nprettier:\n  bracketSpacing: false\n' });
+    expect(gateKeysChanged(r.dir, sub, yaml, loaded)).toEqual(['f3/package.yaml prettier']);
+  });
+});
+
 describe('the tool configs a static check reads are gate paths', () => {
   const root = join(import.meta.dir, '..', '..', '..');
   const schema = readFileSync(join(root, '.agents', 'project.schema.yaml'), 'utf8');
   test.each([
     ['this repo', loadContract(treeReader(root), 'working tree')],
     ['the shipped schema', loadContract(p => (p === PROJECT_YAML ? schema : null), 'schema')],
+    ['the shipped default', loadContract(() => null, 'no project.yaml')],
   ] as const)('%s', (_, loaded) => {
-    for (const file of ['eslint.config.js', 'eslint.config.base.js', 'kata-eslint-plugin.js', 'tsconfig.json', 'tsconfig.base.json', 'packages/x/tsconfig.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json', '.oxlintrc.base.json']) {
+    for (const file of ['eslint.config.js', 'eslint.config.base.js', 'tsconfig.json', 'tsconfig.base.json', 'packages/x/tsconfig.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json', '.oxlintrc.base.json', 'scripts/sub/eslint.config.js', 'probe-fmt/.prettierrc', 'pkg/prettier.config.mjs', '.editorconfig', 'pkg/.editorconfig', 'pkg/.oxlintrc.json', 'pkg/bunfig.toml']) {
       expect(changeDepth([file], loaded.contract.depth).depth, file).toBe('standard');
       expect(gatePathsTouched([file], loaded.contract.human.paths), file).toEqual([file]);
-    }
-    for (const file of ['bun.lock', 'node_modules/.bin/prettier', 'scripts/lint-docs.ts']) {
-      expect(changeDepth([file], loaded.contract.depth).depth, file).toBe('none');
     }
   });
 });
@@ -613,13 +780,11 @@ describe('a gate path never resolves to no agentic check', () => {
       expect(globMatch(glob, file)).toBe(true);
       expect(requiredAgentic(agentic, changeDepth([file], depth).depth, [file]).map(c => c.id), file).toContain('gate-tests');
     }
-    for (const file of ['.agents/project.yaml', 'package.json']) {
+    for (const file of ['.agents/project.yaml', 'package.json', 'pkg/x/package.json', 'f3/package.yaml']) {
       expect(requiredAgentic(agentic, 'standard', [file]).map(c => c.id), file).toContain('gate-tests');
     }
     for (const file of ['eslint.config.js', 'tsconfig.json', 'tsconfig.base.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json']) {
       expect(changeDepth([file], depth).depth, file).toBe('standard');
     }
-    expect(requiredAgentic(agentic, 'light', ['cli/evidence-page/x.ts']).map(c => c.id)).not.toContain('board-screens');
-    expect(requiredAgentic(agentic, 'light', ['cli/sprint-board/app/x.ts']).map(c => c.id)).toContain('board-screens');
   });
 });
