@@ -314,6 +314,7 @@ evidence:
           'components/**',
           'lib/**',
           'middleware.ts',
+          'supabase/migrations/**',
           '**/*.css',
           '**/*.scss',
           'styles/**',
@@ -344,6 +345,11 @@ evidence:
           '.agents/project.yaml',
           'package.json',
         ]
+    - id: data-and-api
+      kind: api-calls
+      tool: db-mcp
+      envs: [local]
+      min_depth: deep
     - id: changed-tests
       kind: test-run
       tool: bun

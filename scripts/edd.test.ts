@@ -61,6 +61,10 @@ describe('every path the contract asks evidence for resolves to an agentic check
       expect(requiredAgentic(agentic, 'standard', [file]).map(c => c.id), file).toEqual(['gate-tests']);
     }
     expect(requiredAgentic(agentic, 'standard', ['src/app/page.tsx']).map(c => c.id)).toContain('app-screens');
+    for (const file of ['supabase/migrations/20260101_x.sql', 'middleware.ts', 'src/middleware.ts']) {
+      expect(changeDepth([file], depth).depth, file).toBe('deep');
+      expect(requiredAgentic(agentic, 'deep', [file]).map(c => c.id).sort(), file).toEqual(['app-screens', 'data-and-api']);
+    }
     expect(requiredAgentic(agentic, 'standard', ['src/app/page.test.tsx']).map(c => c.id)).toContain('changed-tests');
   });
 });
