@@ -164,7 +164,7 @@ git_strategy:
     hotfix_policy: n/a # branch-off-prod-backmerge | via-integration | none | n/a
   policy: # how strictly protected branches are guarded (set by Strategy Setup Q4; defaults are safe)
     direct_push_to_protected: evidence # forbidden | confirm | allowed | evidence. `evidence` pushes without asking only when the pre-push evidence gate (`bun run edd gate`) passes; on a fail there is no push and no question. `bun run git:policy` reads a missing or null value as `evidence`. The template ships `evidence`: meta.strategy_source is `inherited`, so nobody has authorized a direct push here, and under `evidence` a push lands only when the gate passes.
-    merge_mode: null # auto | human-approves | manual. auto: the agent enables GitHub auto-merge at PR open and GitHub merges once the required checks (including edd/evidence) pass, with 0 approvals. human-approves: same call, but the ruleset requires require_pr_reviews approvals first. manual: stop at PR creation, a person merges. `bun run git:policy verify` reads a missing or null value as `auto` and reports its host findings as warnings, and `bun run git:policy apply` derives it as `manual`, until the key is declared.
+    merge_mode: null # auto | human-approves | manual. auto: with 0 approvals, the agent runs `bun run git:policy verify --merge` once the PR is open and its head carries its evidence; where the host requires the checks (push forbidden) it enables GitHub auto-merge and GitHub merges once they pass (including edd/evidence), and under the shipped push evidence, where nothing on the host requires a check, the agent merges the PR itself once every contract check is green on its head. human-approves: same call, but the ruleset requires require_pr_reviews approvals first. manual: stop at PR creation, a person merges. `bun run git:policy verify` reads a missing or null value as `auto` and reports its host findings as warnings, and `bun run git:policy apply` derives it as `manual`, until the key is declared.
     admin_bypass: false # true only when the push credential is on the host ruleset's bypass list. While false, a "Bypassed rule violations" line from the remote is a real finding, not noise.
     require_pr_reviews: 1 # required approving reviews on a protected branch. Reconcile against the host with `bun run git:policy verify`.
     # Host divergences that are ACCEPTED, not drift. Each `field` names a `git:policy verify`
@@ -285,7 +285,7 @@ updater:
 
 # Evidence contract (EDD): what must be proven before a push or merge. Read by `bun run edd`
 # (scripts/edd.ts). `bun run git:policy` reads only the static[].id entries with `where` including
-# `ci`, as required check contexts beside `edd/evidence`. Changing this block is a gate-key edit: the record marks it (touches_gate), nothing stops on it.
+# `ci`, as required check contexts beside `edd/evidence`. Changing this block is a gate-key edit: it takes depth standard and the record marks it (touches_gate).
 evidence:
   # Skills whose `.agents/skills/<skill>/evidence.yaml` fragment adds checks. Fragments merge in this
   # order, then this block's own lists; duplicates by `id` resolve to this block.
@@ -296,15 +296,59 @@ evidence:
     - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
     - { id: unit, cmd: bun run test, where: [pre-push, ci] }
     - { id: repo-gates, cmd: bun run repo:check, where: [ci] }
-  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth}.
+  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths}.
   # kind: what is produced (e.g. screenshots, exploratory, test-run, api-calls). tool: the tool that produces it.
   # envs: environments to run against. min_depth: lowest depth that requires the check.
+  # paths: optional globs; the check is required only when the change touches one. A test-run check
+  # attests a JUnit XML or Playwright JSON report of the changed tests: at least one test, none failing.
   agentic:
     - id: app-screens
       kind: screenshots
       tool: playwright-cli
       envs: [local]
       min_depth: light
+      paths:
+        [
+          'app/**',
+          'src/**',
+          'components/**',
+          'lib/**',
+          '**/*.css',
+          '**/*.scss',
+          'styles/**',
+          'DESIGN.md',
+        ]
+    - id: gate-tests
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      paths:
+        [
+          '.github/workflows/**',
+          '.husky/**',
+          'scripts/edd.ts',
+          'scripts/lib/edd/**',
+          'scripts/git-policy.ts',
+          '.agents/edd/**',
+          'CODEOWNERS',
+          '.agents/skills/*/evidence.yaml',
+          'eslint.config*',
+          '*-eslint-plugin.js',
+          '**/tsconfig*.json',
+          '.prettierrc*',
+          '.prettierignore',
+          'bunfig.toml',
+          '.oxlintrc*.json',
+          '.agents/project.yaml',
+          'package.json',
+        ]
+    - id: changed-tests
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      paths: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/*.spec.tsx', 'tests/**']
   # Proportional depth. Order: none < light < standard < deep. The agent may raise depth for a run,
   # never lower it; lowering means editing this block, a gate-key edit the record marks.
   depth:
@@ -333,6 +377,13 @@ evidence:
               '.agents/edd/**',
               'CODEOWNERS',
               '.agents/skills/*/evidence.yaml',
+              'eslint.config*',
+              '*-eslint-plugin.js',
+              '**/tsconfig*.json',
+              '.prettierrc*',
+              '.prettierignore',
+              'bunfig.toml',
+              '.oxlintrc*.json',
             ],
           depth: standard,
         }
@@ -341,7 +392,7 @@ evidence:
           paths: ['**/*.md', 'docs/**', '.agents/instructions/**', '.agents/skills/**'],
           depth: none,
         }
-      - { paths: ['app/**', 'src/**', 'components/**', 'lib/**'], depth: standard }
+      - { paths: ['app/**', 'src/**', 'components/**', 'lib/**', 'tests/**'], depth: standard }
   # Gate paths and gate keys: the record marks a change to them; nothing stops on them.
   human:
     paths: # gate paths: the record and the PR block mark a change touching any of them (touches_gate); no verdict depends on it, and a depth rule gives them standard
@@ -353,8 +404,22 @@ evidence:
       - '.agents/edd/**'
       - 'CODEOWNERS'
       - '.agents/skills/*/evidence.yaml'
-      - 'supabase/migrations/**'
-    keys: [evidence, git_strategy.policy, autonomous_delivery.migrations] # keys of .agents/project.yaml that are gate keys
+      - 'eslint.config*'
+      - '*-eslint-plugin.js'
+      - '**/tsconfig*.json'
+      - '.prettierrc*'
+      - '.prettierignore'
+      - 'bunfig.toml'
+      - '.oxlintrc*.json'
+    keys: # keys of .agents/project.yaml that are gate keys; the four git_strategy keys and evidence are gate keys whatever this list says
+      [
+        evidence,
+        git_strategy.strategy,
+        git_strategy.branches,
+        git_strategy.protected,
+        git_strategy.policy,
+        autonomous_delivery.migrations,
+      ]
   review:
     bot: null # login of a review bot whose findings must be resolved before merge, or null
     max_rounds: 2 # cap on review-bot loop rounds

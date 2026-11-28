@@ -8,19 +8,19 @@ import { describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 
 import { eddGateReady, migrationFor } from './git-policy.ts';
-import { loadContract, treeReader } from './lib/edd/contract.ts';
+import { loadContract, PROJECT_YAML, treeReader } from './lib/edd/contract.ts';
+import { changeDepth, requiredAgentic } from './lib/edd/depth.ts';
 
 const ROOT = resolve(import.meta.dir, '..');
 
-describe('this repo keeps pushing exactly as before', () => {
-  test('its explicit allowed reads as allowed in the hook and in the gate', () => {
+describe('the hook and the gate read one push policy', () => {
+  test('the hook reads the policy the contract declares', () => {
     const dir = mkdtempSync(join(tmpdir(), 'edd-probe-'));
     const script = join(dir, 'probe.sh');
     writeFileSync(script, `. '${join(ROOT, '.husky', 'framework-gates.sh')}'\n_fg_policy_value < '${join(ROOT, '.agents', 'project.yaml')}'\n`);
     const p = Bun.spawnSync(['sh', script], { cwd: ROOT, stdout: 'pipe' });
     rmSync(dir, { recursive: true, force: true });
-    expect(p.stdout.toString().trim()).toBe('allowed');
-    expect(loadContract(treeReader(ROOT), 'wt').facts.policy).toBe('allowed');
+    expect(p.stdout.toString().trim()).toBe(loadContract(treeReader(ROOT), 'wt').facts.policy);
   });
 });
 
@@ -37,5 +37,30 @@ describe('git:policy migrate sees the evidence gate of this repo', () => {
     const gs = (parseYaml(readFileSync(join(ROOT, '.agents', 'project.yaml'), 'utf8')) as { git_strategy: GitStrategy }).git_strategy;
     expect(migrationFor(gs, gate).action).not.toBe('blocked');
     expect(migrationFor({ ...gs, policy: { ...gs.policy, direct_push_to_protected: 'allowed' } }, gate)).toMatchObject({ action: 'rewrite', direct_push_to_protected: 'evidence' });
+  });
+});
+
+describe('every path the contract asks evidence for resolves to an agentic check this repo can produce', () => {
+  const schema = readFileSync(join(ROOT, '.agents', 'project.schema.yaml'), 'utf8');
+  const tree = treeReader(ROOT);
+  const sample = (glob: string): string => glob.replace(/\*\*/g, 'a/b').replace(/\*/g, 'x');
+  test.each([
+    ['this repo', loadContract(tree, 'working tree')],
+    ['the shipped schema', loadContract(p => (p === PROJECT_YAML ? schema : tree(p)), 'schema')],
+  ] as const)('%s', (_, loaded) => {
+    const { agentic, depth } = loaded.contract;
+    for (const rule of depth.rules.filter(r => r.depth !== 'none')) {
+      for (const glob of rule.paths) {
+        const file = sample(glob);
+        const d = changeDepth([file], depth).depth;
+        if (d === 'none') { continue; }
+        expect(requiredAgentic(agentic, d, [file]).length, file).toBeGreaterThan(0);
+      }
+    }
+    for (const file of ['scripts/edd.ts', '.husky/framework-gates.sh', '.agents/project.yaml', 'package.json', 'tsconfig.json']) {
+      expect(requiredAgentic(agentic, 'standard', [file]).map(c => c.id), file).toEqual(['gate-tests']);
+    }
+    expect(requiredAgentic(agentic, 'standard', ['src/app/page.tsx']).map(c => c.id)).toContain('app-screens');
+    expect(requiredAgentic(agentic, 'standard', ['src/app/page.test.tsx']).map(c => c.id)).toContain('changed-tests');
   });
 });
