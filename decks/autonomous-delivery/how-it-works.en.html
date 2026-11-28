@@ -2303,7 +2303,7 @@ git merge-base --is-ancestor <span class="s">&lt;merge-commit&gt;</span> origin/
                 <span class="mono">story</span> or <span class="mono">bug</span> dispatch can go
                 to one worker per ticket. Lock, audit, selection, caps and gates stay
                 with this skill; the worker stops at an open PR and the merge stays with the run:
-                it merges on green after attest, per <span class="mono">merge_mode</span> (host auto-merge where the host requires the checks, its own merge where it does not), and
+                it merges on green after attest, per <span class="mono">merge_mode</span> (its own merge once <span class="mono">verify --merge</span> reads the checks green under the shipped default; host auto-merge only under the <span class="mono">forbidden</span> push preset), and
                 waits for no one. With <span class="mono">integration: null</span> the same holds
                 for the whole run: the PR into production follows the same policy.
               </li>

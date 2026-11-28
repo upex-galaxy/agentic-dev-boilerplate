@@ -1843,10 +1843,9 @@
             <p>
               The scope is the Jira key. If
               <span class="mono">.session/sprint-development/&lt;KEY&gt;/progress.md</span> exists, the AI
-              reads the synced plan and shows you the goal, the last closed stage and what
-              blocks it. It waits for your answer: <b>resume</b>, <b>restart</b> (archives the old one) or
-              <b>abort</b>. If nobody is there to answer, a worker takes the answer from whoever launched it and a
-              routine resumes on its own. Under <span class="mono">.session/</span> only
+              reads the synced plan, <b>resumes</b> from the last closed stage and says in its report what it found.
+              <b>Restart</b> (archives the old one) and <b>abort</b> happen only when whoever launched the session says so,
+              and a project that wants the question asked declares it in its project rules. Under <span class="mono">.session/</span> only
               <span class="mono">progress.md</span> is written: the plan lives in Jira.
             </p>
           </div>
@@ -2494,7 +2493,7 @@ playwright-cli list   <span class="c"># the proof: &lt;KEY&gt; is gone</span></d
           <div class="eyebrow"><span class="num">11</span> · Stage 4 · staging deploy</div>
           <h2>Merged is not deployed: it is verified at the destination</h2>
           <p class="sub">
-            The PR merge follows the git policy: by default, <b>merge on green once the evidence passes</b> (host auto-merge where the host requires the checks, the agent's own merge where it does not), with no OK from you. After that, CI
+            The PR merge follows the git policy: by default, <b>merge on green once the evidence passes</b> (under the shipped default the agent merges its own PR once <span class="mono">verify --merge</span> reads the checks green; host auto-merge belongs to the <span class="mono">forbidden</span> push preset, where the host requires them), with no OK from you. After that, CI
             runs and the staging deploy is watched until the deployment of that commit says
             <span class="mono">READY</span>.
           </p>
@@ -2562,8 +2561,8 @@ playwright-cli list   <span class="c"># the proof: &lt;KEY&gt; is gone</span></d
             <h3>Closing the session</h3>
             <p>
               With the ticket in Ready For QA and the smoke green, the session is archived in
-              <span class="mono">.session/.archive/</span> and a summary is left in memory. It waits for
-              you to tell it which ticket is next.
+              <span class="mono">.session/.archive/</span> and a summary is left in memory. The run
+              ends there, and the next ticket is the batch loop or a new invocation.
             </p>
           </div>
         </div>
@@ -2708,7 +2707,7 @@ playwright-cli list   <span class="c"># the proof: &lt;KEY&gt; is gone</span></d
                 <span class="mono">.context/reports/SPRINT-{N}-DEVELOPMENT.md</span>; if it is more than
                 24 hours old, it is regenerated keeping its Session Log.
               </li>
-              <li>The loop runs Stages 1 to 4 per ticket and waits for your OK before the next one.</li>
+              <li>The loop runs Stages 1 to 4 per ticket and pulls the next one on its own; a project that wants a pause declares it in its project rules.</li>
               <li>A blocked ticket does not move the next one forward: it is reported and waits.</li>
               <li>Stage 5 never runs in batch: production is its own event, per ticket or per release.</li>
             </ul>

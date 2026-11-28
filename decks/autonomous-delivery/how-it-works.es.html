@@ -2303,7 +2303,7 @@ git merge-base --is-ancestor <span class="s">&lt;merge-commit&gt;</span> origin/
                 despacho de <span class="mono">story</span> o <span class="mono">bug</span> puede ir
                 a un worker por ticket. Lock, auditoría, selección, topes y compuertas siguen siendo
                 de esta skill; el worker para en un PR abierto y el merge queda en la corrida:
-                mergea en verde después del attest, según <span class="mono">merge_mode</span> (auto-merge del host donde el host exige los checks, merge propio donde no),
+                mergea en verde después del attest, según <span class="mono">merge_mode</span> (merge propio cuando <span class="mono">verify --merge</span> lee los checks en verde con el default; auto-merge del host solo con el preset <span class="mono">forbidden</span>),
                 y no espera a nadie. Con <span class="mono">integration: null</span> pasa lo mismo
                 en toda la corrida: el PR a producción sigue la misma política.
               </li>
