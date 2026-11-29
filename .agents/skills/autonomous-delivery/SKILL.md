@@ -174,7 +174,7 @@ Leave the scheduler's own worktree option off (a Claude Code routine's "Worktree
 │   └── run-report.md            # Phase 4 output
 ```
 
-`session-management.md` §4 ends the resume check by presenting resume, restart and abort and waiting for the user. This skill departs from that on purpose, because nobody is there to answer: Phase 0 resolves it deterministically.
+Nobody is there to say restart or abort, so Phase 0 resolves the prior state deterministically:
 
 | Prior state | Action |
 | --- | --- |

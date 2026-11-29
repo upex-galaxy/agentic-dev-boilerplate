@@ -166,7 +166,7 @@ Before dispatching a subagent or starting workflow A, B or C, run the resume con
 
 1. Resolve `<scope>`: `seed` for workflow A, the kebab-case epic identifier from the user's input for B and C.
 2. Look for `.session/product-management/<scope>/progress.md`. When it does not exist, go to Phase 1.
-3. When it exists, read `plan.md` in full and the last three phase entries of `progress.md`. Show the user the plan's Goal (one sentence), the last completed phase with its timestamp, the next planned phase and any blocking notes. Then offer **resume**, **restart** (archive the directory to `.session/.archive/<YYYY-MM-DD>-product-management-<scope>-aborted/`) or **abort**, and wait. The "Without a person present" part of that section says who answers when nobody is there.
+3. When it exists, read `plan.md` in full and the last three phase entries of `progress.md`. Report the plan's Goal (one sentence), the last completed phase with its timestamp, the next planned phase and any blocking notes. Then **resume** at the next planned phase and say in the report that earlier state was found. **Restart** (archive the directory to `.session/.archive/<YYYY-MM-DD>-product-management-<scope>-aborted/`) or **abort** only when the person says so.
 
 Phase 0 is inline, with no subagent dispatch.
 

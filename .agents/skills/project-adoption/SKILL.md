@@ -79,7 +79,7 @@ The skill is project-scope, with no `<scope>` segment. Session state lives at `.
 
 Phase 0 is inline, with no subagent, so resume versus fresh is deterministic.
 
-1. Resume. When `.session/project-adoption/progress.md` exists, read its tail and the plan file, and surface the last completed phase, the plan `Status:` and the next phase. Offer resume, restart (archive `.session/project-adoption/` to `.session/.archive/<YYYY-MM-DD>-project-adoption-project-aborted/`, keep the plan file) or abort, and wait for the pick.
+1. Resume. When `.session/project-adoption/progress.md` exists, read its tail and the plan file, and report the last completed phase, the plan `Status:` and the next phase. Resume at the next phase and say in the report that earlier state was found. Restart (archive `.session/project-adoption/` to `.session/.archive/<YYYY-MM-DD>-project-adoption-project-aborted/`, keep the plan file) or abort only when the person says so.
 2. Entry gate. Read `.template/installer.lock.json`, run `git status --porcelain` and apply the gate in `compact_rules`. A failure stops with the command that fixes it.
 3. Signals. Run every signal in `references/adoption-workflow.md` §Detection signals and print the `PENDING` / `ADOPTED` table. `PENDING` rows are the work list. When every row is `ADOPTED`, report "Adoption already complete, nothing to do" with the table and stop. Mode `check` always stops here, after appending the `setup:doctor` stack section.
 

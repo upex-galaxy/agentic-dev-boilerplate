@@ -152,8 +152,8 @@ Before any subagent dispatch and before any phase below, run the resume contract
 
 1. Check whether `.session/project-bootstrap/progress.md` exists. If not, go to Phase 0.5.
 2. If it exists, read `.session/project-bootstrap/plan.md` in full and the last three phase entries of `progress.md`.
-3. Tell the user the plan's Goal (one sentence), the last completed phase with its timestamp, the next planned phase and any blocking notes.
-4. Offer three options and wait: resume (jump to the next planned phase), restart (archive the directory to `.session/.archive/<YYYY-MM-DD>-project-bootstrap-project-aborted/`, then go to Phase 0.5 fresh) or abort (leave the directory untouched and stop). The "With nobody at the keyboard" table says who answers when no person is present.
+3. Report the plan's Goal (one sentence), the last completed phase with its timestamp, the next planned phase and any blocking notes.
+4. Resume at the next planned phase and say in the report that earlier state was found. Restart (archive the directory to `.session/.archive/<YYYY-MM-DD>-project-bootstrap-project-aborted/`, then go to Phase 0.5 fresh) or abort (leave the directory untouched and stop) only when the person says so.
 
 ## Phase 0.5 (write `plan.md`)
 
@@ -274,7 +274,7 @@ A supervised worker or a routine can run this skill (`/autonomous-delivery` neve
 | Gate | A person is present | A supervised worker | A routine with nobody |
 |---|---|---|---|
 | T4 skill question | ask once | the briefing's `Skills to load` answers | the brief names it; otherwise do the step inline and log `skill_resolution: "fallback-inline"` |
-| Phase 0 resume, restart or abort | the user picks | the conductor picks | the brief picks; otherwise resume, and say earlier state was found |
+| Phase 0 resume, restart or abort | resumes; restart or abort when the user says so | resumes; restart or abort when the conductor says so | resumes and says earlier state was found; restart or abort only when the brief says so |
 | Plan approval (Phase 0.5) | the user approves | the conductor approves | the brief covers it; otherwise the plan stays `draft`, the run stops after writing it and reports, because the base phases write tables and RLS through the DB MCP |
 | A reference's own question (URLs, project ref, package manager) | ask the user | ask the conductor | the brief answers; otherwise the reference's "With nobody at the keyboard" part says what to do |
 | Add-on conflicts with what the app has | show both shapes to the user | ask the conductor | keep the app's version, skip that change and report both shapes |

@@ -89,8 +89,8 @@ The skill is project-scope, so there is no `<scope>` segment. Session state live
 Before any dispatch or phase, run the resume contract of `agentic-dev-core/references/session-management.md` §4, inline with no subagent. It runs on a first invocation too, so resume versus fresh never depends on memory.
 
 1. Check whether `.session/project-foundation/progress.md` exists. If not, go to Phase 0.5.
-2. If it does, read `plan.md` in full and the last three phase entries of `progress.md`, then tell the user the plan's Goal, the last completed phase with its timestamp, the next planned phase and any blocking notes.
-3. Offer three options and wait: resume (jump to the next planned phase), restart (archive the directory to `.session/.archive/<YYYY-MM-DD>-project-foundation-project-aborted/`, then Phase 0.5 fresh) or abort (leave it untouched and stop). "With nobody at the keyboard" says who answers when no person is present.
+2. If it does, read `plan.md` in full and the last three phase entries of `progress.md`, then report the plan's Goal, the last completed phase with its timestamp, the next planned phase and any blocking notes.
+3. Resume at the next planned phase and say in the report that earlier state was found. Restart (archive the directory to `.session/.archive/<YYYY-MM-DD>-project-foundation-project-aborted/`, then Phase 0.5 fresh) or abort (leave it untouched and stop) only when the person says so.
 
 ## Phase 0.5 (write `plan.md`)
 
@@ -269,7 +269,7 @@ A person starts this skill and it runs once per project, so `/autonomous-deliver
 
 | Gate | A person is present | A supervised worker | A routine with nobody |
 |---|---|---|---|
-| Phase 0 resume, restart or abort | the user picks | the conductor picks | the brief picks, else resume and say earlier state was found |
+| Phase 0 resume, restart or abort | resumes; restart or abort when the user says so | resumes; restart or abort when the conductor says so | resumes and says earlier state was found; restart or abort only when the brief says so |
 | Phase 0.5 scope and plan approval | the user approves | the conductor approves | the brief covers it. Else write the plan as `draft`, stop and report, since a new product's scope comes from its founders. An existing app's scope is Discovery-only, so approve it and go on |
 | Missing research or evidence (F2, F6) | ask the user | ask the conductor | leave the `[PLACEHOLDER]`, report it as an open TODO, carry on |
 | Vague founding answer (grilling) | the interview runs in rounds | the questions go to the conductor | follow grilling's own "With nobody at the keyboard" lines: each question and recommended answer goes into the plan and the report, with the assumptions named |

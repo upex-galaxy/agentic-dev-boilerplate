@@ -132,8 +132,8 @@ This phase runs inline, with no subagent. Before any dispatch and before Phase 1
 3. If it does:
    1. Read `.session/testability-guide/plan.md` in full.
    2. Read the last 3 or so entries of `progress.md`.
-   3. Tell the user the plan Goal, the last completed phase with its timestamp, the next planned phase and any blocking note (for example "publisher = Jira Epic but `acli` auth failed; the user asked to install the MCP fallback").
-   4. Offer three options and wait: **resume**, **restart** (archive to `.session/.archive/<YYYY-MM-DD>-testability-guide-project-aborted/`) or **abort**.
+   3. Report the plan Goal, the last completed phase with its timestamp, the next planned phase and any blocking note (for example "publisher = Jira Epic but `acli` auth failed; the user asked to install the MCP fallback").
+   4. **Resume** at the next planned phase and say in the report that earlier state was found. **Restart** (archive to `.session/.archive/<YYYY-MM-DD>-testability-guide-project-aborted/`) or **abort** only when the person says so.
 
 ## Phase 0.5 (write `plan.md`, after the Phase 3 decisions)
 
@@ -216,7 +216,7 @@ Every point where this skill waits for a person has three paths, per `agentic-de
 
 | Wait point | Routine path |
 | --- | --- |
-| Phase 0 resume, restart or abort | Resume. Restart and abort need a covering brief. |
+| Phase 0 resume, restart or abort | Resume and say earlier state was found. Restart and abort need a covering brief. |
 | Composable Skills T4 prompt | Do not apply the T4 skill. Note it in the report. |
 | Phase 0.5 plan acceptance | A covering brief approves the plan. Without one, leave `status: draft` and run only the local work of Phases 4, 5 and 8. |
 | Phase 3 questions Q1 to Q5 | Use the brief's answers, else each question's routine path in `references/decision-questions.md`. Report each as DECIDED with the option it beat. |

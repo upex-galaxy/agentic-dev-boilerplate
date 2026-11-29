@@ -70,4 +70,4 @@ A `[LOCAL]` file (`context.md`, `progress.md`, `evidence/`) may be hand-written,
 
 **Entry point.** `/sprint-development` syncs the ticket (`jira:sync-issues get`), explains the story, loads the synced PBI and drives plan, code, review and deploy.
 
-**Resuming a session.** The `/sprint-development` Phase 0 resume contract reads `.session/sprint-development/<JIRA-KEY>/progress.md` (per `.agents/skills/agentic-dev-core/references/session-management.md`), reports the last completed phase and offers resume, restart or abort. The synced story folder and Engram supply the content context. With nobody at the keyboard, the "With nobody at the keyboard" section of `agent-ticket-work.md` says who answers that offer.
+**Resuming a session.** The `/sprint-development` Phase 0 resume contract reads `.session/sprint-development/<JIRA-KEY>/progress.md` (per `.agents/skills/agentic-dev-core/references/session-management.md`), reports the last completed phase and resumes at the next planned stage, saying so in the report. Restart or abort only when the person says so. The synced story folder and Engram supply the content context.

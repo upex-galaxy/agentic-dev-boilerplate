@@ -148,10 +148,10 @@ Before any path selection or subagent dispatch, run the resume contract of `agen
 3. If it does:
    1. Read `.session/design-system/plan.md` in full (it records the chosen path and the completed steps).
    2. Read the tail of `.session/design-system/progress.md`, the last three entries or so. For Paths C and D this is where "waiting for external work" was recorded.
-   3. Tell the user the chosen path, the last completed step, the next planned step and any blocking note (for example "waiting for exported artifact at `design/handoff/`").
-   4. Offer three options and wait for the answer: resume (continue from the next planned step), restart (archive the current directory to `.session/.archive/<YYYY-MM-DD>-design-system-project-aborted/`, then run Phase 1 fresh, useful when the user switched paths), or abort.
+   3. Report the chosen path, the last completed step, the next planned step and any blocking note (for example "waiting for exported artifact at `design/handoff/`").
+   4. Resume from the next planned step and say in the report that earlier state was found. Restart (archive the current directory to `.session/.archive/<YYYY-MM-DD>-design-system-project-aborted/`, then run Phase 1 fresh, useful when the user switched paths) or abort only when the person says so.
 
-Phase 0 is inline, with no subagent dispatch. With nobody to answer, see "With nobody at the keyboard" below.
+Phase 0 is inline, with no subagent dispatch.
 
 ## Phase 1: write `plan.md` (during path selection)
 
@@ -291,7 +291,7 @@ A supervised worker sends these questions to its conductor, which holds the gate
 
 | Gate | A routine with nobody |
 |---|---|
-| Phase 0 resume, restart or abort | Resume. Never restart or abort on your own, and note the choice in `progress.md`. |
+| Phase 0 resume, restart or abort | Resume and say earlier state was found. Never restart or abort on your own, and note the choice in `progress.md`. |
 | Confirming the chosen path | Take Path B, or the path the delegating brief names. Record it in `plan.md`. |
 | Picking one of three matcher candidates | Take the top-ranked one when its score is 0.4 or higher, and record its score and reason. Below 0.4, record the gap and stop with a report (Path E needs a person). |
 | `DESIGN.md` exists: skip, overwrite or variant | Write a variant (`DESIGN.<slug>.md`). Never overwrite. |

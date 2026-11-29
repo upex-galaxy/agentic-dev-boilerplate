@@ -410,10 +410,8 @@ Before the Epic precheck and Stage 1, run the resume contract from `agentic-dev-
 4. If it does exist:
    1. Read `.session/sprint-development/<JIRA-KEY>/progress.md` in full (at least the last 3 entries).
    2. Read the cross-referenced `.context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-<KEY>-<slug>/implementation-plan.md` (the canonical plan, synced from Jira). To refresh it from the source of truth, run `bun run jira:sync-issues get <JIRA-KEY> --include-comments` and read the materialized file. On `github`/`none`, read the trail `plan.md` instead.
-   3. Tell the user the ticket goal (from the implementation plan), the last completed stage with its timestamp, the next planned stage and any blocking note (for example "PR opened but CI red, last review note unresolved").
-   4. **Resume** without asking (jump to the next planned stage: a Stage 2 chunk, a Stage 3 fix-iterate, and so on), and say in the report that earlier state was found. Resuming is the reversible choice. **Restart** (archive the current directory to `.session/.archive/<YYYY-MM-DD>-sprint-development-<JIRA-KEY>-aborted/`, then re-enter the Epic precheck) and **abort** happen only when the person who launched the session says so. A project that wants the resume question asked declares it as a standing instruction in `.agents/instructions/agent-project.md` (the operator-reserved clause of `agentic-dev-core/references/decision-protocol.md`). This departs from `session-management.md` §4 on purpose.
-
-   A supervised worker resumes the same way, and restart or abort happens only when its launcher or the delegating brief says so (`agentic-dev-core/references/decision-protocol.md` §5.2).
+   3. Report the ticket goal (from the implementation plan), the last completed stage with its timestamp, the next planned stage and any blocking note (for example "PR opened but CI red, last review note unresolved").
+   4. **Resume** at the next planned stage (a Stage 2 chunk, a Stage 3 fix-iterate, and so on) and say in the report that earlier state was found (`session-management.md` §4). **Restart** (archive the current directory to `.session/.archive/<YYYY-MM-DD>-sprint-development-<JIRA-KEY>-aborted/`, then re-enter the Epic precheck) and **abort** happen only when the person, the launcher or the delegating brief says so.
 
 Phase 0 is inline, with no subagent dispatch. The check fires even on a first invocation, so resume-or-fresh is never a guess.
 
