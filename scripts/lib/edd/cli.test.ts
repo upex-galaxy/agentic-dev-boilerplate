@@ -1,5 +1,5 @@
 import type { Repo } from './fixture.ts';
-import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 
 import { join, resolve } from 'node:path';
 
@@ -10,6 +10,8 @@ import { BOILERPLATE_REPO_IDS, MAINTAINER_KEYS } from './signers.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const GATES = resolve(import.meta.dir, '..', '..', '..', '.husky', 'framework-gates.sh');
+
+delete process.env.EDD_PASSED;
 
 const ME = fakeKey('me');
 const repos: Repo[] = [];
@@ -963,6 +965,29 @@ describe('edd gate: the static checks', () => {
     expect(readFileSync(passed, 'utf8')).toBe(`${head} true\n`);
   });
 
+  test('the checks do not see EDD_PASSED', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(twoChecks('test -z "$EDD_PASSED"', 'true')) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    const p = Bun.spawnSync(['bun', EDD, 'gate'], { cwd: r.dir, stdin: Buffer.from(`refs/heads/main ${head} refs/heads/main ${base}\n`), stdout: 'pipe', stderr: 'pipe', env: { ...process.env, EDD_PASSED: join(r.dir, '..', 'passed.txt') } });
+    expect(p.exitCode).toBe(0);
+  });
+
+  test('a line a check writes into the list itself does not survive the gate', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const forge = 'echo "$(git rev-parse HEAD) exit 4" >> .git/edd-passed';
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(twoChecks(forge, 'exit 4')) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    const passed = join(r.dir, '.git', 'edd-passed');
+    const p = Bun.spawnSync(['bun', EDD, 'gate'], { cwd: r.dir, stdin: Buffer.from(`refs/heads/main ${head} refs/heads/main ${base}\n`), stdout: 'pipe', stderr: 'pipe', env: { ...process.env, EDD_PASSED: passed } });
+    expect(p.exitCode).toBe(1);
+    expect(readFileSync(passed, 'utf8')).toBe(`${head} ${forge}\n`);
+  });
+
   test('without EDD_PASSED it writes no list', () => {
     const { r, base } = fixture('evidence');
     const head = r.commit('feat: x', { 'ok.txt': '1\n' });
@@ -1033,6 +1058,27 @@ describe('edd plan', () => {
     expect(run(r.dir, ['plan']).out).toContain('run edd plan again after the commit');
   });
 
+  test('policy allowed: no tester and no attest for the direct push, and says so', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(PLAN, 'allowed') });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.commit('chore: x', { 'scripts/x.ts': '1\n' });
+    const res = run(r.dir, ['plan']);
+    expect(res.out).toContain('edd plan: depth standard');
+    expect(res.out).toContain('next: git push. Policy allowed: no evidence gate runs on a direct push, so it needs no tester and no attest; a pull request into main still needs');
+    expect(res.out).not.toContain('The pre-push gate runs');
+  });
+
+  test('policy forbidden: routes through a pull request', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(PLAN, 'forbidden') });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.commit('docs: x', { 'docs/a.md': 'a\n' });
+    expect(run(r.dir, ['plan']).out).toContain('next: push a branch and open a pull request into main, never a direct push. Policy forbidden');
+  });
+
   test('a test-run check with no declared command says so', () => {
     const r = makeRepo();
     repos.push(r);
@@ -1079,6 +1125,21 @@ describe('_fg_once (.husky/framework-gates.sh): a command the evidence gate pass
     const script = join(r.dir, '..', 'stale.sh');
     writeFileSync(script, `. '${GATES}'\nframework_gate_evidence || exit $?\n_fg_once sh -c 'echo ran > ran.txt'\n`);
     Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from('refs/heads/main a refs/heads/main b\n'), stdout: 'pipe', stderr: 'pipe' });
+    expect(existsSync(join(r.dir, 'ran.txt'))).toBe(true);
+  });
+
+  test('run when a list from an earlier push cannot be removed', () => {
+    const r = makeRepo();
+    repos.push(r);
+    r.commit('chore: base', { '.agents/project.yaml': projectYaml('', 'allowed'), '.gitignore': 'ran.txt\n' });
+    const marker = join(r.dir, r.git('rev-parse', '--git-path', 'edd-passed'));
+    writeFileSync(marker, `${r.git('rev-parse', 'HEAD')} sh -c echo ran > ran.txt\n`);
+    const script = join(r.dir, '..', 'stuck.sh');
+    writeFileSync(script, `. '${GATES}'\nframework_gate_evidence || exit $?\n_fg_once sh -c 'echo ran > ran.txt'\n`);
+    const gitDir = join(marker, '..');
+    chmodSync(gitDir, 0o555);
+    try { Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from('refs/tags/v1 a refs/tags/v1 b\n'), stdout: 'pipe', stderr: 'pipe' }); }
+    finally { chmodSync(gitDir, 0o755); }
     expect(existsSync(join(r.dir, 'ran.txt'))).toBe(true);
   });
 });
