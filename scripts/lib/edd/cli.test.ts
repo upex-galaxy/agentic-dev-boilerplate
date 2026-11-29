@@ -899,3 +899,186 @@ describe('framework_gate_evidence (.husky/framework-gates.sh)', () => {
     expect(hook(r, projectYaml('', 'allowed')).called).toBe('refs/heads/main a refs/heads/main b\n');
   });
 });
+
+describe('edd gate: the static checks', () => {
+  function twoChecks(first: string, second: string): string {
+    return `evidence:
+  static:
+    - { id: first, cmd: '${first}', where: [pre-push, ci] }
+    - { id: second, cmd: '${second}', where: [pre-push, ci] }
+  depth:
+    default: none
+`;
+  }
+
+  test('every check runs and is recorded even when another one fails', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(twoChecks('exit 4', 'true')) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+    expect(res.code).toBe(1);
+    const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${head}.json`), 'utf8'));
+    expect(rec.static.map((s: { id: string, exit: number, skipped?: string }) => [s.id, s.exit, s.skipped ?? null])).toEqual([['first', 4, null], ['second', 0, null]]);
+  });
+
+  test('the checks run side by side, not one after the other', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const yaml = `evidence:
+  static:
+    - { id: one, cmd: 'touch one.go; i=0; while [ ! -f two.go ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; test -f two.go', where: [pre-push] }
+    - { id: two, cmd: 'touch two.go; i=0; while [ ! -f one.go ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; test -f one.go', where: [pre-push] }
+  depth:
+    default: none
+`;
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(yaml), '.gitignore': '*.go\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+    expect(res.out).toContain('edd gate: PASS');
+  });
+
+  test('two refs at the same commit run the checks once', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(twoChecks('echo x >> count.log', 'true')), '.gitignore': 'count.log\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\nrefs/heads/feat ${head} refs/heads/feat ${'0'.repeat(40)}\n`);
+    expect(res.code).toBe(0);
+    expect(readFileSync(join(r.dir, 'count.log'), 'utf8')).toBe('x\n');
+  });
+
+  test('with EDD_PASSED set it lists each passing check as "<sha> <cmd>", and no failing one', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(twoChecks('exit 4', 'true')) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    const passed = join(r.dir, '..', 'passed.txt');
+    const p = Bun.spawnSync(['bun', EDD, 'gate'], { cwd: r.dir, stdin: Buffer.from(`refs/heads/main ${head} refs/heads/main ${base}\n`), stdout: 'pipe', stderr: 'pipe', env: { ...process.env, EDD_PASSED: passed } });
+    expect(p.exitCode).toBe(1);
+    expect(readFileSync(passed, 'utf8')).toBe(`${head} true\n`);
+  });
+
+  test('without EDD_PASSED it writes no list', () => {
+    const { r, base } = fixture('evidence');
+    const head = r.commit('feat: x', { 'ok.txt': '1\n' });
+    expect(run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`).code).toBe(0);
+    expect(existsSync(join(r.dir, '..', 'passed.txt'))).toBe(false);
+  });
+});
+
+describe('edd plan', () => {
+  const PLAN = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+    - { id: never, cmd: 'exit 3', where: [ci] }
+  agentic:
+    - { id: gate-tests, kind: test-run, tool: bun, envs: [local], min_depth: standard, paths: ['scripts/**'], cmd: 'bun test ./scripts --reporter=junit --reporter-outfile={out}/junit.xml' }
+    - { id: specs, kind: test-run, tool: playwright, envs: [local, staging], min_depth: standard, paths: ['tests/**'], cmd: 'TEST_ENV={env} bun run test {changed}' }
+  depth:
+    default: none
+    rules:
+      - { paths: ['scripts/**', 'tests/**'], depth: standard }
+`;
+
+  function planRepo(): { r: Repo, base: string } {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(PLAN) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    return { r, base };
+  }
+
+  test('depth none: names the static checks and says no tester and no attest', () => {
+    const { r } = planRepo();
+    r.commit('docs: x', { 'docs/a.md': 'a\n' });
+    const res = run(r.dir, ['plan']);
+    expect(res.code).toBe(0);
+    expect(res.out).toContain('edd plan: depth none');
+    expect(res.out).toContain('next: git push.');
+    r.write('docs/b.md', 'b\n');
+    expect(run(r.dir, ['plan']).out).toContain('next: commit, then git push.');
+    expect(res.out).toContain('lint');
+    expect(res.out).not.toContain('never');
+    expect(res.out).toContain('no tester and no attest');
+  });
+
+  test('before the first commit it counts the uncommitted and untracked files', () => {
+    const { r } = planRepo();
+    r.write('scripts/x.ts', '1\n');
+    const res = run(r.dir, ['plan']);
+    expect(res.out).toContain('edd plan: depth standard');
+    expect(res.out).toContain('1 not committed yet');
+    expect(res.out).toContain('check gate-tests (test-run, bun, local): bun test ./scripts --reporter=junit --reporter-outfile=');
+    expect(res.out).toContain('<code-commit-sha>/gate-tests/local/junit.xml');
+    expect(res.out).toContain('bun run edd attest --tester <label>');
+  });
+
+  test('after the commit it names the artifact folder of that commit, and fills {env} and {changed}', () => {
+    const { r } = planRepo();
+    const head = r.commit('test: x', { 'tests/a.spec.ts': '1\n', 'tests/helper.ts': '1\n' });
+    const res = run(r.dir, ['plan']);
+    expect(res.out).toContain(`/.session/evidence/artifacts/${head}/specs/staging`);
+    expect(res.out).toContain('check specs (test-run, playwright, staging): TEST_ENV=staging bun run test \'tests/a.spec.ts\'');
+    expect(res.out).not.toContain('\'tests/helper.ts\'');
+  });
+
+  test('an uncommitted project.yaml asks for a second plan after the commit', () => {
+    const { r } = planRepo();
+    r.write('.agents/project.yaml', projectYaml(PLAN.replace('default: none', 'default: none # edited')));
+    expect(run(r.dir, ['plan']).out).toContain('run edd plan again after the commit');
+  });
+
+  test('a test-run check with no declared command says so', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(PLAN.replace(/, cmd: '[^']*' \}/g, ' }')) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.commit('chore: x', { 'scripts/x.ts': '1\n' });
+    expect(run(r.dir, ['plan']).out).toContain('check gate-tests (test-run, bun, local): no command declared in the contract');
+  });
+});
+
+describe('_fg_once (.husky/framework-gates.sh): a command the evidence gate passed runs once', () => {
+  function dedupe(edd: string, policy = 'evidence'): { out: string, ran: boolean } {
+    const r = makeRepo();
+    repos.push(r);
+    r.commit('chore: base', { '.agents/project.yaml': projectYaml('', policy), 'scripts/edd.ts': edd, '.gitignore': 'ran.txt\n' });
+    const script = join(r.dir, '..', 'once.sh');
+    writeFileSync(script, `. '${GATES}'\nframework_gate_evidence || exit $?\n_fg_once sh -c 'echo ran > ran.txt'\necho "deduped=$_fg_deduped"\n`);
+    const p = Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from('refs/heads/main a refs/heads/main b\n'), stdout: 'pipe', stderr: 'pipe' });
+    return { out: p.stdout.toString() + p.stderr.toString(), ran: existsSync(join(r.dir, 'ran.txt')) };
+  }
+  const WRITES = (sha: string): string => `await Bun.stdin.text();\nconst head = ${sha === 'HEAD' ? 'Bun.spawnSync([\'git\', \'rev-parse\', \'HEAD\']).stdout.toString().trim()' : JSON.stringify(sha)};\nawait Bun.write(process.env.EDD_PASSED ?? '', \`\${head} sh -c echo ran > ran.txt\\n\`);\n`;
+
+  test('skipped when the gate listed the same command for HEAD', () => {
+    const res = dedupe(WRITES('HEAD'));
+    expect(res.ran).toBe(false);
+    expect(res.out).toContain('deduped=sh -c echo ran > ran.txt');
+  });
+
+  test('run when the gate listed it for another commit', () => {
+    expect(dedupe(WRITES('a'.repeat(40))).ran).toBe(true);
+  });
+
+  test('run when the gate listed nothing', () => {
+    expect(dedupe('await Bun.stdin.text();\n').ran).toBe(true);
+  });
+
+  test('run under a policy that does not call the gate, even with a list left from an earlier push', () => {
+    const r = makeRepo();
+    repos.push(r);
+    r.commit('chore: base', { '.agents/project.yaml': projectYaml('', 'allowed'), '.gitignore': 'ran.txt\n' });
+    const marker = r.git('rev-parse', '--git-path', 'edd-passed');
+    const head = r.git('rev-parse', 'HEAD');
+    writeFileSync(join(r.dir, marker), `${head} sh -c echo ran > ran.txt\n`);
+    const script = join(r.dir, '..', 'stale.sh');
+    writeFileSync(script, `. '${GATES}'\nframework_gate_evidence || exit $?\n_fg_once sh -c 'echo ran > ran.txt'\n`);
+    Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from('refs/heads/main a refs/heads/main b\n'), stdout: 'pipe', stderr: 'pipe' });
+    expect(existsSync(join(r.dir, 'ran.txt'))).toBe(true);
+  });
+});
