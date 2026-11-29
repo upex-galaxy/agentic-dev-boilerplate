@@ -1871,7 +1871,7 @@ bunx create-agentic-dev@latest <span class="k">--adopt</span>   <span class="c">
           <div class="step">
             <h3>Phase 0 · resume, gate and signals</h3>
             <p>
-              If a run is half done, it offers to resume, restart or abort, and waits. The gate
+              If a run is half done, it resumes without asking (restart or abort only when you say so). The gate
               requires <span class="mono">.template/installer.lock.json</span> to say
               <span class="mono">adopted: true</span> and the tree to be clean. With no lock, the files
               were never installed; with a greenfield lock, the repo was scaffolded and it is a job for
