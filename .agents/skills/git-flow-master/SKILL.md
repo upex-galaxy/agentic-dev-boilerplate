@@ -134,7 +134,7 @@ The reconciliation was once specified here as prose steps and kept not happening
 Three facts of the output still bind you when you read it:
 
 - A `404` from the classic endpoint says nothing about protection. A repo governed by rulesets returns `404` there while it enforces PR requirements, approvals, signed commits and non-fast-forward bans through `rules/branches/{b}`. Stopping at the classic endpoint yields a confident "unprotected" reading and a wrong `verified` stamp, which is worse than never verifying.
-- A successful push does not show that a rule is absent. Org owners and anyone on the ruleset bypass list push through while the rule still binds everyone else. When a push prints `Changes must be made through a pull request`, the operation was a bypass: report it as drift.
+- A successful push does not show that a rule is absent. Org owners and anyone on the ruleset bypass list push through while the rule still binds everyone else. When a push prints `Changes must be made through a pull request`, the operation was a bypass: report it as drift. Where `git_strategy.policy.accepted_divergences` lists that divergence, the line is expected, and so is the `... required status checks are expected` line beside it when the ruleset also requires status checks (`bun run git:policy verify` lists them; CI runs them after the push).
 - `require_code_owner_review: true` with no `CODEOWNERS` file is unsatisfiable. The tool reports that combination as drift with a named remedy.
 
 Host adapters: the check is host-shaped, not GitHub-only (GitLab has protected-branches, Bitbucket has branch restrictions). When no host CLI is available, or a call returns `403` (token scope) rather than `404` (nothing configured through that mechanism), record which case applies and continue. Never block a git operation because verification was impossible, and record `verified` only when every mechanism the host offers was queried.
@@ -268,6 +268,8 @@ Source branch by strategy:
 Cut the branch with `git fetch origin --prune`, then `git switch -c <name> origin/<base>`. Never check out the base first: in a shared checkout that changes files under other sessions (`references/session-safety.md`). The name is the agent's call, and the report states it.
 
 ### 3.2 Commits
+
+Before the first commit of a change, run `bun run edd plan`: it prints the depth the change takes, the agentic checks it needs with the command each one runs, and the next command (`.agents/skills/edd/SKILL.md`).
 
 Group changes by responsibility, not by file type:
 
