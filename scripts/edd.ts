@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
-import { ContractError, DEPTHS, loadContract, refReader, sha256, treeReader } from './lib/edd/contract.ts';
-import { gatePathsTouched, globMatch } from './lib/edd/depth.ts';
+import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
+import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
@@ -305,7 +305,7 @@ async function gate(): Promise<number> {
     if (isZeroOid(r.localSha)) {
       const name = r.remoteRef.slice('refs/heads/'.length);
       const c = typeof judgedAtDefault === 'string' ? wt : judgedAtDefault;
-      if ((c.facts.policy === 'evidence' || wt.facts.policy === 'evidence') && c.facts.protected.includes(name)) {
+      if ((pushPolicyOf(c.facts, name) === 'evidence' || pushPolicyOf(wt.facts, name) === 'evidence') && c.facts.protected.includes(name)) {
         say(`edd gate: FAIL deleting ${r.remoteRef}: ${name} is protected in the contract read from ${c.source}, and the evidence gate never deletes a protected branch.`);
         failed = true;
       }
@@ -322,7 +322,7 @@ async function gate(): Promise<number> {
     const tried = fromDefault ? judgedAtDefault : tryLoad(read, source);
     const trustedAt = fromDefault && def.tip ? def.tip : base;
     const loaded = typeof tried === 'string' ? wt : tried;
-    if (wt.facts.policy !== 'evidence' && loaded.facts.policy !== 'evidence' && typeof tried !== 'string') { continue; }
+    if (pushPolicyOf(wt.facts, branch) !== 'evidence' && pushPolicyOf(loaded.facts, branch) !== 'evidence' && typeof tried !== 'string') { continue; }
     if (typeof tried === 'string') { problems.push(tried); }
     const isProtected = loaded.facts.protected.includes(branch);
     const head = resolveCommit(CWD, 'HEAD');
@@ -432,7 +432,7 @@ function plan(): number {
   for (const r of reasons) { say(`  why: ${r}`); }
   const subject = pending.length === 0 && head !== base && !isEvidenceCommit(CWD, head) ? head : '<code-commit-sha>';
   for (const c of required) {
-    const changed = files.filter(f => TEST_FILE.test(f) && (!c.paths || c.paths.some(p => globMatch(p, f))));
+    const changed = files.filter(f => TEST_FILE.test(f) && fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))));
     for (const env of c.envs) {
       const out = join(artifactsRoot(PRIMARY, subject), c.id, env);
       const cmd = c.cmd
@@ -443,9 +443,9 @@ function plan(): number {
     }
   }
   const first = pending.length > 0 ? 'commit, then ' : '';
-  const policy = wt.facts.policy === 'evidence' || loaded.facts.policy === 'evidence' ? 'evidence' : loaded.facts.policy;
+  const into = baseRef.startsWith('origin/') ? baseRef.slice('origin/'.length) : loaded.facts.production;
+  const policy = pushPolicyOf(wt.facts, into) === 'evidence' || pushPolicyOf(loaded.facts, into) === 'evidence' ? 'evidence' : pushPolicyOf(loaded.facts, into);
   if (policy !== 'evidence') {
-    const into = baseRef.startsWith('origin/') ? baseRef.slice('origin/'.length) : loaded.facts.production;
     const pr = required.length === 0
       ? 'no tester and no attest'
       : `a pull request into ${into} still needs ${depth === 'light' ? 'each check above run' : 'a tester other than this session to run each check above'} and bun run edd attest${depth === 'light' ? '' : ' --tester <label>'}, verified by the edd/evidence check`;
@@ -599,8 +599,9 @@ function verifyCi(): number {
     say(`edd verify: ${ev.ref} is not a protected branch in the base contract; nothing to verify.`);
     return 0;
   }
-  if (eventName === 'push' && loaded.facts.policy !== 'evidence') {
-    say(`edd verify: direct_push_to_protected is ${loaded.facts.policy} at the base, not evidence; a direct push carries no evidence to verify.`);
+  const pushed = pushPolicyOf(loaded.facts, branch);
+  if (eventName === 'push' && pushed !== 'evidence') {
+    say(`edd verify: direct_push_to_protected is ${pushed} at the base, not evidence; a direct push carries no evidence to verify.`);
     return 0;
   }
   const agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : signersAt(CWD, source), untouchedCopy: repo !== null && untouchedCopy(CWD, source, repo, typeof ev.repository?.id === 'number' ? ev.repository.id : null) });
