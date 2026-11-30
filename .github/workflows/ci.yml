@@ -1,7 +1,9 @@
 name: CI
 
-# Minimal quality gate for the boilerplate itself: repo checks (format, lint,
-# types, vars, skills), the root test suite, and the scaffolder's own tests.
+# What only the boilerplate's own CI runs: the env schema, the harness-surface
+# drift check, the documentation contracts and the scaffolder's own tests. The
+# repo checks and the root test suite run once, as the contract's checks
+# (contract-checks.yml: lint, types, unit, repo-gates).
 # Job consumer-matrix syncs one throwaway downstream project per shape from
 # the commit and runs a project's gates there.
 #
@@ -19,7 +21,7 @@ on:
 
 jobs:
   quality-gate:
-    name: Repo Checks & Tests
+    name: Boilerplate checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -63,9 +65,6 @@ jobs:
             exit 1
           fi
 
-      - name: Repo checks
-        run: bun run repo:check
-
       - name: Documentation Contracts
         if: github.event_name == 'pull_request'
         env:
@@ -76,9 +75,6 @@ jobs:
         # unless every page its `LINT.ThenChange(...)` names changed too, or a
         # commit in the PR carries `Docs-Checked: <label> <reason>`. PR events
         # only: a push to main has no PR range (the PR that landed it was checked).
-
-      - name: Tests
-        run: bun run test
 
       - name: Scaffolder tests
         run: bun run --cwd packages/create-agentic-dev test
