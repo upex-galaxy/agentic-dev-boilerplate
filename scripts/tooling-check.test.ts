@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { isToolingPath } from '../cli/lib/tooling-scope.ts';
-import { repoLegs, scopeTscOutput, tscErrorFile } from './tooling-check.ts';
+import { repoLegs, scopeTscOutput, splitLegs, tscErrorFile } from './tooling-check.ts';
 
 describe('scopeTscOutput', () => {
   const out = [
@@ -36,5 +36,26 @@ describe('repoLegs', () => {
 
   test('an adopted app runs the tooling-scoped checks and no format leg', () => {
     expect(repoLegs(true).map(l => l.name)).toEqual(['tooling:lint:check', 'tooling:types:check']);
+  });
+});
+
+describe('splitLegs', () => {
+  test('greenfield: lint and types are the contract\'s own checks, format and oxlint are the gates', () => {
+    const { own, gates } = splitLegs(false);
+    expect(own.map(l => l.name)).toEqual(['lint:check', 'types:check']);
+    expect(gates.map(l => l.name)).toEqual(['format:check', 'oxlint:check']);
+  });
+
+  test('an adopted app has the two scoped checks as its own legs and no gate leg', () => {
+    const { own, gates } = splitLegs(true);
+    expect(own.map(l => l.name)).toEqual(['tooling:lint:check', 'tooling:types:check']);
+    expect(gates).toEqual([]);
+  });
+
+  test('the two halves together are repoLegs, nothing dropped', () => {
+    for (const adopted of [false, true]) {
+      const { own, gates } = splitLegs(adopted);
+      expect([...own, ...gates].map(l => l.name).sort()).toEqual(repoLegs(adopted).map(l => l.name).sort());
+    }
   });
 });

@@ -7,6 +7,8 @@
  *   bun scripts/tooling-check.ts types   # bun check over tsconfig.tooling.json
  *   bun scripts/tooling-check.ts lint    # eslint with eslint.config.tooling.mjs
  *   bun scripts/tooling-check.ts repo    # the format / lint / types legs of `repo:check`
+ *   bun scripts/tooling-check.ts own     # the lint and types legs, each a check of its own in the contract
+ *   bun scripts/tooling-check.ts gates   # the other legs (format, oxlint), which no contract check runs
  *
  * `repo` is what `repo:check` opens with. On a greenfield repo it runs
  * `format:check`, `lint:check` and `types:check`, in that order, stopping at
@@ -114,23 +116,37 @@ export function repoLegs(adopted: boolean): Array<{ name: string, run: () => num
   return [{ name: 'tooling:lint:check', run: lint }, { name: 'tooling:types:check', run: types }];
 }
 
-function repo(): number {
+const OWN_CHECKS = new Set(['lint:check', 'types:check', 'tooling:lint:check', 'tooling:types:check']);
+
+/** Splits `repoLegs` by whether the evidence contract runs the leg as a check of its own (lint, types) or not. */
+export function splitLegs(adopted: boolean): { own: Array<{ name: string, run: () => number }>, gates: Array<{ name: string, run: () => number }> } {
+  const legs = repoLegs(adopted);
+  return { own: legs.filter(l => OWN_CHECKS.has(l.name)), gates: legs.filter(l => !OWN_CHECKS.has(l.name)) };
+}
+
+function runLegs(pick: (adopted: boolean) => Array<{ name: string, run: () => number }>): number {
   const adopted = isAdoptedRepo(ROOT);
   if (adopted) {
     console.log('ℹ️  Adopted app: format:check skipped (the app\'s formatting is its own); lint and types scoped to the tooling. The app checks its code with its own scripts.');
   }
-  for (const leg of repoLegs(adopted)) {
+  for (const leg of pick(adopted)) {
     const status = leg.run();
     if (status !== 0) { return status; }
   }
   return 0;
 }
 
+const repo = (): number => runLegs(repoLegs);
+const own = (): number => runLegs(adopted => splitLegs(adopted).own);
+const gates = (): number => runLegs(adopted => splitLegs(adopted).gates);
+
 if (import.meta.main) {
   const mode = process.argv[2];
   if (mode === 'types') { process.exit(types()); }
   if (mode === 'lint') { process.exit(lint()); }
   if (mode === 'repo') { process.exit(repo()); }
-  console.error('Usage: bun scripts/tooling-check.ts <types|lint|repo>');
+  if (mode === 'own') { process.exit(own()); }
+  if (mode === 'gates') { process.exit(gates()); }
+  console.error('Usage: bun scripts/tooling-check.ts <types|lint|repo|own|gates>');
   process.exit(2);
 }
