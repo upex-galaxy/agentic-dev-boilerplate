@@ -4,21 +4,24 @@
  * Two defects, one test file:
  *
  * 1. ACCEPTED DIVERGENCES. `.agents/project.yaml` lists
- *    `git_strategy.policy.accepted_divergences`, and `.agents/instructions/agent-project.md` → "Git Strategy (this repository)"
- *    promises that `verify` reports a listed divergence as ACCEPTED and exits 0.
- *    The script never read the list: `main.direct_push_to_protected` stayed a
- *    DRIFT and `verify` exited 1 on a divergence the project had signed off.
+ *    `git_strategy.policy.accepted_divergences`, and `AGENTS.md` → "Git Strategy"
+ *    promises that `verify` reports a listed divergence as ACCEPTED and exits 0,
+ *    and that `apply` carries the host's side of an accepted field forward
+ *    instead of deriving it away. `classifyAccepted` and `buildRules` hold that
+ *    promise; until they were tested, nothing did.
  *
  * 2. THE BYPASS READ. GitHub serves `bypass_actors` only to a caller with admin
  *    rights on the repository. A non-admin receives the SAME, unchanged ruleset
- *    with that key omitted. Coercing the missing key to `[]` reported
- *    `admin_bypass declared: true / enforced: false` on a host nobody touched.
+ *    with that key omitted. `verify` coerced the missing key to `[]`, concluded
+ *    "no admin bypass is configured", and reported `admin_bypass declared: true /
+ *    enforced: false` — exit 1, blocking `repo:check` and the pre-push hook on
+ *    any machine whose active `gh` account had drifted to a second identity.
+ *    Nothing on the host had changed; only the reader had.
  *
- * Fixture provenance: PRIVILEGED is a trimmed copy of
- * `gh api repos/upex-galaxy/agentic-dev-boilerplate/rulesets/16809536` read by a
- * repo admin on 2026-10-02. UNPRIVILEGED is the shape GitHub returns for the same
- * call to a non-admin account (key omitted, `current_user_can_bypass: never`),
- * captured on the sibling QA boilerplate's ruleset on 2026-09-18.
+ * The bypass fixtures below are TRIMMED COPIES OF REAL RESPONSES, captured on
+ * 2026-09-18 from `gh api repos/upex-galaxy/agentic-qa-boilerplate/rulesets/16809531`
+ * under two accounts, against one ruleset whose `updated_at` was three days old
+ * in both readings. That identity is the entire point: same ruleset, two shapes.
  */
 
 import type { AcceptedDivergence, EvidenceContract, Finding, GitStrategy, Rule } from './git-policy.ts';
@@ -77,12 +80,14 @@ import {
   resolveIntegrationId,
   rulesetBody,
   rulesetIncludeOf,
+  slugFromRemote,
   softenUndeclared,
   spliceKeys,
   spliceMigration,
   statusChecksManaged,
   strategyForVerify,
   tipCheckRuns,
+  verifyExitCode,
 } from './git-policy.ts';
 
 const ACCEPTED_DIRECT_PUSH: AcceptedDivergence = {
@@ -208,10 +213,10 @@ describe('buildRules: apply never bulldozes an accepted divergence', () => {
 
 /** Read by an account WITH admin rights: the key is present and populated. */
 const PRIVILEGED = {
-  id: 16809536,
+  id: 16809531,
   name: 'ProtectPublic',
   enforcement: 'active',
-  updated_at: '2026-08-21T20:09:31.822-03:00',
+  updated_at: '2026-09-15T16:22:43.134-03:00',
   bypass_actors: [
     { actor_id: null, actor_type: 'OrganizationAdmin', bypass_mode: 'always' },
     { actor_id: 91127281, actor_type: 'User', bypass_mode: 'always' },
@@ -221,14 +226,14 @@ const PRIVILEGED = {
 
 /** Read by an account WITHOUT admin rights: no `bypass_actors` key at all. */
 const UNPRIVILEGED = {
-  id: 16809536,
+  id: 16809531,
   name: 'ProtectPublic',
   enforcement: 'active',
-  updated_at: '2026-08-21T20:09:31.822-03:00',
+  updated_at: '2026-09-15T16:22:43.134-03:00',
   current_user_can_bypass: 'never',
 };
 
-describe('assessBypass: the reader, not the ruleset', () => {
+describe('assessBypass — the reader, not the ruleset', () => {
   test('an admin reading a populated bypass list gets a KNOWN answer', () => {
     const r = assessBypass(PRIVILEGED);
     expect(r.known).toBe(true);
@@ -237,26 +242,29 @@ describe('assessBypass: the reader, not the ruleset', () => {
     expect(r.actors).toHaveLength(2);
   });
 
-  test('a non-admin gets UNKNOWN, never "no bypass actors"', () => {
+  test('a non-admin gets UNKNOWN, never "no bypass actors" — the regression', () => {
     const r = assessBypass(UNPRIVILEGED);
     expect(r.known).toBe(false);
     if (r.known) { return; }
     expect(r.currentUserCanBypass).toBe('never');
+    // The message has to name the cause, or the reader re-litigates the host.
     expect(r.reason).toContain('bypass_actors');
     expect(r.reason).toContain('current_user_can_bypass: never');
   });
 
   test('the discriminator is the SHAPE of the field, not its length', () => {
     // A privileged read of a ruleset with no bypass actors is a present, EMPTY
-    // array. Treating that as "unknown" would hide a genuinely removed bypass.
-    const empty = assessBypass({ ...PRIVILEGED, bypass_actors: [] });
+    // array. Treating that as "unknown" would be the opposite bug: a genuinely
+    // removed bypass would stop being reported.
+    const empty = assessBypass({ ...PRIVILEGED, bypass_actors: [], current_user_can_bypass: 'always' });
     expect(empty.known).toBe(true);
     if (!empty.known) { return; }
     expect(empty.hasAdminBypass).toBe(false);
   });
 
   test('an explicit null bypass_actors is unknown, not empty', () => {
-    expect(assessBypass({ ...UNPRIVILEGED, bypass_actors: null }).known).toBe(false);
+    const r = assessBypass({ ...UNPRIVILEGED, bypass_actors: null });
+    expect(r.known).toBe(false);
   });
 
   test('an unreadable ruleset (403 / 404 / offline) is unknown, not empty', () => {
@@ -279,6 +287,46 @@ describe('assessBypass: the reader, not the ruleset', () => {
     expect(r.known).toBe(true);
     if (!r.known) { return; }
     expect(r.hasAdminBypass).toBe(false);
+  });
+
+  test('a response with no privilege hint still degrades to unknown', () => {
+    const r = assessBypass({ id: 1, name: 'X' } as Record<string, unknown>);
+    expect(r.known).toBe(false);
+    if (r.known) { return; }
+    expect(r.currentUserCanBypass).toBeNull();
+  });
+});
+
+describe('slugFromRemote: only a GitHub origin has host rules to read', () => {
+  test('https and ssh GitHub remotes resolve to owner/repo', () => {
+    expect(slugFromRemote('https://github.com/acme/qa.git')).toBe('acme/qa');
+    expect(slugFromRemote('git@github.com:acme/qa.git')).toBe('acme/qa');
+  });
+
+  test('a local bare repo or another host resolves to nothing (verify then warns and exits 0)', () => {
+    expect(slugFromRemote('/tmp/origin.git')).toBeNull();
+    expect(slugFromRemote('https://gitlab.com/acme/qa.git')).toBeNull();
+  });
+});
+
+describe('verifyExitCode: drift blocks only a chosen policy', () => {
+  test('a chosen strategy with drift blocks', () => {
+    expect(verifyExitCode(2, 'chosen')).toBe(1);
+  });
+
+  // A new project ships the inherited default and a repo with no ruleset yet:
+  // blocking there refused its first push.
+  test('an inherited strategy with drift warns and passes', () => {
+    expect(verifyExitCode(2, 'inherited')).toBe(0);
+  });
+
+  test('no drift passes whatever the source', () => {
+    expect(verifyExitCode(0, 'chosen')).toBe(0);
+    expect(verifyExitCode(0, undefined)).toBe(0);
+  });
+
+  test('a missing source is not inherited: it keeps blocking', () => {
+    expect(verifyExitCode(1, undefined)).toBe(1);
   });
 });
 
@@ -731,10 +779,11 @@ describe('detectLoosening: EDD cases', () => {
 });
 
 describe('module hygiene', () => {
-  // Without the `import.meta.main` guard, importing the script runs `main()`
-  // against bun test's argv, prints help and exits 0 before any assertion.
+  // Importing this file must not run the CLI. Without the `import.meta.main`
+  // guard, `main()` sees bun test's argv, prints the help text and exits 0 —
+  // which ends the whole test process before a single assertion runs.
   test('importing git-policy.ts does not execute its CLI', () => {
-    expect(typeof classifyAccepted).toBe('function');
+    expect(typeof assessBypass).toBe('function');
   });
 });
 
@@ -1112,11 +1161,12 @@ describe('the apply guard on a repository whose pull requests land on an integra
 });
 
 describe('verify with no git_strategy block reads an inherited evidence policy', () => {
-  test('a missing block becomes the inherited evidence default', () => {
+  test('a missing block becomes the inherited default, whose drift only warns', () => {
     const read = strategyForVerify({ project: {} });
     expect(read.missingBlock).toBe(true);
     expect(directPushPolicy(read.gs)).toBe('evidence');
     expect(read.gs?.meta.strategy_source).toBe('inherited');
+    expect(verifyExitCode(1, 'inherited')).toBe(0);
   });
 
   test('a declared block is left to readStrategy', () => {

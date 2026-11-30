@@ -27,8 +27,10 @@
  *            also needs a host rule that requires an approval of the last
  *            push, or a person's approval of <sha> itself.
  *            Exit 1 on UNACCEPTED drift; 0 in parity, when every drift is listed
- *            in `policy.accepted_divergences`, or when the host is unreachable
- *            (warned, not verified — absence of data is not drift).
+ *            in `policy.accepted_divergences`, when the host is unreachable or
+ *            there is no GitHub origin (warned, not verified — absence of data
+ *            is not drift), or while `meta.strategy_source` is `inherited`
+ *            (drift printed as warnings: nobody chose that policy). Hook-safe.
  *   apply    Derive a ruleset and the repo merge settings from git_strategy
  *            and the `evidence:` contract, and write them to the host.
  *            Dry-run by DEFAULT; `--yes` performs the write.
@@ -227,8 +229,26 @@ function readStrategy(): GitStrategy {
   if (!existsSync(PROJECT_YAML)) { fail(`.agents/project.yaml not found at ${PROJECT_YAML}`); }
   const doc = parseYaml(readFileSync(PROJECT_YAML, 'utf8')) as Record<string, unknown>;
   const gs = doc?.git_strategy as GitStrategy | undefined;
-  if (!gs) { fail('`git_strategy:` block missing from .agents/project.yaml. Run Strategy Setup first ("set up our git strategy").'); }
-  if (!gs.strategy || gs.strategy === 'null') { fail('`git_strategy.strategy` is unset. Run Strategy Setup first.'); }
+  // Teach, don't just refuse: a missing block means this project never ran its
+  // Git Strategy Setup. Nothing is auto-generated here on purpose — branch
+  // policy is a per-project decision, and a silently appended default would
+  // record a strategy nobody chose.
+  if (!gs) {
+    fail([
+      '`git_strategy:` block missing from .agents/project.yaml — this project has not run its Git Strategy Setup.',
+      '  Branch policy is a per-project decision; this script never invents one, so the block is not auto-created.',
+      '  Fix: ask your AI agent to "set up our git strategy" — git-flow-master\'s Strategy Setup questionnaire',
+      '  writes the `git_strategy:` block (strategy, branches, protection policy) into .agents/project.yaml.',
+      '  Until then, this check keeps failing, and so does every hook that runs it.',
+    ].join('\n'));
+  }
+  if (!gs.strategy || gs.strategy === 'null') {
+    fail([
+      '`git_strategy.strategy` is unset in .agents/project.yaml — the block exists but no strategy was ever chosen.',
+      '  Fix: ask your AI agent to "set up our git strategy" (git-flow-master Strategy Setup) to fill it in.',
+      '  Until then, this check keeps failing, and so does every hook that runs it.',
+    ].join('\n'));
+  }
   return gs;
 }
 
@@ -267,12 +287,22 @@ function originUrl(): string | null {
 
 /** `owner/repo` from the origin remote. */
 function readSlug(): string {
-  const p = Bun.spawnSync(['git', '-C', REPO_ROOT, 'remote', 'get-url', 'origin'], { stdout: 'pipe', stderr: 'pipe' });
-  if (p.exitCode !== 0) { fail('No `origin` remote — cannot resolve the repository.'); }
-  const url = p.stdout.toString().trim();
-  const m = url.match(/github\.com[:/]([^/]+)\/(.+?)(?:\.git)?$/);
-  if (!m) { fail(`origin is not a GitHub remote: ${url}`); }
-  return `${m[1]}/${m[2]}`;
+  const url = originUrl();
+  if (url === null) { fail('No `origin` remote — cannot resolve the repository.'); }
+  const slug = slugFromRemote(url);
+  if (slug === null) { fail(`origin is not a GitHub remote: ${url}`); }
+  return slug;
+}
+
+/**
+ * verify's exit code. Unaccepted drift blocks only a policy somebody CHOSE:
+ * while `meta.strategy_source` is `inherited` the yaml holds the shipped default,
+ * not a decision, and a fresh repository has no ruleset yet, so every finding is
+ * a warning that points at Strategy Setup. Blocking there refused the first push
+ * of every new project with a host to compare against.
+ */
+export function verifyExitCode(drifts: number, strategySource: unknown): number {
+  return drifts > 0 && strategySource !== 'inherited' ? 1 : 0;
 }
 
 function hasCodeowners(): boolean {
@@ -300,6 +330,12 @@ export function protectedBranches(gs: GitStrategy): string[] {
     'enterprise': [prod, integ],
     'gitflow': [prod, integ ?? 'develop'],
     'gitlab-flow': [prod, integ, 'main', 'pre-production', 'production'],
+    // `sdet` runs an EPHEMERAL per-suite trunk (`branches.ephemeral_pattern`) with
+    // `integration: null`. Protecting it would put ruleset friction on exactly the
+    // intermediate merges the strategy exists to keep frictionless, so only the
+    // production branch is covered. Listed explicitly rather than left to the
+    // default, because "the default happened to be right" is not a decision.
+    'sdet': [prod],
   };
   const base = byStrategy[gs.strategy] ?? [prod];
   const declared = Array.isArray(gs.protected) ? gs.protected : [];
@@ -991,7 +1027,7 @@ export function describeRules(rules: Rule[]): string[] {
  * omitted and `current_user_can_bypass: "never"`. Coercing that to `[]` turns
  * "you may not look" into "there is nothing there", and on any machine holding
  * two GitHub accounts it reports a bypass list nobody touched as overnight host
- * drift — exit 1, sending the reader off to re-litigate an unchanged host.
+ * drift — exit 1, blocking every caller that gates on it.
  *
  * A PRIVILEGED caller on a ruleset with no bypass actors gets `[]`: a present,
  * empty array. So the discriminator is the SHAPE of the field, never its length.
@@ -1034,13 +1070,6 @@ interface HostReading {
   classicStatus: 'configured' | 'not-configured' | 'forbidden'
 }
 
-function readHost(slug: string, branch: string): HostReading {
-  const rules = (gh(`repos/${slug}/rules/branches/${branch}`) as Rule[] | null) ?? [];
-  const code = ghExitCode(`repos/${slug}/branches/${branch}/protection`);
-  const classicStatus = code === 0 ? 'configured' : code === 1 ? 'not-configured' : 'forbidden';
-  return { branch, rulesetRules: rules, classicStatus };
-}
-
 /**
  * Move every drift whose field is listed in `policy.accepted_divergences` to
  * `accepted`, and append an `info` finding for each STALE entry (one that no
@@ -1068,10 +1097,17 @@ export function classifyAccepted(findings: Finding[], accepted: AcceptedDivergen
   return acceptedByField;
 }
 
+function readHost(slug: string, branch: string): HostReading {
+  const rules = (gh(`repos/${slug}/rules/branches/${branch}`) as Rule[] | null) ?? [];
+  const code = ghExitCode(`repos/${slug}/branches/${branch}/protection`);
+  const classicStatus = code === 0 ? 'configured' : code === 1 ? 'not-configured' : 'forbidden';
+  return { branch, rulesetRules: rules, classicStatus };
+}
+
 function verify(gs: GitStrategy, slug: string, stamp: boolean): number {
   // Preflight: no host reading means no finding, not a drift. Exit 0 with a loud
-  // warning so a caller never blocks on a machine that is offline,
-  // unauthenticated, or missing `gh` — absence of data is not parity.
+  // warning so a caller (a hook, a repo check) never blocks on a machine that is
+  // offline, unauthenticated, or missing `gh` — absence of data is not parity.
   const repo = gh(`repos/${slug}`) as RepoSettingsPatch | null;
   if (repo === null) {
     log.warn(`Cannot reach ${slug} via \`gh api\` (no gh binary, no auth, or no network).`);
@@ -1331,6 +1367,12 @@ function verify(gs: GitStrategy, slug: string, stamp: boolean): number {
   }
 
   console.log('');
+  if (drifts.length > 0 && verifyExitCode(drifts.length, gs.meta?.strategy_source) === 0) {
+    log.warn('Declared policy does not match the host, and nobody has chosen it yet (git_strategy.meta.strategy_source: inherited).');
+    log.dim('These are warnings until the strategy is chosen: ask your AI agent to "set up our git strategy" (git-flow-master Strategy Setup).');
+    log.dim('From then on verify blocks on drift.');
+    return 0;
+  }
   if (drifts.length > 0) {
     log.warn('Declared policy does not match the host.');
     log.dim('Fix the host:  bun run git:policy apply --yes');
@@ -1814,7 +1856,7 @@ COMMANDS
   verify              Read the host, diff against git_strategy, report. Exit 1 on
                       unaccepted drift; divergences listed in
                       git_strategy.policy.accepted_divergences report as ACCEPTED
-                      (exit 0). Unreachable host = warn + exit 0.
+                      (exit 0). Unreachable host = warn + exit 0 (hook-safe).
                       merge_mode / required_checks / repo.allowed_merge_methods
                       findings are warnings until git_strategy.policy.merge_mode
                       is declared, and direct_push_to_protected findings until
@@ -1901,45 +1943,59 @@ function main(): void {
     if (workflowWarning) { log.warn(workflowWarning); }
     const read = strategyForVerify(existsSync(PROJECT_YAML) ? parseYaml(readFileSync(PROJECT_YAML, 'utf8')) : null);
     if (read.missingBlock) {
-      log.warn('No `git_strategy:` block in .agents/project.yaml: verify reads it as an inherited `evidence` policy on main (Critical Rule #4). Run the git-flow-master Strategy Setup to declare one.');
+      log.warn('No `git_strategy:` block in .agents/project.yaml: verify reads it as an inherited `evidence` policy on main (the push-policy Critical Rule), so drift only warns. Run the git-flow-master Strategy Setup to declare one.');
     }
     gs = read.gs ?? readStrategy();
   }
   else { gs = readStrategy(); }
 
   switch (cmd) {
-    case 'verify':
-      process.exit(verify(gs, readSlug(), argv.includes('--stamp')));
+    case 'verify': {
+      // No host to read is not drift, exactly like an unreachable one: a project
+      // with no origin yet, or a remote that is not GitHub, must still push.
+      const url = originUrl();
+      const slug = url === null ? null : slugFromRemote(url);
+      if (slug === null) {
+        log.warn(url === null ? 'No `origin` remote yet: no host to compare the policy against.' : `origin is not a GitHub remote (${url}): no host rules to compare against.`);
+        log.dim('Parity NOT verified — skipping.');
+        process.exit(0);
+      }
+      process.exit(verify(gs, slug, argv.includes('--stamp')));
       break;
+    }
     case 'apply':
       process.exit(apply(gs, readSlug(), argv.includes('--yes'), argv.includes('--allow-loosening'), argv.includes('--narrow-refs')));
       break;
     case 'plan': {
-      // `plan` makes no host calls, so it cannot know which unmanaged rules
-      // exist; it shows only what the strategy itself implies.
-      const eff = effectiveForApply(gs);
-      const rules = buildRules(eff, hasCodeowners(), [], requiredCheckContexts(readEvidence()), null);
-      console.log(JSON.stringify({
-        strategy: gs.strategy,
-        branches: protectedBranches(gs),
-        codeowners: hasCodeowners(),
-        policy: { direct_push_to_protected: directPushPolicy(gs), merge_mode: mergeMode(eff) },
-        ruleset_refs: {
-          send: planRefInclude(protectedBranches(gs), [], false).include,
-          also_kept: 'every ref the host ruleset already covers (apply keeps them; plan reads no host)',
-          dropped: 'none (apply drops a host ref only with --narrow-refs --allow-loosening)',
-        },
-        rules,
-        repo_settings: repoSettingsPatch(eff, rules),
-        actions_settings: actionsSettingsPatch(eff) ?? {},
-        integration_id: 'resolved by apply from the latest edd/evidence check run',
-      }, null, 2));
+      console.log(planReport(gs, readEvidence(), hasCodeowners()));
       process.exit(0);
       break;
     }
     default:
       fail(`Unknown command: ${cmd}. Use --help.`);
   }
+}
+
+// `plan` makes no host calls, so it cannot know which unmanaged rules exist;
+// it shows only what the strategy itself implies.
+export function planReport(gs: GitStrategy, evidence: EvidenceContract | null, codeowners: boolean): string {
+  const eff = effectiveForApply(gs);
+  const rules = buildRules(eff, codeowners, [], requiredCheckContexts(evidence), null);
+  return JSON.stringify({
+    strategy: gs.strategy,
+    branches: protectedBranches(gs),
+    codeowners,
+    policy: { direct_push_to_protected: directPushPolicy(gs), merge_mode: mergeMode(eff) },
+    ruleset_refs: {
+      send: planRefInclude(protectedBranches(gs), [], false).include,
+      also_kept: 'every ref the host ruleset already covers (apply keeps them; plan reads no host)',
+      dropped: 'none (apply drops a host ref only with --narrow-refs --allow-loosening)',
+    },
+    rules,
+    repo_settings: repoSettingsPatch(eff, rules),
+    actions_settings: actionsSettingsPatch(eff) ?? {},
+    integration_id: 'resolved by apply from the latest edd/evidence check run',
+  }, null, 2);
 }
 
 // Guarded so the pure helpers above can be imported by a test without running
