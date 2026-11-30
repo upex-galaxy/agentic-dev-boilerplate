@@ -21,7 +21,12 @@ export const BOILERPLATE_TEST_PATTERNS: RegExp[] = [
 ];
 
 export const BOILERPLATE_TEST_PATHS: string[] = [
-  'scripts/lib/fixtures/git-policy-plan',
+  'scripts/lib/fixtures/git-policy-plan/bunkai-qa-engineering.plan.txt',
+  'scripts/lib/fixtures/git-policy-plan/bunkai-qa-engineering.project.yaml',
+  'scripts/lib/fixtures/git-policy-plan/dev-boilerplate.plan.txt',
+  'scripts/lib/fixtures/git-policy-plan/dev-boilerplate.project.yaml',
+  'scripts/lib/fixtures/git-policy-plan/qa-boilerplate.plan.txt',
+  'scripts/lib/fixtures/git-policy-plan/qa-boilerplate.project.yaml',
   'scripts/lib/heavy-e2e.ts',
   'scripts/ui-setup-fixture.ts',
   'scripts/ui-up-fixture.ts',

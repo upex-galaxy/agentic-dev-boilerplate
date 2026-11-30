@@ -478,7 +478,12 @@ export const TEMPLATE_EXCLUDES: readonly string[] = [
   '.agents/edd/allowed_signers',
   // The boilerplate's own test fixtures. Mirrors BOILERPLATE_TEST_PATHS
   // (cli/lib/boilerplate-only.ts); a test holds the two lists equal.
-  'scripts/lib/fixtures/git-policy-plan',
+  'scripts/lib/fixtures/git-policy-plan/bunkai-qa-engineering.plan.txt',
+  'scripts/lib/fixtures/git-policy-plan/bunkai-qa-engineering.project.yaml',
+  'scripts/lib/fixtures/git-policy-plan/dev-boilerplate.plan.txt',
+  'scripts/lib/fixtures/git-policy-plan/dev-boilerplate.project.yaml',
+  'scripts/lib/fixtures/git-policy-plan/qa-boilerplate.plan.txt',
+  'scripts/lib/fixtures/git-policy-plan/qa-boilerplate.project.yaml',
   'scripts/lib/heavy-e2e.ts',
   'scripts/ui-setup-fixture.ts',
   'scripts/ui-up-fixture.ts',
