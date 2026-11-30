@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
-import type { Depth, LoadedContract, ProjectFacts, Reader, StaticCheck } from './lib/edd/contract.ts';
+import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticCheck } from './lib/edd/contract.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
+import type { LabeledPr } from './lib/edd/tier.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
 
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,9 +13,10 @@ import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, t
 import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
-import { verifyPromotion } from './lib/edd/promote.ts';
+import { checkPromotionRange, verifyPromotion } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
+import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
 import { authorSessions, changeDepthWithKeys, coverageProblems, gateKeysChanged, isEvidenceCommit, testerProblems, untouchedCopy, verifyAgentic } from './lib/edd/verify.ts';
 
 const USAGE = `Usage: bun run edd <command>
@@ -31,6 +33,12 @@ const USAGE = `Usage: bun run edd <command>
            uncommitted and untracked files too.
   gate     Pre-push evidence gate (reads git's pre-push refs on stdin; with none,
            checks HEAD against the production branch). Writes the record.
+  plan --promote <source> <target> [<candidate>] [--depth <d>] [--deployment <sha>]
+           Print the risk tier of a promotion range (evidence.promote) and the checks
+           it needs: before the merge on the exact candidate (default origin/<source>),
+           and the smoke after the deploy. --deployment checks that a deployment runs
+           the candidate. Exit 0 computed or nothing to promote, 1 refused, 2 no
+           branch_policy map or no evidence.promote block. Runs nothing, writes nothing.
   verify [--base <ref>] [<head>]
            Check the agentic evidence of a range and print the verdict.
   verify --promote <source> <target> [<candidate>]
@@ -70,7 +78,7 @@ function positional(): string[] {
   const out: string[] = [];
   for (let i = 1; i < argv.length; i++) {
     if (argv[i].startsWith('--')) {
-      if (['--base', '--depth', '--tester', '--session', '--worktree', '--days'].includes(argv[i])) { i++; }
+      if (['--base', '--depth', '--tester', '--session', '--worktree', '--days', '--deployment'].includes(argv[i])) { i++; }
       continue;
     }
     out.push(argv[i]);
@@ -487,14 +495,91 @@ function verifyLocal(): number {
   return v.ok ? 0 : 1;
 }
 
-function verifyPromote(): number {
-  const [source, target, given] = positional();
-  if (!source || !target) { return die('verify --promote needs <source> <target> [<candidate>]'); }
+function promoteContract(target: string): { targetTip: string, def: { name: string, tip: string, label: string }, loaded: LoadedContract } {
   const targetTip = resolveCommit(CWD, `refs/remotes/origin/${target}`);
   if (!targetTip) { return die(`origin/${target} is not a commit: fetch it`); }
   const def = defaultBranch(load(refReader(CWD, targetTip), `origin/${target}`).facts.production);
   if (!def.tip) { return die(`the default branch origin/${def.name} is not a commit: fetch it`); }
   const loaded = load(refReader(CWD, def.tip), `origin/${def.name}`);
+  if (!loaded.facts.protected.includes(def.name)) {
+    return die(`the contract of a promotion comes from the default branch origin/${def.name}, which is not a protected branch of that contract (git_strategy.protected: ${loaded.facts.protected.join(', ')}): whoever can push it could weaken the checks the promotion is judged by; refused. Protect it, or point origin/HEAD at a protected branch`);
+  }
+  return { targetTip, def: { ...def, tip: def.tip }, loaded };
+}
+
+const LABEL_LIMIT = 1000;
+const LABELED_PR_LIMIT = 50;
+const PR_COMMIT_LIMIT = 250;
+
+function labeledPrs(labels: string[]): LabeledPr[] | null {
+  const slug = originSlug();
+  if (!slug) { return null; }
+  const gh = (args: string[]): string | null => {
+    const p = Bun.spawnSync(['gh', ...args], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: process.env, timeout: 60_000 });
+    return p.exitCode === 0 ? p.stdout.toString() : null;
+  };
+  const list = gh(['pr', 'list', '--repo', slug, '--state', 'all', '--limit', String(LABEL_LIMIT), '--json', 'number,labels,mergeCommit,headRefOid']);
+  const prs = list === null ? null : labeledPrsFrom(list, labels, LABEL_LIMIT);
+  if (prs === null || new Set(prs.map(p => p.number)).size > LABELED_PR_LIMIT) { return null; }
+  const commitsOf = new Map<number, string[] | null>();
+  for (const n of new Set(prs.map(p => p.number))) {
+    const view = gh(['pr', 'view', String(n), '--repo', slug, '--json', 'commits']);
+    commitsOf.set(n, view === null ? null : prCommitsFrom(view, PR_COMMIT_LIMIT));
+  }
+  if ([...commitsOf.values()].includes(null)) { return null; }
+  return prs.map(p => ({ ...p, commits: [...new Set([...p.commits, ...(commitsOf.get(p.number) ?? [])])] }));
+}
+
+function planPromote(): number {
+  const [source, target, given] = positional();
+  if (!source || !target) { return die('plan --promote needs <source> <target> [<candidate>]'); }
+  const raw = flag('--depth');
+  if (raw !== null && !(DEPTHS as readonly string[]).includes(raw)) { return die(`--depth must be one of ${DEPTHS.join(', ')}`); }
+  const { targetTip, def, loaded } = promoteContract(target);
+  const candidate = resolveCommit(CWD, given ?? `refs/remotes/origin/${source}`);
+  if (!candidate) { return die(`candidate ${given ?? `origin/${source}`} is not a commit: fetch it`); }
+  const sourceTip = resolveCommit(CWD, `refs/remotes/origin/${source}`);
+  if (!sourceTip || git(CWD, ['merge-base', '--is-ancestor', candidate, sourceTip]).code !== 0) { return die(`the candidate ${candidate.slice(0, 12)} is not on origin/${source}: a promotion candidate is a commit of the source branch`); }
+  say(`edd plan --promote: ${source} -> ${target}, candidate ${candidate.slice(0, 12)} over ${targetTip.slice(0, 12)}; contract from ${def.label}`);
+  const early = checkPromotionRange({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip });
+  if (early?.noMap) {
+    for (const p of early.problems) { say(`  ${p}`); }
+    return 2;
+  }
+  if (!loaded.contract.promote) {
+    say(`  the contract declares no evidence.promote block, so no risk tier is computed: the promotion needs the composed evidence of the range (bun run edd verify --promote ${source} ${target}) and the required checks`);
+    return 2;
+  }
+  if (early?.empty) {
+    say('  nothing to promote: the candidate is already on the target');
+    return 0;
+  }
+  if (early) {
+    for (const p of early.problems) { say(`  - ${p}`); }
+    return 1;
+  }
+  const t = promotionTier({ cwd: CWD, targetTip, candidate, loaded, raise: raw as Depth | null, labeledPrs });
+  const line = (role: string, c: AgenticCheck): void => say(`    ${role} ${c.id} (${c.kind}${c.tool ? `, ${c.tool}` : ''}, ${c.envs.join(', ')}): ${c.cmd ?? 'no command declared in the contract: name the one you run in verdict.json'}`);
+  say(`  tier ${t.tier}: depth ${t.depth} over ${t.files.length} changed file(s)`);
+  for (const r of t.reasons) { say(`  why: ${r}`); }
+  say(`  before the merge, on the exact candidate ${candidate} (every run goes against a deployment whose commit is the candidate):`);
+  say(`    base: the required checks green on the candidate, and the composed evidence of the range: bun run edd verify --promote ${source} ${target} ${candidate.slice(0, 12)}`);
+  for (const c of t.pertinent) { line('pertinent', c); }
+  for (const c of t.regression) { line('regression', c); }
+  say('  after the deploy, on the deployment whose commit is the merge commit:');
+  for (const c of t.smoke) { line('smoke', c); }
+  const dep = flag('--deployment');
+  if (dep === null) { return 0; }
+  const problems = candidateDeploymentProblems(candidate, resolveCommit(CWD, dep));
+  if (problems.length === 0) { say(`  deployment: ${dep} is the candidate`); }
+  for (const p of problems) { say(`  - deployment: ${p}`); }
+  return problems.length === 0 ? 0 : 1;
+}
+
+function verifyPromote(): number {
+  const [source, target, given] = positional();
+  if (!source || !target) { return die('verify --promote needs <source> <target> [<candidate>]'); }
+  const { targetTip, def, loaded } = promoteContract(target);
   const candidate = resolveCommit(CWD, given ?? `refs/remotes/origin/${source}`);
   if (!candidate) { return die(`candidate ${given ?? `origin/${source}`} is not a commit: fetch it`); }
   const v = verifyPromotion({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip, allowedSigners: signersAt(CWD, def.tip), untouchedCopy: untouchedCopy(CWD, def.tip, originSlug()) });
@@ -698,7 +783,7 @@ async function main(): Promise<number> {
   switch (cmd) {
     case 'attest': return attest();
     case 'gate': return gate();
-    case 'plan': return plan();
+    case 'plan': return has('--promote') ? planPromote() : plan();
     case 'verify': return has('--ci') ? verifyCi() : has('--promote') ? verifyPromote() : verifyLocal();
     case 'render': return render();
     case 'prune': return prune();
