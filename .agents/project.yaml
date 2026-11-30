@@ -183,7 +183,7 @@ evidence:
     - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
     - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
     - { id: unit, cmd: bun run test, where: [pre-push, ci] }
-    - { id: repo-gates, cmd: bun run repo:check, where: [ci] }
+    - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
   agentic:
     - id: app-screens
       kind: screenshots
