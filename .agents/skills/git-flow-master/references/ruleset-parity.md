@@ -12,7 +12,7 @@
 | `bun run git:policy plan` | no | no | no | 0 |
 | `bun run git:policy verify` | yes | no | no | 1 on unaccepted drift; 0 in parity, when every drift is ACCEPTED (§2b), or when the host is unreachable (warned, not verified) |
 | `bun run git:policy verify --stamp` | yes | no | `meta.policy_verified` + `policy_source` (`verified`, or `accepted` when accepted divergences exist) when clean | same |
-| `bun run git:policy verify --merge <base>` | yes | no | no | 0 when `<base>` requires `edd/evidence` with an `integration_id` (§2c), or when every contract check is green on the head; 1 otherwise, always under `manual`, and under `human-approves` without an approval of the last push or of the head. `merge_mode` comes from `origin/<base>`. Fail-closed: an unreachable host is not a pass. The PR flow runs it before every merge |
+| `bun run git:policy verify --merge <base>` | yes | no | no | 0 when `<base>` requires `edd/evidence` with an `integration_id` (§2c), or when every contract check is green on the head; 1 otherwise, always under `manual`, and under `human-approves` without an approval of the last push or of the head. `merge_mode` comes from the default branch's contract, as the evidence verifier reads it. Fail-closed: an unreachable host is not a pass. The PR flow runs it before every merge |
 | `bun run git:policy apply` | yes | no (dry run) | no | 0, or 1 on a refusal: an unreachable host (an empty reading would derive a payload that drops every host rule), a ruleset whose branch list or a protected branch's rules cannot be read, no GitHub Actions check run to read the `integration_id` from, a required context with no check run (§2c), or a loosening without `--allow-loosening` (§4) |
 | `bun run git:policy apply --yes` | yes | yes | no | 0, or 1 on the same refusals or a failed write |
 | `bun run git:policy migrate` | no | no | no (dry run) | 1 on the `setup` verdict or when the splice fails; 0 otherwise, `blocked` included (§2d) |
@@ -106,7 +106,7 @@ From the same check runs, `apply` also confirms that every required context has 
 | `<branch>.required_checks` | required contexts and their `integration_id` against the contract |
 | `repo.allowed_merge_methods` | the repo's `allow_*_merge` flags against `decisions.feature_merge` |
 
-`verify --merge <base>` is the guard the PR flow calls before every merge. It allows `gh pr merge --auto` only where `<base>` requires `edd/evidence` with an `integration_id`, and the agent's own merge only where every contract check is green on the head. It reads `merge_mode` from `origin/<base>`: `manual` always exits 1, and `human-approves` also needs an approval of the last push or of the head commit. An unreachable host fails it too, because a missing answer must not enable a merge.
+`verify --merge <base>` is the guard the PR flow calls before every merge. It allows `gh pr merge --auto` only where `<base>` requires `edd/evidence` with an `integration_id`, and the agent's own merge only where every contract check is green on the head. It reads the `merge_mode` of `<base>` from the contract on the default branch (`origin/HEAD`, else `origin/<production>`, else `origin/<base>`), where the evidence verifier reads it: `manual` always exits 1, and `human-approves` also needs an approval of the last push or of the head commit. An unreachable host fails it too, because a missing answer must not enable a merge.
 
 ### 2d. Migrating an existing repo
 
