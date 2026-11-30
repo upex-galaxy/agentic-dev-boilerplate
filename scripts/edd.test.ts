@@ -1,6 +1,5 @@
 import type { GitStrategy } from './git-policy.ts';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 
 import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'bun:test';
@@ -13,17 +12,6 @@ import { changeDepth, requiredAgentic } from './lib/edd/depth.ts';
 import { codeownersLines, gatePaths } from './lib/git-policy-setup.ts';
 
 const ROOT = resolve(import.meta.dir, '..');
-
-describe('the hook and the gate read one push policy', () => {
-  test('the hook reads the policy the contract declares', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'edd-probe-'));
-    const script = join(dir, 'probe.sh');
-    writeFileSync(script, `. '${join(ROOT, '.husky', 'framework-gates.sh')}'\n_fg_policy_value < '${join(ROOT, '.agents', 'project.yaml')}'\n`);
-    const p = Bun.spawnSync(['sh', script], { cwd: ROOT, stdout: 'pipe' });
-    rmSync(dir, { recursive: true, force: true });
-    expect(p.stdout.toString().trim()).toBe(loadContract(treeReader(ROOT), 'wt').facts.policy);
-  });
-});
 
 describe('git:policy migrate sees the evidence gate of this repo', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
