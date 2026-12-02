@@ -214,6 +214,8 @@ export interface ParityInput {
   doctrineDebt?: string | null
   /** The file that row is about. Defaults to `AGENTS.md` (`DOCTRINE_FILE`). */
   doctrineFile?: string
+  /** Critical-rule lines the kept `AGENTS.md` must take from upstream (`ruleLinesFinding`), folded onto the same row. */
+  ruleLines?: { evidence: string, note: string } | null
   /** Prerequisite declarations, keyed by repo-relative path. Defaults to `PATH_PREREQUISITES`. */
   prerequisites?: Record<string, PathPrerequisite>
   /** Which shipped skill reads which top-level config block. Defaults to `CONFIG_BLOCK_READERS`. */
@@ -1560,6 +1562,24 @@ export function collectParityFindings(input: ParityInput): ParityFinding[] {
         evidence: input.doctrineDebt,
         suggested: 'merge',
         blocking: false,
+      });
+    }
+  }
+  if (input.ruleLines) {
+    const doctrinePath = input.doctrineFile ?? 'AGENTS.md';
+    const existing = drifted.get(doctrinePath) ?? findings.find(f => f.path === doctrinePath && f.surface === 'instructions');
+    if (existing) {
+      existing.evidence = `${existing.evidence}; ${input.ruleLines.evidence}`;
+      existing.note = [existing.note, input.ruleLines.note].filter(Boolean).join('\n\n');
+    }
+    else {
+      findings.push({
+        surface: 'instructions',
+        path: doctrinePath,
+        evidence: input.ruleLines.evidence,
+        suggested: 'merge',
+        blocking: false,
+        note: input.ruleLines.note,
       });
     }
   }

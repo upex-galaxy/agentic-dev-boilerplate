@@ -204,3 +204,91 @@ export function runDoctrineLedger(
   writeDoctrineLedger(repoRoot, debt.ledger);
   return doctrineDebtEvidence(debt);
 }
+
+/** The full-text rules a kept `AGENTS.md` binds to (the `instructions:check` rules lint). */
+export const CRITICAL_RULES_FILE = '.agents/instructions/agent-critical-rules.md';
+
+/** One critical-rule line a kept `AGENTS.md` must take from upstream, verbatim. */
+export interface RuleLineFix {
+  n: number
+  /** `replace` line `line`, or `insert` after line `line` (1-based). */
+  action: 'replace' | 'insert'
+  line: number
+  text: string
+}
+
+interface L0RuleLine { n: number, name: string, excerpts: string[], line: number }
+
+function l0RuleLines(text: string): L0RuleLine[] {
+  const lines = text.split('\n');
+  const start = lines.findIndex(l => l.startsWith('## 1. CRITICAL RULES'));
+  if (start === -1) { return []; }
+  const rules: L0RuleLine[] = [];
+  for (let i = start + 1; i < lines.length && !lines[i].startsWith('## '); i += 1) {
+    const m = /^(\d+)\. \*\*([^*]+)\*\*(.*)$/.exec(lines[i]);
+    if (!m) { continue; }
+    const body = m[3].replace(/\s*Full: \S+\s*$/, '').replace(/^[:.]\s*/, '').trim();
+    rules.push({ n: Number(m[1]), name: m[2], excerpts: body.split('…').map(s => s.trim()).filter(Boolean), line: i + 1 });
+  }
+  return rules;
+}
+
+const squash = (s: string): string => s.replace(/\s+/g, ' ').trim();
+
+function holds(rule: L0RuleLine, full: Map<number, { name: string, body: string }>): boolean {
+  const target = full.get(rule.n);
+  return target !== undefined && target.name === rule.name && rule.excerpts.length > 0 && rule.excerpts.every(e => squash(target.body).includes(squash(e)));
+}
+
+/**
+ * The critical-rule lines of a kept `AGENTS.md` that fail the rules lint
+ * against the synced full-text rules, each with upstream's line for that rule
+ * and where it goes. A project line that still holds is left alone, however
+ * it is worded; a rule upstream's own line does not satisfy is skipped.
+ */
+export function ruleLineFixes(project: string, upstream: string, rules: string | null): RuleLineFix[] {
+  if (rules === null) { return []; }
+  const full = new Map<number, { name: string, body: string }>();
+  for (const part of rules.split(/^## /m).slice(1)) {
+    const m = /^(\d+)\. (.+)\n([\s\S]*)$/.exec(part);
+    if (m) { full.set(Number(m[1]), { name: m[2].trim(), body: m[3] }); }
+  }
+  const mine = l0RuleLines(project);
+  if (mine.length === 0) { return []; }
+  const upstreamLines = upstream.split('\n');
+  const fixes: RuleLineFix[] = [];
+  for (const theirs of l0RuleLines(upstream)) {
+    if (!holds(theirs, full)) { continue; }
+    const text = upstreamLines[theirs.line - 1] ?? '';
+    const own = mine.find(r => r.n === theirs.n);
+    if (own) {
+      if (!holds(own, full)) { fixes.push({ n: theirs.n, action: 'replace', line: own.line, text }); }
+      continue;
+    }
+    const before = mine.filter(r => r.n < theirs.n).at(-1) ?? mine[0];
+    fixes.push({ n: theirs.n, action: 'insert', line: before.line, text });
+  }
+  return fixes;
+}
+
+/**
+ * The parity row's evidence and note for the critical-rule lines a kept
+ * `AGENTS.md` must take from upstream, or null when there are none. The
+ * updater never rewrites `AGENTS.md` (it is the project's); the note carries
+ * each line verbatim and the line it replaces or follows.
+ */
+export function ruleLinesFinding(repoRoot: string, upstreamDir: string): { evidence: string, note: string } | null {
+  const read = (p: string): string | null => {
+    try { return fs.readFileSync(p, 'utf-8'); }
+    catch { return null; }
+  };
+  const project = read(path.join(repoRoot, DOCTRINE_FILE));
+  const upstream = read(path.join(upstreamDir, DOCTRINE_FILE));
+  if (project === null || upstream === null) { return null; }
+  const fixes = ruleLineFixes(project, upstream, read(path.join(repoRoot, CRITICAL_RULES_FILE)));
+  if (fixes.length === 0) { return null; }
+  return {
+    evidence: `critical rules ${fixes.map(f => f.n).join(', ')} of ${DOCTRINE_FILE} no longer match ${CRITICAL_RULES_FILE}, so \`bun run instructions:check\` fails until each takes upstream's line verbatim (the lines and where they go are in the saved file)`,
+    note: fixes.map(f => `${f.action === 'replace' ? `Replace line ${f.line} of ${DOCTRINE_FILE} with:` : `Insert after line ${f.line} of ${DOCTRINE_FILE}:`}\n${f.text}`).join('\n\n'),
+  };
+}

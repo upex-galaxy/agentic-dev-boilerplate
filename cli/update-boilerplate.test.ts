@@ -483,6 +483,19 @@ describe('project.yaml back-fill', () => {
     expect(after.orchestration).toBeUndefined();
   });
 
+  test('agents:schema --project --insert <unknown block> is an error that names the valid blocks', () => {
+    const { root, upstream } = fixture(LEAN);
+    writeFileSync(join(root, '.agents/project.schema.yaml'), readFileSync(join(upstream, '.agents/project.schema.yaml'), 'utf8'));
+    const script = join(import.meta.dir, '..', 'scripts', 'agents-schema.ts');
+    const run = Bun.spawnSync(['bun', script, '--project', '--insert', 'no_such_block'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+    const out = run.stdout.toString();
+    expect(run.exitCode).toBe(1);
+    expect(out).toContain('agents-schema --project --insert: no_such_block is not a block of .agents/project.schema.yaml; valid blocks: ');
+    expect(out).toContain('autonomous_delivery');
+    expect(out).not.toContain('misses no key');
+    expect(readFileSync(join(root, '.agents/project.yaml'), 'utf8')).toBe(LEAN);
+  });
+
   test('a methodology value the project changed is warned about and left as it is', async () => {
     const upstreamMax = (parseYaml(LEAN) as { orchestration: { max_workers: number } }).orchestration.max_workers;
     const projectYaml = LEAN.replace(/^ {2}max_workers: .*$/m, `  max_workers: ${upstreamMax + 2}`);

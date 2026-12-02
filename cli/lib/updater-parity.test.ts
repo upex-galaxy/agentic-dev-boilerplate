@@ -1219,6 +1219,19 @@ describe('the doctrine ledger row', () => {
     const root = temporaryRoot();
     expect(collectParityFindings({ ...bareInput(root, temporaryRoot()), doctrineDebt: null }).find(f => f.path === 'AGENTS.md')).toBeUndefined();
   });
+
+  test('stale critical rule lines join the same AGENTS.md row, with the verbatim lines in its note', () => {
+    const root = temporaryRoot();
+    const found = collectParityFindings({
+      ...bareInput(root, temporaryRoot()),
+      doctrineDebt: 'informational: 1 doctrine section(s) missing',
+      ruleLines: { evidence: 'rules 4, 6 fail bun run instructions:check', note: 'Replace line 46 of AGENTS.md with:\n4. **X**: y' },
+    }).filter(f => f.path === 'AGENTS.md');
+    expect(found).toHaveLength(1);
+    expect(found[0].evidence).toContain('1 doctrine section(s) missing');
+    expect(found[0].evidence).toContain('rules 4, 6 fail bun run instructions:check');
+    expect(found[0].note).toContain('4. **X**: y');
+  });
 });
 
 describe('the allow-list merge is reported, never silent', () => {

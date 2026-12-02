@@ -44,7 +44,7 @@ import {
   suggestCommitMessage,
   UPDATER_UPSTREAM_DIR_ENV,
 } from './lib/updater-core';
-import { DOCTRINE_FILE, runDoctrineLedger } from './lib/updater-doctrine.ts';
+import { DOCTRINE_FILE, ruleLinesFinding, runDoctrineLedger } from './lib/updater-doctrine.ts';
 import { detectProtectedDrift, mergeProtectedWatchlist, persistMarkers, readProjectProtectedPaths, splitFirstProjectAdvice } from './lib/updater-drift';
 import {
   applyHarnessMigration,
@@ -1696,6 +1696,7 @@ function makeParityHook(sink: ReportSink, priorLockSha: string, dryRun: boolean,
       settingsDuplicatesFolded: runFacts.settingsDuplicatesFolded,
       doctrineDebt: runFacts.doctrineDebt,
       doctrineFile: DOCTRINE_FILE,
+      ruleLines: ruleLinesFinding(cwd, UPSTREAM_DIR),
     });
     const report = renderParityReport(findings, {
       templateRepo: TEMPLATE_REPO,
