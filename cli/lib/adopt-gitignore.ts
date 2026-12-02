@@ -143,7 +143,7 @@ export function reincludeAgenticStore(root: string, dryRun = false): ReincludeOu
 export function hiddenUntracked(root: string, paths: readonly string[]): HiddenPath[] {
   const hidden = hiddenPaths(root, paths);
   if (hidden.length === 0) { return hidden; }
-  const res = spawnSync('git', ['-C', root, 'ls-files', '-z', '--', ...hidden.map(h => h.path)], { encoding: 'utf8' });
+  const res = spawnSync('git', ['-C', root, '--literal-pathspecs', 'ls-files', '-z', '--', ...hidden.map(h => h.path)], { encoding: 'utf8' });
   const tracked = new Set((res.stdout ?? '').split('\0').filter(Boolean));
   return hidden.filter(h => !tracked.has(h.path));
 }

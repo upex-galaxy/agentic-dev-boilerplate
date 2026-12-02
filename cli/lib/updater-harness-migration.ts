@@ -222,7 +222,7 @@ function ensureGeneratedArtifactsIgnored(root: string): string[] {
 
 /** True when git tracks at least one file under `rel` (false outside a repo or with git missing). */
 function tracksAnything(root: string, rel: string): boolean {
-  const res = spawnSync('git', ['-C', root, 'ls-files', '--', rel], { encoding: 'utf8' });
+  const res = spawnSync('git', ['-C', root, '--literal-pathspecs', 'ls-files', '--', rel], { encoding: 'utf8' });
   return res.status === 0 && res.stdout.trim() !== '';
 }
 
