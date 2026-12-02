@@ -8,7 +8,8 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 import { stripYamlComments } from './lib/agents-schema.ts';
 import { unusedHarnessPaths } from './lib/harness-selection.ts';
-import { cleanupDeprecated, isRepoOnlyPath, validateComponentRegistry } from './lib/updater-core.ts';
+import { BOILERPLATE_TEST_PATHS, BOILERPLATE_TEST_PATTERNS } from './lib/updater-adopt.ts';
+import { cleanupDeprecated, isRepoOnlyForRun, isRepoOnlyPath, validateComponentRegistry } from './lib/updater-core.ts';
 import { RETIRED_HARNESS_LAUNCHER, RETIRED_HARNESS_SCRIPTS } from './lib/updater-parity.ts';
 import { backfillProjectYamlFromSchema, COMPONENTS, DEPRECATED_FILES, eddWorkflowsDelivered, GATE_SCRIPTS, gateScriptsFor, gatesSummaryLine, MCP_TEMPLATE_AGENTS, MCP_TEMPLATE_FILE, parseArgs, resolveProtectedWatchlist, RETIRED_COMMAND_WRAPPERS, RETIRED_DOCS_FILES, RETIRED_ORCHESTRATION_FILES, RETIRED_SECTION_FILES, RETIRED_SKILL_FILES, runGate, summarizeGates, worktreeRefusal } from './update-boilerplate.ts';
 
@@ -75,10 +76,17 @@ describe('component registry', () => {
     expect(covered.filter(p => p === '.agents' || p.startsWith('.agents/edd'))).toEqual([]);
   });
 
-  test('the three EDD workflows ship once (bootstrap-only): the required checks get a poster, a project copy is never overwritten', () => {
-    expect(COMPONENTS.find(c => c.name === 'edd-workflows')).toMatchObject({ type: 'file-list', paths: ['.github/workflows'], files: ['evidence.yml', 'evidence-push.yml', 'contract-checks.yml'], bootstrapOnly: true });
-    const applied = ['.github/workflows/evidence.yml', '.github/workflows/ci.yml', 'scripts/edd.ts'].map(path => ({ entry: { path } }));
-    expect(eddWorkflowsDelivered({ applied } as unknown as Parameters<typeof eddWorkflowsDelivered>[0])).toEqual(['.github/workflows/evidence.yml']);
+  test('the four EDD workflows ship once (bootstrap-only): the required checks and the promotion check ids get a poster, a project copy is never overwritten', () => {
+    expect(COMPONENTS.find(c => c.name === 'edd-workflows')).toMatchObject({ type: 'file-list', paths: ['.github/workflows'], files: ['evidence.yml', 'evidence-push.yml', 'contract-checks.yml', 'edd-promotion.yml'], bootstrapOnly: true });
+    const applied = ['.github/workflows/evidence.yml', '.github/workflows/edd-promotion.yml', '.github/workflows/ci.yml', 'scripts/edd.ts'].map(path => ({ entry: { path } }));
+    expect(eddWorkflowsDelivered({ applied } as unknown as Parameters<typeof eddWorkflowsDelivered>[0])).toEqual(['.github/workflows/evidence.yml', '.github/workflows/edd-promotion.yml']);
+  });
+
+  test('the starter evidence commands name no boilerplate-only path: a consumer has every path they run', () => {
+    const schema = parseYaml(readFileSync(join(import.meta.dir, '..', '.agents', 'project.schema.yaml'), 'utf8')) as { evidence: { agentic: { id: string, cmd?: string }[] } };
+    const named = schema.evidence.agentic.flatMap(c => (c.cmd ?? '').split(/\s+/).filter(t => t.startsWith('./')).map(t => t.slice(2)));
+    expect(named.length).toBeGreaterThan(0);
+    expect(named.filter(p => isRepoOnlyForRun({ repoOnlyPaths: BOILERPLATE_TEST_PATHS, repoOnlyPatterns: BOILERPLATE_TEST_PATTERNS }, p))).toEqual([]);
   });
 
   test('.claude/settings.json ships once (bootstrap-only) and stays out of every directory component', () => {
@@ -452,6 +460,27 @@ describe('project.yaml back-fill', () => {
     const after = readFileSync(join(root, '.agents/project.yaml'), 'utf8');
     expect((parseYaml(after) as { autonomous_delivery?: { enabled?: unknown } }).autonomous_delivery?.enabled).toBe(false);
     expect(after.split('\n').filter(l => l.includes('#'))).toEqual([]);
+  });
+
+  test('--auto writes nothing and names, per missing block, the command that inserts it', async () => {
+    const projectYaml = LEAN.replace(/\nautonomous_delivery:\n(?: {2}.*\n)+/, '\n');
+    const { root, upstream } = fixture(projectYaml);
+    const lines: string[] = [];
+    await backfillProjectYamlFromSchema(upstream, autoSink(lines), true, root);
+    expect(readFileSync(join(root, '.agents/project.yaml'), 'utf8')).toBe(projectYaml);
+    expect(lines.join('\n')).toContain('bun run agents:schema --project --insert autonomous_delivery');
+  });
+
+  test('agents:schema --project --insert <block> inserts that missing block as values, and nothing else', () => {
+    const projectYaml = LEAN.replace(/\nautonomous_delivery:\n(?: {2}.*\n)+/, '\n').replace(/\norchestration:\n(?: {2}.*\n)+/, '\n');
+    const { root, upstream } = fixture(projectYaml);
+    writeFileSync(join(root, '.agents/project.schema.yaml'), readFileSync(join(upstream, '.agents/project.schema.yaml'), 'utf8'));
+    const script = join(import.meta.dir, '..', 'scripts', 'agents-schema.ts');
+    const run = Bun.spawnSync(['bun', script, '--project', '--insert', 'autonomous_delivery'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+    expect(run.exitCode).toBe(0);
+    const after = parseYaml(readFileSync(join(root, '.agents/project.yaml'), 'utf8')) as Record<string, unknown>;
+    expect(after.autonomous_delivery).toEqual((parseYaml(LEAN) as Record<string, unknown>).autonomous_delivery);
+    expect(after.orchestration).toBeUndefined();
   });
 
   test('a methodology value the project changed is warned about and left as it is', async () => {

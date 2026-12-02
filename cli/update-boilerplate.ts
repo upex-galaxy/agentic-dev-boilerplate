@@ -152,7 +152,7 @@ const AGENTS_ROOT_FILES = [...AGENTS_FRAMEWORK_FILES, ...AGENTS_BOOTSTRAP_FILES]
 const CODEX_FRAMEWORK_FILES = ['hooks.json'];
 const PI_ADAPTER_FILES = ['agentic-dev.js'];
 const PI_CONFIG_FILES = ['mcp.json'];
-export const EDD_WORKFLOW_FILES = ['evidence.yml', 'evidence-push.yml', 'contract-checks.yml'];
+export const EDD_WORKFLOW_FILES = ['evidence.yml', 'evidence-push.yml', 'contract-checks.yml', 'edd-promotion.yml'];
 const CLAUDE_ROOT_CONFIG_FILES = ['settings.json'];
 // The gitignored files a Claude Code or Codex-managed worktree copies in.
 const WORKTREE_INCLUDE_FILES = ['.worktreeinclude'];
@@ -922,7 +922,8 @@ export async function backfillProjectYamlFromSchema(
     for (const gap of delta.gaps) {
       sink.step(`  ${gap.block}${gap.wholeBlock ? ' (bloque completo)' : ''}: ${gap.paths.join(', ')}`);
     }
-    sink.step('Modo --auto: no se modifica nada. Ejecuta el updater interactivo, o `bun run agents:schema --project`.');
+    sink.step('Modo --auto: no se modifica nada. Para insertar un bloque (insert-only, ningún valor tuyo cambia):');
+    for (const gap of delta.gaps) { sink.step(`  bun run agents:schema --project --insert ${gap.block}`); }
     return;
   }
 
@@ -954,7 +955,7 @@ export async function backfillProjectYamlFromSchema(
   }
 
   if (applied.length === 0) {
-    sink.step('Omitido. Ejecuta `bun run agents:schema --project` cuando quieras ver qué falta.');
+    sink.step('Omitido. `bun run agents:schema --project` lista lo que falta y `bun run agents:schema --project --insert <bloque>` lo inserta.');
     return;
   }
   try { fs.writeFileSync(consumerPath, current); }

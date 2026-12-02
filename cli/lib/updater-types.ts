@@ -262,7 +262,9 @@ export interface AdoptCollision {
 /** A boilerplate-only path the cleanup kept: the project edited its copy, protects it, or upstream's copy could not be read. */
 export interface BoilerplateCopyKept {
   path: string
-  reason: 'edited' | 'protected' | 'unverified'
+  reason: 'edited' | 'protected' | 'unverified' | 'imported'
+  /** For `imported`: the kept file whose import holds this one. */
+  by?: string
 }
 
 export interface RunSummary {

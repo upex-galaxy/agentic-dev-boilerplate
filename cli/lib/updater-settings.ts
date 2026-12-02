@@ -228,6 +228,43 @@ interface SettingsFile extends ParsedPackageJson {
  * indent, CRLF and trailing newline so `stringifyPackageJson` writes it back
  * in the same shape. Throws when it is not a JSON object; the caller catches.
  */
+const PRINT_WIDTH = 100;
+
+function jsonLayout(value: unknown, unit: string, level: number, used: number): string {
+  const pad = unit.repeat(level + 1);
+  if (Array.isArray(value)) {
+    if (value.length === 0) { return '[]'; }
+    if (value.every(v => v === null || typeof v !== 'object')) {
+      const inline = `[${value.map(v => JSON.stringify(v)).join(', ')}]`;
+      if (used + inline.length <= PRINT_WIDTH) { return inline; }
+    }
+    const items = value.map((v, i) => {
+      const comma = i < value.length - 1 ? ',' : '';
+      return `${pad}${jsonLayout(v, unit, level + 1, pad.length + comma.length)}${comma}`;
+    });
+    return `[\n${items.join('\n')}\n${unit.repeat(level)}]`;
+  }
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value);
+    if (entries.length === 0) { return '{}'; }
+    const items = entries.map(([k, v], i) => {
+      const key = `${pad}${JSON.stringify(k)}: `;
+      const comma = i < entries.length - 1 ? ',' : '';
+      return `${key}${jsonLayout(v, unit, level + 1, key.length + comma.length)}${comma}`;
+    });
+    return `{\n${items.join('\n')}\n${unit.repeat(level)}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function stringifySettings(file: SettingsFile): string {
+  if (file.indent <= 0) { return stringifyPackageJson(file); }
+  let out = jsonLayout(file.data, ' '.repeat(file.indent), 0, 0);
+  if (file.hasTrailingNewline) { out += '\n'; }
+  if (file.usesCrlf) { out = out.replace(/\n/g, '\r\n'); }
+  return out;
+}
+
 function readSettingsFile(filePath: string): SettingsFile {
   const raw = fs.readFileSync(filePath, 'utf-8');
   const usesCrlf = /\r\n/.test(raw);
@@ -318,7 +355,7 @@ export function mergePermissionLists(
   }
 
   if (allowAdded.length === 0 && denyAdded.length === 0) { return { ...nothing, denyDeclined }; }
-  return { allowAdded, denyAdded, denyDeclined, merged: stringifyPackageJson(local) };
+  return { allowAdded, denyAdded, denyDeclined, merged: stringifySettings(local) };
 }
 
 /**
@@ -458,7 +495,7 @@ export function mergeHookGroups(
 
   const duplicatesFolded = local.duplicates;
   if (added.length === 0 && duplicatesFolded.length === 0) { return { ...nothing, declined, skipped }; }
-  return { added, declined, skipped, duplicatesFolded, merged: stringifyPackageJson(local) };
+  return { added, declined, skipped, duplicatesFolded, merged: stringifySettings(local) };
 }
 
 /** How a hook command reads in a row or a log line: `PostToolUse(*) node "..."`. */
@@ -658,5 +695,5 @@ export function mergeAdoptPromptHook(repoRoot: string, templateDir: string): Pro
 
   if (!added && rearmAdded.length === 0) { return nothing; }
   local.data.hooks = localHooks;
-  return { added, rearmAdded, merged: stringifyPackageJson(local) };
+  return { added, rearmAdded, merged: stringifySettings(local) };
 }
