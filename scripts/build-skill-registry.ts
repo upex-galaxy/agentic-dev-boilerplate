@@ -32,9 +32,11 @@
  *     the first 15 non-empty lines of the first content section if no bullets.
  *     The cap applies to this blind scrape only (truncation appends a marker).
  *
- * Scope: only skills that can be committed. A skill folder git ignores (a
- * community skill installed on this machine only) is skipped, so the registry
- * is the same on every checkout of the same commit.
+ * Scope: only the repo's own skills. A skill folder git ignores (a community
+ * skill installed on this machine only) is skipped, so the registry is the
+ * same on every checkout of the same commit. A skill `skills-lock.json` lists
+ * (a community skill `bunx skills add` installed, committed or not) is skipped
+ * too; a missing lock skips nothing, an unreadable one warns and skips nothing.
  *
  * Idempotency: re-running on an unchanged repo produces a byte-identical file.
  *
@@ -64,6 +66,7 @@ const REPO_ROOT = process.cwd();
 const SKILLS_DIR = join(REPO_ROOT, '.agents', 'skills');
 const CACHE_DIR = SKILLS_DIR;
 const CACHE_FILE = join(CACHE_DIR, 'REGISTRY.md');
+const SKILLS_LOCK_FILE = join(REPO_ROOT, 'skills-lock.json');
 
 /** Cap for the Strategy B scrape only; authored blocks are never capped. */
 const MAX_SCRAPED_RULES = 15;
@@ -167,9 +170,25 @@ function listSkillDirs(): string[] {
   // depend on the machine and carries links that are dead in the commit.
   const ignored = gitIgnoredSkills(dirs);
   for (const name of ignored) { vlog(`${name}: skipped (gitignored)`); }
-  const committed = dirs.filter(name => !ignored.has(name));
-  committed.sort();
-  return committed;
+  const community = lockedSkills();
+  for (const name of dirs.filter(name => community.has(name))) { vlog(`${name}: skipped (skills-lock.json)`); }
+  const own = dirs.filter(name => !ignored.has(name) && !community.has(name));
+  own.sort();
+  return own;
+}
+
+/** Skill names `skills-lock.json` lists: community skills the skills CLI installed. */
+function lockedSkills(): Set<string> {
+  if (!existsSync(SKILLS_LOCK_FILE)) { return new Set(); }
+  try {
+    const lock = JSON.parse(readFileSync(SKILLS_LOCK_FILE, 'utf8')) as { skills?: unknown };
+    if (lock.skills === null || typeof lock.skills !== 'object' || Array.isArray(lock.skills)) { throw new Error('no "skills" object'); }
+    return new Set(Object.keys(lock.skills));
+  }
+  catch (err) {
+    console.error(`WARN: ${relative(REPO_ROOT, SKILLS_LOCK_FILE)} unreadable (${(err as Error).message}); indexing every skill.`);
+    return new Set();
+  }
 }
 
 /**
