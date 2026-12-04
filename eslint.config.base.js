@@ -70,6 +70,8 @@ export const BASE_ESLINT_OPTIONS = {
     // code blocks, and example snippets rely on exact formatting we don't own.
     '.claude/skills/**',
     '.agents/skills/**',
+    // Where a `skills add` with no agent detected installs for every agent.
+    'agent/skills/**',
     // MCP reference templates — syntax-sensitive opt-in configs. Linting them
     // (e.g. toml/array-bracket-newline) corrupts the layout users copy from.
     'docs/mcp/**',
