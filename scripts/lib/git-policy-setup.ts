@@ -578,7 +578,7 @@ export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostS
       blockers.push(missing.prUnread ? prChecksUnread(protectedBranches(gs)) : firstPullRequestNeeded(protectedBranches(gs)));
     }
     if (host.pullRequestTarget?.allowed === false) {
-      blockers.push(`${EDD_CHECK} would never report: ${host.pullRequestTarget.reason}; a repository admin allows it in Settings > Actions > Policies (an active policy for .github/workflows/evidence.yml that restricts events to pull_request_target)`);
+      blockers.push(`${EDD_CHECK} would never report: ${host.pullRequestTarget.reason}; bun run git:policy apply --yes creates the Actions policy that allows it (an active policy for .github/workflows/evidence.yml that restricts events to pull_request_target)`);
     }
     if (host.repo.owner?.type === 'User' && directPushOpen(gs.policy?.direct_push_to_protected ?? 'evidence')) {
       blockers.push('a user-owned repository has no ruleset bypass list, so a required check on a branch that takes direct pushes would refuse every direct push; move the repository to an organization, or choose forbidden or manual');
