@@ -400,3 +400,45 @@ describe('edd plan --promote (command)', () => {
     expect(res.out).toContain('not a protected branch');
   });
 });
+
+describe('edd deployment (command): a promotion check against a deployment', () => {
+  function run(cwd: string, args: string[], env: Record<string, string> = {}): { code: number, out: string } {
+    const p = Bun.spawnSync(['bun', EDD, ...args], { cwd, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...env } });
+    return { code: p.exitCode ?? 1, out: `${p.stdout.toString()}${p.stderr.toString()}` };
+  }
+
+  test('plan --promote says which check needs a deployment of the candidate and claims no run on one otherwise', () => {
+    const w = world();
+    change(w, { 'db/migrations/001.sql': 'x\n' });
+    const res = run(w.r.dir, ['plan', '--promote', 'staging', 'main']);
+    expect(res.code).toBe(0);
+    expect(res.out).not.toContain('every run goes against a deployment');
+    expect(res.out).toMatch(/^ {4}regression e2e-regression \(.*\): bun run test:e2e; needs a successful GitHub deployment of the candidate in staging$/m);
+  });
+
+  test('a check whose envs are only local needs no deployment: exit 0, nothing written', () => {
+    const w = world();
+    const c = change(w, { 'app/a.ts': '1\n' });
+    const file = `${w.r.dir}/.git/edd-env`;
+    const res = run(w.r.dir, ['deployment', 'screens', c, '--env-file', file]);
+    expect(res.code).toBe(0);
+    expect(res.out).toContain('no deployment needed');
+    expect(Bun.file(file).size).toBe(0);
+  });
+
+  test('a check id the contract does not declare is refused', () => {
+    const w = world();
+    const c = change(w, { 'app/a.ts': '1\n' });
+    const res = run(w.r.dir, ['deployment', 'nope', c]);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('nope');
+  });
+
+  test('a staging check with no GitHub host to read deployments from fails closed', () => {
+    const w = world();
+    const c = change(w, { 'app/a.ts': '1\n' });
+    const res = run(w.r.dir, ['deployment', 'e2e-regression', c]);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('could not read deployments of staging');
+  });
+});
