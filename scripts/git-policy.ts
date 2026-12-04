@@ -709,8 +709,8 @@ export interface ActionsPolicy {
   rules?: { type?: string, parameters?: { allowed_events?: string[] } }[]
 }
 
-function workflowMatches(globs: string[] | undefined, path: string): boolean {
-  return (globs ?? []).some(g => g === path || new Bun.Glob(g).match(path));
+function workflowMatches(globs: string[] | undefined, path: string, side: 'include' | 'exclude'): boolean {
+  return (globs ?? []).some(g => g === '~ALL' ? side === 'include' : g === path || new Bun.Glob(g).match(path));
 }
 
 export function readActionsPolicies(read: (path: string, args?: string[]) => unknown | null, slug: string): ActionsPolicy[] | null {
@@ -737,8 +737,8 @@ export function pullRequestTargetVerdict(visibility: unknown, policies: ActionsP
     return { allowed: null, reason: `the repository Actions policies could not be read, so whether ${EVIDENCE_WORKFLOW} may run on pull_request_target is unknown` };
   }
   const restricting = policies.filter(p => p.enforcement === 'active'
-    && (p.conditions?.workflow_path?.include?.length ? workflowMatches(p.conditions.workflow_path.include, EVIDENCE_WORKFLOW) : true)
-    && !workflowMatches(p.conditions?.workflow_path?.exclude, EVIDENCE_WORKFLOW)
+    && (p.conditions?.workflow_path?.include?.length ? workflowMatches(p.conditions.workflow_path.include, EVIDENCE_WORKFLOW, 'include') : true)
+    && !workflowMatches(p.conditions?.workflow_path?.exclude, EVIDENCE_WORKFLOW, 'exclude')
     && (p.rules ?? []).some(r => r.type === 'restrict_action_events'));
   const events = (p: ActionsPolicy): string[] => (p.rules ?? []).filter(r => r.type === 'restrict_action_events').flatMap(r => r.parameters?.allowed_events ?? []);
   const blocking = restricting.find(p => !events(p).includes('pull_request_target'));

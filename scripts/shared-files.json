@@ -66,7 +66,7 @@
     "scripts/edd.ts": "6b913b78d8cb9daa9364fc7bf56995b9ecb0453529e7983c350142208a37a271",
     "scripts/git-policy-plan.test.ts": "3a14a4bb839a846d40963935d427cc8abc1b6d2586288353d77ba8e49855e274",
     "scripts/git-policy.test.ts": "0f11434afeba11183f191cce948ebd2650af130e8b9f9cca035abea615a8b6cf",
-    "scripts/git-policy.ts": "c0fefd5769fb91a0f4a8fcc0cee0d044bbfc7b5b4dd8343bbc432bd10bbae233",
+    "scripts/git-policy.ts": "6799f991d39bb4a6996e4e6bf7bc53d60932169537d04dee4b1173c4597cc9dc",
     "scripts/lib/edd/attest.ts": "e71601a24f1aecaf2adccf50d45c50ffedbe710d150f988ae892b89d4c7c3621",
     "scripts/lib/edd/branch-policy.test.ts": "734433607ba79ee45711805ceb63ddb367ae6cefd037e4bfba2e7c9627e642b0",
     "scripts/lib/edd/branch-policy.ts": "a6cc96bb9e30be8d010dd8d08e560138791d6a8bf672899e742caf62e290481d",
