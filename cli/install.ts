@@ -228,9 +228,9 @@ interface CommunitySkill {
 }
 
 /**
- * Canonical project-level skill store. `bunx skills add` (project level, no
- * `--agent`) writes the skill body here; Claude Code reaches it through the
- * generated `.claude/skills` alias, OpenCode and Codex read it natively.
+ * Canonical project-level skill store: `bunx skills add --agent universal` writes the
+ * skill body here; Claude Code reaches it through the generated `.claude/skills`
+ * alias, OpenCode and Codex read it natively.
  */
 export const PROJECT_SKILL_DESTINATION = '.agents/skills';
 

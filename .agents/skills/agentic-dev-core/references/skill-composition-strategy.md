@@ -111,7 +111,7 @@ When a referenced skill is not in the available list (deprecated, uninstalled, v
 1. Continue with a project-owned alternative if one exists.
 2. Otherwise do the work inline with degraded capability.
 3. Flag it in the result envelope: `skill_resolution: "fallback-inline" + missing: [list]`.
-4. Suggest a reinstall through `bun setup` or `bunx skills add <name>` in the user-facing summary.
+4. Suggest a reinstall through `bun setup` or `bunx skills add <name> --agent universal` in the user-facing summary.
 
 ### 3.5 Step-required skills (named at the step that needs them)
 
@@ -143,7 +143,7 @@ The contract is the same at every step that cites this section:
 
 1. Load the named skills before the first write of the step, not after.
    After the first write, two checks run on what was built: `impeccable` critiques the built screen (hierarchy, states, responsive behaviour, copy), and `npx modern-web-guidance@latest legacy-scan <changed UI files>` flags legacy patterns in the touched files. The step records both results.
-2. If one is not installed, say so once in the session (every missing skill in one line, with the step) and point at the install path: `bun setup` installs the project-level list (`PROJECT_LEVEL_SKILLS` in `cli/install.ts`), or one `bunx skills add <package> --skill <name> --yes` with the package from that list. `bun run setup:doctor` checks the machine. Then continue with the step. A missing community skill is never a hard stop and never a silent skip, so record `skill_resolution: "fallback-inline"` (§3.4).
+2. If one is not installed, say so once in the session (every missing skill in one line, with the step) and point at the install path: `bun setup` installs the project-level list (`PROJECT_LEVEL_SKILLS` in `cli/install.ts`), or one `bunx skills add <package> --skill <name> --agent universal --yes` with the package from that list. `bun run setup:doctor` checks the machine. Then continue with the step. A missing community skill is never a hard stop and never a silent skip, so record `skill_resolution: "fallback-inline"` (§3.4).
 3. The skill guides how. The step's own rules (the project's ADRs, `DESIGN.md` tokens, Critical Rules) still win on a conflict.
 
 ### With nobody at the keyboard
