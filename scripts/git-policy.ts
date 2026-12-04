@@ -729,44 +729,91 @@ export function readActionsPolicies(read: (path: string, args?: string[]) => unk
   return out;
 }
 
-export interface PullRequestTargetVerdict { allowed: boolean | null, reason: string, blockedBy?: string, paused?: { name: string, id: number | null, enforcement: string } }
+export type PullRequestTargetKind = 'allowed' | 'blocked' | 'missing' | 'paused' | 'name-taken' | 'unknown';
+
+export interface PullRequestTargetVerdict {
+  kind: PullRequestTargetKind
+  allowed: boolean | null
+  reason: string
+  blockedBy?: string
+  paused?: { name: string, id: number | null, enforcement: string }
+  nameTaken?: { id: number | null, why: string }
+}
+
+function coversEvidence(p: ActionsPolicy): boolean {
+  const include = p.conditions?.workflow_path?.include;
+  return (include?.length ? workflowMatches(include, EVIDENCE_WORKFLOW, 'include') : true)
+    && !workflowMatches(p.conditions?.workflow_path?.exclude, EVIDENCE_WORKFLOW, 'exclude');
+}
+
+function eventRules(p: ActionsPolicy): { parameters?: { allowed_events?: string[] } }[] {
+  return (p.rules ?? []).filter(r => r.type === 'restrict_action_events');
+}
+
+function listsPullRequestTarget(p: ActionsPolicy): boolean {
+  return eventRules(p).some(r => (r.parameters?.allowed_events ?? []).includes('pull_request_target'));
+}
+
+function policyLabel(p: ActionsPolicy): string {
+  return `"${p.name ?? 'unnamed'}"${typeof p.id === 'number' ? ` (id ${p.id})` : ''}`;
+}
 
 export function pullRequestTargetVerdict(visibility: unknown, policies: ActionsPolicy[] | null): PullRequestTargetVerdict {
   if (visibility !== 'public') {
-    return { allowed: true, reason: `the repository is ${typeof visibility === 'string' ? visibility : 'not public'}, and GitHub's default block on pull_request_target applies to public repositories only` };
+    return { kind: 'allowed', allowed: true, reason: `the repository is ${typeof visibility === 'string' ? visibility : 'not public'}, and GitHub's default block on pull_request_target applies to public repositories only` };
   }
   if (policies === null) {
-    return { allowed: null, reason: `the repository Actions policies could not be read, so whether ${EVIDENCE_WORKFLOW} may run on pull_request_target is unknown` };
+    return { kind: 'unknown', allowed: null, reason: `the repository Actions policies could not be read, so whether ${EVIDENCE_WORKFLOW} may run on pull_request_target is unknown` };
   }
-  const restricting = policies.filter(p => p.enforcement === 'active'
-    && (p.conditions?.workflow_path?.include?.length ? workflowMatches(p.conditions.workflow_path.include, EVIDENCE_WORKFLOW, 'include') : true)
-    && !workflowMatches(p.conditions?.workflow_path?.exclude, EVIDENCE_WORKFLOW, 'exclude')
-    && (p.rules ?? []).some(r => r.type === 'restrict_action_events'));
-  const events = (p: ActionsPolicy): string[] => (p.rules ?? []).filter(r => r.type === 'restrict_action_events').flatMap(r => r.parameters?.allowed_events ?? []);
-  const blocking = restricting.find(p => !events(p).includes('pull_request_target'));
+  const deciding = policies.filter(p => p.enforcement === 'active' && coversEvidence(p) && eventRules(p).length > 0);
+  const blocking = deciding.find(p => !listsPullRequestTarget(p));
   if (blocking) {
-    return { allowed: false, blockedBy: blocking.name ?? 'unnamed', reason: `the active Actions policy "${blocking.name ?? 'unnamed'}" restricts the events of ${EVIDENCE_WORKFLOW} and does not list pull_request_target` };
+    return { kind: 'blocked', allowed: false, blockedBy: blocking.name ?? 'unnamed', reason: `the active Actions policy "${blocking.name ?? 'unnamed'}" restricts the events of ${EVIDENCE_WORKFLOW} and does not list pull_request_target` };
   }
-  if (restricting.length > 0) {
-    return { allowed: true, reason: `the active Actions policy "${restricting[0].name ?? 'unnamed'}" allows pull_request_target for ${EVIDENCE_WORKFLOW}` };
+  if (deciding.length > 0) {
+    return { kind: 'allowed', allowed: true, reason: `the active Actions policy "${deciding[0].name ?? 'unnamed'}" allows pull_request_target for ${EVIDENCE_WORKFLOW}` };
   }
-  const paused = policies.find(p => p.enforcement !== 'active'
-    && (p.name === EVIDENCE_POLICY_NAME
-      || ((p.conditions?.workflow_path?.include?.length ? workflowMatches(p.conditions.workflow_path.include, EVIDENCE_WORKFLOW, 'include') : true)
-        && !workflowMatches(p.conditions?.workflow_path?.exclude, EVIDENCE_WORKFLOW, 'exclude')
-        && (p.rules ?? []).some(r => r.type === 'restrict_action_events'))));
+  const ours = policies.find(p => p.name === EVIDENCE_POLICY_NAME);
+  const paused = ours !== undefined
+    ? (ours.enforcement !== 'active' && coversEvidence(ours) ? ours : undefined)
+    : policies.find(p => p.enforcement !== 'active' && coversEvidence(p) && listsPullRequestTarget(p));
   if (paused) {
     const name = paused.name ?? 'unnamed';
     const enforcement = typeof paused.enforcement === 'string' ? paused.enforcement : 'not active';
     const id = typeof paused.id === 'number' ? paused.id : null;
     return {
+      kind: 'paused',
       allowed: false,
       blockedBy: name,
       paused: { name, id, enforcement },
-      reason: `the Actions policy "${name}"${id === null ? '' : ` (id ${id})`} targets ${EVIDENCE_WORKFLOW} but its enforcement is ${enforcement}, so pull_request_target stays blocked`,
+      reason: `the Actions policy ${policyLabel(paused)} targets ${EVIDENCE_WORKFLOW} but its enforcement is ${enforcement}, so pull_request_target stays blocked`,
     };
   }
-  return { allowed: false, reason: `no repository Actions policy allows pull_request_target for ${EVIDENCE_WORKFLOW}, and GitHub blocks that event by default in public repositories, so ${EDD_CHECK} would not run` };
+  if (ours) {
+    const why = coversEvidence(ours) ? `does not restrict the events of ${EVIDENCE_WORKFLOW}` : `does not cover ${EVIDENCE_WORKFLOW}`;
+    return {
+      kind: 'name-taken',
+      allowed: false,
+      nameTaken: { id: typeof ours.id === 'number' ? ours.id : null, why },
+      reason: `the Actions policy name ${policyLabel(ours)} is taken by a policy that ${why}, so pull_request_target stays blocked and apply cannot create a policy under that name`,
+    };
+  }
+  return { kind: 'missing', allowed: false, reason: `no repository Actions policy allows pull_request_target for ${EVIDENCE_WORKFLOW}, and GitHub blocks that event by default in public repositories, so ${EDD_CHECK} would not run` };
+}
+
+export function pullRequestTargetFix(verdict: PullRequestTargetVerdict, required = true): string {
+  if (verdict.kind === 'paused' && verdict.paused) {
+    return `An admin enables the policy "${verdict.paused.name}"${verdict.paused.id === null ? '' : ` (id ${verdict.paused.id})`} (Settings > Actions > Policies) if pull_request_target should run; apply never creates a second policy over one an admin paused.`;
+  }
+  if (verdict.kind === 'name-taken' && verdict.nameTaken) {
+    return `The policy name "${EVIDENCE_POLICY_NAME}"${verdict.nameTaken.id === null ? '' : ` (id ${verdict.nameTaken.id})`} is taken by a policy that ${verdict.nameTaken.why}; an admin fixes it to cover ${EVIDENCE_WORKFLOW} with pull_request_target, or renames it (Settings > Actions > Policies). Apply never creates a policy under a taken name.`;
+  }
+  if (verdict.kind === 'blocked') {
+    return `A repository admin adds pull_request_target to the allowed events of the policy "${verdict.blockedBy}" (Settings > Actions > Policies); apply never edits an existing policy.`;
+  }
+  return verdict.kind === 'missing' && required
+    ? 'Fix: bun run git:policy apply --yes creates the Actions policy that allows it.'
+    : `A repository admin allows it in Settings > Actions > Policies: an active policy for ${EVIDENCE_WORKFLOW} that restricts events to pull_request_target.`;
 }
 
 export function pullRequestTargetFinding(verdict: PullRequestTargetVerdict, required = false): Finding | null {
@@ -777,13 +824,7 @@ export function pullRequestTargetFinding(verdict: PullRequestTargetVerdict, requ
     field: 'repo.pull_request_target',
     declared: `${EVIDENCE_WORKFLOW} may run on pull_request_target`,
     enforced: verdict.reason,
-    note: verdict.paused !== undefined
-      ? `An admin enables the policy "${verdict.paused.name}"${verdict.paused.id === null ? '' : ` (id ${verdict.paused.id})`} (Settings > Actions > Policies) if pull_request_target should run; apply never creates a second policy over one an admin paused.`
-      : verdict.blockedBy !== undefined
-        ? `A repository admin adds pull_request_target to the allowed events of the policy "${verdict.blockedBy}" (Settings > Actions > Policies); apply never edits an existing policy.`
-        : drift
-          ? 'Fix: bun run git:policy apply --yes creates the Actions policy that allows it.'
-          : `A repository admin allows it in Settings > Actions > Policies: an active policy for ${EVIDENCE_WORKFLOW} that restricts events to pull_request_target.`,
+    note: pullRequestTargetFix(verdict, drift),
   };
 }
 
@@ -794,7 +835,7 @@ export const EVIDENCE_ACTIONS_POLICY = {
   rules: [{ type: 'restrict_action_events', parameters: { allowed_events: ['pull_request_target'] } }],
 };
 
-export interface ActionsPolicyStep { action: 'none' | 'create' | 'unknown' | 'blocked', reason: string, paused?: boolean }
+export interface ActionsPolicyStep { action: 'none' | 'create' | 'unknown' | 'blocked', reason: string, paused?: boolean, nameTaken?: boolean }
 
 export function actionsPolicyStep(visibility: unknown, evidence: EvidenceContract | null | undefined, readPolicies: () => ActionsPolicy[] | null): ActionsPolicyStep {
   if (evidence === null || evidence === undefined) { return { action: 'none', reason: `no evidence contract, so no ${EDD_CHECK} check runs` }; }
@@ -802,8 +843,9 @@ export function actionsPolicyStep(visibility: unknown, evidence: EvidenceContrac
   const verdict = pullRequestTargetVerdict(visibility, readPolicies());
   if (verdict.allowed === true) { return { action: 'none', reason: verdict.reason }; }
   if (verdict.allowed === null) { return { action: 'unknown', reason: verdict.reason }; }
-  if (verdict.paused !== undefined) { return { action: 'blocked', reason: verdict.reason, paused: true }; }
-  return { action: verdict.blockedBy !== undefined ? 'blocked' : 'create', reason: verdict.reason };
+  if (verdict.kind === 'paused') { return { action: 'blocked', reason: verdict.reason, paused: true }; }
+  if (verdict.kind === 'name-taken') { return { action: 'blocked', reason: verdict.reason, nameTaken: true }; }
+  return { action: verdict.kind === 'missing' ? 'create' : 'blocked', reason: verdict.reason };
 }
 
 export function planActionsPolicy(evidence: EvidenceContract | null | undefined): unknown {
@@ -2085,6 +2127,7 @@ function reportActionsPolicy(step: ActionsPolicyStep): void {
   console.log(pc.bold(`Actions policy (pull_request_target for ${EVIDENCE_WORKFLOW}):`));
   if (step.action === 'create') { console.log(`  CREATE ${EVIDENCE_ACTIONS_POLICY.name}: ${step.reason}`); }
   else if (step.action === 'unknown') { log.warn(`  not created: ${step.reason} (a 403 or 404 means this account or plan cannot read Actions policies)`); }
+  else if (step.action === 'blocked' && step.nameTaken) { log.warn(`  not created: ${step.reason}; an admin fixes that policy to cover ${EVIDENCE_WORKFLOW} with pull_request_target, or renames it (Settings > Actions > Policies)`); }
   else if (step.action === 'blocked' && step.paused) { log.warn(`  not created: ${step.reason}; an admin enables it in Settings > Actions > Policies, apply never re-creates or re-enables a policy an admin paused`); }
   else if (step.action === 'blocked') { log.warn(`  not created: ${step.reason}; apply never edits or deletes an existing policy, a repository admin adds the event to it`); }
   else { console.log(`  <none>: ${step.reason}`); }

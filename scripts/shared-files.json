@@ -66,7 +66,7 @@
     "scripts/edd.ts": "6b913b78d8cb9daa9364fc7bf56995b9ecb0453529e7983c350142208a37a271",
     "scripts/git-policy-plan.test.ts": "3a14a4bb839a846d40963935d427cc8abc1b6d2586288353d77ba8e49855e274",
     "scripts/git-policy.test.ts": "0f11434afeba11183f191cce948ebd2650af130e8b9f9cca035abea615a8b6cf",
-    "scripts/git-policy.ts": "fc70a02cc7755db36f55e6603c47b5179b1159b0e954697de94830d1a794943a",
+    "scripts/git-policy.ts": "e0b446e3fd37338386063f08430a0dcc06f1e1d871ca8aa5d374c21f59d22ea9",
     "scripts/lib/edd/attest.ts": "e71601a24f1aecaf2adccf50d45c50ffedbe710d150f988ae892b89d4c7c3621",
     "scripts/lib/edd/branch-policy.test.ts": "734433607ba79ee45711805ceb63ddb367ae6cefd037e4bfba2e7c9627e642b0",
     "scripts/lib/edd/branch-policy.ts": "a6cc96bb9e30be8d010dd8d08e560138791d6a8bf672899e742caf62e290481d",
@@ -99,7 +99,7 @@
     "scripts/lib/fixtures/git-policy-plan/s2-one-group-three-refs.plan.txt": "1461c0d1825c06be879b7a097ae513da1522f5dae701883df8008c322f110edb",
     "scripts/lib/fixtures/git-policy-plan/s2-one-group-three-refs.project.yaml": "e9561e679122eccfc1021199d937586a39c964d95abe6af0ad9dd47761cb7132",
     "scripts/lib/git-policy-setup.test.ts": "d383a570dd120265fa5c347f3b5e351ac5f76d969bd62aa8d0dfb9405c05ca9d",
-    "scripts/lib/git-policy-setup.ts": "92da137ee51308bf2099dde88e4aaa055188a34470519454824da097c252e4f3",
+    "scripts/lib/git-policy-setup.ts": "72e6898e7b41fe3b137f07cf4a464fd5fcf35f73067249ece13b0c89f6d937c1",
     "scripts/lib/heavy-e2e.ts": "7bfe7f767ecac4d8ad61a3790cae7c9165521b50362d014ae0e41cee4a5fa589",
     "scripts/shared-check.ts": "a4863d03b318177a8c82b2e69b4dab2e5d4b4a3d6df7d9de94ef9a0b28e823a5"
   }

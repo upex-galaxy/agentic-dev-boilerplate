@@ -104,10 +104,14 @@ describe('hostile round 3', () => {
     expect(run(() => verify(gs(), 'o/r', false, fake({ visibility: 'private', policies: [] }).host)).code).toBe(0);
     expect(run(() => verify(gs(), 'o/r', false, fake({ visibility: 'public', policies: [ALLOW] }).host)).code).toBe(0);
   });
-  test('H12 ours renamed target (active, include ci.yml), POST 422 name taken: apply exit and message', () => {
+  test('H12 ours renamed target (active, include ci.yml): apply sends no POST and says the name is taken', () => {
     const f = fake({ visibility: 'public', policies: [{ ...ALLOW, conditions: { workflow_path: { include: ['.github/workflows/ci.yml'], exclude: [] } } }], uniqueNames: true, noRuleset: true });
     const a = run(() => apply(gs(), 'o/r', true, false, false, f.host));
-    expect({ code: a.code, posts: posts(f.sent), rulesetWrites: rs(f.sent) }).toEqual({ code: 1, posts: 1, rulesetWrites: 0 });
+    expect({ code: a.code, posts: posts(f.sent), rulesetWrites: rs(f.sent) }).toEqual({ code: 0, posts: 0, rulesetWrites: 1 });
+    expect(a.out).toContain('is taken by a policy that does not cover');
+    const v = run(() => verify(gs(), 'o/r', false, f.host));
+    expect(v.out).toContain('is taken by a policy that does not cover');
+    expect(v.out).not.toContain('apply --yes creates');
   });
   test('H13 dry run with policy to create: nothing sent, payload printed', () => {
     const f = fake({ visibility: 'public', policies: [], noRuleset: true });
