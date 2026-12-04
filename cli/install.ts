@@ -250,12 +250,15 @@ export async function addCommunitySkill(
 /**
  * Argument list for one `bunx skills add` call.
  *
- * Project level deliberately passes NO `--agent`: the body must land once in
- * `.agents/skills/` (the canonical store every harness reads). Passing
- * `--agent` there would make the CLI create per-harness copies or a REAL
- * `.claude/skills/` directory, which collides with the directory-level alias
- * `repairRepositoryCompatibility()` maintains. User level (`--global`) has no
- * canonical store, so it keeps one `--agent` per selected harness.
+ * Project level passes exactly `--agent universal`: the body lands once in
+ * `.agents/skills/` (the canonical store every harness reads) and nowhere
+ * else. With no `--agent` the CLI uses the agents it detects, and where it
+ * detects none (a CI runner, a fresh machine) it installs for every agent it
+ * knows, `agent/skills/` included. Naming a harness such as `claude-code`
+ * makes a REAL `.claude/skills/` directory when the alias is absent, which
+ * collides with the directory-level alias `repairRepositoryCompatibility()`
+ * maintains. User level (`--global`) has no canonical store, so it keeps one
+ * `--agent` per selected harness.
  */
 export function buildCommunitySkillArgs(
   item: CommunitySkill,
@@ -267,6 +270,9 @@ export function buildCommunitySkillArgs(
   if (level === 'global') {
     args.push('--global');
     for (const agent of agents) { args.push('--agent', agent); }
+  }
+  else {
+    args.push('--agent', 'universal');
   }
   args.push('--yes');
   return args;
