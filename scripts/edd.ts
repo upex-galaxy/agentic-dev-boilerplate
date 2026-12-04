@@ -11,7 +11,7 @@ import { basename, join } from 'node:path';
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
 import { BranchPolicyError, resolveBranchPolicy } from './lib/edd/branch-policy.ts';
 import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
-import { deployedEnvs, findDeployment } from './lib/edd/deployment.ts';
+import { deployedEnvs, envLabel, findDeployment } from './lib/edd/deployment.ts';
 import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
@@ -55,7 +55,8 @@ const USAGE = `Usage: bun run edd <command>
   deployment <check-id> [<candidate>] [--env-file <path>]
            Before a promotion check runs: when the evidence.agentic check names an env
            other than local, find a GitHub deployment of the candidate (default HEAD)
-           in that env, in declared order, whose latest status is success. Found: print
+           in that env (or the GitHub environment evidence.github_environments maps it
+           to), in declared order, whose latest status is success. Found: print
            it and, with --env-file (the workflow passes $GITHUB_ENV), write EDD_ENV and
            EDD_DEPLOYMENT_URL. None, or the deployments cannot be read: exit 1 with the
            reason. A check whose envs are only local needs none: exit 0, nothing written.
@@ -587,7 +588,7 @@ function planPromote(): number {
   const t = promotionTier({ cwd: CWD, targetTip, candidate, loaded, raise: raw as Depth | null, labeledPrs });
   const where = (c: AgenticCheck): string => {
     const envs = deployedEnvs(c);
-    return envs.length > 0 ? `; needs a successful GitHub deployment of the candidate in ${envs.join(' or ')}` : '; runs where the check runs, no deployment';
+    return envs.length > 0 ? `; needs a successful GitHub deployment of the candidate in ${envs.map(e => envLabel(e, loaded.contract.github_environments)).join(' or ')}` : '; runs where the check runs, no deployment';
   };
   const line = (role: string, c: AgenticCheck, before = false): void => say(`    ${role} ${c.id} (${c.kind}${c.tool ? `, ${c.tool}` : ''}, ${c.envs.join(', ')}): ${c.cmd ?? 'no command declared in the contract: name the one you run in verdict.json'}${before ? where(c) : ''}`);
   say(`  tier ${t.tier}: depth ${t.depth} over ${t.files.length} changed file(s)`);
@@ -856,12 +857,12 @@ function deployment(): number {
       if (p.exitCode !== 0) { throw new Error(p.stderr.toString().trim().split('\n')[0] || `gh api exit ${p.exitCode ?? 'signal'}`); }
       return JSON.parse(p.stdout.toString()) as unknown;
     },
-  }, slug ?? '', candidate, envs);
+  }, slug ?? '', candidate, envs, wt.contract.github_environments);
   if (!r.ok) {
     say(`edd deployment: ${id} FAIL: ${r.reason}`);
     return 1;
   }
-  say(`edd deployment: ${id} runs against ${r.env}: GitHub deployment ${r.id} of the candidate ${candidate.slice(0, 12)} reads success${r.url ? ` at ${r.url}` : ''}`);
+  say(`edd deployment: ${id} runs against ${envLabel(r.env, wt.contract.github_environments)}: GitHub deployment ${r.id} of the candidate ${candidate.slice(0, 12)} reads success${r.url ? ` at ${r.url}` : ''}`);
   for (const n of r.notes) { say(`  - ${n}`); }
   const out = flag('--env-file');
   if (out !== null) {

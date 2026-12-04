@@ -84,7 +84,7 @@ describe('a successful deployment of the candidate (GitHub Deployments)', () => 
 
   test('a latest status success passes with its environment_url', () => {
     const r = findDeployment(fake([{ id: 9, sha: C, environment: 'staging', statuses: [{ state: 'success', environment_url: 'https://staging.example.com/' }] }]), SLUG, C, ['staging']);
-    expect(r).toEqual({ ok: true, env: 'staging', id: 9, url: 'https://staging.example.com/', notes: [] });
+    expect(r).toEqual({ ok: true, env: 'staging', github: 'staging', id: 9, url: 'https://staging.example.com/', notes: [] });
   });
 
   test('the newest successful deployment wins over an older failed one', () => {
@@ -158,5 +158,47 @@ describe('the deployment URL handed to the command', () => {
     const r = findDeployment(fake([{ id: 1, sha: C, environment: 'staging', statuses: [{ state: 'success', environment_url: 'https://a/$(id)' }] }]), SLUG, C, ['staging']);
     expect(r.ok && r.url).toBeNull();
     expect(r.ok && r.notes.join(' ')).toContain('environment_url');
+  });
+});
+
+describe('evidence.github_environments: an EDD env looked up under its GitHub environment name', () => {
+  const ok = [{ state: 'success', environment_url: 'https://p.example' }];
+
+  test('a mapped env is looked up under the mapped name and reported under both', () => {
+    const host = fake([{ id: 4, sha: C, environment: 'Preview', statuses: ok }]);
+    const r = findDeployment(host, SLUG, C, ['staging'], { staging: 'Preview' });
+    expect(r).toEqual({ ok: true, env: 'staging', github: 'Preview', id: 4, url: 'https://p.example', notes: [] });
+    expect(host.calls[0]).toContain('environment=Preview&');
+  });
+
+  test('an unmapped env keeps its own name', () => {
+    const r = findDeployment(fake([{ id: 5, sha: C, environment: 'staging', statuses: ok }]), SLUG, C, ['staging'], { production: 'Production' });
+    expect(r).toMatchObject({ ok: true, env: 'staging', github: 'staging', id: 5 });
+  });
+
+  test('mapped to an environment with no deployment: a deployment under the EDD name does not count, and the reason names both', () => {
+    const r = findDeployment(fake([{ id: 6, sha: C, environment: 'staging', statuses: ok }]), SLUG, C, ['staging'], { staging: 'Preview' });
+    expect(r.ok).toBe(false);
+    if (r.ok) { return; }
+    expect(r.reason).toContain('no successful deployment of the candidate cccccccccccc in staging (GitHub environment Preview)');
+    expect(r.reason).toContain('staging (GitHub environment Preview): no deployment of the candidate');
+    expect(r.reason).toContain('deploy the candidate to staging (GitHub environment Preview)');
+  });
+
+  test('names match exactly: case counts on both sides of the mapping', () => {
+    expect(findDeployment(fake([{ id: 7, sha: C, environment: 'preview', statuses: ok }]), SLUG, C, ['staging'], { staging: 'Preview' }).ok).toBe(false);
+    const host = fake([{ id: 8, sha: C, environment: 'staging', statuses: ok }]);
+    expect(findDeployment(host, SLUG, C, ['staging'], { Staging: 'Preview' })).toMatchObject({ ok: true, github: 'staging' });
+  });
+
+  test('an unreadable mapped environment fails closed naming both', () => {
+    const r = findDeployment(fake([], { fail: /deployments\?/ }), SLUG, C, ['staging'], { staging: 'Preview' });
+    expect(r.ok).toBe(false);
+    if (!r.ok) { expect(r.reason).toContain('could not read deployments of staging (GitHub environment Preview)'); }
+  });
+
+  test('a key inherited from Object does not map an env', () => {
+    const r = findDeployment(fake([{ id: 9, sha: C, environment: 'constructor', statuses: ok }]), SLUG, C, ['constructor'], {});
+    expect(r).toMatchObject({ ok: true, github: 'constructor' });
   });
 });

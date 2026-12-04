@@ -401,6 +401,38 @@ describe('edd plan --promote (command)', () => {
   });
 });
 
+describe('evidence.github_environments: an EDD env name mapped to a GitHub environment name', () => {
+  const MAP = '  github_environments: { staging: Preview, production: Production }\n';
+
+  test('absent, the contract carries no mapping, so its digest is what it was', () => {
+    expect('github_environments' in parse(evidence()).contract).toBe(false);
+    expect('github_environments' in parse(`${evidence()}  github_environments: {}\n`).contract).toBe(false);
+  });
+
+  test('declared, the mapping is read as written', () => {
+    const loaded = parse(`${evidence()}${MAP}`);
+    expect(loaded.contract.github_environments).toEqual({ staging: 'Preview', production: 'Production' });
+    expect(loaded.warnings).toEqual([]);
+  });
+
+  test('a key no agentic check names is a warning, not an error', () => {
+    const loaded = parse(`${evidence()}  github_environments: { qa: QA }\n`);
+    expect(loaded.warnings.join('\n')).toContain('evidence.github_environments.qa');
+  });
+
+  test.each([
+    ['a mapping that is not a map', '  github_environments: [staging]\n', 'evidence.github_environments must be a map'],
+    ['a value that is not a string', '  github_environments: { staging: 1 }\n', 'evidence.github_environments.staging'],
+    ['an empty value', '  github_environments: { staging: \'\' }\n', 'evidence.github_environments.staging'],
+    ['a value with surrounding spaces', '  github_environments: { staging: \' Preview\' }\n', 'evidence.github_environments.staging'],
+    ['a null value', '  github_environments: { staging: null }\n', 'evidence.github_environments.staging'],
+    ['local, which never has a deployment', '  github_environments: { local: Preview }\n', 'evidence.github_environments.local'],
+  ])('a contract error: %s', (_name, block, names) => {
+    expect(() => parse(`${evidence()}${block}`)).toThrow(ContractError);
+    expect(() => parse(`${evidence()}${block}`)).toThrow(names);
+  });
+});
+
 describe('edd deployment (command): a promotion check against a deployment', () => {
   function run(cwd: string, args: string[], env: Record<string, string> = {}): { code: number, out: string } {
     const p = Bun.spawnSync(['bun', EDD, ...args], { cwd, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...env } });
@@ -440,5 +472,15 @@ describe('edd deployment (command): a promotion check against a deployment', () 
     const res = run(w.r.dir, ['deployment', 'e2e-regression', c]);
     expect(res.code).toBe(1);
     expect(res.out).toContain('could not read deployments of staging');
+  });
+
+  test('a mapped env: plan and deployment name the EDD env and its GitHub environment', () => {
+    const w = world(yaml(S1, `${evidence()}  github_environments: { staging: Preview }\n`));
+    const c = change(w, { 'db/migrations/001.sql': 'x\n' });
+    const plan = run(w.r.dir, ['plan', '--promote', 'staging', 'main']);
+    expect(plan.out).toMatch(/^ {4}regression e2e-regression \(.*\): bun run test:e2e; needs a successful GitHub deployment of the candidate in staging \(GitHub environment Preview\)$/m);
+    const res = run(w.r.dir, ['deployment', 'e2e-regression', c]);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('could not read deployments of staging (GitHub environment Preview)');
   });
 });
