@@ -59,13 +59,12 @@ describe('hostile', () => {
     const g = fake({ visibility: undefined, policies: [] });
     const r = run(() => verify(gs(), 'o/r', false, g.host));
     expect(r.out).not.toContain('repo.pull_request_target');
-    console.error('H1 apply code', a.code, 'verify code', r.code);
+    expect({ apply: a.code, verify: r.code }).toEqual({ apply: 0, verify: 0 });
   });
   test('H2 public flipped to private between calls: apply reads repo once, consistent', () => {
     const f = fake({ visibilitySeq: ['public', 'private'], policies: [] });
     const a = run(() => apply(gs(), 'o/r', true, false, false, f.host));
-    console.error('H2 repo reads', f.reads.filter(r => r === 'repos/o/r').length, 'posts', posts(f.sent), 'code', a.code);
-    expect(a.code === 0 || a.code === 1).toBe(true);
+    expect({ repoReads: f.reads.filter(r => r === 'repos/o/r').length, posts: posts(f.sent), code: a.code }).toEqual({ repoReads: 1, posts: 1, code: 0 });
   });
   test('H3 pagination: 35 policies all listed in one page of 100', () => {
     const many = Array.from({ length: 34 }, (_, i) => pol([`.github/workflows/other${i}.yml`], ['push'])).concat([ALLOW]);
@@ -90,7 +89,8 @@ describe('hostile', () => {
     const f = fake({ visibility: 'public', policies: [], postFails: 'HTTP 422 Validation failed' });
     const a = run(() => apply(gs(), 'o/r', true, false, false, f.host));
     expect(a.code).toBe(1); expect(a.out).toContain('422');
-    console.error('H6 sends', JSON.stringify(f.sent));
+    expect(f.sent).toEqual([{ method: 'POST', path: 'repos/o/r/actions/policies' }]);
+    expect(a.out).toContain('No ruleset written');
   });
   test('H7 apply re-run idempotent: second --yes creates nothing', () => {
     const f = fake({ visibility: 'public', policies: [], persist: true });
@@ -111,8 +111,8 @@ describe('hostile', () => {
   test('H12 include ~ALL restricting to push -> not allowed (blocked)', () => { expect(pullRequestTargetVerdict('public', [pol(['~ALL'], ['push'])] as never).blockedBy).toBeDefined(); });
   test('H13 include ~ALL restricting to push plus our allow -> still blocked', () => { expect(v([pol(['~ALL'], ['push']), ALLOW])).toBe(false); });
   test('H14 exclude evidence.yml on a push-only policy -> does not apply, create', () => { expect(actionsPolicyStep('public', EVIDENCE, () => [{ ...pol([], ['push']), conditions: { workflow_path: { include: [], exclude: ['.github/workflows/evidence.yml'] } } }] as never).action).toBe('create'); });
-  test('H15 evaluate-mode allowing policy does not count -> create', () => { expect(actionsPolicyStep('public', EVIDENCE, () => [{ ...ALLOW, enforcement: 'evaluate' }] as never).action).toBe('create'); });
-  test('H16 disabled allowing policy does not count -> create', () => { expect(actionsPolicyStep('public', EVIDENCE, () => [{ ...ALLOW, enforcement: 'disabled' }] as never).action).toBe('create'); });
+  test('H15 evaluate-mode allowing policy does not allow, and apply creates none over it -> blocked', () => { expect(actionsPolicyStep('public', EVIDENCE, () => [{ ...ALLOW, enforcement: 'evaluate' }] as never)).toMatchObject({ action: 'blocked', paused: true }); });
+  test('H16 disabled allowing policy does not allow, and apply creates none over it -> blocked', () => { expect(actionsPolicyStep('public', EVIDENCE, () => [{ ...ALLOW, enforcement: 'disabled' }] as never)).toMatchObject({ action: 'blocked', paused: true }); });
   test('H17 policy allowing other events but not prt -> blocked, apply creates nothing, verify drift', () => {
     const f = fake({ visibility: 'public', policies: [pol(['.github/workflows/evidence.yml'], ['push', 'pull_request'])] });
     run(() => apply(gs(), 'o/r', true, false, false, f.host)); expect(posts(f.sent)).toBe(0);

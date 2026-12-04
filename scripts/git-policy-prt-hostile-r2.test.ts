@@ -55,11 +55,13 @@ describe('hostile round 2', () => {
     const f = fake({ visibility: 'public', policies: [{ ...ALLOW, enforcement: 'disabled' }], uniqueNames: true, noRuleset: true });
     const a = run(() => apply(gs(), 'o/r', true, false, false, f.host));
     expect({ code: a.code, posts: posts(f.sent), rulesetWrites: rs(f.sent) }).toEqual({ code: 0, posts: 0, rulesetWrites: 1 });
+    expect(a.out).toContain('an admin enables it');
+    expect(a.out).toContain('(id 1)');
   });
   test('R2 our policy in evaluate mode: apply --yes neither re-creates it nor stops before the ruleset', () => {
     const f = fake({ visibility: 'public', policies: [{ ...ALLOW, enforcement: 'evaluate' }], uniqueNames: true, noRuleset: true });
     const a = run(() => apply(gs(), 'o/r', true, false, false, f.host));
-    expect({ code: a.code, rulesetWrites: rs(f.sent) }).toEqual({ code: 0, rulesetWrites: 1 });
+    expect({ code: a.code, posts: posts(f.sent), rulesetWrites: rs(f.sent) }).toEqual({ code: 0, posts: 0, rulesetWrites: 1 });
   });
   test('R4 ~ALL include with exclude evidence.yml restricting push: does not apply -> create', () => { expect(actionsPolicyStep('public', EVIDENCE, () => [pol(['~ALL'], ['push'], ['.github/workflows/evidence.yml'])] as never).action).toBe('create'); });
   test('R5 exclude glob *.yml on a push-only ~ALL policy: does not apply', () => { expect(actionsPolicyStep('public', EVIDENCE, () => [pol(['~ALL'], ['push'], ['.github/workflows/*.yml'])] as never).action).toBe('create'); });
@@ -128,6 +130,17 @@ describe('hostile round 2', () => {
   test('R24 verify: our policy disabled -> drift exit 1, fix line', () => {
     const r = run(() => verify(gs(), 'o/r', false, fake({ visibility: 'public', policies: [{ ...ALLOW, enforcement: 'disabled' }] }).host));
     expect(r.code).toBe(1);
+    expect(r.out).toContain('An admin enables the policy');
+    expect(r.out).not.toContain('apply --yes creates');
+  });
+  test('R26 inherited org policy for evidence.yml, disabled, other name: apply creates none, warns, writes ruleset', () => {
+    const f = fake({ visibility: 'public', policies: [{ ...ALLOW, name: 'org-prt', source_type: 'Organization', enforcement: 'disabled' }], noRuleset: true });
+    const a = run(() => apply(gs(), 'o/r', true, false, false, f.host));
+    expect({ code: a.code, posts: posts(f.sent), rulesetWrites: rs(f.sent) }).toEqual({ code: 0, posts: 0, rulesetWrites: 1 });
+    expect(a.out).toContain('org-prt');
+  });
+  test('R27 disabled policy for another workflow does not stop the create', () => {
+    expect(actionsPolicyStep('public', EVIDENCE, () => [pol(['.github/workflows/ci.yml'], ['pull_request_target'], [], { enforcement: 'disabled' })] as never).action).toBe('create');
   });
   test('R25 visibility null: no policy read', () => {
     const f = fake({ visibility: null, policies: [] });
