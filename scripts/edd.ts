@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticCheck } from './lib/edd/contract.ts';
+import type { PromoteVerdict } from './lib/edd/promote.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
 import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
@@ -16,7 +17,7 @@ import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
-import { checkPromotionRange, verifyPromotion } from './lib/edd/promote.ts';
+import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -682,8 +683,8 @@ interface PullRequestEvent {
   title?: string
   body?: string | null
   assignees?: unknown[]
-  base: { sha: string, ref: string }
-  head: { sha: string, ref: string }
+  base: { sha: string, ref: string, repo?: { full_name?: string } | null }
+  head: { sha: string, ref: string, repo?: { full_name?: string } | null }
 }
 
 const THREADS_QUERY = 'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved comments(first:1){nodes{author{login}}}}}}}}';
@@ -726,6 +727,25 @@ function upsertComment(repo: string, number: number, body: string): void {
 function otherRefs(branch: string): string[] {
   const out = git(CWD, ['for-each-ref', '--format=%(refname)', 'refs/remotes/origin', 'refs/tags']).out.split('\n').map(s => s.trim()).filter(Boolean);
   return out.filter(r => r !== 'refs/remotes/origin/HEAD' && r !== `refs/remotes/origin/${branch}`);
+}
+
+function ciPromotion(pr: PullRequestEvent | null, repo: string | null, branch: string | null, base: string, head: string, loaded: LoadedContract, contractAt: string, copy: boolean): PromoteVerdict | null {
+  const { production, integration } = loaded.facts;
+  if (integration === null) { return null; }
+  const input = { cwd: CWD, source: integration, target: production, loaded, contractAt, allowedSigners: signersAt(CWD, contractAt), untouchedCopy: copy };
+  let v: PromoteVerdict;
+  if (pr) {
+    const sameRepo = repo !== null && pr.head.repo?.full_name === repo && pr.base.repo?.full_name === repo;
+    if (!sameRepo || pr.base.ref !== production || pr.head.ref !== integration) { return null; }
+    v = verifyPromotion({ ...input, candidate: head, targetTip: base });
+  }
+  else {
+    const tip = resolveCommit(CWD, `refs/remotes/origin/${integration}`);
+    const [p1, p2, ...more] = git(CWD, ['rev-list', '--parents', '-n', '1', head]).out.trim().split(/\s+/).slice(1);
+    if (branch !== production || tip === null || p1 !== base || !p2 || more.length > 0 || git(CWD, ['merge-base', '--is-ancestor', p2, tip]).code !== 0) { return null; }
+    v = verifyPromotionMerge({ ...input, merge: head });
+  }
+  return v.noMap ? null : v;
 }
 
 function verifyCi(): number {
@@ -791,7 +811,16 @@ function verifyCi(): number {
     say(`edd verify: direct_push_to_protected is ${pushed} at the base, not evidence; a direct push carries no evidence to verify.`);
     return 0;
   }
-  const agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : signersAt(CWD, source), untouchedCopy: repo !== null && untouchedCopy(CWD, source, repo, typeof ev.repository?.id === 'number' ? ev.repository.id : null) });
+  const copy = repo !== null && untouchedCopy(CWD, source, repo, typeof ev.repository?.id === 'number' ? ev.repository.id : null);
+  let agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : signersAt(CWD, source), untouchedCopy: copy });
+  const promo = base === EMPTY_TREE ? null : ciPromotion(pr, repo, branch, base, head, loaded, source, copy);
+  if (promo) {
+    const hops = promo.hops.map(h => `promotion hop ${h.sha.slice(0, 12)} ${h.kind} on ${h.branch}: ${h.ok ? 'ok' : 'refused'}${h.evidenceCommit ? `, evidence ${h.evidenceCommit.slice(0, 12)}` : ''}`);
+    say(`edd verify --ci: promotion ${loaded.facts.integration} -> ${loaded.facts.production}, verified per hop (${promo.hops.length} hop(s))`);
+    for (const h of hops) { say(`  ${h}`); }
+    const problems = promo.empty ? ['the promotion range is empty: nothing is promoted, so nothing is verified'] : promo.problems;
+    agentic = { ...agentic, ok: problems.length === 0, required: [], depthReasons: [...agentic.depthReasons, ...hops], evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems };
+  }
   const ready = pr && repo ? readyState(pr, repo, loaded) : null;
   const rec = record({ sha: head, base, branch, repo, remoteRef: pr ? `refs/heads/${pr.base.ref}` : (ev.ref ?? null), flow, where: 'ci', loaded, read, agentic, statics: [], ready, touches: touches(changedFiles(CWD, base, head), loaded, base, head), problems });
   const path = writeRecord(PRIMARY, rec);
