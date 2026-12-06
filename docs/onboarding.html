@@ -1345,9 +1345,8 @@
               una clave SSH de firma configurada, no escribe nada y te dice qué configurar.
             </p>
             <p>
-              Con la política de push por defecto, GitHub no exige ningún check, así que con la
-              fusión
-              <code>auto</code> el agente fusiona su propio pull request:
+              Con la excepción declarada <code>evidence</code> (sin checks obligatorios en GitHub),
+              en modo <code>auto</code> el agente fusiona su propio pull request:
               <code>bun run git:policy verify --merge &lt;base&gt;</code> lee en verde todos los
               checks del contrato sobre el último commit, y el agente fusiona ese commit. Con
               <code>human-approves</code> espera además a que una persona apruebe ese commit, y con

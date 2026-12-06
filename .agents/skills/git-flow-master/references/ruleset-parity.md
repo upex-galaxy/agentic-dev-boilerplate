@@ -135,7 +135,7 @@ From the same check runs, `apply` also confirms that every required context has 
 | Current declaration | Becomes | Why |
 | --- | --- | --- |
 | no `git_strategy` block, or no `strategy` | nothing: the `setup` verdict, exit 1 | there is no policy line to rewrite; run Strategy Setup first |
-| `direct_push_to_protected` missing or null | nothing: the `none` verdict | it already reads as `evidence` |
+| `direct_push_to_protected` missing or null | unchanged; `merge_mode: auto` is offered if undeclared, else `none` | it reads as `forbidden` (PR flow) |
 | `meta.strategy_source: inherited` | `evidence` + `merge_mode: auto` | nobody chose |
 | `allowed` | `evidence` + `merge_mode: auto` | same no-ask push, plus the gate |
 | `confirm` (chosen) | unchanged; a one-line offer to move to `evidence` | never change the meaning of a value a team chose |

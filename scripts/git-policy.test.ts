@@ -379,10 +379,10 @@ describe('directPushPolicy', () => {
     expect(directPushPolicy(strategy({ direct_push_to_protected: 'confirm' }))).toBe('confirm');
   });
 
-  test('missing or null reads as evidence', () => {
-    expect(directPushPolicy(strategy({ direct_push_to_protected: null }))).toBe('evidence');
-    expect(directPushPolicy(strategy({ direct_push_to_protected: undefined }))).toBe('evidence');
-    expect(directPushPolicy(null)).toBe('evidence');
+  test('missing or null reads as forbidden', () => {
+    expect(directPushPolicy(strategy({ direct_push_to_protected: null }))).toBe('forbidden');
+    expect(directPushPolicy(strategy({ direct_push_to_protected: undefined }))).toBe('forbidden');
+    expect(directPushPolicy(null)).toBe('forbidden');
   });
 });
 
@@ -630,9 +630,10 @@ describe('migrationFor (spec §5.5)', () => {
     expect(migrationFor(strategy({ direct_push_to_protected: 'forbidden' }), NOT_READY)).toMatchObject({ action: 'offer', merge_mode: 'auto' });
   });
 
-  test('already evidence needs nothing', () => {
+  test('already evidence needs nothing; missing or null follows forbidden', () => {
     expect(migrationFor(strategy({ direct_push_to_protected: 'evidence' }), READY).action).toBe('none');
-    expect(migrationFor(strategy({ direct_push_to_protected: null }), NOT_READY).action).toBe('none');
+    expect(migrationFor(strategy({ direct_push_to_protected: null }), NOT_READY)).toMatchObject({ action: 'offer', merge_mode: 'auto' });
+    expect(migrationFor(strategy({ direct_push_to_protected: null, merge_mode: 'auto' }), NOT_READY).action).toBe('none');
   });
 });
 
@@ -760,9 +761,9 @@ describe('buildRules: EDD push policy, merge mode and required checks', () => {
     expect(rules.some(r => r.type === 'pull_request')).toBe(true);
   });
 
-  test('a missing or null direct_push value reads as evidence: no pull_request rule', () => {
-    expect(buildRules(strategy({ direct_push_to_protected: null }), false).some(r => r.type === 'pull_request')).toBe(false);
-    expect(buildRules(strategy({ direct_push_to_protected: undefined }), false).some(r => r.type === 'pull_request')).toBe(false);
+  test('a missing or null direct_push value reads as forbidden: pull_request rule present', () => {
+    expect(buildRules(strategy({ direct_push_to_protected: null }), false).some(r => r.type === 'pull_request')).toBe(true);
+    expect(buildRules(strategy({ direct_push_to_protected: undefined }), false).some(r => r.type === 'pull_request')).toBe(true);
   });
 });
 
@@ -829,7 +830,7 @@ describe('softenUndeclared: a key nobody declared never blocks a push', () => {
     const findings = [directPushDrift()];
     softenUndeclared(strategy({ direct_push_to_protected: null, merge_mode: 'auto' }), findings);
     expect(findings[0]?.severity).toBe('info');
-    expect(findings[0]?.note).toBe('direct_push_to_protected is not declared; read as evidence, so this is a warning until it is set');
+    expect(findings[0]?.note).toBe('direct_push_to_protected is not declared; read as forbidden, so this is a warning until it is set');
     const missing = [directPushDrift()];
     softenUndeclared(strategy({ direct_push_to_protected: undefined, merge_mode: 'auto' }), missing);
     expect(missing[0]?.severity).toBe('info');
@@ -1182,11 +1183,11 @@ describe('the apply guard on a repository whose pull requests land on an integra
   });
 });
 
-describe('verify with no git_strategy block reads an inherited evidence policy', () => {
+describe('verify with no git_strategy block reads an inherited forbidden policy', () => {
   test('a missing block becomes the inherited default, whose drift only warns', () => {
     const read = strategyForVerify({ project: {} });
     expect(read.missingBlock).toBe(true);
-    expect(directPushPolicy(read.gs)).toBe('evidence');
+    expect(directPushPolicy(read.gs)).toBe('forbidden');
     expect(read.gs?.meta.strategy_source).toBe('inherited');
     expect(verifyExitCode(1, 'inherited')).toBe(0);
   });

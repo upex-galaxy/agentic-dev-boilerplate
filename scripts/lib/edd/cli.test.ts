@@ -137,10 +137,11 @@ describe('edd gate', () => {
 });
 
 describe('policy reading in the gate', () => {
-  test('a missing git_strategy block or a null key runs the gate; explicit forbidden, confirm, allowed do not', () => {
+  test('a missing git_strategy block or a null key reads as forbidden and does not run the gate; only explicit evidence runs it', () => {
     for (const [yaml, gated] of [
-      [`project:\n  project_name: x\n${contract('test -f ok.txt')}`, true],
-      [projectYaml(contract('test -f ok.txt'), 'null'), true],
+      [`project:\n  project_name: x\n${contract('test -f ok.txt')}`, false],
+      [projectYaml(contract('test -f ok.txt'), 'null'), false],
+      [projectYaml(contract('test -f ok.txt'), 'evidence'), true],
       [projectYaml(contract('test -f ok.txt'), 'forbidden'), false],
       [projectYaml(contract('test -f ok.txt'), 'confirm'), false],
       [projectYaml(contract('test -f ok.txt'), 'allowed'), false],

@@ -53,11 +53,11 @@ Run it after the strategy slug is resolved (Step 2), and ask the questions in or
      - `forbidden`: never direct-push, route through a PR, no question.
      - `confirm`: ask before every push. A team chose it, so the ask stays.
      - `allowed`: standing authorization. The recorded value is the authorization, no gate and no question.
-     - `evidence`: push without asking only when the pre-push gate passes (the hook runs `bun run edd gate` itself). On a failed gate there is no push and no question: fix forward and retry.
-     - A missing or null value, or a missing block, reads as `evidence`.
-     - Default per strategy: `solo-main` is `evidence`; every PR strategy (`main-integration`, `enterprise`, `gitflow`, `github-flow`, `gitlab-flow`, `trunk-based`) is `forbidden`.
+     - `evidence`: declared solo-main exception: push without asking only when the pre-push gate passes (the hook runs `bun run edd gate` itself). On a failed gate there is no push and no question: fix forward and retry.
+     - A missing or null value, or a missing block, reads as `forbidden` (PR flow).
+     - Default: `forbidden` (PR flow) for every strategy; `evidence` is an explicit solo-main opt-in.
   2. `merge_mode` sets how a PR reaches a protected base (SKILL.md 3.4): `auto` | `human-approves` | `manual`. Default `auto` for every PR strategy.
-     - `auto`: once the PR is open and its head carries its evidence, the agent runs `bun run git:policy verify --merge <base>` and merges on green: `gh pr merge --auto --<method>` where the host requires the checks (the `forbidden` push preset), and GitHub merges when they pass, `edd/evidence` among them; its own `gh pr merge --<method>` under the shipped `evidence` push default, where nothing on the host requires a check. Zero approvals.
+     - `auto`: once the PR is open and its head carries its evidence, the agent runs `bun run git:policy verify --merge <base>` and merges on green: `gh pr merge --auto --<method>` where the host requires the checks (the `forbidden` PR-flow default), and GitHub merges when they pass, `edd/evidence` among them; its own `gh pr merge --<method>` under the declared `evidence` solo-main exception, where nothing on the host requires a check. Zero approvals.
      - `human-approves`: the same call, but the ruleset requires a person's approval. Choosing it means `CODEOWNERS` must cover the gate paths (`evidence.human.paths` in `.agents/project.yaml`): when an entry is missing, add it as an ordinary commit and report it. `git:policy` only reports on `CODEOWNERS`; it does not manage the file.
      - `manual`: the agent opens the PR and stops. A person merges.
      - A missing or null value reads as `auto`. The merge method comes from `git_strategy.decisions.feature_merge` (Q2), a merge commit when it is `n/a` or missing.
@@ -68,7 +68,7 @@ Run it after the strategy slug is resolved (Step 2), and ask the questions in or
 - Close Q4 with a drift warning: these answers describe intent. Until Step 1b reconciles them with the host, do not tell the user what the remote requires. A `require_pr_reviews: 0` next to a remote that demands an approval is the drift that ambushes a merge mid-flight.
 - Per-strategy defaults are in `references/branching-strategies.md` under "git_strategy field rules (per strategy)", in each strategy's `policy:` example.
 
-The Q1 to Q3 defaults (ff-only, merge-commit, branch-off-prod-backmerge) are the `main-integration` worked-example choices. They are defaults, so present them as overridable and show the alternatives before selecting anything. The Q4 defaults (`evidence` for `solo-main` and `forbidden` for every PR strategy, `merge_mode: auto`, `admin_bypass: false`, `require_pr_reviews: 0`) are overridable in the same way.
+The Q1 to Q3 defaults (ff-only, merge-commit, branch-off-prod-backmerge) are the `main-integration` worked-example choices. They are defaults, so present them as overridable and show the alternatives before selecting anything. The Q4 defaults (`forbidden` for every strategy, with `evidence` as a deliberate solo-main opt-in, `merge_mode: auto`, `admin_bypass: false`, `require_pr_reviews: 0`) are overridable in the same way.
 
 ---
 

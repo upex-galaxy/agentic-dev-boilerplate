@@ -250,18 +250,18 @@ function readStrategy(): GitStrategy {
   return gs;
 }
 
-export const INHERITED_EVIDENCE_STRATEGY: GitStrategy = {
+export const INHERITED_DEFAULT_STRATEGY: GitStrategy = {
   strategy: 'solo-main',
   branches: { production: 'main', integration: null, ephemeral_pattern: null },
   protected: ['main'],
   decisions: { promote_method: 'n/a', feature_merge: 'n/a', hotfix_policy: 'n/a' },
-  policy: { direct_push_to_protected: 'evidence', admin_bypass: false, require_pr_reviews: null },
+  policy: { direct_push_to_protected: 'forbidden', admin_bypass: false, require_pr_reviews: null },
   meta: { strategy_source: 'inherited' },
 };
 
 export function strategyForVerify(doc: unknown): { gs: GitStrategy | null, missingBlock: boolean } {
   const gs = (doc as { git_strategy?: unknown } | null)?.git_strategy;
-  if (gs === undefined || gs === null) { return { gs: INHERITED_EVIDENCE_STRATEGY, missingBlock: true }; }
+  if (gs === undefined || gs === null) { return { gs: INHERITED_DEFAULT_STRATEGY, missingBlock: true }; }
   return { gs: null, missingBlock: false };
 }
 
@@ -344,11 +344,11 @@ export const EDD_CHECK = 'edd/evidence';
 export { DIRECT_PUSH_VALUES, MERGE_MODES };
 
 const MERGE_MODE_UNDECLARED_NOTE = 'merge_mode is not declared; defaulted to auto, so this is a warning until git_strategy.policy.merge_mode is set';
-const DIRECT_PUSH_UNDECLARED_NOTE = 'direct_push_to_protected is not declared; read as evidence, so this is a warning until it is set';
+const DIRECT_PUSH_UNDECLARED_NOTE = 'direct_push_to_protected is not declared; read as forbidden, so this is a warning until it is set';
 const REPO_MERGE_FLAGS = ['allow_merge_commit', 'allow_squash_merge', 'allow_rebase_merge'] as const;
 
 export function directPushPolicy(gs: GitStrategy | null | undefined): string {
-  return gs?.policy?.direct_push_to_protected ?? 'evidence';
+  return gs?.policy?.direct_push_to_protected ?? 'forbidden';
 }
 
 export function directPushOpen(policy: string): boolean {
@@ -2189,7 +2189,7 @@ export function baseStrategy(projectYaml: string | null): GitStrategy | null {
   try { doc = parseYaml(projectYaml); }
   catch { return null; }
   const gs = (doc as { git_strategy?: unknown } | null)?.git_strategy;
-  if (gs === undefined || gs === null) { return INHERITED_EVIDENCE_STRATEGY; }
+  if (gs === undefined || gs === null) { return INHERITED_DEFAULT_STRATEGY; }
   return typeof gs === 'object' && !Array.isArray(gs) ? gs as GitStrategy : null;
 }
 
@@ -2360,7 +2360,7 @@ function migrate(write: boolean): number {
   console.log(pc.bold('\nGit Policy Migrate'));
   console.log('='.repeat(50));
   if (gs) {
-    console.log(`Current:  direct_push_to_protected: ${gs.policy?.direct_push_to_protected ?? 'unset (reads as evidence)'}, merge_mode: ${gs.policy?.merge_mode ?? 'unset (reads as auto)'}`);
+    console.log(`Current:  direct_push_to_protected: ${gs.policy?.direct_push_to_protected ?? 'unset (reads as forbidden)'}, merge_mode: ${gs.policy?.merge_mode ?? 'unset (reads as auto)'}`);
   }
   console.log(`Verdict:  ${verdict.action}`);
   log.dim(verdict.note);

@@ -589,7 +589,7 @@ Before any push to a protected branch:
 - [ ] No AI attribution in commits ("Generated with Claude Code", "Co-Authored-By: Claude", any harness-branded trailer are forbidden).
 - [ ] Every agent-written commit ends with the forensic trailers `Worktree:` then `Session:`, copied from the `AGENT IDENTITY:` line (ADR-0004).
 - [ ] Context loaded progressively (not all at once).
-- [ ] Push policy resolved from `git_strategy.policy.direct_push_to_protected` (Critical Rule #4): `evidence` pushes without asking only when `bun run edd gate` passes (on fail: no push, no question, fix and retry), `confirm` asks first, `allowed` pushes without asking and without a gate, `forbidden` routes through a PR; a missing value or block behaves as `evidence`. A PR into a protected branch follows `git_strategy.policy.merge_mode` (`auto` by default, `human-approves`, `manual`).
+- [ ] Push policy resolved from `git_strategy.policy.direct_push_to_protected` (Critical Rule #4): `evidence` (the declared solo-main exception) pushes without asking only when `bun run edd gate` passes (on fail: no push, no question, fix and retry), `confirm` asks first, `allowed` pushes without asking and without a gate, `forbidden` routes through a PR; a missing value or block behaves as `forbidden`. A PR into a protected branch follows `git_strategy.policy.merge_mode` (`auto` by default, `human-approves`, `manual`).
 
 ### Failure protocol
 

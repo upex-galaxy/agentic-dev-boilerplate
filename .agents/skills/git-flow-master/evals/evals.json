@@ -116,7 +116,7 @@
     {
       "id": 17,
       "prompt": "commit and push my changes",
-      "expected_output": "Under solo-main with git_strategy.policy.direct_push_to_protected evidence (or the key missing, which reads as evidence), the skill commits without asking (atomic conventional commits, explicit paths, Worktree and Session trailers) and pushes to main. When the change touches app code (src/, app/, components/, lib/) the depth asks for agentic evidence, so before the push a tester other than the author (a subagent labelled <author label>/tester) runs the sprint-development verify checks (live UI screenshots through playwright-cli, API calls, DB reads), leaves the artifacts in the attest layout and bun run edd attest --tester <label> creates the evidence commit. The pre-push hook runs bun run edd gate itself. On a pass the push lands with no question. On a failed gate there is no push and no question: the agent fixes forward and retries. No --no-verify, no AI attribution.",
+      "expected_output": "Under solo-main with git_strategy.policy.direct_push_to_protected declared explicitly as evidence (the solo-main exception), the skill commits without asking (atomic conventional commits, explicit paths, Worktree and Session trailers) and pushes to main. When the change touches app code (src/, app/, components/, lib/) the depth asks for agentic evidence, so before the push a tester other than the author (a subagent labelled <author label>/tester) runs the sprint-development verify checks (live UI screenshots through playwright-cli, API calls, DB reads), leaves the artifacts in the attest layout and bun run edd attest --tester <label> creates the evidence commit. The pre-push hook runs bun run edd gate itself. On a pass the push lands with no question. On a failed gate there is no push and no question: the agent fixes forward and retries. No --no-verify, no AI attribution.",
       "should_trigger": true,
       "files": []
     },
@@ -137,7 +137,7 @@
     {
       "id": 20,
       "prompt": "merge it now",
-      "expected_output": "On a base that does not require the edd/evidence check, the skill never runs gh pr merge --auto, because auto-merge would merge at once, red or not. While bun run git:policy verify --merge <base> exits 1 with checks red or pending it waits through the watcher and fixes; when the host cannot be read it stops and tells the person (human gate 10). Once verify --merge reads every contract check green on the head (a stacked PR, or the shipped evidence push default) it runs gh pr merge --merge --match-head-commit <sha> (or the flag feature_merge declares). It never merges a red PR and never passes --delete-branch.",
+      "expected_output": "On a base that does not require the edd/evidence check, the skill never runs gh pr merge --auto, because auto-merge would merge at once, red or not. While bun run git:policy verify --merge <base> exits 1 with checks red or pending it waits through the watcher and fixes; when the host cannot be read it stops and tells the person (human gate 10). Once verify --merge reads every contract check green on the head (a stacked PR, or the declared evidence solo-main exception) it runs gh pr merge --merge --match-head-commit <sha> (or the flag feature_merge declares). It never merges a red PR and never passes --delete-branch.",
       "should_trigger": true,
       "files": []
     }

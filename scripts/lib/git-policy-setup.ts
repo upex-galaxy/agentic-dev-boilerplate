@@ -113,8 +113,8 @@ const PUSH_COPY: Record<string, Copy> = {
 
 const MERGE_COPY: Record<string, Copy> = {
   'auto': {
-    en: ['Automatic (auto-merge)', 'With push forbidden, GitHub requires the checks and merges the pull request by itself once they pass, edd/evidence included. With the default push (evidence) nothing on GitHub requires a check: the agent merges its own pull request once every contract check is green on it, and nobody on GitHub enforces that. Nobody approves; you read the evidence afterwards.'],
-    es: ['Automático (auto-merge)', 'Con push forbidden, GitHub exige los checks y fusiona el pull request solo cuando pasan, edd/evidence incluido. Con el push por defecto (evidence) GitHub no exige ningún check: el agente fusiona su propio pull request cuando todos los checks del contrato están en verde, y nadie en GitHub lo hace cumplir. Nadie aprueba; tú lees la evidencia después.'],
+    en: ['Automatic (auto-merge)', 'With push forbidden (the PR-flow default), GitHub requires the checks and merges the pull request by itself once they pass, edd/evidence included. With the declared evidence solo-main exception nothing on GitHub requires a check: the agent merges its own pull request once every contract check is green on it, and nobody on GitHub enforces that. Nobody approves; you read the evidence afterwards.'],
+    es: ['Automático (auto-merge)', 'Con push forbidden (el flujo por defecto por PR), GitHub exige los checks y fusiona el pull request solo cuando pasan, edd/evidence incluido. Con la excepción declarada evidence en solo-main GitHub no exige ningún check: el agente fusiona su propio pull request cuando todos los checks del contrato están en verde, y nadie en GitHub lo hace cumplir. Nadie aprueba; tú lees la evidencia después.'],
   },
   'human-approves': {
     en: ['A person approves (human-approves)', 'Same as automatic, but GitHub also waits for a person\'s approval. The approver cannot be the pull request\'s author, so a one-person repository needs a second account.'],
@@ -458,6 +458,7 @@ function sameList(a: unknown, b: string[]): boolean {
 
 const SHIPPED_NOTES = [
   'DEFAULT, not a decision',
+  'The template ships `forbidden`: meta.strategy_source is `inherited`',
   'The template ships `evidence`: meta.strategy_source is `inherited`',
   'Ships `confirm` because meta.strategy_source is `inherited`',
 ];
@@ -585,7 +586,7 @@ export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostS
         ? `${EDD_CHECK} would never report: ${host.pullRequestTarget.reason}; bun run git:policy apply --yes creates the Actions policy that allows it (an active policy for .github/workflows/evidence.yml that restricts events to pull_request_target)`
         : `${EDD_CHECK} would never report: ${host.pullRequestTarget.reason}; ${pullRequestTargetFix(host.pullRequestTarget as PullRequestTargetVerdict)}`);
     }
-    if (host.repo.owner?.type === 'User' && directPushOpen(gs.policy?.direct_push_to_protected ?? 'evidence')) {
+    if (host.repo.owner?.type === 'User' && directPushOpen(gs.policy?.direct_push_to_protected ?? 'forbidden')) {
       blockers.push('a user-owned repository has no ruleset bypass list, so a required check on a branch that takes direct pushes would refuse every direct push; move the repository to an organization, or choose forbidden or manual');
     }
   }
