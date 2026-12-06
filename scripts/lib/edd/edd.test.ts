@@ -10,13 +10,13 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, parseEvidenceMessage, readEvidenceMessage, testRunProblems } from './attest.ts';
 import { reachedConfigs } from './configs.ts';
-import { CONTRACT_APPROVAL_LABEL, contractDigest, ContractError, gateKeysTouched, loadContract, PROJECT_YAML, pushPolicyOf, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
+import { contractDigest, ContractError, gateKeysTouched, loadContract, PROJECT_YAML, pushPolicyOf, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
 import { changeDepth, gatePathsTouched, globMatch, requiredAgentic } from './depth.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { primaryRoot } from './git.ts';
 import { patchId } from './patch-id.ts';
 import { pruneArtifacts, readRecord, renderMarkdown, writeRecord } from './record.ts';
-import { changeDepthWithKeys, checkSignature, gateKeysChanged, reachedScripts, scriptRefs, verifyAgentic, verifyContractApproval } from './verify.ts';
+import { changeDepthWithKeys, checkSignature, gateKeysChanged, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
 
 const repos: Repo[] = [];
 function repo(): Repo {
@@ -854,128 +854,5 @@ describe('an agentic check may declare the command its tester runs', () => {
     const r = repo();
     r.commit('chore: init', { '.agents/project.yaml': projectYaml('evidence:\n  agentic:\n    - { id: shots, kind: screenshots, envs: [local], min_depth: standard, allow_empty: true }\n  depth:\n    default: standard\n') });
     expect(() => loadContract(treeReader(r.dir), 'wt')).toThrow('allow_empty applies to test-run checks only');
-  });
-});
-
-describe('verifyContractApproval and gate approval in verifyAgentic', () => {
-  function host(pages: Record<number, unknown>, perms: Record<string, unknown>): { get: (path: string) => unknown } {
-    return {
-      get: (path) => {
-        const ev = path.match(/^repos\/o\/r\/issues\/7\/events\?per_page=100&page=(\d+)$/);
-        if (ev) {
-          const p = pages[Number(ev[1])];
-          if (p instanceof Error) { throw p; }
-          return p ?? [];
-        }
-        const perm = path.match(/^repos\/o\/r\/collaborators\/([^/]+)\/permission$/);
-        if (perm) {
-          const actor = decodeURIComponent(perm[1]);
-          const v = perms[actor];
-          if (v instanceof Error) { throw v; }
-          return v ?? { permission: 'none' };
-        }
-        throw new Error(`unexpected path: ${path}`);
-      },
-    };
-  }
-
-  test('requires an active label whose most recent labeled event actor is a repo admin', () => {
-    const L = CONTRACT_APPROVAL_LABEL;
-    const missing = verifyContractApproval(host({ 1: [] }, {}), 'o/r', 7);
-    expect(missing).toMatchObject({ ok: false, label: L });
-    expect(missing.ok ? '' : missing.reason).toContain(L);
-    expect(missing.ok ? '' : missing.reason).toContain('repository admin');
-
-    const nonAdmin = verifyContractApproval(host({ 1: [{ event: 'labeled', label: { name: L }, actor: { login: 'dev' } }] }, { dev: { permission: 'write' } }), 'o/r', 7);
-    expect(nonAdmin).toMatchObject({ ok: false, label: L });
-    expect(nonAdmin.ok ? '' : nonAdmin.reason).toContain('permission: write');
-
-    const admin = verifyContractApproval(host({
-      1: [
-        { event: 'labeled', label: { name: L }, actor: { login: 'owner' } },
-        { event: 'labeled', label: { name: 'other' }, actor: { login: 'dev' } },
-        { event: 'unlabeled', label: { name: 'other' }, actor: { login: 'dev' } },
-      ],
-    }, { owner: { permission: 'admin' } }), 'o/r', 7);
-    expect(admin).toEqual({ ok: true, label: L, actor: 'owner' });
-
-    const removed = verifyContractApproval(host({
-      1: [
-        { event: 'labeled', label: { name: L }, actor: { login: 'owner' } },
-        { event: 'unlabeled', label: { name: L }, actor: { login: 'owner' } },
-      ],
-    }, { owner: { permission: 'admin' } }), 'o/r', 7);
-    expect(removed).toMatchObject({ ok: false, label: L });
-    expect(removed.ok ? '' : removed.reason).toContain('was removed');
-
-    const relabeledByNonAdmin = verifyContractApproval(host({
-      1: [
-        { event: 'labeled', label: { name: L }, actor: { login: 'owner' } },
-        { event: 'unlabeled', label: { name: L }, actor: { login: 'owner' } },
-        { event: 'labeled', label: { name: L }, actor: { login: 'dev' } },
-      ],
-    }, { owner: { permission: 'admin' }, dev: { permission: 'read' } }), 'o/r', 7);
-    expect(relabeledByNonAdmin).toMatchObject({ ok: false, label: L });
-
-    const relabeledByAdmin = verifyContractApproval(host({
-      1: [
-        { event: 'labeled', label: { name: L.toUpperCase() }, actor: { login: 'dev' } },
-        { event: 'unlabeled', label: { name: L }, actor: { login: 'dev' } },
-        { event: 'labeled', label: { name: L }, actor: { login: 'owner' } },
-      ],
-    }, { owner: { permission: 'admin' } }), 'o/r', 7);
-    expect(relabeledByAdmin).toEqual({ ok: true, label: L, actor: 'owner' });
-  });
-
-  test('paginates issue events and fails closed on API errors, missing actor, or event overflow', () => {
-    const L = CONTRACT_APPROVAL_LABEL;
-    const filler = Array.from({ length: 100 }, () => ({ event: 'commented' }));
-    expect(verifyContractApproval(host({ 1: filler, 2: [{ event: 'labeled', label: { name: L }, actor: { login: 'owner' } }] }, { owner: { permission: 'admin' } }), 'o/r', 7)).toEqual({ ok: true, label: L, actor: 'owner' });
-    const overflow: Record<number, unknown> = {};
-    for (let i = 1; i <= 11; i++) { overflow[i] = filler; }
-    expect(verifyContractApproval(host(overflow, {}), 'o/r', 7).ok).toBe(false);
-    expect(verifyContractApproval(host({ 1: new Error('HTTP 403') }, {}), 'o/r', 7).ok).toBe(false);
-    expect(verifyContractApproval(host({ 1: [{ event: 'labeled', label: { name: L }, actor: null }] }, {}), 'o/r', 7).ok).toBe(false);
-    expect(verifyContractApproval(host({ 1: [{ event: 'labeled', label: { name: L }, actor: { login: 'owner' } }] }, { owner: new Error('HTTP 500') }), 'o/r', 7).ok).toBe(false);
-  });
-
-  test('contractApproval gates only the contract/gate part and never waives code evidence', () => {
-    const { r, base, digest } = setup();
-    const loaded = loadContract(refReader(r.dir, base), base);
-    const ok = (): { ok: true, label: string, actor: string } => ({ ok: true, label: CONTRACT_APPROVAL_LABEL, actor: 'owner' });
-    const fail = (): { ok: false, label: string, reason: string } => ({ ok: false, label: CONTRACT_APPROVAL_LABEL, reason: `missing approval label "${CONTRACT_APPROVAL_LABEL}"` });
-
-    const gateOnly = r.commit('chore: loosen contract', { '.agents/project.yaml': projectYaml(CONTRACT.replace('depth: light', 'depth: none')) });
-    expect(verifyAgentic({ cwd: r.dir, base, head: gateOnly, loaded, allowedSigners: null, contractApproval: fail }).ok).toBe(false);
-    const approvedGate = verifyAgentic({ cwd: r.dir, base, head: gateOnly, loaded, allowedSigners: null, contractApproval: ok });
-    expect(approvedGate.ok).toBe(true);
-    expect(approvedGate.depthReasons.join(' ')).toContain('approved by admin "owner"');
-
-    const withCode = r.commit('feat: code plus contract', { 'app/a.ts': '1\n' });
-    const missingCode = verifyAgentic({ cwd: r.dir, base, head: withCode, loaded, allowedSigners: null, contractApproval: ok });
-    expect(missingCode.ok).toBe(false);
-    expect(missingCode.required).toEqual(['screens']);
-    expect(missingCode.problems.join(' ')).toContain('requires agentic evidence');
-
-    const attested = attestCommit(r, base, { depth: 'light', checks: [pass('screens', 'local')], digest });
-    expect(verifyAgentic({ cwd: r.dir, base, head: attested, loaded, allowedSigners: null, signatureOf: VALID, contractApproval: ok }).ok).toBe(true);
-    expect(verifyAgentic({ cwd: r.dir, base, head: attested, loaded, allowedSigners: null, signatureOf: VALID, contractApproval: fail }).ok).toBe(false);
-  });
-
-  test('PR without a contract or gate change never calls contractApproval', () => {
-    const { r, base } = setup();
-    const loaded = loadContract(refReader(r.dir, base), base);
-    let called = false;
-    const docs = r.commit('docs: note', { 'docs/a.md': 'hi\n' });
-    const v = verifyAgentic({
-      cwd: r.dir,
-      base,
-      head: docs,
-      loaded,
-      allowedSigners: null,
-      contractApproval: () => { called = true; return { ok: false, label: CONTRACT_APPROVAL_LABEL, reason: 'unexpected' }; },
-    });
-    expect(v.ok).toBe(true);
-    expect(called).toBe(false);
   });
 });

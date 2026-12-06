@@ -9,7 +9,7 @@ import { parse as parseYaml } from 'yaml';
 
 import { EVIDENCE_SUBJECT_PREFIX, looksLikeEvidence, readEvidenceMessage } from './attest.ts';
 import { withReachedConfigs } from './configs.ts';
-import { ALLOWED_SIGNERS, ALWAYS_GATE_KEYS, canonical, CONTRACT_APPROVAL_LABEL, DEPTHS, gateKeysTouched, inStage, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256 } from './contract.ts';
+import { ALLOWED_SIGNERS, ALWAYS_GATE_KEYS, canonical, DEPTHS, gateKeysTouched, inStage, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256 } from './contract.ts';
 import { changeDepth, depthRank, gatePathsTouched, globMatch, raiseForGateKeys, requiredAgentic } from './depth.ts';
 import { changedFiles, commitMessage, EMPTY_TREE, git, mergeBase, parentsOf, rangeCount, rangeLog, showFile, treeOf } from './git.ts';
 import { DiffTooLarge, MAX_DIFF_BYTES, patchId } from './patch-id.ts';
@@ -32,20 +32,6 @@ export interface AgenticVerdict {
   problems: string[]
 }
 
-export interface ApprovalHost { get: (path: string) => unknown }
-
-export type ContractApprovalResult
-  = | { ok: true, label: string, actor: string }
-    | { ok: false, label: string, reason: string };
-
-export interface GateChanges {
-  touched: boolean
-  paths: string[]
-  keys: string[]
-  reach: { files: string[], reasons: string[], reachedBy: Map<string, string> }
-  codeFiles: string[]
-}
-
 export interface VerifyInput {
   cwd: string
   base: string
@@ -54,7 +40,6 @@ export interface VerifyInput {
   allowedSigners: string | null
   untouchedCopy?: boolean
   signatureOf?: (sha: string) => { signature: Signature, signer: string | null }
-  contractApproval?: () => ContractApprovalResult
   limits?: { commits?: number, diffBytes?: number }
 }
 
@@ -229,85 +214,10 @@ function keyFile(key: string): string {
 
 export interface Requirement { depth: Depth, reasons: string[], files: string[], required: AgenticCheck[] }
 
-const EVENTS_PER_PAGE = 100;
-const MAX_EVENT_PAGES = 10;
-
-export function verifyContractApproval(host: ApprovalHost, repo: string, prNumber: number, label = CONTRACT_APPROVAL_LABEL): ContractApprovalResult {
-  const wanted = label.toLowerCase();
-  let state: { active: boolean, actor: string | null } | null = null;
-  for (let page = 1; ; page++) {
-    if (page > MAX_EVENT_PAGES) {
-      return { ok: false, label, reason: `PR #${prNumber} has more than ${MAX_EVENT_PAGES * EVENTS_PER_PAGE} issue events; could not verify approval label "${label}" (a repository admin must set "${label}")` };
-    }
-    let rows: unknown;
-    try { rows = host.get(`repos/${repo}/issues/${prNumber}/events?per_page=${EVENTS_PER_PAGE}&page=${page}`); }
-    catch (e) {
-      const msg = e instanceof Error ? e.message.split('\n')[0] ?? '' : String(e);
-      return { ok: false, label, reason: `could not read PR #${prNumber} label events from GitHub API (${msg}); a repository admin must set "${label}"` };
-    }
-    if (!Array.isArray(rows)) {
-      return { ok: false, label, reason: `GitHub API returned no event list for PR #${prNumber}; a repository admin must set "${label}"` };
-    }
-    for (const row of rows as { event?: unknown, label?: { name?: unknown } | null, actor?: { login?: unknown } | null }[]) {
-      if (row?.event !== 'labeled' && row?.event !== 'unlabeled') { continue; }
-      if (typeof row.label?.name !== 'string' || row.label.name.toLowerCase() !== wanted) { continue; }
-      if (row.event === 'labeled') {
-        const login = typeof row.actor?.login === 'string' && row.actor.login.trim().length > 0 ? row.actor.login.trim() : null;
-        state = { active: true, actor: login };
-      }
-      else {
-        state = { active: false, actor: null };
-      }
-    }
-    if (rows.length < EVENTS_PER_PAGE) { break; }
-  }
-  if (state === null) {
-    return { ok: false, label, reason: `missing approval label "${label}" on PR #${prNumber} (a repository admin must add "${label}")` };
-  }
-  if (!state.active) {
-    return { ok: false, label, reason: `approval label "${label}" was removed from PR #${prNumber} and no longer counts (a repository admin must add "${label}")` };
-  }
-  if (state.actor === null) {
-    return { ok: false, label, reason: `most recent "${label}" event on PR #${prNumber} has no actor (a repository admin must add "${label}")` };
-  }
-  let body: unknown;
-  try { body = host.get(`repos/${repo}/collaborators/${encodeURIComponent(state.actor)}/permission`); }
-  catch (e) {
-    const msg = e instanceof Error ? e.message.split('\n')[0] ?? '' : String(e);
-    return { ok: false, label, reason: `could not verify repository permission of "${state.actor}" who set "${label}" (${msg}); a repository admin must set "${label}"` };
-  }
-  const perm = body !== null && typeof body === 'object' && !Array.isArray(body) && typeof (body as { permission?: unknown }).permission === 'string'
-    ? (body as { permission: string }).permission
-    : null;
-  if (perm !== 'admin') {
-    return { ok: false, label, reason: `approval label "${label}" was set by "${state.actor}" (permission: ${perm ?? 'unknown'}), not a repository admin` };
-  }
-  return { ok: true, label, actor: state.actor };
-}
-
-export function gateChanges(cwd: string, base: string, files: string[], head: string, loaded: LoadedContract): GateChanges {
+export function changeDepthWithKeys(cwd: string, base: string, files: string[], head: string, loaded: LoadedContract, raise: Depth | null = null, stages: readonly string[] = ['change']): Requirement {
   const reach = withReachedConfigs(cwd, base, head, files);
   const keys = gateKeysChanged(cwd, base, head, loaded);
-  const paths = gatePathsTouched(reach.files, loaded.contract.human.paths);
-  const gateFileSet = new Set<string>([
-    ...paths.filter(p => files.includes(p)),
-    ...files.filter((f) => {
-      const root = reach.reachedBy.get(f);
-      return root !== undefined && paths.includes(root);
-    }),
-    ...keys.map(keyFile),
-  ]);
-  return {
-    touched: paths.length > 0 || keys.length > 0,
-    paths,
-    keys,
-    reach,
-    codeFiles: files.filter(f => !gateFileSet.has(f)),
-  };
-}
-
-function requirementFromGate(gate: GateChanges, loaded: LoadedContract, raise: Depth | null = null, stages: readonly string[] = ['change']): Requirement {
-  const { reach, keys, paths: gatePaths } = gate;
+  const gatePaths = gatePathsTouched(reach.files, loaded.contract.human.paths);
   const d = raiseForGateKeys(changeDepth(reach.files, loaded.contract.depth, raise), keys);
   let depth = d.depth;
   const reasons = [...d.reasons, ...reach.reasons];
@@ -327,10 +237,6 @@ function requirementFromGate(gate: GateChanges, loaded: LoadedContract, raise: D
     }
   }
   return { depth, reasons, files: reach.files, required };
-}
-
-export function changeDepthWithKeys(cwd: string, base: string, files: string[], head: string, loaded: LoadedContract, raise: Depth | null = null, stages: readonly string[] = ['change']): Requirement {
-  return requirementFromGate(gateChanges(cwd, base, files, head, loaded), loaded, raise, stages);
 }
 
 export function isEvidenceCommit(cwd: string, sha: string): boolean {
@@ -434,44 +340,15 @@ export function verifyAgentic(input: VerifyInput): AgenticVerdict {
   const headSigners = baseHasSigner ? null : signersAt(cwd, head);
   const firstSigner = headSigners !== null && listsASigner(headSigners);
   const files = changedFiles(cwd, base, head).filter(f => !(firstSigner && f === ALLOWED_SIGNERS));
-  const gate = gateChanges(cwd, base, files, head, loaded);
-  const gateProblems: string[] = [];
-  let depth: Depth;
-  let baseReasons: string[];
-  let required: AgenticCheck[];
-  if (input.contractApproval && gate.touched) {
-    const approval = input.contractApproval();
-    const items = [...gate.paths, ...gate.keys].slice(0, 5).join(', ');
-    const codeDepth = changeDepth(gate.codeFiles, loaded.contract.depth);
-    depth = codeDepth.depth;
-    baseReasons = [...codeDepth.reasons];
-    required = requiredAgentic(loaded.contract.agentic, depth, gate.codeFiles);
-    if (approval.ok) {
-      baseReasons.push(`contract or gate change (${items}) approved by admin "${approval.actor}" via label "${approval.label}"`);
-    }
-    else {
-      gateProblems.push(`contract or gate change (${items}) is not approved: ${approval.reason}`);
-    }
-  }
-  else {
-    const keyed = requirementFromGate(gate, loaded);
-    depth = keyed.depth;
-    baseReasons = keyed.reasons;
-    required = keyed.required;
-  }
-  const reasons = firstSigner ? [...baseReasons, copy ? `${ALLOWED_SIGNERS} gets a first signer of its own while the base lists only the boilerplate maintainer's key and the copy never delivered under evidence: the file itself needs no signed evidence (trusted on first use)` : `${ALLOWED_SIGNERS} gets its first signer while the base lists none: the file itself needs no signed evidence (trusted on first use)`] : baseReasons;
-  const verdict: AgenticVerdict = { ok: true, required: required.map(r => r.id), depth, depthReasons: reasons, patchId: pid, evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [...gateProblems] };
-  const symlinkRefused = files.includes(ALLOWED_SIGNERS) && signersEntry(cwd, head) === 'symlink';
-  if (symlinkRefused) { verdict.problems.push(SYMLINK_REFUSED); }
+  const keyed = changeDepthWithKeys(cwd, base, files, head, loaded);
+  const depth = keyed.depth;
+  const reasons = firstSigner ? [...keyed.reasons, copy ? `${ALLOWED_SIGNERS} gets a first signer of its own while the base lists only the boilerplate maintainer's key and the copy never delivered under evidence: the file itself needs no signed evidence (trusted on first use)` : `${ALLOWED_SIGNERS} gets its first signer while the base lists none: the file itself needs no signed evidence (trusted on first use)`] : keyed.reasons;
+  const required = keyed.required;
+  const verdict: AgenticVerdict = { ok: true, required: required.map(r => r.id), depth, depthReasons: reasons, patchId: pid, evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [] };
+  if (files.includes(ALLOWED_SIGNERS) && signersEntry(cwd, head) === 'symlink') { verdict.problems.push(SYMLINK_REFUSED); verdict.ok = false; }
   const evidence = findEvidenceCommit(cwd, base, head);
-  if (required.length === 0 && evidence === null) {
-    verdict.ok = verdict.problems.length === 0;
-    return verdict;
-  }
-  if (symlinkRefused) {
-    verdict.ok = false;
-    return verdict;
-  }
+  if (required.length === 0 && evidence === null) { return verdict; }
+  if (!verdict.ok) { return verdict; }
   const problems = verdict.problems;
   if (evidence === null) {
     problems.push(`depth ${depth} requires agentic evidence (${verdict.required.join(', ')}) and no evidence commit is in the range: run bun run edd attest`);

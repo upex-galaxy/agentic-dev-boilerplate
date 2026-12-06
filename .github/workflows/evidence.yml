@@ -9,7 +9,8 @@
 # write. So no step here may run code from the pull request: the PR head is
 # fetched as git objects only and read as data by the default branch's own
 # `scripts/edd.ts verify --ci`, which reads the contract and
-# .agents/edd/allowed_signers from the PR's base commit. Never add a
+# .agents/edd/allowed_signers from the PR's base commit when the default-branch
+# contract protects that base branch (else from the default branch). Never add a
 # `ref:` to the checkout, a `bun install` with scripts, a `bun run` of a
 # package.json key, or a `${{ }}` of a PR-controlled string inside `run:`.
 #
@@ -31,16 +32,7 @@ run-name: ${{ github.actor }} triggered EDD Evidence on ${{ github.ref_name }}
 
 on:
   pull_request_target:
-    types:
-      - opened
-      - reopened
-      - synchronize
-      - edited
-      - ready_for_review
-      - assigned
-      - unassigned
-      - labeled
-      - unlabeled
+    types: [opened, reopened, synchronize, edited, ready_for_review, assigned, unassigned]
 
 permissions: {}
 
@@ -55,7 +47,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      issues: read
       pull-requests: write
 
     steps:

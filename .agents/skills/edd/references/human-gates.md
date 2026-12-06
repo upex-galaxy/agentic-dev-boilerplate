@@ -1,5 +1,7 @@
 # What still asks a person
 
+In EDD the evidence approves, not who approves: each session acts as one independent human, and a separate tester session's irrefutable evidence approves the change with no approval label, GitHub review, approver identity, or extra account. Delivery presets place the human: `continuous` (evidence only; the agent merges), `semi-continuous` (stop before production for the owner's OK, then the agent merges), and `team-review` (other humans approve each pull request on GitHub).
+
 EDD removes the per-step OKs: the branch name, the commit set, the PR body, a direct push under `evidence`, a merge under `auto`. What is left is a closed list. An item on it is asked; anything off it is the agent's call, made and reported.
 
 | # | Item | Why it survives EDD |
@@ -15,7 +17,7 @@ EDD removes the per-step OKs: the branch name, the commit set, the PR body, a di
 | 9 | A new security posture, as opposed to applying a pattern already ratified | it decides what the system is allowed to do |
 | 10 | A merge while `git:policy verify --merge` cannot read the host (no GitHub origin, no auth, no network) | nothing shows the checks are green. Checks that are red or pending are not on this list: the agent waits and fixes |
 
-A change on a pull request that touches the contract or gate itself (workflows, hooks, the evidence script, the contract, the policy keys) requires the approval label defined by `CONTRACT_APPROVAL_LABEL` in `scripts/lib/edd/contract.ts` set by a repository admin (verified by actor permission via the GitHub API); code changes in the same PR still require their normal evidence. On a direct push, the change takes depth `standard` or deeper, the record marks it `touches_gate`, and a repo on `human-approves` lists those paths in CODEOWNERS.
+A change that touches the contract or gate itself (workflows, hooks, the evidence script, the contract, the policy keys) is delivered like any other change: it takes depth `standard` or deeper, passes only with normal signed evidence from a separate tester session bound to the diff by patch id, marks `touches_gate` in the record, and needs no approval label or extra account. Under `team-review` (`human-approves`), CODEOWNERS still puts a person on those paths on GitHub.
 
 ## How to ask
 
