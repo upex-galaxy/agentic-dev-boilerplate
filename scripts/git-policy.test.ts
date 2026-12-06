@@ -599,18 +599,23 @@ describe('migrationFor (spec §5.5)', () => {
       .toMatchObject({ action: 'rewrite', direct_push_to_protected: 'evidence', merge_mode: 'auto' });
   });
 
-  test('an inherited policy is rewritten, whatever its value', () => {
-    const gs = { ...strategy({ direct_push_to_protected: 'confirm' }), meta: { strategy_source: 'inherited' } };
-    expect(migrationFor(gs, READY)).toMatchObject({ action: 'rewrite', direct_push_to_protected: 'evidence', merge_mode: 'auto' });
+  test('an inherited policy moves to forbidden (PR flow) + auto, whatever its value', () => {
+    for (const current of ['confirm', 'evidence', 'allowed', null] as const) {
+      const gs = { ...strategy({ direct_push_to_protected: current }), meta: { strategy_source: 'inherited' } };
+      const v = migrationFor(gs, NOT_READY);
+      expect(v).toMatchObject({ action: 'rewrite', direct_push_to_protected: 'forbidden', merge_mode: 'auto' });
+      expect(v.note).toContain('nobody chose');
+      expect(v.note).toContain('solo-main exception');
+    }
+    const already = { ...strategy({ direct_push_to_protected: 'forbidden', merge_mode: 'auto' }), meta: { strategy_source: 'inherited' } };
+    expect(migrationFor(already, NOT_READY).action).toBe('none');
   });
 
-  test('without the gate, a rewrite is blocked and names what is missing', () => {
+  test('without the gate, a rewrite to evidence is blocked and names what is missing', () => {
     const v = migrationFor(strategy({ direct_push_to_protected: 'allowed' }), NOT_READY);
     expect(v.action).toBe('blocked');
     expect(v.note).toContain('scripts/edd.ts');
     expect(v.note).toContain('`edd` script in package.json');
-    const inherited = { ...strategy({ direct_push_to_protected: 'confirm' }), meta: { strategy_source: 'inherited' } };
-    expect(migrationFor(inherited, NOT_READY).action).toBe('blocked');
   });
 
   test('a chosen confirm stays, with an offer', () => {

@@ -878,11 +878,22 @@ export function migrationFor(gs: GitStrategy | null | undefined, gate: EddGate):
     return { action: 'setup', note: 'git_strategy is not set up, so there is no policy line to rewrite: ask your AI agent to "set up our git strategy" (git-flow-master Strategy Setup).' };
   }
   const policy = directPushPolicy(gs);
+  if (gs.meta?.strategy_source === 'inherited') {
+    if (directPushDeclared(gs) && policy === 'forbidden' && mergeModeDeclared(gs) && mergeMode(gs) === 'auto') {
+      return { action: 'none', note: 'already on forbidden (PR flow) with merge_mode auto' };
+    }
+    return {
+      action: 'rewrite',
+      direct_push_to_protected: 'forbidden',
+      merge_mode: 'auto',
+      note: 'nobody chose the inherited policy, so it moves to the default PR flow (forbidden, merge_mode auto); the solo-main exception (evidence) is a deliberate opt-in',
+    };
+  }
   if (policy === 'evidence') {
     return { action: 'none', note: mergeModeDeclared(gs) ? 'already on evidence' : 'already on evidence; merge_mode is not declared and reads as auto' };
   }
   const gateMissing = `the evidence gate is not in this repo yet (missing: ${gate.missing.join(', ')})`;
-  if (gs.meta?.strategy_source === 'inherited' || policy === 'allowed') {
+  if (policy === 'allowed') {
     if (!gate.ready) {
       return { action: 'blocked', note: `${policy} would move to evidence, but ${gateMissing}, so the rewrite waits until the gate exists.` };
     }
@@ -890,9 +901,7 @@ export function migrationFor(gs: GitStrategy | null | undefined, gate: EddGate):
       action: 'rewrite',
       direct_push_to_protected: 'evidence',
       merge_mode: mergeMode(gs),
-      note: gs.meta?.strategy_source === 'inherited'
-        ? 'nobody chose the inherited policy, so it moves to the default: evidence'
-        : 'allowed becomes evidence: the same push without asking, plus the pre-push evidence gate',
+      note: 'allowed becomes evidence: the same push without asking, plus the pre-push evidence gate',
     };
   }
   if (policy === 'confirm') {
