@@ -1295,9 +1295,10 @@
               <li>
                 <b>Push a una rama protegida:</b> lo resuelve
                 <code>git_strategy.policy.direct_push_to_protected</code>. Con
-                <code>forbidden</code> va por PR, con <code>confirm</code> pregunta cada vez, con
-                <code>allowed</code> empuja sin preguntar y con <code>evidence</code> (el valor por
-                defecto, también si falta) empuja sin preguntar solo si pasa
+                <code>forbidden</code> (el valor por defecto, también si falta) va por PR, con
+                <code>confirm</code> pregunta cada vez, con <code>allowed</code> empuja sin
+                preguntar y con <code>evidence</code> (la excepción declarada en
+                <code>solo-main</code>) empuja sin preguntar solo si pasa
                 <code>bun run edd gate</code>.
               </li>
               <li>
@@ -1330,8 +1331,8 @@
               preset de entrega. Continuo (<code>continuous</code>) viene preseleccionado, y la
               pregunta muestra cuántos colaboradores tiene el repositorio en GitHub. Continuo
               responde solo las preguntas de push y merge: con una rama protegida escribe push
-              <code>evidence</code> y merge <code>auto</code>; con una rama de integración encadena
-              cada rama con la siguiente hasta producción en
+              <code>forbidden</code> (flujo por PR) y merge <code>auto</code>; con una rama de
+              integración encadena cada rama con la siguiente hasta producción en
               <code>git_strategy.branch_policy</code> y agrega un bloque inicial
               <code>evidence.promote</code>. <code>custom</code> deja las tres preguntas de siempre.
               Semi-Continuo y Team Review aparecen como próximos y todavía no se pueden elegir.
@@ -1345,9 +1346,8 @@
               una clave SSH de firma configurada, no escribe nada y te dice qué configurar.
             </p>
             <p>
-              Con la política de push por defecto, GitHub no exige ningún check, así que con la
-              fusión
-              <code>auto</code> el agente fusiona su propio pull request:
+              Con la excepción declarada <code>evidence</code> (sin checks obligatorios en GitHub),
+              en modo <code>auto</code> el agente fusiona su propio pull request:
               <code>bun run git:policy verify --merge &lt;base&gt;</code> lee en verde todos los
               checks del contrato sobre el último commit, y el agente fusiona ese commit. Con
               <code>human-approves</code> espera además a que una persona apruebe ese commit, y con

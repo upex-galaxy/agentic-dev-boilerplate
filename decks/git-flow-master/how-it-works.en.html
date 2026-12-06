@@ -2024,7 +2024,7 @@
               </tr>
               <tr>
                 <th>block missing or <span class="mono">null</span></th>
-                <td>Reads as <span class="mono">evidence</span>.</td>
+                <td>Reads as <span class="mono">forbidden</span> (PR flow).</td>
               </tr>
             </tbody>
           </table>
@@ -2324,7 +2324,7 @@
             <h3>Merge by mode</h3>
             <p>
               <span class="mono">auto</span>: once <span class="mono">bun run git:policy verify --merge {base}</span>
-              exits 0, it merges the way it says: where the host requires the checks, <span class="mono">gh pr merge --auto --{method}</span> and GitHub merges when they, <span class="mono">edd/evidence</span> included, pass; under the shipped <span class="mono">evidence</span> push default nothing on the host requires a check, so the agent runs <span class="mono">gh pr merge --{method}</span> itself once every contract check reads green on the head. <span class="mono">human-approves</span>: the
+              exits 0, it merges the way it says: where the host requires the checks (the <span class="mono">forbidden</span> PR-flow default), <span class="mono">gh pr merge --auto --{method}</span> and GitHub merges when they, <span class="mono">edd/evidence</span> included, pass; under the declared <span class="mono">evidence</span> solo-main exception nothing on the host requires a check, so the agent runs <span class="mono">gh pr merge --{method}</span> itself once every contract check reads green on the head. <span class="mono">human-approves</span>: the
               same call, and a person approves. <span class="mono">manual</span>: it opens the PR and stops. The
               method is a merge commit unless <span class="mono">decisions.feature_merge</span> says otherwise.
             </p>

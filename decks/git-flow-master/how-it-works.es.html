@@ -2024,7 +2024,7 @@
               </tr>
               <tr>
                 <th>bloque ausente o <span class="mono">null</span></th>
-                <td>Se lee como <span class="mono">evidence</span>.</td>
+                <td>Se lee como <span class="mono">forbidden</span> (flujo por PR).</td>
               </tr>
             </tbody>
           </table>
@@ -2324,7 +2324,7 @@
             <h3>Merge según el modo</h3>
             <p>
               <span class="mono">auto</span>: cuando <span class="mono">bun run git:policy verify --merge {base}</span>
-              sale con 0, mergea como dice: donde el host exige los checks, <span class="mono">gh pr merge --auto --{method}</span> y GitHub mergea cuando pasan, <span class="mono">edd/evidence</span> incluido; con el default <span class="mono">evidence</span> del push el host no exige ningún check, así que el agente corre <span class="mono">gh pr merge --{method}</span> él mismo cuando cada check del contrato sale verde en el head. <span class="mono">human-approves</span>: la
+              sale con 0, mergea como dice: donde el host exige los checks (el flujo por PR por defecto <span class="mono">forbidden</span>), <span class="mono">gh pr merge --auto --{method}</span> y GitHub mergea cuando pasan, <span class="mono">edd/evidence</span> incluido; con la excepción declarada <span class="mono">evidence</span> en solo-main el host no exige ningún check, así que el agente corre <span class="mono">gh pr merge --{method}</span> él mismo cuando cada check del contrato sale verde en el head. <span class="mono">human-approves</span>: la
               misma llamada, y una persona aprueba. <span class="mono">manual</span>: abre el PR y se detiene. El
               método es un merge commit salvo que <span class="mono">decisions.feature_merge</span> diga otro.
             </p>
