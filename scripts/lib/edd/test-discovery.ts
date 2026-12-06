@@ -4,7 +4,7 @@ import { isAbsolute, join, relative } from 'node:path';
 import { globMatch } from './depth.ts';
 import { git } from './git.ts';
 
-export const bunTestFilePattern = /(?:[._](?:test|spec))\.[cm]?[jt]sx?$/;
+export const bunTestFilePattern = /[._](?:test|spec)\.[cm]?[jt]sx?$/;
 
 export interface ParsedTestCmd {
   runner: 'bun' | 'playwright' | 'unknown'

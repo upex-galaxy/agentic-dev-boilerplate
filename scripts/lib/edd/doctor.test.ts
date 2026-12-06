@@ -425,6 +425,7 @@ describe('D7 signing', () => {
 
     const { r: sym } = cleanRepo();
     sym.git('rm', '-q', ALLOWED_SIGNERS);
+    mkdirSync(join(sym.dir, '.agents', 'edd'), { recursive: true });
     symlinkSync('/etc/hosts', join(sym.dir, ALLOWED_SIGNERS));
     sym.git('add', ALLOWED_SIGNERS);
     sym.git('commit', '-q', '-m', 'chore: symlink');
