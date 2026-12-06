@@ -1,6 +1,6 @@
 import type { Repo } from './fixture.ts';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 
 import { join, resolve } from 'node:path';
 
@@ -1102,7 +1102,7 @@ describe('edd plan', () => {
     const head = r.commit('chore: x', { 'scripts/x.ts': '1\n' });
     const committedRes = run(r.dir, ['plan']);
     expect(committedRes.code).toBe(0);
-    const dir = join(r.dir, '.session', 'evidence', 'artifacts', head, 'gate-tests', 'local');
+    const dir = join(realpathSync(r.dir), '.session', 'evidence', 'artifacts', head, 'gate-tests', 'local');
     expect(committedRes.out).toContain(`report and verdict.json in: ${dir} (created)`);
     expect(existsSync(dir)).toBe(true);
   });

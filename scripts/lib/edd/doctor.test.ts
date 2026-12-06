@@ -64,6 +64,22 @@ function run(r: Repo, opts: { host?: DoctorHost | null, listTests?: boolean, lis
   });
 }
 
+function withIsolatedGitConfig<T>(dir: string, fn: () => T): T {
+  const emptyConfig = join(dir, '..', 'empty-gitconfig');
+  writeFileSync(emptyConfig, '');
+  const prevGlobal = process.env.GIT_CONFIG_GLOBAL;
+  const prevNoSystem = process.env.GIT_CONFIG_NOSYSTEM;
+  process.env.GIT_CONFIG_GLOBAL = emptyConfig;
+  process.env.GIT_CONFIG_NOSYSTEM = '1';
+  try { return fn(); }
+  finally {
+    if (prevGlobal === undefined) { delete process.env.GIT_CONFIG_GLOBAL; }
+    else { process.env.GIT_CONFIG_GLOBAL = prevGlobal; }
+    if (prevNoSystem === undefined) { delete process.env.GIT_CONFIG_NOSYSTEM; }
+    else { process.env.GIT_CONFIG_NOSYSTEM = prevNoSystem; }
+  }
+}
+
 describe('D1 tests-found', () => {
   test('errors when a test-run check finds 0 tests without allow_empty', () => {
     const { r } = cleanRepo({
@@ -421,7 +437,8 @@ describe('D7 signing', () => {
 
   test('errors on missing signing key, absent allowed_signers, or symlinked allowed_signers', () => {
     const { r: noKey } = cleanRepo({ key: null });
-    expect(run(noKey).some(f => f.id === 'signing' && f.severity === 'error' && f.message.includes('no ssh signing key'))).toBe(true);
+    const noKeyFindings = withIsolatedGitConfig(noKey.dir, () => run(noKey));
+    expect(noKeyFindings.some(f => f.id === 'signing' && f.severity === 'error' && f.message.includes('no ssh signing key'))).toBe(true);
 
     const { r: sym } = cleanRepo();
     sym.git('rm', '-q', ALLOWED_SIGNERS);
