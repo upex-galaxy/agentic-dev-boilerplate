@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 
+import { ALLOWED_SIGNERS } from './contract.ts';
 import { fakeKey, makeRepo, projectYaml } from './fixture.ts';
 import { BOILERPLATE_REPO_IDS, MAINTAINER_KEYS } from './signers.ts';
 
@@ -1693,7 +1694,7 @@ describe('edd plan fills {changed} with the changed tests the depth rules do not
 });
 
 describe('every edd subcommand honours --help without side effects', () => {
-  for (const sub of ['attest', 'gate', 'plan', 'verify', 'promote', 'render', 'prune', 'check', 'signers']) {
+  for (const sub of ['attest', 'gate', 'plan', 'verify', 'promote', 'render', 'prune', 'check', 'doctor', 'signers']) {
     for (const help of ['--help', '-h']) {
       test(`${sub} ${help}`, () => {
         const { r } = fixture('evidence');
@@ -1892,5 +1893,65 @@ describe('attest --verdict pass writes verdict.json from the junit.xml', () => {
     expect(other.out).not.toContain('refused');
     expect(other.code).toBe(0);
     expect(JSON.parse(readFileSync(join(w.dir, 'verdict.json'), 'utf8')).verdict_by).toBe('tester-2');
+  });
+});
+
+describe('edd doctor', () => {
+  const DOCTOR_CONTRACT = `harnesses: [codex]
+${projectYaml(`evidence:
+  static:
+    - { id: unit, cmd: 'bun test ./scripts', where: [ci] }
+  agentic:
+    - { id: gate-tests, kind: test-run, tool: bun, envs: [local], min_depth: standard, paths: ['scripts/**'], cmd: 'bun test --pass-with-no-tests ./scripts --reporter=junit --reporter-outfile={out}/junit.xml' }
+  depth:
+    default: none
+    rules:
+      - { paths: ['scripts/**'], depth: standard }
+`, 'forbidden')}`;
+
+  function doctorRepo(yaml = DOCTOR_CONTRACT): { r: Repo, key: string } {
+    const r = makeRepo();
+    repos.push(r);
+    const key = fakeKey('cli-doctor');
+    r.git('config', 'gpg.format', 'ssh');
+    r.git('config', 'user.signingkey', `key::${key}`);
+    const base = r.commit('chore: init', {
+      '.gitignore': '.session/\n',
+      '.agents/project.yaml': yaml,
+      [ALLOWED_SIGNERS]: `test@example.com namespaces="git" ${key}\n`,
+      'scripts/a.test.ts': 'export {};\n',
+    });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    return { r, key };
+  }
+
+  test('exits 0 when clean, 1 on a warning, 2 on broken project.yaml or unknown flag', () => {
+    const { r } = doctorRepo();
+    const ok = run(r.dir, ['doctor', '--offline', '--json']);
+    expect(ok.code).toBe(0);
+    const parsed = JSON.parse(ok.out) as { schema: string, counts: { error: number, warn: number, info: number } };
+    expect(parsed.schema).toBe('edd-doctor/1');
+    expect(parsed.counts.error).toBe(0);
+    expect(parsed.counts.warn).toBe(0);
+
+    r.commit('test: extra', { 'tests/uncovered.test.ts': 'export {};\n' });
+    const warned = run(r.dir, ['doctor', '--offline', '--json']);
+    expect(warned.code).toBe(1);
+    expect((JSON.parse(warned.out) as { counts: { warn: number } }).counts.warn).toBeGreaterThan(0);
+
+    r.write('.agents/project.yaml', 'evidence:\n  depth:\n    default: bogus\n');
+    expect(run(r.dir, ['doctor', '--offline']).code).toBe(2);
+    expect(run(r.dir, ['doctor', '--nope']).code).toBe(2);
+  });
+
+  test('--fix creates the evidence folder and never touches allowed_signers', () => {
+    const { r } = doctorRepo();
+    const before = readFileSync(join(r.dir, ALLOWED_SIGNERS), 'utf8');
+    const artifacts = join(r.dir, '.session', 'evidence', 'artifacts');
+    expect(existsSync(artifacts)).toBe(false);
+    const res = run(r.dir, ['doctor', '--offline', '--fix']);
+    expect(res.code).toBe(0);
+    expect(existsSync(artifacts)).toBe(true);
+    expect(readFileSync(join(r.dir, ALLOWED_SIGNERS), 'utf8')).toBe(before);
   });
 });

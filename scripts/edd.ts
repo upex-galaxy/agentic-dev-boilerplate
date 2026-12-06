@@ -14,6 +14,7 @@ import { BranchPolicyError, resolveBranchPolicy } from './lib/edd/branch-policy.
 import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
 import { deployedEnvs, envLabel, findDeployment } from './lib/edd/deployment.ts';
 import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
+import { applyFixes, doctorExitCode, doctorReport, formatDoctor, runDoctor } from './lib/edd/doctor.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
@@ -87,6 +88,10 @@ const USAGE = `Usage: bun run edd <command>
            Run one static check of the contract whose where includes ci.
   check --list
            Print the ids of the contract's ci checks as a JSON array.
+  doctor [--json] [--offline] [--fix] [--list-tests]
+           Check the repository's EDD contract, test discovery, signers, branches,
+           and host setup. Exits 0 when clean, 1 on any error or warning, 2 when
+           doctor cannot run.
   signers [--replace]
            Write the public key of git's user.signingkey to .agents/edd/allowed_signers
            when the file lists no signer yet (--replace: even when it does).
@@ -127,7 +132,10 @@ function die(msg: string): never {
 
 const CWD = (() => {
   try { return repoRoot(process.cwd()); }
-  catch { return die('not inside a git repository'); }
+  catch {
+    console.error(scrubLine('edd: not inside a git repository'));
+    process.exit(cmd === 'doctor' ? 2 : 1);
+  }
 })();
 const PRIMARY = primaryRoot(CWD);
 
@@ -986,6 +994,39 @@ function check(): number {
   return p.exitCode ?? 1;
 }
 
+const DOCTOR_FLAGS = new Set(['--json', '--offline', '--fix', '--list-tests']);
+
+function doctor(): number {
+  for (const arg of argv.slice(1)) {
+    if (!DOCTOR_FLAGS.has(arg)) {
+      console.error(scrubLine(`edd doctor: unknown flag ${arg}`));
+      return 2;
+    }
+  }
+  const loaded = tryLoad(treeReader(CWD), 'working tree');
+  if (typeof loaded === 'string') {
+    console.error(scrubLine(`edd doctor: ${loaded}`));
+    return 2;
+  }
+  const listTests = has('--list-tests');
+  let findings = runDoctor({ cwd: CWD, primary: PRIMARY, loaded, host: null, listTests });
+  if (has('--fix')) {
+    const applied = applyFixes(findings, { cwd: CWD, primary: PRIMARY });
+    if (!has('--json')) {
+      for (const item of applied.fixed) { say(`fixed: ${item}`); }
+      for (const item of applied.failed) { say(`fix failed: ${item}`); }
+    }
+    findings = runDoctor({ cwd: CWD, primary: PRIMARY, loaded, host: null, listTests });
+  }
+  if (has('--json')) {
+    console.log(JSON.stringify(doctorReport(findings), null, 2));
+  }
+  else {
+    for (const line of formatDoctor(findings).split('\n')) { say(line); }
+  }
+  return doctorExitCode(findings);
+}
+
 async function main(): Promise<number> {
   if (has('--help') || has('-h')) {
     console.log(USAGE);
@@ -1000,6 +1041,7 @@ async function main(): Promise<number> {
     case 'render': return render();
     case 'prune': return prune();
     case 'check': return check();
+    case 'doctor': return doctor();
     case 'deployment': return deployment();
     case 'signers': {
       const copy = untouchedCopy(CWD, 'HEAD', originSlug());
