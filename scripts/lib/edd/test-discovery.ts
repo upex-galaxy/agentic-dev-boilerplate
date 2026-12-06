@@ -263,17 +263,18 @@ function resolveSegment(words: string[], scripts: Record<string, string>, seen: 
   if (OTHER_TEST_RUNNERS.has(bin)) { return { kind: 'tests', parsed: [{ runner: 'unknown', cwd: null, filters: [], changed: words.some(w => w.includes('{changed}')) }] }; }
   if (!SCRIPT_RUNNERS.has(bin)) { return { kind: 'non-test' }; }
   let i = 1;
-  let preCwd: string | null = null;
-  const skipPreFlags = (): void => {
+  const skipPreFlags = (current: string | null): string | null => {
+    let next = current;
     while (i < words.length && words[i].startsWith('-')) {
       const w = words[i];
-      if (w.startsWith('--cwd=')) { preCwd = normalizeDir(w.slice('--cwd='.length)) || null; i++; continue; }
-      if (w === '--cwd' && i + 1 < words.length) { preCwd = normalizeDir(words[i + 1]) || null; i += 2; continue; }
+      if (w.startsWith('--cwd=')) { next = normalizeDir(w.slice('--cwd='.length)) || null; i++; continue; }
+      if (w === '--cwd' && i + 1 < words.length) { next = normalizeDir(words[i + 1]) || null; i += 2; continue; }
       if (!w.includes('=') && BUN_PRE_VALUE_FLAGS.has(w) && i + 1 < words.length) { i += 2; continue; }
       i++;
     }
+    return next;
   };
-  skipPreFlags();
+  let preCwd = skipPreFlags(null);
   if (i >= words.length) { return { kind: 'opaque' }; }
   if (bin === 'bun' && words[i] === 'test') {
     return { kind: 'tests', parsed: [parseBunTestArgs(words, i + 1, preCwd)] };
@@ -287,12 +288,12 @@ function resolveSegment(words: string[], scripts: Record<string, string>, seen: 
   const explicitRun = words[i] === 'run' || words[i] === 'run-script';
   if (explicitRun) {
     i++;
-    skipPreFlags();
+    preCwd = skipPreFlags(preCwd);
   }
   const target = words[i];
   if (target === undefined) { return { kind: 'opaque' }; }
   const targetDir = preCwd !== null && cwd !== null ? join(cwd, preCwd) : cwd;
-  const targetScripts = preCwd !== null && cwd !== null ? readPackageScripts(targetDir!) : scripts;
+  const targetScripts = preCwd !== null && cwd !== null && targetDir !== null ? readPackageScripts(targetDir) : scripts;
   const isScriptCall = explicitRun || (bin === 'npm' && NPM_SHORT.has(target)) || Object.hasOwn(targetScripts, target);
   if (!isScriptCall) {
     if (bin === 'bun') {
