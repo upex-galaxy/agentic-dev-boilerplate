@@ -1,6 +1,6 @@
 # Tester recipe
 
-The one recipe a separate tester session follows at depth `standard` or deeper. The tester is a subagent or another session under a label that differs from the author's `Session:` trailer. The author hands it the change and the contract, nothing else.
+The one recipe a separate tester session follows at depth `standard` or deeper. The tester is a subagent or another session under a label that differs from the author's `Session:` trailer. The author hands it the change and the contract, nothing else. A pull request that changes only the evidence contract or gate files is approved by a repository admin via the label defined by `CONTRACT_APPROVAL_LABEL` in `scripts/lib/edd/contract.ts` and needs no tester; if the same PR also changes code, the tester still attests the code checks against the PR base contract (`bun run edd plan` reads it from the target base).
 
 ## Steps
 

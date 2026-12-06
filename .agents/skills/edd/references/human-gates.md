@@ -15,7 +15,7 @@ EDD removes the per-step OKs: the branch name, the commit set, the PR body, a di
 | 9 | A new security posture, as opposed to applying a pattern already ratified | it decides what the system is allowed to do |
 | 10 | A merge while `git:policy verify --merge` cannot read the host (no GitHub origin, no auth, no network) | nothing shows the checks are green. Checks that are red or pending are not on this list: the agent waits and fixes |
 
-A change that touches the gate itself (workflows, hooks, the evidence script, the contract, the policy keys) is not on the list. It is delivered like any other change: it takes depth `standard` or deeper, the record marks it `touches_gate` with the matched paths so the reader knows to look, and a repo on `human-approves` lists those paths in CODEOWNERS, which brings the change under item 7 there. This is the owner's final decision.
+A change on a pull request that touches the contract or gate itself (workflows, hooks, the evidence script, the contract, the policy keys) requires the approval label defined by `CONTRACT_APPROVAL_LABEL` in `scripts/lib/edd/contract.ts` set by a repository admin (verified by actor permission via the GitHub API); code changes in the same PR still require their normal evidence. On a direct push, the change takes depth `standard` or deeper, the record marks it `touches_gate`, and a repo on `human-approves` lists those paths in CODEOWNERS.
 
 ## How to ask
 

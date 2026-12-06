@@ -1,9 +1,11 @@
 import type { AttestedCheck } from './attest.ts';
 import type { Depth } from './contract.ts';
-
 import type { Signature } from './verify.ts';
+
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { CONTRACT_APPROVAL_LABEL } from './contract.ts';
 
 export const RECORD_SCHEMA = 'edd-evidence/1';
 export const RENDER_MARKER = '<!-- edd-evidence -->';
@@ -69,6 +71,9 @@ function cell(s: string): string {
 
 export function renderMarkdown(rec: EvidenceRecord): string {
   const short = (s: string | null): string => (s ? `\`${s.slice(0, 12)}\`` : '-');
+  const gateNote = rec.push.where === 'ci' && rec.push.flow !== 'direct'
+    ? `Pull requests touching gate files or keys require the "${CONTRACT_APPROVAL_LABEL}" label from a repository admin.`
+    : 'Informational only: it changes no verdict.';
   const lines = [
     RENDER_MARKER,
     '## Evidence',
@@ -79,7 +84,7 @@ export function renderMarkdown(rec: EvidenceRecord): string {
       ? 'What this proves: the declared checks ran and the agentic evidence is bound to this exact diff and signed by an allowed key. It catches mistakes and drift; it does not stop an agent that deliberately forges a check or its artifacts.'
       : 'What this proves: only the rows below. No evidence commit with a valid signature is bound to this diff, so nothing here shows that an agentic check ran.',
     '',
-    `Touches gate files: ${rec.touches_gate.touched ? `yes (${cell([...rec.touches_gate.paths, ...rec.touches_gate.keys.map(k => `key ${k}`)].join(', '))})` : 'no'}. Informational only: it changes no verdict.`,
+    `Touches gate files: ${rec.touches_gate.touched ? `yes (${cell([...rec.touches_gate.paths, ...rec.touches_gate.keys.map(k => `key ${k}`)].join(', '))})` : 'no'}. ${gateNote}`,
     '',
   ];
   if (rec.static.length > 0) {

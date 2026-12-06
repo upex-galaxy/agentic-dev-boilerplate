@@ -31,7 +31,16 @@ run-name: ${{ github.actor }} triggered EDD Evidence on ${{ github.ref_name }}
 
 on:
   pull_request_target:
-    types: [opened, reopened, synchronize, edited, ready_for_review, assigned, unassigned]
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - edited
+      - ready_for_review
+      - assigned
+      - unassigned
+      - labeled
+      - unlabeled
 
 permissions: {}
 
@@ -46,6 +55,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      issues: read
       pull-requests: write
 
     steps:

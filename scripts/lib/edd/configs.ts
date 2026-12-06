@@ -89,16 +89,19 @@ export function reachedConfigs(cwd: string, ref: string): Reach {
   return { reached, overflow: null };
 }
 
-export function withReachedConfigs(cwd: string, base: string, head: string, files: string[]): { files: string[], reasons: string[] } {
+export function withReachedConfigs(cwd: string, base: string, head: string, files: string[]): { files: string[], reasons: string[], reachedBy: Map<string, string> } {
   const reaches = [reachedConfigs(cwd, base), reachedConfigs(cwd, head)];
   const out = [...files];
   const reasons: string[] = [];
+  const reachedBy = new Map<string, string>();
   const overflow = reaches.map(r => r.overflow).find((o): o is string => o !== null);
   for (const file of files) {
-    const root = overflow ?? reaches.map(r => r.reached.get(file)).find((r): r is string => r !== undefined);
+    const direct = reaches.map(r => r.reached.get(file)).find((r): r is string => r !== undefined);
+    if (direct !== undefined) { reachedBy.set(file, direct); }
+    const root = overflow ?? direct;
     if (root === undefined) { continue; }
     reasons.push(overflow ? `the tool config ${overflow} reaches more than ${MAX_REACHED} files, so every changed file takes its depth and checks` : `${file} is reached from the tool config ${root} through extends or an import, so it takes the depth and checks of ${root}`);
     if (!out.includes(root)) { out.push(root); }
   }
-  return { files: out, reasons: [...new Set(reasons)] };
+  return { files: out, reasons: [...new Set(reasons)], reachedBy };
 }

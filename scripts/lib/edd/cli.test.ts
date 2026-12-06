@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 
+import { CONTRACT_APPROVAL_LABEL } from './contract.ts';
 import { fakeKey, makeRepo, projectYaml } from './fixture.ts';
 import { BOILERPLATE_REPO_IDS, MAINTAINER_KEYS } from './signers.ts';
 
@@ -1214,12 +1215,12 @@ describe('an integration branch that receives pull requests', () => {
     expect(ci.code).toBe(0);
   });
 
-  test('edd plan on a ticket branch names staging as its base and the default branch as its contract', () => {
+  test('edd plan on a ticket branch names staging as its base and contract source', () => {
     const { r } = s1Repo();
     r.commit('feat: x\n\nSession: author', { 'app/a.ts': '1\n' });
     const res = run(r.dir, ['plan']);
     expect(res.out).toContain('edd plan: depth light for 1 changed file(s) against origin/staging');
-    expect(res.out).toContain('  base: origin/staging, the integration branch in git_strategy; contract from origin/staging, the default branch the CI verifier reads');
+    expect(res.out).toContain('  base: origin/staging, the integration branch in git_strategy; contract from origin/staging, the base the CI verifier reads');
     expect(res.out).toContain('open a pull request into staging');
   });
 
@@ -1295,15 +1296,182 @@ describe('an integration branch that receives pull requests', () => {
     expect(ci.subject.base).toBe(local.subject.base);
   });
 
-  test('the CI verifier warns when it reads the contract from a default branch git_strategy does not protect', () => {
+  test('the CI verifier warns when it reads the contract from a PR base branch git_strategy does not protect', () => {
     const { r, staging } = s1Repo();
     const code = r.commit('docs: x\n\nSession: author', { 'docs/a.md': '1\n' });
-    ciPr(r, { sha: staging, ref: 'staging' }, { sha: code, ref: 'feat/x' }, staging, 'scratch');
+    ciPr(r, { sha: staging, ref: 'scratch' }, { sha: code, ref: 'feat/x' }, staging, 'staging');
     const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${code}.json`), 'utf8'));
-    expect(rec.contract.warnings.join(' ')).toContain('default branch scratch, which git_strategy does not protect');
+    expect(rec.contract.warnings.join(' ')).toContain('PR base branch scratch, which git_strategy does not protect');
     ciPr(r, { sha: staging, ref: 'staging' }, { sha: code, ref: 'feat/x' }, staging, 'staging');
     const again = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${code}.json`), 'utf8'));
     expect(again.contract.warnings).toEqual([]);
+  });
+});
+
+describe('verify --ci: PR base contract and admin approval label', () => {
+  const BASE_CONTRACT = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  agentic:
+    - { id: screens, kind: screenshots, envs: [local], min_depth: light }
+  depth:
+    default: none
+    rules:
+      - { paths: ['app/**'], depth: light }
+  human:
+    paths: ['.github/workflows/**', 'scripts/edd.ts']
+    keys: [evidence, git_strategy.policy]
+`;
+
+  function prYaml(evidence: string): string {
+    return projectYaml(evidence, 'forbidden')
+      .replace('strategy: solo-main', 'strategy: main-integration')
+      .replace('production: main', 'production: main\n    integration: dev')
+      .replace('protected: [main]', 'protected: [main, dev]');
+  }
+
+  function fakeGh(r: Repo, responses: { events: unknown, perms?: Record<string, unknown>, logPath?: string }): string {
+    const bin = join(r.dir, '..', 'gh-bin');
+    mkdirSync(bin, { recursive: true });
+    const data = join(r.dir, '..', 'gh-data.json');
+    writeFileSync(data, JSON.stringify({ events: responses.events, perms: responses.perms ?? {} }));
+    const script = join(bin, 'gh');
+    writeFileSync(script, [
+      '#!/usr/bin/env bun',
+      'import { appendFileSync, readFileSync } from \'node:fs\';',
+      `const data = JSON.parse(readFileSync(${JSON.stringify(data)}, 'utf8'));`,
+      'const args = process.argv.slice(2);',
+      responses.logPath ? `appendFileSync(${JSON.stringify(responses.logPath)}, \`\${args.join(' ')}\\n\`);` : '',
+      'if (args[0] === \'api\' && args[1]?.includes(\'/issues/\') && args[1]?.includes(\'/events\')) {',
+      '  console.log(JSON.stringify(data.events));',
+      '  process.exit(0);',
+      '}',
+      'const m = args[0] === \'api\' ? args[1]?.match(/\\/collaborators\\/([^/]+)\\/permission$/) : null;',
+      'if (m) {',
+      '  const actor = decodeURIComponent(m[1]);',
+      '  console.log(JSON.stringify(data.perms[actor] ?? { permission: \'none\' }));',
+      '  process.exit(0);',
+      '}',
+      'process.exit(1);',
+    ].join('\n'));
+    chmodSync(script, 0o755);
+    return bin;
+  }
+
+  function runCiPr(r: Repo, base: { sha: string, ref: string }, head: { sha: string, ref: string }, trusted: string, bin?: string): { code: number, out: string } {
+    const event = join(r.dir, '..', 'pr-approval-event.json');
+    writeFileSync(event, JSON.stringify({ pull_request: { number: 42, title: 'feat: x', body: '', assignees: [], base, head }, repository: { full_name: 'o/r', default_branch: 'main' } }));
+    const env = { ...process.env, GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_EVENT_PATH: event, GITHUB_SHA: trusted, GH_TOKEN: '', GH_HOST: 'github.invalid', GITHUB_STEP_SUMMARY: '' };
+    if (bin) { env.PATH = `${bin}:${process.env.PATH}`; }
+    const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci'], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env });
+    return { code: p.exitCode ?? 1, out: `${p.stdout.toString()}${p.stderr.toString()}` };
+  }
+
+  function signedRepo(): { r: Repo, main: string, dev: string } {
+    const r = makeRepo();
+    repos.push(r);
+    const keyDir = join(r.dir, '..', 'key');
+    mkdirSync(keyDir);
+    expect(Bun.spawnSync(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'test', '-f', join(keyDir, 'k')], { stdout: 'pipe', stderr: 'pipe' }).exitCode).toBe(0);
+    r.git('config', 'gpg.format', 'ssh');
+    r.git('config', 'user.signingkey', join(keyDir, 'k.pub'));
+    const signers = `test@example.com namespaces="git" ${readFileSync(join(keyDir, 'k.pub'), 'utf8').trim().split(/\s+/).slice(0, 2).join(' ')}\n`;
+    const main = r.commit('chore: main', { '.agents/project.yaml': prYaml('evidence:\n  depth:\n    default: none\n'), '.agents/edd/allowed_signers': signers, '.gitignore': '.session/\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', main);
+    r.git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+    r.git('checkout', '-q', '-b', 'dev', main);
+    const dev = r.commit('chore: dev contract', { '.agents/project.yaml': prYaml(BASE_CONTRACT) });
+    r.git('update-ref', 'refs/remotes/origin/dev', dev);
+    r.git('checkout', '-q', '-b', 'feat/work', dev);
+    return { r, main, dev };
+  }
+
+  test('verify --ci reads the contract from the PR base commit, not origin/main and not the PR head', () => {
+    const { r, main, dev } = signedRepo();
+    const head = r.commit('feat: code and loosen', {
+      '.agents/project.yaml': prYaml(BASE_CONTRACT.replace('depth: light', 'depth: none')),
+      'app/a.ts': '1\n',
+    });
+    const bin = fakeGh(r, { events: [{ event: 'labeled', label: { name: CONTRACT_APPROVAL_LABEL }, actor: { login: 'owner' } }], perms: { owner: { permission: 'admin' } } });
+    const res = runCiPr(r, { sha: dev, ref: 'dev' }, { sha: head, ref: 'feat/work' }, main, bin);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('requires agentic evidence (screens)');
+    const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${head}.json`), 'utf8'));
+    expect(rec.contract.read_from).toBe(`PR base ${dev}`);
+  });
+
+  test('contract change without label fails, non-admin label fails, removed label fails, admin label passes', () => {
+    const { r, main, dev } = signedRepo();
+    const head = r.commit('chore: contract change', {
+      '.agents/project.yaml': prYaml(BASE_CONTRACT.replace('min_depth: light', 'min_depth: standard')),
+    });
+
+    const none = runCiPr(r, { sha: dev, ref: 'dev' }, { sha: head, ref: 'feat/work' }, main, fakeGh(r, { events: [] }));
+    expect(none.code).toBe(1);
+    expect(none.out).toContain(CONTRACT_APPROVAL_LABEL);
+    expect(none.out).toContain('repository admin');
+
+    const nonAdmin = runCiPr(r, { sha: dev, ref: 'dev' }, { sha: head, ref: 'feat/work' }, main, fakeGh(r, {
+      events: [{ event: 'labeled', label: { name: CONTRACT_APPROVAL_LABEL }, actor: { login: 'contributor' } }],
+      perms: { contributor: { permission: 'write' } },
+    }));
+    expect(nonAdmin.code).toBe(1);
+    expect(nonAdmin.out).toContain('permission: write');
+
+    const removed = runCiPr(r, { sha: dev, ref: 'dev' }, { sha: head, ref: 'feat/work' }, main, fakeGh(r, {
+      events: [
+        { event: 'labeled', label: { name: CONTRACT_APPROVAL_LABEL }, actor: { login: 'owner' } },
+        { event: 'unlabeled', label: { name: CONTRACT_APPROVAL_LABEL }, actor: { login: 'owner' } },
+      ],
+      perms: { owner: { permission: 'admin' } },
+    }));
+    expect(removed.code).toBe(1);
+    expect(removed.out).toContain('was removed');
+
+    const admin = runCiPr(r, { sha: dev, ref: 'dev' }, { sha: head, ref: 'feat/work' }, main, fakeGh(r, {
+      events: [{ event: 'labeled', label: { name: CONTRACT_APPROVAL_LABEL }, actor: { login: 'owner' } }],
+      perms: { owner: { permission: 'admin' } },
+    }));
+    expect(admin.code).toBe(0);
+    expect(admin.out).toContain('PASS');
+  });
+
+  test('gate path change requires admin label; code change with admin label still needs code evidence', () => {
+    const { r, main, dev } = signedRepo();
+    const gatePath = r.commit('ci: workflow tweak\n\nSession: author', { '.github/workflows/ci.yml': 'name: ci\n' });
+    expect(runCiPr(r, { sha: dev, ref: 'dev' }, { sha: gatePath, ref: 'feat/work' }, main, fakeGh(r, { events: [] })).code).toBe(1);
+    const okBin = fakeGh(r, {
+      events: [{ event: 'labeled', label: { name: CONTRACT_APPROVAL_LABEL }, actor: { login: 'owner' } }],
+      perms: { owner: { permission: 'admin' } },
+    });
+    expect(runCiPr(r, { sha: dev, ref: 'dev' }, { sha: gatePath, ref: 'feat/work' }, main, okBin).code).toBe(0);
+
+    const code = r.commit('feat: app change\n\nSession: author', { 'app/a.ts': '1\n' });
+    const noEv = runCiPr(r, { sha: dev, ref: 'dev' }, { sha: code, ref: 'feat/work' }, main, okBin);
+    expect(noEv.code).toBe(1);
+    expect(noEv.out).toContain('requires agentic evidence (screens)');
+
+    const dir = join(r.dir, '.session', 'evidence', 'artifacts', code, 'screens', 'local');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'home.png'), 'png');
+    writeFileSync(join(dir, 'verdict.json'), JSON.stringify({ verdict: 'pass', verdict_by: 'tester', claim: 'ok' }));
+    expect(run(r.dir, ['attest', '--tester', 'tester']).code).toBe(0);
+    const attested = r.git('rev-parse', 'HEAD');
+    const pass = runCiPr(r, { sha: dev, ref: 'dev' }, { sha: attested, ref: 'feat/work' }, main, okBin);
+    expect(pass.code).toBe(0);
+    expect(pass.out).toContain('PASS');
+  });
+
+  test('PR without contract or gate change is unchanged and does not query label events', () => {
+    const { r, main, dev } = signedRepo();
+    const logPath = join(r.dir, '..', 'gh-calls.log');
+    const bin = fakeGh(r, { events: [], logPath });
+    const docs = r.commit('docs: note', { 'docs/a.md': 'hi\n' });
+    const res = runCiPr(r, { sha: dev, ref: 'dev' }, { sha: docs, ref: 'feat/work' }, main, bin);
+    expect(res.code).toBe(0);
+    const calls = existsSync(logPath) ? readFileSync(logPath, 'utf8') : '';
+    expect(calls).not.toContain('/events');
+    expect(calls).not.toContain('/collaborators/');
   });
 });
 
