@@ -1425,7 +1425,7 @@ describe('verify --ci: PR base contract, separate-tester gate evidence, and merg
   test('contract change without tester evidence fails, same-session tester is refused, and separate-tester evidence passes', () => {
     const { r, main, dev } = signedRepo();
     const code = r.commit('chore: contract change\n\nSession: author', {
-      '.agents/project.yaml': prYaml(BASE_CONTRACT.replace('depth: light', 'depth: standard')),
+      '.agents/project.yaml': prYaml(BASE_CONTRACT.replace(', depth: light', ', depth: standard')),
     });
 
     const bare = runCiPr(r, { sha: dev, ref: 'dev' }, { sha: code, ref: 'feat/work' }, main);
