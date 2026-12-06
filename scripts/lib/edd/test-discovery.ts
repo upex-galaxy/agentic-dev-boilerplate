@@ -353,7 +353,7 @@ function isRootCwdExpr(expr: string, rootVars: Set<string>, fileDir: string, res
   if (rootVars.has(trimmed)) { return true; }
   if (processCwdIsRoot && (trimmed === 'process.cwd()' || trimmed === '\'.\'' || trimmed === '"."' || trimmed === '\'./\'' || trimmed === '"./"')) { return true; }
   if (trimmed === 'import.meta.dir' || trimmed === '__dirname') { return resolve(fileDir) === resolvedRoot; }
-  const call = /^(?:path\.)?(?:join|resolve)\(\s*(import\.meta\.dir|__dirname|process\.cwd\(\)|[A-Za-z_$][\w$]*)([^)]*)\)$/.exec(trimmed);
+  const call = /^(?:path\.)?(?:join|resolve)\(\s*(import\.meta\.dir|__dirname|process\.cwd\(\)|[A-Za-z_$][\w$]*)\s*(,[^)]*)?\)$/.exec(trimmed);
   if (!call) { return false; }
   const parts = parseStaticStringTail(call[2] ?? '');
   if (parts === null) { return false; }
@@ -376,15 +376,16 @@ function collectRootVars(text: string, fileDir: string, resolvedRoot: string, pr
     if (kind !== 'const') { nonConst.add(name); }
   }
   const paramNames = new Set<string>();
+  const paramPattern = /^\s*(?:\.\.\.)?([a-z_$][\w$]*)/i;
   for (const m of text.matchAll(/\bfunction\b[^(]*\(([^()]*)\)/g)) {
     for (const p of m[1].split(',')) {
-      const pm = /^\s*(?:\.\.\.)?([A-Za-z_$][\w$]*)/.exec(p);
+      const pm = paramPattern.exec(p);
       if (pm) { paramNames.add(pm[1]); }
     }
   }
-  for (const m of text.matchAll(/\(([^()]*)\)\s*(?::\s*[^=>{]+)?=>/g)) {
+  for (const m of text.matchAll(/\(([^()]*)\)\s*(?::[^=>{]+)?=>/g)) {
     for (const p of m[1].split(',')) {
-      const pm = /^\s*(?:\.\.\.)?([A-Za-z_$][\w$]*)/.exec(p);
+      const pm = paramPattern.exec(p);
       if (pm) { paramNames.add(pm[1]); }
     }
   }

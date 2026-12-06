@@ -91,7 +91,7 @@
     "scripts/lib/edd/signers.test.ts": "3169c32824062c0ec635f77205e64854762494b0b828e50882a0144a8ae28064",
     "scripts/lib/edd/signers.ts": "879309b2653e5e6348b162bb7cf1c65878c7401fddd40331a5a75ef737b46ec3",
     "scripts/lib/edd/test-discovery.test.ts": "96aa566c956de9e2e69de5b0e7c5868ec7a97cd0a7c337770448fc4ef9349279",
-    "scripts/lib/edd/test-discovery.ts": "c6dec3a885d418b138c81c92bdf339b907baafa86658987920a3efa77eeb3fcf",
+    "scripts/lib/edd/test-discovery.ts": "8b185c3f178f686be9bdcbfbd1e7d7baaf4e6431b79d5a64aca1714a2da274db",
     "scripts/lib/edd/tier.test.ts": "295766a673b1410417705c3f3245ab0727c38487142a3a7c345ca8daca73fec1",
     "scripts/lib/edd/tier.ts": "c518b460e2fdfd2ba2963a2d52f3b704a87b38c9a5c51bd1963d1cdbb0740ec9",
     "scripts/lib/edd/verify.ts": "1db063b8b2c281ee841113b711b3d9051e432f3b2b93d19e8c3f1ddece53d5c4",
