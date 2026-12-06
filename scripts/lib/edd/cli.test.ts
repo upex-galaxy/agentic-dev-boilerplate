@@ -138,14 +138,15 @@ describe('edd gate', () => {
 });
 
 describe('policy reading in the gate', () => {
-  test('a missing git_strategy block or a null key reads as forbidden and does not run the gate; only explicit evidence runs it', () => {
-    for (const [yaml, gated] of [
-      [`project:\n  project_name: x\n${contract('test -f ok.txt')}`, false],
-      [projectYaml(contract('test -f ok.txt'), 'null'), false],
-      [projectYaml(contract('test -f ok.txt'), 'evidence'), true],
-      [projectYaml(contract('test -f ok.txt'), 'forbidden'), false],
-      [projectYaml(contract('test -f ok.txt'), 'confirm'), false],
-      [projectYaml(contract('test -f ok.txt'), 'allowed'), false],
+  test('forbidden (explicit, missing or null) refuses direct push to protected and allows non-protected; confirm and allowed skip; evidence runs the gate', () => {
+    const forbiddenMsg = 'direct push to main is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)';
+    for (const [yaml, mode] of [
+      [`project:\n  project_name: x\n${contract('test -f ok.txt')}`, 'forbidden'],
+      [projectYaml(contract('test -f ok.txt'), 'null'), 'forbidden'],
+      [projectYaml(contract('test -f ok.txt'), 'forbidden'), 'forbidden'],
+      [projectYaml(contract('test -f ok.txt'), 'evidence'), 'evidence'],
+      [projectYaml(contract('test -f ok.txt'), 'confirm'), 'skip'],
+      [projectYaml(contract('test -f ok.txt'), 'allowed'), 'skip'],
     ] as const) {
       const r = makeRepo();
       repos.push(r);
@@ -153,8 +154,32 @@ describe('policy reading in the gate', () => {
       r.git('update-ref', 'refs/remotes/origin/main', base);
       const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
       const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
-      expect(res.code).toBe(gated ? 1 : 0);
-      expect(records(r.dir)).toEqual(gated ? [`${head}.json`] : []);
+      if (mode === 'forbidden') {
+        expect(res.code).toBe(1);
+        expect(res.out).toContain(forbiddenMsg);
+        expect(records(r.dir)).toEqual([]);
+        expect(run(r.dir, ['gate'], `refs/heads/feat/x ${head} refs/heads/feat/x ${'0'.repeat(40)}\n`)).toEqual({ code: 0, out: '' });
+      }
+      else if (mode === 'evidence') {
+        expect(res.code).toBe(1);
+        expect(records(r.dir)).toEqual([`${head}.json`]);
+      }
+      else {
+        expect(res).toEqual({ code: 0, out: '' });
+        expect(records(r.dir)).toEqual([]);
+      }
+    }
+  });
+
+  test('an uncommitted switch to allowed or evidence does not bypass forbidden at the base', () => {
+    for (const next of ['allowed', 'evidence'] as const) {
+      const { r, base } = fixture('forbidden');
+      const head = r.commit('feat: x', { 'ok.txt': '1\n' });
+      r.write('.agents/project.yaml', projectYaml(contract('true'), next));
+      const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+      expect(res.code).toBe(1);
+      expect(res.out).toContain('direct push to main is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)');
+      expect(records(r.dir)).toEqual([]);
     }
   });
 
@@ -1560,7 +1585,14 @@ describe('per-branch policy: git_strategy.branch_policy', () => {
     for (const [policy, gated] of [['evidence', true], ['forbidden', false], ['allowed', false]] as const) {
       const { r, base, head } = mapRepo(policy, '');
       for (const branch of ['main', 'staging']) {
-        expect(push(r, branch, head, base).code).toBe(gated ? 1 : 0);
+        const res = push(r, branch, head, base);
+        if (policy === 'forbidden') {
+          expect(res.code).toBe(1);
+          expect(res.out).toContain(`direct push to ${branch} is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)`);
+        }
+        else {
+          expect(res.code).toBe(gated ? 1 : 0);
+        }
         const ci = ciPush(r, base, head, `refs/heads/${branch}`);
         expect(ci.out.includes('a direct push carries no evidence to verify')).toBe(!gated);
       }
@@ -1568,10 +1600,14 @@ describe('per-branch policy: git_strategy.branch_policy', () => {
     }
   }, 30_000);
 
-  test('S1 shape: staging and main share forbidden, so neither direct push is gated, and plan routes a ticket to a pull request', () => {
+  test('S1 shape: staging and main share forbidden, so direct pushes to both are refused, and plan routes a ticket to a pull request', () => {
     const { r, base, head } = mapRepo('forbidden', '    staging: { feeds: main, promote: continuous, promote_method: merge-commit }\n    main: { merge_mode: human-approves, require_pr_reviews: 1, feeds: null }\n');
-    expect(push(r, 'staging', head, base)).toEqual({ code: 0, out: '' });
-    expect(push(r, 'main', head, base)).toEqual({ code: 0, out: '' });
+    for (const branch of ['staging', 'main']) {
+      const res = push(r, branch, head, base);
+      expect(res.code).toBe(1);
+      expect(res.out).toContain(`direct push to ${branch} is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)`);
+    }
+    expect(records(r.dir)).toEqual([]);
     for (const branch of ['main', 'staging']) { expect(ciPush(r, base, head, `refs/heads/${branch}`).out).toContain('direct_push_to_protected is forbidden at the base'); }
     r.git('checkout', '-q', '-b', 'feat/x');
     expect(run(r.dir, ['plan', '--base', 'origin/staging']).out).toContain('open a pull request into staging');
@@ -1579,7 +1615,9 @@ describe('per-branch policy: git_strategy.branch_policy', () => {
 
   test('main evidence and staging forbidden: each pushed branch gets its own behaviour, in the gate and in CI', () => {
     const { r, base, head } = mapRepo('evidence', '    staging: { direct_push_to_protected: forbidden }\n');
-    expect(push(r, 'staging', head, base)).toEqual({ code: 0, out: '' });
+    const staging = push(r, 'staging', head, base);
+    expect(staging.code).toBe(1);
+    expect(staging.out).toContain('direct push to staging is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)');
     expect(records(r.dir)).toEqual([]);
     expect(push(r, 'main', head, base).code).toBe(1);
     expect(records(r.dir)).toEqual([`${head}.json`]);
@@ -1587,9 +1625,11 @@ describe('per-branch policy: git_strategy.branch_policy', () => {
     expect(ciPush(r, base, head, 'refs/heads/main').out).toContain('edd verify --ci: PASS');
   });
 
-  test('a default of forbidden with main on evidence gates main only, and plan says so per target', () => {
+  test('a default of forbidden with main on evidence refuses staging and gates main, and plan says so per target', () => {
     const { r, base, head } = mapRepo('forbidden', '    main: { direct_push_to_protected: evidence }\n');
-    expect(push(r, 'staging', head, base)).toEqual({ code: 0, out: '' });
+    const staging = push(r, 'staging', head, base);
+    expect(staging.code).toBe(1);
+    expect(staging.out).toContain('direct push to staging is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)');
     expect(push(r, 'main', head, base).code).toBe(1);
     expect(ciPush(r, base, head, 'refs/heads/staging').out).toContain('a direct push carries no evidence to verify');
     expect(ciPush(r, base, head, 'refs/heads/main').out).toContain('edd verify --ci: PASS');
