@@ -111,12 +111,12 @@ Pushear tu branch de trabajo es libre. Pushear directo a una branch protegida (`
 
 | Valor       | Qué hace la AI                                                                                                              |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `evidence`  | Pushea directo sin preguntar solo si pasa la compuerta previa al push (`bun run edd gate`); si falla, no pushea y no pregunta: corrige y reintenta |
+| `evidence`  | Excepción declarada en `solo-main`: pushea directo sin preguntar solo si pasa la compuerta previa al push (`bun run edd gate`); si falla, no pushea y no pregunta: corrige y reintenta |
 | `confirm`   | Pregunta antes de cada push a la branch protegida                                                                           |
-| `forbidden` | Se niega y lleva el trabajo por PR                                                                                          |
+| `forbidden` | Por defecto: se niega y lleva el trabajo por PR                                                                             |
 | `allowed`   | Pushea directo sin preguntar y sin compuerta: el valor ya es tu autorización                                                |
 
-Si el bloque `git_strategy` falta o está en `null` (proyecto recién scaffoldeado), se comporta como `evidence`. La variable decide, no la AI (`AGENTS.md` Regla #4): con `allowed` o `evidence` preguntar igual la convertiría en `confirm`. Nunca usa `--force` ni `--no-verify`. La compuerta atrapa errores y deriva, no un check falsificado a propósito.
+Si el bloque `git_strategy` falta o está en `null` (proyecto recién scaffoldeado), se comporta como `forbidden` (flujo por PR). La variable decide, no la AI (`AGENTS.md` Regla #4): con `allowed` o `evidence` preguntar igual la convertiría en `confirm`. Nunca usa `--force` ni `--no-verify`. La compuerta atrapa errores y deriva, no un check falsificado a propósito.
 
 ### 5. Pull Request
 
@@ -128,12 +128,12 @@ Cuando la feature está completa:
 
 | Valor            | Qué pasa con el PR hacia una branch protegida                                                                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `auto`           | Por defecto. Una vez abierto el PR y con su evidencia en el head, donde el host exige los checks la AI corre `gh pr merge <n> --auto --<método> --match-head-commit <sha>` y GitHub mergea cuando pasan; con el default `evidence` del push el host no exige ningún check, así que la AI corre `gh pr merge <n> --<método> --match-head-commit <sha>` ella misma cuando `verify --merge` lee verdes todos los checks del contrato en el head. Sin aprobaciones |
+| `auto`           | Por defecto. Una vez abierto el PR y con su evidencia en el head, donde el host exige los checks (el flujo por PR por defecto `forbidden`) la AI corre `gh pr merge <n> --auto --<método> --match-head-commit <sha>` y GitHub mergea cuando pasan; con la excepción declarada `evidence` en `solo-main` el host no exige ningún check, así que la AI corre `gh pr merge <n> --<método> --match-head-commit <sha>` ella misma cuando `verify --merge` lee verdes todos los checks del contrato en el head. Sin aprobaciones |
 | `human-approves` | Igual, pero el ruleset exige aprobaciones: GitHub mergea cuando una persona aprueba (opt-in)                                               |
 | `manual`         | La AI se detiene al abrir el PR y una persona mergea (opt-in)                                                                              |
 
 - El método es un merge commit salvo que `git_strategy.decisions.feature_merge` declare otro: un squash pierde la firma del commit de evidencia
-- Una base que no exige ningún check (el default `evidence`, un PR apilado, un trunk sin protección) nunca recibe `--auto`, porque mergea de inmediato, en rojo o no: la AI espera con el vigía a que `verify --merge` lea todos los checks verdes en el head y recién ahí corre `gh pr merge --<método>`
+- Una base que no exige ningún check (la excepción declarada `evidence` en `solo-main`, un PR apilado, un trunk sin protección) nunca recibe `--auto`, porque mergea de inmediato, en rojo o no: la AI espera con el vigía a que `verify --merge` lea todos los checks verdes en el head y recién ahí corre `gh pr merge --<método>`
 - La AI arma el vigía del PR (`.agents/skills/edd/scripts/pr-watch.sh`) y, al ver el merge, confirma con `git fetch` y `git merge-base --is-ancestor <merge-commit> origin/<base>`
 
 Si un cambio supera unas 400 líneas, `git-flow-master` propone partirlo en PRs encadenados (stacked) antes de empezar.

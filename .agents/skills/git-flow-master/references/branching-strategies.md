@@ -297,7 +297,7 @@ The old prose runbook's blocks map to fields like this. The invariant is not per
 | Markers | `strategy:`, `branches.integration` (or `ephemeral_pattern`), the applicable `decisions.*` (`n/a` when unused) |
 | Branch roles | `branches:` (long-lived and ephemeral) and `protected:` (branches gated by `policy.direct_push_to_protected`); work-branch prefixes live in `branch_prefixes:` |
 | Merge, promotion, hotfix | `decisions.feature_merge` (work branch to integration or trunk), `decisions.promote_method` (integration to production), `decisions.hotfix_policy` |
-| Protection | `policy.direct_push_to_protected` (`forbidden`, `confirm`, `allowed` or `evidence`; missing reads as `evidence`), `policy.merge_mode` (`auto`, `human-approves` or `manual`; missing reads as `auto`), `policy.admin_bypass`, `policy.require_pr_reviews`, set by Q4 for every strategy; the Push and PR operations (SKILL.md 3.3 and 3.4) consume them, and they set whether an admin bypass may be offered. Defaults: `solo-main` is `evidence`, every PR strategy is `forbidden` with `merge_mode: auto` |
+| Protection | `policy.direct_push_to_protected` (`forbidden`, `confirm`, `allowed` or `evidence`; missing or `null` reads as `forbidden`, and explicit `evidence` is the declared solo-main exception), `policy.merge_mode` (`auto`, `human-approves` or `manual`; missing reads as `auto`), `policy.admin_bypass`, `policy.require_pr_reviews`, set by Q4 for every strategy; the Push and PR operations (SKILL.md 3.3 and 3.4) consume them, and they set whether an admin bypass may be offered. Default: `forbidden` with `merge_mode: auto` (PR flow); `solo-main` may explicitly opt in to `evidence` |
 
 ### `solo-main` (minimal)
 

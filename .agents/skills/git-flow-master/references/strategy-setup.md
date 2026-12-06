@@ -53,11 +53,11 @@ Run it after the strategy slug is resolved (Step 2), and ask the questions in or
      - `forbidden`: never direct-push, route through a PR, no question.
      - `confirm`: ask before every push. A team chose it, so the ask stays.
      - `allowed`: standing authorization. The recorded value is the authorization, no gate and no question.
-     - `evidence`: push without asking only when the pre-push gate passes (the hook runs `bun run edd gate` itself). On a failed gate there is no push and no question: fix forward and retry.
-     - A missing or null value, or a missing block, reads as `evidence`.
-     - Default per strategy: `solo-main` is `evidence`; every PR strategy (`main-integration`, `enterprise`, `gitflow`, `github-flow`, `gitlab-flow`, `trunk-based`) is `forbidden`.
+     - `evidence`: declared solo-main exception: push without asking only when the pre-push gate passes (the hook runs `bun run edd gate` itself). On a failed gate there is no push and no question: fix forward and retry.
+     - A missing or null value, or a missing block, reads as `forbidden` (PR flow).
+     - Default: `forbidden` (PR flow) for every strategy; `evidence` is an explicit solo-main opt-in.
   2. `merge_mode` sets how a PR reaches a protected base (SKILL.md 3.4): `auto` | `human-approves` | `manual`. Default `auto` for every PR strategy.
-     - `auto`: once the PR is open and its head carries its evidence, the agent runs `bun run git:policy verify --merge <base>` and merges on green: `gh pr merge --auto --<method>` where the host requires the checks (the `forbidden` push preset), and GitHub merges when they pass, `edd/evidence` among them; its own `gh pr merge --<method>` under the shipped `evidence` push default, where nothing on the host requires a check. Zero approvals.
+     - `auto`: once the PR is open and its head carries its evidence, the agent runs `bun run git:policy verify --merge <base>` and merges on green: `gh pr merge --auto --<method>` where the host requires the checks (the `forbidden` PR-flow default), and GitHub merges when they pass, `edd/evidence` among them; its own `gh pr merge --<method>` under the declared `evidence` solo-main exception, where nothing on the host requires a check. Zero approvals.
      - `human-approves`: the same call, but the ruleset requires a person's approval. Choosing it means `CODEOWNERS` must cover the gate paths (`evidence.human.paths` in `.agents/project.yaml`): when an entry is missing, add it as an ordinary commit and report it. `git:policy` only reports on `CODEOWNERS`; it does not manage the file.
      - `manual`: the agent opens the PR and stops. A person merges.
      - A missing or null value reads as `auto`. The merge method comes from `git_strategy.decisions.feature_merge` (Q2), a merge commit when it is `n/a` or missing.
@@ -68,7 +68,7 @@ Run it after the strategy slug is resolved (Step 2), and ask the questions in or
 - Close Q4 with a drift warning: these answers describe intent. Until Step 1b reconciles them with the host, do not tell the user what the remote requires. A `require_pr_reviews: 0` next to a remote that demands an approval is the drift that ambushes a merge mid-flight.
 - Per-strategy defaults are in `references/branching-strategies.md` under "git_strategy field rules (per strategy)", in each strategy's `policy:` example.
 
-The Q1 to Q3 defaults (ff-only, merge-commit, branch-off-prod-backmerge) are the `main-integration` worked-example choices. They are defaults, so present them as overridable and show the alternatives before selecting anything. The Q4 defaults (`evidence` for `solo-main` and `forbidden` for every PR strategy, `merge_mode: auto`, `admin_bypass: false`, `require_pr_reviews: 0`) are overridable in the same way.
+The Q1 to Q3 defaults (ff-only, merge-commit, branch-off-prod-backmerge) are the `main-integration` worked-example choices. They are defaults, so present them as overridable and show the alternatives before selecting anything. The Q4 defaults (`forbidden` for every strategy, with `evidence` as a deliberate solo-main opt-in, `merge_mode: auto`, `admin_bypass: false`, `require_pr_reviews: 0`) are overridable in the same way.
 
 ---
 
@@ -178,7 +178,7 @@ Three rules for this step:
 2. A refusal to loosen is a result and not an obstacle. `apply` blocks any change that removes a guard, lowers the approval bar, turns off code-owner review or widens the allowed merge methods. If `--allow-loosening` is needed, say exactly which guard is being given up and get a yes for that specific thing (human gate 5).
 3. Drift has three resolutions, and changing the host is only one of them. The yaml may be the wrong side. Or the divergence is intended, and then it is recorded in `git_strategy.policy.accepted_divergences` (`.agents/project.yaml`, one entry per `verify` finding field, each with a reason; `references/ruleset-parity.md` §2b). `verify` then reports it as ACCEPTED, and a later session stops raising it again. The project's own `.agents/instructions/agent-project.md` under `## Git Strategy (this repository)` may add prose context, but the acceptance does not live there.
 
-The mapping table, the derived fields, the delivery-preset ruleset settings (`continuous` and `semi-continuous`: "Require a pull request before merging" on, "Required approvals" `0`, "Require approval of the most recent reviewable push" off because GitHub never lets a PR author approve their own pull request; `team-review`: "Required approvals" `>= 1` and "Require approval of the most recent reviewable push" on), and what the tool deliberately leaves unmanaged (`bypass_actors`, `CODEOWNERS`, org-level rulesets) are in `references/ruleset-parity.md`.
+The mapping table, the derived fields, the delivery-preset ruleset settings (`continuous` and `semi-continuous`: "Require a pull request before merging" on, "Required approvals" `0`, "Require approval of the most recent reviewable push" off because GitHub never lets a PR author approve their own pull request — including single-branch `continuous`, while an explicit `direct_push_to_protected: evidence` is the declared solo-main exception that omits the `pull_request` rule and gates direct pushes with `bun run edd gate`; `team-review`: "Required approvals" `>= 1` and "Require approval of the most recent reviewable push" on), and what the tool deliberately leaves unmanaged (`bypass_actors`, `CODEOWNERS`, org-level rulesets) are in `references/ruleset-parity.md`.
 
 ---
 
