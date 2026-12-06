@@ -1209,7 +1209,7 @@ describe('verify warns when nothing posts edd/evidence', () => {
   });
 });
 
-describe('verify --merge under the shipped default: the agent reads the PR head checks', () => {
+describe('verify --merge when the host requires no checks: the agent reads the PR head checks', () => {
   const run = (name: string, conclusion: string | null, started: string): Record<string, unknown> => ({ name, conclusion, status: conclusion === null ? 'in_progress' : 'completed', started_at: started, app: { id: 15368, slug: 'github-actions' } });
 
   test('every contract check green on the head lets the agent merge', () => {

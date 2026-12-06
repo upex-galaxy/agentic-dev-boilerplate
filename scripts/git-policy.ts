@@ -2527,7 +2527,7 @@ function run(): void {
     if (workflowWarning) { log.warn(workflowWarning); }
     const read = strategyForVerify(existsSync(PROJECT_YAML) ? parseYaml(readFileSync(PROJECT_YAML, 'utf8')) : null);
     if (read.missingBlock) {
-      log.warn('No `git_strategy:` block in .agents/project.yaml: verify reads it as an inherited `evidence` policy on main (the push-policy Critical Rule), so drift only warns. Run the git-flow-master Strategy Setup to declare one.');
+      log.warn('No `git_strategy:` block in .agents/project.yaml: verify reads it as an inherited `forbidden` policy on main (the push-policy Critical Rule), so drift only warns. Run the git-flow-master Strategy Setup to declare one.');
     }
     gs = read.gs ?? readStrategy();
   }
