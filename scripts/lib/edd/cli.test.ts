@@ -1361,8 +1361,7 @@ describe('verify --ci: PR base contract and admin approval label', () => {
   function runCiPr(r: Repo, base: { sha: string, ref: string }, head: { sha: string, ref: string }, trusted: string, bin?: string): { code: number, out: string } {
     const event = join(r.dir, '..', 'pr-approval-event.json');
     writeFileSync(event, JSON.stringify({ pull_request: { number: 42, title: 'feat: x', body: '', assignees: [], base, head }, repository: { full_name: 'o/r', default_branch: 'main' } }));
-    const env = { ...process.env, GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_EVENT_PATH: event, GITHUB_SHA: trusted, GH_TOKEN: '', GH_HOST: 'github.invalid', GITHUB_STEP_SUMMARY: '' };
-    if (bin) { env.PATH = `${bin}:${process.env.PATH}`; }
+    const env = { ...process.env, GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_EVENT_PATH: event, GITHUB_SHA: trusted, GH_TOKEN: '', GH_HOST: 'github.invalid', GITHUB_STEP_SUMMARY: '', ...(bin ? { PATH: `${bin}:${process.env.PATH}` } : {}) };
     const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci'], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env });
     return { code: p.exitCode ?? 1, out: `${p.stdout.toString()}${p.stderr.toString()}` };
   }
