@@ -1088,6 +1088,22 @@ describe('edd plan', () => {
     r.commit('chore: x', { 'scripts/x.ts': '1\n' });
     expect(run(r.dir, ['plan']).out).toContain('check gate-tests (test-run, bun, local): no command declared in the contract');
   });
+
+  test('creates the printed artifact folder for a committed change and none for the placeholder', () => {
+    const { r } = planRepo();
+    r.write('scripts/x.ts', '1\n');
+    const pendingRes = run(r.dir, ['plan']);
+    expect(pendingRes.code).toBe(0);
+    expect(pendingRes.out).toContain('(created after the commit: run edd plan again)');
+    expect(existsSync(join(r.dir, '.session', 'evidence', 'artifacts', '<code-commit-sha>'))).toBe(false);
+
+    const head = r.commit('chore: x', { 'scripts/x.ts': '1\n' });
+    const committedRes = run(r.dir, ['plan']);
+    expect(committedRes.code).toBe(0);
+    const dir = join(r.dir, '.session', 'evidence', 'artifacts', head, 'gate-tests', 'local');
+    expect(committedRes.out).toContain(`report and verdict.json in: ${dir} (created)`);
+    expect(existsSync(dir)).toBe(true);
+  });
 });
 
 describe('_fg_once (.husky/framework-gates.sh): a command the evidence gate passed runs once', () => {

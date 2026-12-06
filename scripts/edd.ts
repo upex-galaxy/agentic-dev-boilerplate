@@ -5,7 +5,7 @@ import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.
 import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
 
-import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
@@ -499,15 +499,17 @@ function plan(): number {
   if (containsHead(base, head)) { say(`  warning: ${baseRef} already contains HEAD: the change has landed there or the base is not the branch it targets; pass --base <the branch the change targets>`); }
   for (const r of reasons) { say(`  why: ${r}`); }
   const subject = pending.length === 0 && head !== base && !isEvidenceCommit(CWD, head) ? head : '<code-commit-sha>';
+  const realSubject = subject !== '<code-commit-sha>';
   for (const c of required) {
     const changed = files.filter(f => TEST_FILE.test(f) && fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))));
     for (const env of c.envs) {
       const out = join(artifactsRoot(PRIMARY, subject), c.id, env);
+      if (realSubject) { mkdirSync(out, { recursive: true }); }
       const cmd = c.cmd
         ? c.cmd.replaceAll('{out}', out).replaceAll('{env}', env).replaceAll('{changed}', changed.length > 0 ? changed.map(shellQuote).join(' ') : '<the specs that exercise the change>')
         : 'no command declared in the contract: name the one you run in verdict.json';
       say(`  check ${c.id} (${c.kind}${c.tool ? `, ${c.tool}` : ''}, ${env}): ${cmd}`);
-      say(`    report and verdict.json in: ${out}`);
+      say(`    report and verdict.json in: ${out} (${realSubject ? 'created' : 'created after the commit: run edd plan again'})`);
     }
   }
   const first = pending.length > 0 ? 'commit, then ' : '';
