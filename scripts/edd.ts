@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticCheck } from './lib/edd/contract.ts';
+import type { DoctorHost } from './lib/edd/doctor.ts';
 import type { PromoteVerdict } from './lib/edd/promote.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
 import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
@@ -996,6 +997,20 @@ function check(): number {
 
 const DOCTOR_FLAGS = new Set(['--json', '--offline', '--fix', '--list-tests']);
 
+function doctorHost(): DoctorHost | null {
+  if (has('--offline') || originSlug() === null) { return null; }
+  return {
+    read: (path, extra = []) => {
+      try {
+        const p = Bun.spawnSync(['gh', 'api', ...extra, path], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: process.env, timeout: 20_000 });
+        if (p.exitCode !== 0) { return null; }
+        return JSON.parse(p.stdout.toString()) as unknown;
+      }
+      catch { return null; }
+    },
+  };
+}
+
 function doctor(): number {
   for (const arg of argv.slice(1)) {
     if (!DOCTOR_FLAGS.has(arg)) {
@@ -1009,14 +1024,15 @@ function doctor(): number {
     return 2;
   }
   const listTests = has('--list-tests');
-  let findings = runDoctor({ cwd: CWD, primary: PRIMARY, loaded, host: null, listTests });
+  const host = doctorHost();
+  let findings = runDoctor({ cwd: CWD, primary: PRIMARY, loaded, host, listTests });
   if (has('--fix')) {
     const applied = applyFixes(findings, { cwd: CWD, primary: PRIMARY });
     if (!has('--json')) {
       for (const item of applied.fixed) { say(`fixed: ${item}`); }
       for (const item of applied.failed) { say(`fix failed: ${item}`); }
     }
-    findings = runDoctor({ cwd: CWD, primary: PRIMARY, loaded, host: null, listTests });
+    findings = runDoctor({ cwd: CWD, primary: PRIMARY, loaded, host, listTests });
   }
   if (has('--json')) {
     console.log(JSON.stringify(doctorReport(findings), null, 2));

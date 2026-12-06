@@ -307,6 +307,110 @@ describe('D5 env-mapping (offline)', () => {
     });
     expect(run(ok).filter(f => f.id === 'env-mapping' && !f.network)).toEqual([]);
   });
+
+  test('online: warns when mapped GitHub environment is absent, passes when present, and skips offline', () => {
+    const { r } = cleanRepo({
+      yaml: `harnesses: [codex]\n${projectYaml(`evidence:
+  static:
+    - { id: unit, cmd: 'bun test ./scripts', where: [ci] }
+  agentic:
+    - { id: smoke, kind: test-run, tool: bun, envs: [staging], min_depth: standard, cmd: 'bun test ./scripts' }
+  github_environments:
+    staging: Preview
+  depth:
+    default: none
+`, 'forbidden')}`,
+    });
+    r.git('remote', 'add', 'origin', 'https://github.com/acme/widgets.git');
+    const offline = run(r, { host: null }).filter(f => f.id === 'env-mapping' && f.network);
+    expect(offline).toMatchObject([{ severity: 'info', network: true, skipped: true }]);
+
+    const absentHost: DoctorHost = {
+      read: path => (path === 'repos/acme/widgets/environments' ? { environments: [{ name: 'Production' }] } : null),
+    };
+    const absent = run(r, { host: absentHost }).filter(f => f.id === 'env-mapping' && f.network);
+    expect(absent).toMatchObject([{ severity: 'warn', network: true, skipped: false }]);
+    expect(absent[0].message).toContain('will find no deployment in Preview');
+
+    const okHost: DoctorHost = {
+      read: path => (path === 'repos/acme/widgets/environments' ? { environments: [{ name: 'Preview' }] } : null),
+    };
+    expect(run(r, { host: okHost }).filter(f => f.id === 'env-mapping' && f.network)).toEqual([]);
+  });
+});
+
+describe('D6 pr-target', () => {
+  function repoWithWorkflow(): Repo {
+    const { r } = cleanRepo({ files: { '.github/workflows/evidence.yml': 'name: EDD\n' } });
+    r.git('remote', 'add', 'origin', 'https://github.com/acme/widgets.git');
+    return r;
+  }
+
+  test('skips as info when offline', () => {
+    const r = repoWithWorkflow();
+    expect(run(r, { host: null }).filter(f => f.id === 'pr-target')).toMatchObject([{ severity: 'info', network: true, skipped: true }]);
+  });
+
+  test('passes on private repo or public repo with active allowing policy', () => {
+    const r = repoWithWorkflow();
+    const priv: DoctorHost = { read: path => (path === 'repos/acme/widgets' ? { visibility: 'private' } : null) };
+    expect(run(r, { host: priv }).filter(f => f.id === 'pr-target')).toEqual([]);
+
+    const allowed: DoctorHost = {
+      read: (path) => {
+        if (path === 'repos/acme/widgets') { return { visibility: 'public' }; }
+        if (path === 'repos/acme/widgets/actions/policies?per_page=100') { return { total_count: 1, policies: [{ id: 1 }] }; }
+        if (path === 'repos/acme/widgets/actions/policies/1') {
+          return {
+            id: 1,
+            name: 'edd-evidence-pull-request-target',
+            enforcement: 'active',
+            conditions: { workflow_path: { include: ['.github/workflows/evidence.yml'] } },
+            rules: [{ type: 'restrict_action_events', parameters: { allowed_events: ['pull_request_target'] } }],
+          };
+        }
+        return null;
+      },
+    };
+    expect(run(r, { host: allowed }).filter(f => f.id === 'pr-target')).toEqual([]);
+  });
+
+  test('errors on public repo with missing or blocking policy, and emits info when policies cannot be read', () => {
+    const r = repoWithWorkflow();
+    const missing: DoctorHost = {
+      read: (path) => {
+        if (path === 'repos/acme/widgets') { return { visibility: 'public' }; }
+        if (path === 'repos/acme/widgets/actions/policies?per_page=100') { return { total_count: 0, policies: [] }; }
+        return null;
+      },
+    };
+    const fMissing = run(r, { host: missing }).filter(f => f.id === 'pr-target');
+    expect(fMissing).toMatchObject([{ severity: 'error', network: true, skipped: false }]);
+    expect(fMissing[0].fix).toContain('git:policy verify');
+
+    const blocked: DoctorHost = {
+      read: (path) => {
+        if (path === 'repos/acme/widgets') { return { visibility: 'public' }; }
+        if (path === 'repos/acme/widgets/actions/policies?per_page=100') { return { total_count: 1, policies: [{ id: 2 }] }; }
+        if (path === 'repos/acme/widgets/actions/policies/2') {
+          return {
+            id: 2,
+            name: 'org-lock',
+            enforcement: 'active',
+            conditions: { workflow_path: { include: ['~ALL'] } },
+            rules: [{ type: 'restrict_action_events', parameters: { allowed_events: ['push'] } }],
+          };
+        }
+        return null;
+      },
+    };
+    expect(run(r, { host: blocked }).filter(f => f.id === 'pr-target')).toMatchObject([{ severity: 'error', network: true, skipped: false }]);
+
+    const unknown: DoctorHost = {
+      read: path => (path === 'repos/acme/widgets' ? { visibility: 'public' } : null),
+    };
+    expect(run(r, { host: unknown }).filter(f => f.id === 'pr-target')).toMatchObject([{ severity: 'info', network: true, skipped: true }]);
+  });
 });
 
 describe('D7 signing', () => {

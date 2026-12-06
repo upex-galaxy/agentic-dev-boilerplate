@@ -11,8 +11,9 @@ import {
   SKILLS_ALIAS_MISSING_ERROR,
 } from '../../../cli/lib/agent-compatibility.ts';
 import { declaredHarnesses } from '../../../cli/lib/harness-selection.ts';
+import { pullRequestTargetFix, pullRequestTargetVerdict, readActionsPolicies } from '../../git-policy.ts';
 import { canonical, contractDigest, ContractError, loadContract, PROJECT_YAML, refReader } from './contract.ts';
-import { deployedEnvs } from './deployment.ts';
+import { deployedEnvs, githubEnv } from './deployment.ts';
 import { globMatch } from './depth.ts';
 import { changedFiles, cleanEnv, git, rangeCount, remoteSlug, resolveCommit } from './git.ts';
 import { evidenceDir } from './record.ts';
@@ -274,9 +275,15 @@ function checkContractDrift(cwd: string, loaded: LoadedContract): DoctorFinding[
   return out;
 }
 
-function checkEnvMappingOffline(loaded: LoadedContract): DoctorFinding[] {
+function checkEnvMapping(loaded: LoadedContract, host: DoctorHost | null, slug: string | null): DoctorFinding[] {
   const out: DoctorFinding[] = [];
-  const envs = [...new Set(loaded.contract.agentic.flatMap(deployedEnvs))];
+  const byEnv = new Map<string, string[]>();
+  for (const c of loaded.contract.agentic) {
+    for (const env of deployedEnvs(c)) {
+      byEnv.set(env, [...(byEnv.get(env) ?? []), c.id]);
+    }
+  }
+  const envs = [...byEnv.keys()];
   for (const env of envs) {
     if (!Object.hasOwn(loaded.facts.environments, env)) {
       out.push(finding(
@@ -287,7 +294,79 @@ function checkEnvMappingOffline(loaded: LoadedContract): DoctorFinding[] {
       ));
     }
   }
+  if (envs.length === 0) { return out; }
+  if (host === null || slug === null) {
+    out.push(finding(
+      'env-mapping',
+      'info',
+      `skipped GitHub environment check (${slug === null ? 'origin is not a GitHub remote' : 'offline'})`,
+      null,
+      { network: true, skipped: true },
+    ));
+    return out;
+  }
+  const body = host.read(`repos/${slug}/environments`) as { environments?: { name?: unknown }[] } | null;
+  if (body === null || !Array.isArray(body.environments)) {
+    out.push(finding(
+      'env-mapping',
+      'info',
+      `could not read GitHub environments for ${slug}: skipped`,
+      null,
+      { network: true, skipped: true },
+    ));
+    return out;
+  }
+  const names = new Set(body.environments.map(e => e?.name).filter((n): n is string => typeof n === 'string'));
+  for (const env of envs) {
+    const mapped = githubEnv(env, loaded.contract.github_environments);
+    if (!names.has(mapped)) {
+      const checkIds = (byEnv.get(env) ?? []).join(', ');
+      out.push(finding(
+        'env-mapping',
+        'warn',
+        `edd deployment ${checkIds} will find no deployment in ${mapped}: map it in evidence.github_environments`,
+        `map ${env} in evidence.github_environments to an existing GitHub environment, or create ${mapped} on GitHub`,
+        { network: true },
+      ));
+    }
+  }
   return out;
+}
+
+function checkPrTarget(cwd: string, host: DoctorHost | null, slug: string | null): DoctorFinding[] {
+  if (!existsSync(join(cwd, '.github', 'workflows', 'evidence.yml'))) { return []; }
+  if (host === null || slug === null) {
+    return [finding(
+      'pr-target',
+      'info',
+      `skipped pull_request_target check (${slug === null ? 'origin is not a GitHub remote' : 'offline'})`,
+      null,
+      { network: true, skipped: true },
+    )];
+  }
+  const repo = host.read(`repos/${slug}`) as { visibility?: unknown } | null;
+  if (repo === null) {
+    return [finding(
+      'pr-target',
+      'info',
+      `could not read repository metadata for ${slug}: skipped`,
+      null,
+      { network: true, skipped: true },
+    )];
+  }
+  const policies = repo.visibility === 'public' ? readActionsPolicies((p, a) => host.read(p, a), slug) : null;
+  const verdict = pullRequestTargetVerdict(repo.visibility, policies);
+  if (verdict.allowed === true) { return []; }
+  if (verdict.allowed === null) {
+    return [finding('pr-target', 'info', verdict.reason, null, { network: true, skipped: true })];
+  }
+  return [finding(
+    'pr-target',
+    'error',
+    verdict.reason,
+    `${pullRequestTargetFix(verdict, true)} Run bun run git:policy verify to check ruleset parity.`,
+    { network: true },
+  )];
 }
 
 function defaultBaseRef(cwd: string, production: string): { ref: string, sha: string } | null {
@@ -457,7 +536,7 @@ function checkPrFlow(loaded: LoadedContract): DoctorFinding[] {
 }
 
 export function runDoctor(input: DoctorInput): DoctorFinding[] {
-  const { cwd, primary, loaded, listTests } = input;
+  const { cwd, primary, loaded, host, listTests } = input;
   const listPlaywright = input.listPlaywright ?? defaultListPlaywright;
   const files = testFiles(cwd);
   const scripts = readPackageScripts(cwd);
@@ -467,7 +546,8 @@ export function runDoctor(input: DoctorInput): DoctorFinding[] {
     ...checkAppPathsTests(loaded, files),
     ...checkTestsOutsideCi(cwd, loaded, files, scripts),
     ...checkContractDrift(cwd, loaded),
-    ...checkEnvMappingOffline(loaded),
+    ...checkEnvMapping(loaded, host, slug),
+    ...checkPrTarget(cwd, host, slug),
     ...checkSigning(cwd, loaded, slug),
     ...checkBackMerge(cwd, loaded),
     ...checkEvidenceDir(cwd, primary),
