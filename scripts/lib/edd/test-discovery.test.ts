@@ -150,4 +150,24 @@ describe('testFiles and covered on a fixture repo', () => {
     });
     expect(testFiles(r.dir)).toEqual(['src/ok.test.ts']);
   });
+
+  test('resolves --cwd sub-package scripts and script-spawned bun test calls', () => {
+    const r = makeRepo();
+    repos.push(r);
+    r.commit('chore: packages', {
+      'package.json': JSON.stringify({ scripts: { 'check:example': 'bun scripts/check-example.ts' } }),
+      'packages/scaffolder/package.json': JSON.stringify({ scripts: { test: 'bun test' } }),
+      'packages/scaffolder/tests/smoke.test.ts': 'export {};\n',
+      'packages/example/src/notes.test.ts': 'export {};\n',
+      'scripts/check-example.ts': 'const steps = [{ cmd: [\'bun\', \'test\', \'--preload\', \'./packages/example/setup.ts\', \'packages/example\'] }];\nexport { steps };\n',
+    });
+    const files = testFiles(r.dir);
+    const pkgSegs = parseTestSegments('bun run --cwd packages/scaffolder test', readPackageScripts(r.dir), r.dir);
+    expect(pkgSegs).toEqual([{ runner: 'bun', cwd: 'packages/scaffolder', filters: [], changed: false }]);
+    expect(covered(files, pkgSegs!, r.dir)).toEqual(['packages/scaffolder/tests/smoke.test.ts']);
+
+    const scriptSegs = parseTestSegments('bun run check:example', readPackageScripts(r.dir), r.dir);
+    expect(scriptSegs).toEqual([{ runner: 'bun', cwd: null, filters: ['packages/example'], changed: false }]);
+    expect(covered(files, scriptSegs!, r.dir)).toEqual(['packages/example/src/notes.test.ts']);
+  });
 });

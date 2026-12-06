@@ -1,7 +1,10 @@
 import type { LoadedContract } from './contract.ts';
+import type { ParsedTestCmd } from './test-discovery.ts';
 
-import { existsSync, lstatSync, mkdirSync, readlinkSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { isAbsolute, join, normalize, resolve } from 'node:path';
+
+import { parse as parseYaml } from 'yaml';
 
 import {
   claudeSkillsAliasPlan,
@@ -108,7 +111,7 @@ function checkTestsFound(cwd: string, loaded: LoadedContract, files: string[], s
   const out: DoctorFinding[] = [];
   for (const c of loaded.contract.agentic) {
     if (c.kind !== 'test-run' || !c.cmd) { continue; }
-    const parsed = parseTestSegments(c.cmd, scripts);
+    const parsed = parseTestSegments(c.cmd, scripts, cwd);
     if (parsed === null || parsed.length === 0) {
       out.push(finding('tests-found', 'info', `${c.id} command could not be parsed: not counted`));
       continue;
@@ -189,18 +192,73 @@ function checkAppPathsTests(loaded: LoadedContract, files: string[]): DoctorFind
   return out;
 }
 
+function workflowTriggersCi(onField: unknown): boolean {
+  if (typeof onField === 'string') { return onField === 'push' || onField === 'pull_request'; }
+  if (Array.isArray(onField)) { return onField.some(e => e === 'push' || e === 'pull_request'); }
+  if (onField !== null && typeof onField === 'object') {
+    return Object.hasOwn(onField, 'push') || Object.hasOwn(onField, 'pull_request');
+  }
+  return false;
+}
+
+function workflowTestSegments(cwd: string, scripts: Record<string, string>): ParsedTestCmd[] {
+  const dir = join(cwd, '.github', 'workflows');
+  if (!existsSync(dir)) { return []; }
+  let entries: string[];
+  try { entries = readdirSync(dir).filter(f => f.endsWith('.yml') || f.endsWith('.yaml')).sort(); }
+  catch { return []; }
+  const out: ParsedTestCmd[] = [];
+  for (const name of entries) {
+    let doc: unknown;
+    try { doc = parseYaml(readFileSync(join(dir, name), 'utf8')); }
+    catch { continue; }
+    if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) { continue; }
+    const record = doc as Record<string, unknown>;
+    if (!workflowTriggersCi(record.on)) { continue; }
+    const jobs = record.jobs;
+    if (jobs === null || typeof jobs !== 'object' || Array.isArray(jobs)) { continue; }
+    for (const job of Object.values(jobs as Record<string, unknown>)) {
+      if (job === null || typeof job !== 'object' || Array.isArray(job)) { continue; }
+      const jobObj = job as Record<string, unknown>;
+      const defaults = jobObj.defaults as { run?: { 'working-directory'?: unknown } } | undefined;
+      const jobDir = typeof defaults?.run?.['working-directory'] === 'string' ? defaults.run['working-directory'].trim() : null;
+      const steps = Array.isArray(jobObj.steps) ? jobObj.steps : [];
+      for (const step of steps) {
+        if (step === null || typeof step !== 'object' || Array.isArray(step)) { continue; }
+        const stepObj = step as Record<string, unknown>;
+        if (typeof stepObj.run !== 'string') { continue; }
+        const stepDir = typeof stepObj['working-directory'] === 'string' ? stepObj['working-directory'].trim() : jobDir;
+        const runCwd = stepDir ? join(cwd, stepDir) : cwd;
+        const runScripts = stepDir ? readPackageScripts(runCwd) : scripts;
+        for (const rawLine of stepObj.run.split('\n')) {
+          const line = rawLine.trim();
+          if (line === '' || line.startsWith('#')) { continue; }
+          const parsed = parseTestSegments(line, runScripts, runCwd);
+          if (parsed === null) { continue; }
+          for (const seg of parsed) {
+            if (seg.runner !== 'bun' || seg.changed) { continue; }
+            out.push(stepDir ? { ...seg, cwd: seg.cwd ? join(stepDir, seg.cwd).replace(/\\/g, '/') : stepDir.replace(/\\/g, '/') } : seg);
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
 function checkTestsOutsideCi(cwd: string, loaded: LoadedContract, files: string[], scripts: Record<string, string>): DoctorFinding[] {
   if (files.length === 0) { return []; }
   const ciChecks = loaded.contract.static.filter(s => s.where.includes('ci'));
-  const bunSegments = [];
+  const bunSegments: ParsedTestCmd[] = [];
   for (const s of ciChecks) {
     const reach = reachedScripts([s.cmd], scripts);
-    const parsed = parseTestSegments(s.cmd, scripts);
+    const parsed = parseTestSegments(s.cmd, scripts, cwd);
     if (reach.opaque || parsed === null || parsed.some(p => p.runner !== 'bun')) {
       return [finding('tests-outside-ci', 'info', `CI static check ${s.id} could not be parsed as bun test: skipping coverage check to avoid false positives`)];
     }
     bunSegments.push(...parsed);
   }
+  bunSegments.push(...workflowTestSegments(cwd, scripts));
   const hit = new Set(covered(files, bunSegments, cwd));
   const uncovered = files.filter(f => !hit.has(f));
   if (uncovered.length === 0) { return []; }

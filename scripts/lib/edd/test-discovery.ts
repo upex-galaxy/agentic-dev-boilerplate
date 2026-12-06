@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
 
 import { globMatch } from './depth.ts';
@@ -227,7 +227,28 @@ function parsePlaywrightArgs(words: string[], start: number, initialCwd: string 
   return { runner: 'playwright', cwd, filters, changed };
 }
 
-function resolveSegment(words: string[], scripts: Record<string, string>, seen: Set<string>, depth: number): { kind: 'tests', parsed: ParsedTestCmd[] } | { kind: 'non-test' } | { kind: 'opaque' } {
+function scriptBunTests(filePath: string, initialCwd: string | null): ParsedTestCmd[] {
+  if (!existsSync(filePath)) { return []; }
+  let text: string;
+  try {
+    if (!statSync(filePath).isFile()) { return []; }
+    text = readFileSync(filePath, 'utf8');
+  }
+  catch { return []; }
+  const out: ParsedTestCmd[] = [];
+  const callPattern = /\[\s*(?:'bun'|"bun")\s*,\s*(?:'test'|"test")((?:\s*,\s*(?:'[^'\\]*'|"[^"\\]*"))*)\s*(?:,\s*)?\]/g;
+  for (const match of text.matchAll(callPattern)) {
+    const args: string[] = [];
+    for (const argMatch of (match[1] ?? '').matchAll(/'([^'\\]*)'|"([^"\\]*)"/g)) {
+      const value = argMatch[1] ?? argMatch[2];
+      if (value !== undefined) { args.push(value); }
+    }
+    out.push(parseBunTestArgs(args, 0, initialCwd));
+  }
+  return out;
+}
+
+function resolveSegment(words: string[], scripts: Record<string, string>, seen: Set<string>, depth: number, cwd: string | null): { kind: 'tests', parsed: ParsedTestCmd[] } | { kind: 'non-test' } | { kind: 'opaque' } {
   if (words.length === 0 || depth > MAX_SCRIPT_DEPTH) { return { kind: 'opaque' }; }
   const first = words[0];
   if (first === 'env' || /^\w+=/.test(first) || ['sh', 'bash', 'zsh'].includes(first)) { return { kind: 'opaque' }; }
@@ -270,14 +291,22 @@ function resolveSegment(words: string[], scripts: Record<string, string>, seen: 
   }
   const target = words[i];
   if (target === undefined) { return { kind: 'opaque' }; }
-  const isScriptCall = explicitRun || (bin === 'npm' && NPM_SHORT.has(target)) || Object.hasOwn(scripts, target);
+  const targetDir = preCwd !== null && cwd !== null ? join(cwd, preCwd) : cwd;
+  const targetScripts = preCwd !== null && cwd !== null ? readPackageScripts(targetDir!) : scripts;
+  const isScriptCall = explicitRun || (bin === 'npm' && NPM_SHORT.has(target)) || Object.hasOwn(targetScripts, target);
   if (!isScriptCall) {
-    return bin === 'bun' ? { kind: 'non-test' } : { kind: 'opaque' };
+    if (bin === 'bun') {
+      const scriptPath = targetDir !== null ? join(targetDir, target) : null;
+      const spawned = scriptPath !== null ? scriptBunTests(scriptPath, preCwd) : [];
+      return spawned.length > 0 ? { kind: 'tests', parsed: spawned } : { kind: 'non-test' };
+    }
+    return { kind: 'opaque' };
   }
-  if (!Object.hasOwn(scripts, target) || seen.has(target)) { return { kind: 'opaque' }; }
+  const seenKey = preCwd !== null && cwd !== null ? `${preCwd}:${target}` : target;
+  if (!Object.hasOwn(targetScripts, target) || seen.has(seenKey)) { return { kind: 'opaque' }; }
   const nextSeen = new Set(seen);
-  nextSeen.add(target);
-  const sub = parseTestSegmentsInternal(scripts[target], scripts, nextSeen, depth + 1);
+  nextSeen.add(seenKey);
+  const sub = parseTestSegmentsInternal(targetScripts[target], targetScripts, nextSeen, depth + 1, targetDir);
   if (sub === null) { return { kind: 'opaque' }; }
   if (preCwd === null) { return { kind: 'tests', parsed: sub }; }
   const baseCwd = preCwd;
@@ -287,24 +316,24 @@ function resolveSegment(words: string[], scripts: Record<string, string>, seen: 
   };
 }
 
-function parseTestSegmentsInternal(cmd: string, scripts: Record<string, string>, seen: Set<string>, depth: number): ParsedTestCmd[] | null {
+function parseTestSegmentsInternal(cmd: string, scripts: Record<string, string>, seen: Set<string>, depth: number, cwd: string | null): ParsedTestCmd[] | null {
   const segs = splitAndSegments(cmd);
   if (segs === null) { return null; }
   const out: ParsedTestCmd[] = [];
   for (const words of segs) {
-    const res = resolveSegment(words, scripts, seen, depth);
+    const res = resolveSegment(words, scripts, seen, depth, cwd);
     if (res.kind === 'opaque') { return null; }
     if (res.kind === 'tests') { out.push(...res.parsed); }
   }
   return out;
 }
 
-export function parseTestSegments(cmd: string, scripts: Record<string, string> = {}): ParsedTestCmd[] | null {
-  return parseTestSegmentsInternal(cmd, scripts, new Set(), 0);
+export function parseTestSegments(cmd: string, scripts: Record<string, string> = {}, cwd: string | null = null): ParsedTestCmd[] | null {
+  return parseTestSegmentsInternal(cmd, scripts, new Set(), 0, cwd);
 }
 
-export function parseTestCmd(cmd: string, scripts: Record<string, string> = {}): ParsedTestCmd | null {
-  const segs = parseTestSegments(cmd, scripts);
+export function parseTestCmd(cmd: string, scripts: Record<string, string> = {}, cwd: string | null = null): ParsedTestCmd | null {
+  const segs = parseTestSegments(cmd, scripts, cwd);
   if (segs === null || segs.length === 0) { return null; }
   if (segs.length === 1) { return segs[0]; }
   const first = segs[0];

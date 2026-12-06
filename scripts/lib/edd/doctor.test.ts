@@ -216,6 +216,34 @@ describe('D3 tests-outside-ci', () => {
     expect(findings).toHaveLength(1);
     expect(findings[0].severity).toBe('info');
   });
+
+  test('counts tests run by CI workflows and script-spawned bun test commands while still warning on uncovered dirs', () => {
+    const { r } = cleanRepo({
+      yaml: `harnesses: [codex]\n${projectYaml(`evidence:
+  static:
+    - { id: unit, cmd: 'bun test ./scripts', where: [ci] }
+    - { id: gates, cmd: 'bun run gates', where: [ci] }
+  agentic: []
+  depth:
+    default: none
+`, 'forbidden')}`,
+      files: {
+        'package.json': JSON.stringify({ scripts: { gates: 'bun scripts/check-example.ts' } }),
+        'scripts/check-example.ts': 'export const cmd = [\'bun\', \'test\', \'--preload\', \'./packages/example/setup.ts\', \'packages/example\'];\n',
+        'packages/example/src/notes.test.ts': 'export {};\n',
+        'packages/scaffolder/package.json': JSON.stringify({ scripts: { test: 'bun test' } }),
+        'packages/scaffolder/tests/smoke.test.ts': 'export {};\n',
+        '.github/workflows/ci.yml': 'name: CI\non:\n  pull_request:\n  push:\njobs:\n  scaffolder:\n    steps:\n      - name: Scaffolder tests\n        run: bun run --cwd packages/scaffolder test\n',
+      },
+    });
+    expect(run(r).filter(f => f.id === 'tests-outside-ci')).toEqual([]);
+
+    r.commit('test: uncovered', { 'tests/stray.test.ts': 'export {};\n' });
+    const findings = run(r).filter(f => f.id === 'tests-outside-ci');
+    expect(findings).toHaveLength(1);
+    expect(findings[0].severity).toBe('warn');
+    expect(findings[0].message).toContain('1 test files under tests/ never run in CI');
+  });
 });
 
 describe('D4 contract-drift', () => {
