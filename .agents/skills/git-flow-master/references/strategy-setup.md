@@ -178,7 +178,7 @@ Three rules for this step:
 2. A refusal to loosen is a result and not an obstacle. `apply` blocks any change that removes a guard, lowers the approval bar, turns off code-owner review or widens the allowed merge methods. If `--allow-loosening` is needed, say exactly which guard is being given up and get a yes for that specific thing (human gate 5).
 3. Drift has three resolutions, and changing the host is only one of them. The yaml may be the wrong side. Or the divergence is intended, and then it is recorded in `git_strategy.policy.accepted_divergences` (`.agents/project.yaml`, one entry per `verify` finding field, each with a reason; `references/ruleset-parity.md` §2b). `verify` then reports it as ACCEPTED, and a later session stops raising it again. The project's own `.agents/instructions/agent-project.md` under `## Git Strategy (this repository)` may add prose context, but the acceptance does not live there.
 
-The mapping table, the derived fields, and what the tool deliberately leaves unmanaged (`bypass_actors`, `CODEOWNERS`, org-level rulesets) are in `references/ruleset-parity.md`.
+The mapping table, the derived fields, the delivery-preset ruleset settings (`continuous` and `semi-continuous`: "Require a pull request before merging" on, "Required approvals" `0`, "Require approval of the most recent reviewable push" off because GitHub never lets a PR author approve their own pull request; `team-review`: "Required approvals" `>= 1` and "Require approval of the most recent reviewable push" on), and what the tool deliberately leaves unmanaged (`bypass_actors`, `CODEOWNERS`, org-level rulesets) are in `references/ruleset-parity.md`.
 
 ---
 
