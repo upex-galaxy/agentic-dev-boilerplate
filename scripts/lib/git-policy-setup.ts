@@ -219,7 +219,7 @@ export function setupDefaults(gs: GitStrategy, gateReady: boolean): SetupAnswers
   const merge = gs.policy?.merge_mode;
   return {
     strategy: STRATEGIES.includes(gs.strategy) ? gs.strategy : 'solo-main',
-    push: chosen && typeof push === 'string' && pushValues(gateReady).includes(push) ? push : (gateReady ? 'evidence' : 'confirm'),
+    push: chosen && typeof push === 'string' && pushValues(gateReady).includes(push) ? push : 'forbidden',
     merge: chosen && typeof merge === 'string' && MERGE_MODES.includes(merge) ? merge : 'auto',
   };
 }
@@ -228,7 +228,7 @@ export function setupQuestions(gs: GitStrategy, lang: Lang, gateReady: boolean):
   const d = setupDefaults(gs, gateReady);
   return [
     { id: 'strategy', title: TITLES.strategy[lang], choices: choices(STRATEGY_COPY, STRATEGIES, lang, 'solo-main'), default: d.strategy },
-    { id: 'push', title: TITLES.push[lang], choices: choices(PUSH_COPY, pushValues(gateReady), lang, gateReady ? 'evidence' : 'confirm'), default: d.push },
+    { id: 'push', title: TITLES.push[lang], choices: choices(PUSH_COPY, pushValues(gateReady), lang, 'forbidden'), default: d.push },
     { id: 'merge', title: TITLES.merge[lang], choices: choices(MERGE_COPY, MERGE_MODES, lang, 'auto'), default: d.merge },
   ];
 }
@@ -274,8 +274,8 @@ function presetShape(gs: GitStrategy, strategy: string): string[] {
   return presetChain(withAnswers(gs, { strategy, push: 'forbidden', merge: 'auto' }));
 }
 
-export function presetPolicy(gs: GitStrategy, strategy: string): { push: string, merge: string } {
-  return presetShape(gs, strategy).length > 1 ? { push: 'forbidden', merge: 'auto' } : { push: 'evidence', merge: 'auto' };
+export function presetPolicy(_gs: GitStrategy, _strategy: string): { push: string, merge: string } {
+  return { push: 'forbidden', merge: 'auto' };
 }
 
 function continuousMap(gs: GitStrategy): Record<string, Record<string, unknown>> | null {
@@ -894,15 +894,9 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
     p(badIntegration);
     return 1;
   }
-  if (preset && presetShape(gs, strategy).length === 1) {
-    if (!deps.gateReady) {
-      p('Continuous on one branch pushes on evidence, which needs the evidence gate (scripts/edd.ts and the edd package.json script); this repository does not have it.');
-      return 1;
-    }
-    if (branchPolicyDeclared(gs)) {
-      p('Continuous writes no branch_policy on a one-branch repository, and .agents/project.yaml declares one: remove git_strategy.branch_policy, then re-run.');
-      return 1;
-    }
+  if (preset && presetShape(gs, strategy).length === 1 && branchPolicyDeclared(gs)) {
+    p('Continuous writes no branch_policy on a one-branch repository, and .agents/project.yaml declares one: remove git_strategy.branch_policy, then re-run.');
+    return 1;
   }
   while (conflict(answers) !== null) {
     p(conflict(answers) ?? '');

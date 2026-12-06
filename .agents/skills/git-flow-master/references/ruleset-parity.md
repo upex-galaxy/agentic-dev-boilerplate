@@ -110,6 +110,8 @@ How the delivery presets map to GitHub ruleset PR settings (GitHub never lets a 
 | `semi-continuous` | stop before production for the owner's OK, then the agent merges | on (`pull_request` rule present) | `0` | off (`require_last_push_approval: false`) |
 | `team-review` | other humans approve each pull request on GitHub | on (`pull_request` rule present) | `>= 1` | on (`require_last_push_approval: true`) |
 
+Solo-main exception: `git:policy setup --preset continuous` offers the PR flow (`forbidden` + `merge_mode: auto`, required approvals `0`, last-push approval off) on single-branch repositories as well. A single-branch repository that deliberately opts in by declaring `direct_push_to_protected: evidence` omits the `pull_request` rule on the host and gates direct pushes with the local pre-push gate (`bun run edd gate`).
+
 `required_status_checks` is derived only for `auto` and `human-approves`, and only when the branch is PR-gated or `policy.admin_bypass` is `true`. The contexts are `edd/evidence` plus every contract static check whose `where` includes `ci` (`evidence.static[].id`). Contexts already on the host that the contract does not name are kept. `strict_required_status_checks_policy` stays as the host has it and defaults to `false`.
 
 The repo-settings patch writes `allow_auto_merge` only in the same call that sets `required_status_checks`. Auto-merge on a base that requires no check is the failure mode: `gh pr merge --auto` finds the PR immediately mergeable and merges it at once, red or not.
