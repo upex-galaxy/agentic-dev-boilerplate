@@ -1,14 +1,14 @@
 {
   "description": "Files byte-identical in agentic-qa-boilerplate and agentic-dev-boilerplate (installer-ui owner answer Q8). Checked by `bun run shared:check`; re-hash with `--write`; header of scripts/shared-check.ts says how a change travels.",
   "files": {
-    ".agents/skills/edd/SKILL.md": "a3f0b552840aee12884a8d3bf23f5535916855e56322e2bb644fb680b9c66905",
+    ".agents/skills/edd/SKILL.md": "388fbe0443351d925d34a0b2ef8bd54fcf64b30a72e2d8e214cc9d114d86ec1d",
     ".agents/skills/edd/evals/evals.json": "7c283d6f4e1c8a102f874b78ba161b3601c968f15b809989103b3e4c907eb63c",
-    ".agents/skills/edd/references/contract.md": "6dfae0198d6130295ad9064ace610ae054c6e33f9bc625dee8891e866fe15723",
+    ".agents/skills/edd/references/contract.md": "c685ca5d9ae9e35a1338f450c482275f79cbf437e897913894a03638d745c323",
     ".agents/skills/edd/references/flows.md": "1619ec7720ddfb6a98dd22a6a1f282fd123b888d7a7dbfbde4cfe86a23175bbf",
     ".agents/skills/edd/references/gotchas.md": "4d932835a0c4be34764bf06b479739a0b19b7b7d34a6bd9943303c7a6da9bbe7",
-    ".agents/skills/edd/references/human-gates.md": "f305297ca5f7cd4cbb2f7ce64dedd578702f176303bf41fac52ff5530c613aa4",
+    ".agents/skills/edd/references/human-gates.md": "b799efff18c26ab38b3e50243978a366943a4264babff6bde6993216a61d4947",
     ".agents/skills/edd/references/record-and-signature.md": "529c46f366e651802196582005e3e9e3d7b70a922dd85f1a0f2d2f6bca61af43",
-    ".agents/skills/edd/references/tester-recipe.md": "b696c59f395f418d33ce1f7a1fb78f1d622b070545aedbbcd063f356d2ef248c",
+    ".agents/skills/edd/references/tester-recipe.md": "060dbdc43e044bf0d138a223481e819f1b68ef4cc6500854a3d2c8cba0b9b709",
     ".agents/skills/edd/references/waiting.md": "6a4a1bebd0822d2866da33fd09ba895326e3d291c83968beb7d268e3b03ff4c5",
     ".agents/skills/edd/scripts/fixtures/pr-closed.json": "89f367771ecde08adc62842db29093dc03082782490d8f8a9c02a831a0adb66e",
     ".agents/skills/edd/scripts/fixtures/pr-merged.json": "f9f2f6829c07be3cfcff9f46a5008f414682ce5612d5232229a2db7967289db4",

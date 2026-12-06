@@ -47,6 +47,8 @@ This file is the doctrine and fits any repository, application code or test code
 
 ## How a delivery runs
 
+Run `bun run edd doctor` after setup or a sync and before the first PR in a repository to verify the contract, test discovery, signers, branches and host policy without blocking a push.
+
 The branching strategy in `git_strategy` picks one of three flows. `references/flows.md` has each one as a sequence, with who acts, what gates it and what happens on failure.
 
 | Strategy shape | Flow | What a person does |
