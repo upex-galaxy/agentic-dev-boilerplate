@@ -66,7 +66,7 @@ A ruleset named `EDD ...` that no group names any more (a renamed or removed gro
 
 ### 2b. Accepted divergences: intended disagreement, formally declared
 
-Sometimes both sides are right on purpose: a repo can declare `direct_push_to_protected: allowed` (how work actually lands: the admin credential is on the bypass list) while the host keeps a `pull_request` rule (protecting every non-bypass contributor). The pair is a decision to record, and there is no drift to fix.
+Sometimes both sides are right on purpose: a repo can declare `direct_push_to_protected: evidence` (the declared solo-main exception, how work actually lands: the admin credential is on the bypass list and pushes once the pre-push evidence gate passes) while the host keeps a `pull_request` rule (protecting every non-bypass contributor). The pair is a decision to record, and there is no drift to fix.
 
 Declare it in `.agents/project.yaml`:
 
