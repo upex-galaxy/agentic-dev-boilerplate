@@ -386,7 +386,7 @@ async function gate(): Promise<number> {
     const trustedAt = fromDefault && def.tip ? def.tip : base;
     const loaded = typeof tried === 'string' ? wt : tried;
     if (typeof tried !== 'string') {
-      if (loaded.facts.protected.includes(branch) && pushPolicyOf(loaded.facts, branch) === 'forbidden') {
+      if (!isZeroOid(r.remoteSha) && loaded.facts.protected.includes(branch) && pushPolicyOf(loaded.facts, branch) === 'forbidden') {
         say(`edd gate: FAIL ${r.localSha.slice(0, 12)} -> ${r.remoteRef}: direct push to ${branch} is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)`);
         failed = true;
         continue;

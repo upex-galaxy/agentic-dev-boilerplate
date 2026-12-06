@@ -6,7 +6,7 @@ Two policy keys decide who lets a change land: `git_strategy.policy.direct_push_
 
 | `direct_push_to_protected` | A direct push to a protected branch |
 |---|---|
-| `forbidden` | never; the change goes through a PR |
+| `forbidden` | never; the change goes through a PR. The pre-push gate refuses a direct push to an existing protected branch on the remote (it does not apply to the push that creates the branch) |
 | `confirm` | ask the user before every push |
 | `allowed` | push without asking and without a gate (a standing authorization) |
 | `evidence` | declared solo-main exception: push without asking, and only when the pre-push gate passes. On fail: no push, no question; fix and retry |

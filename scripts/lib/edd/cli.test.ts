@@ -183,6 +183,26 @@ describe('policy reading in the gate', () => {
     }
   });
 
+  test('forbidden refuses a direct push when the remote protected branch exists and allows the push that creates it', () => {
+    const forbiddenMsg = 'direct push to main is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)';
+    for (const yaml of [
+      `project:\n  project_name: x\n${contract('true')}`,
+      projectYaml(contract('true'), 'forbidden'),
+    ]) {
+      const r = makeRepo();
+      repos.push(r);
+      const head = r.commit('chore: init', { '.agents/project.yaml': yaml });
+      expect(run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${'0'.repeat(40)}\n`)).toEqual({ code: 0, out: '' });
+      expect(records(r.dir)).toEqual([]);
+      r.git('update-ref', 'refs/remotes/origin/main', head);
+      const next = r.commit('feat: x', { 'app/a.ts': '1\n' });
+      const res = run(r.dir, ['gate'], `refs/heads/main ${next} refs/heads/main ${head}\n`);
+      expect(res.code).toBe(1);
+      expect(res.out).toContain(forbiddenMsg);
+      expect(records(r.dir)).toEqual([]);
+    }
+  });
+
   test('with no evidence: block the shipped default runs and the failure says what to declare', () => {
     const r = makeRepo();
     repos.push(r);
