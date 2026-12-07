@@ -9,7 +9,7 @@ import { parse as parseYaml } from 'yaml';
 
 import { parseGitPolicyQuestions } from '../../cli/install.ts';
 import { validateBranchPolicy } from './edd/branch-policy.ts';
-import { DEFAULT_GATE_PATHS, defaultStatic, EXTRAS, loadContract } from './edd/contract.ts';
+import { CORE_GATE_PATHS, defaultStatic, EXTRAS, loadContract } from './edd/contract.ts';
 
 import {
   assessPreflight,
@@ -962,7 +962,7 @@ describe('gate paths and extras for setup (EDD step 5, PR C)', () => {
   });
 
   test('a core contract without gate_paths uses the default gate paths; the depth preset without human.paths and no block give none', () => {
-    expect(gatePaths({ evidence: { tests: [{ id: 'unit', cmd: 'bun test', paths: ['src/**'] }] } })).toEqual(DEFAULT_GATE_PATHS);
+    expect(gatePaths({ evidence: { tests: [{ id: 'unit', cmd: 'bun test', paths: ['src/**'] }] } })).toEqual(CORE_GATE_PATHS);
     expect(gatePaths({ evidence: { agentic: [] } })).toEqual([]);
     expect(gatePaths({ evidence: { tests: [], agentic: [] } })).toEqual([]);
     expect(gatePaths({})).toEqual([]);
@@ -1117,7 +1117,7 @@ describe('new projects get the core contract; a chosen contract is kept', () => 
 describe('coreTestPaths: the core test covers every tracked source directory', () => {
   test('derives the paths from existing dirs and root files, leaves gate-only dirs out, and always names middleware.ts and supabase/migrations', () => {
     const files = ['cli/install.ts', 'scripts/lib/edd/contract.ts', 'scripts/agents-setup.ts', 'kata-eslint-plugin.js', 'packages/ui/src/a.tsx', '.agents/hooks/route.ts', '.agents/skills/acli/scripts/x.test.ts', '.agents/project.yaml', '.husky/pre-push', '.github/workflows/ci.yml', 'eslint.config.js', 'docs/a.md', 'README.md', 'middleware.ts', 'guard-eslint-plugin.js'];
-    expect(coreTestPaths(files)).toEqual(['.agents/hooks/**', '.agents/skills/**', 'cli/**', 'guard-eslint-plugin.js', 'middleware.ts', 'packages/**', 'scripts/**', 'supabase/migrations/**']);
+    expect(coreTestPaths(files)).toEqual(['.agents/hooks/**', '.agents/skills/**', 'cli/**', 'middleware.ts', 'packages/**', 'scripts/**', 'supabase/migrations/**']);
     expect(coreTestPaths(['src/a.ts', 'supabase/migrations/1_init.sql', 'supabase/seed.sql'])).toEqual(['src/**', 'supabase/**', 'middleware.ts']);
   });
 

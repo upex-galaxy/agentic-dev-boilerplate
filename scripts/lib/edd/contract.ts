@@ -65,7 +65,9 @@ export type Reader = (path: string) => string | null;
 export const PROJECT_YAML = '.agents/project.yaml';
 export const ALLOWED_SIGNERS = '.agents/edd/allowed_signers';
 
-export const DEFAULT_GATE_PATHS = ['.github/workflows/**', '.husky/**', 'scripts/edd.ts', 'scripts/lib/edd/**', 'scripts/git-policy.ts', '.agents/edd/**', 'CODEOWNERS', '.agents/skills/*/evidence.yaml', '**/eslint.config*', 'kata-eslint-plugin.js', '**/tsconfig*.json', '**/.prettierrc*', '**/prettier.config.*', '**/.prettierignore', '**/.editorconfig', '**/bunfig.toml', '**/.oxlintrc*.json'];
+export const DEFAULT_GATE_PATHS = ['.github/workflows/**', '.husky/**', 'scripts/edd.ts', 'scripts/lib/edd/**', 'scripts/git-policy.ts', '.agents/edd/**', 'CODEOWNERS', '.agents/skills/*/evidence.yaml', '**/eslint.config*', 'kata-eslint-plugin.js', 'guard-eslint-plugin.js', '**/tsconfig*.json', '**/.prettierrc*', '**/prettier.config.*', '**/.prettierignore', '**/.editorconfig', '**/bunfig.toml', '**/.oxlintrc*.json'];
+export const DEPENDENCY_GATE_PATHS = ['**/package.json', '**/bun.lock', '**/bun.lockb', '**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml'];
+export const CORE_GATE_PATHS = [...DEFAULT_GATE_PATHS, ...DEPENDENCY_GATE_PATHS];
 export const DEFAULT_GATE_KEYS = ['evidence', 'git_strategy.strategy', 'git_strategy.branches', 'git_strategy.protected', 'git_strategy.policy'];
 export const ALWAYS_GATE_KEYS = [...DEFAULT_GATE_KEYS, 'git_strategy.branch_policy', 'git_strategy.delivery', 'git_strategy.decisions.promote_method'];
 export const DEFAULT_PUSH_POLICY = 'forbidden';
@@ -77,7 +79,7 @@ const DEFAULT_STATIC: { id: string, keys: string[] }[] = [
   { id: 'unit', keys: ['test:unit', 'unit', 'test'] },
 ];
 
-export const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|go|rs|rb|java|kt|swift|php|cs|sql|sh|css|html)$/;
+export const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|go|rs|rb|java|kt|swift|php|cs|sql|sh|css|scss|sass|less|html)$/;
 
 export class ContractError extends Error {}
 
@@ -369,7 +371,7 @@ export function normalizeCore(ev: Record<string, unknown>, frags: { where: strin
     agentic: [...tests, ...app],
     depth: { default: 'none', rules: [{ paths: covered, depth: 'standard' }] },
     human: {
-      paths: ev.gate_paths === undefined || ev.gate_paths === null ? DEFAULT_GATE_PATHS : strings(ev.gate_paths, 'evidence.gate_paths'),
+      paths: ev.gate_paths === undefined || ev.gate_paths === null ? CORE_GATE_PATHS : strings(ev.gate_paths, 'evidence.gate_paths'),
       keys: DEFAULT_GATE_KEYS,
     },
     review: reviewBlock(ev),

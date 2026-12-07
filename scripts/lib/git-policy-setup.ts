@@ -49,7 +49,7 @@ import {
   tipCheckRuns,
 } from '../git-policy.ts';
 import { validateBranchPolicy } from './edd/branch-policy.ts';
-import { canonical, contractShape, DEFAULT_GATE_PATHS, defaultStatic, loadContract, PROJECT_YAML, SOURCE_FILE } from './edd/contract.ts';
+import { canonical, contractShape, CORE_GATE_PATHS, defaultStatic, loadContract, PROJECT_YAML, SOURCE_FILE } from './edd/contract.ts';
 import { globMatch } from './edd/depth.ts';
 import { LOCAL_STRATEGIES } from './git-policy-local.ts';
 
@@ -349,7 +349,7 @@ export const CORE_ALWAYS_PATHS = ['middleware.ts', 'supabase/migrations/**'];
 export function coreTestPaths(files: string[] | null, exists: (path: string) => boolean = () => false): string[] {
   const keys = new Set<string>();
   for (const f of files ?? []) {
-    if (!SOURCE_FILE.test(f) || DEFAULT_GATE_PATHS.some(g => globMatch(g, f))) { continue; }
+    if (!SOURCE_FILE.test(f) || CORE_GATE_PATHS.some(g => globMatch(g, f))) { continue; }
     const parts = f.split('/');
     if (parts.length === 1) { keys.add(f); }
     else if (parts[0]?.startsWith('.') && parts.length > 2) { keys.add(`${parts[0]}/${parts[1]}/**`); }
@@ -663,7 +663,7 @@ function isCore(ev: unknown): boolean {
 export function gatePaths(doc: unknown): string[] {
   const ev = (doc as { evidence?: { gate_paths?: unknown, human?: { paths?: unknown } } } | null)?.evidence;
   if (ev === null || typeof ev !== 'object') { return []; }
-  return globList(ev.gate_paths) ?? globList(ev.human?.paths) ?? (isCore(ev) ? [...DEFAULT_GATE_PATHS] : []);
+  return globList(ev.gate_paths) ?? globList(ev.human?.paths) ?? (isCore(ev) ? [...CORE_GATE_PATHS] : []);
 }
 
 export function codeownersLines(paths: string[], owner: string): string[] {

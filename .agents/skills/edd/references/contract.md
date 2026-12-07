@@ -17,7 +17,7 @@ A block that mixes core keys with depth preset keys, a core block with `promote`
 | `evidence.static` | `{id, cmd, where}` rows | `where` missing means `pre-push` and `ci` (the depth preset keeps an empty list there) |
 | `evidence.tests` | `{id, cmd, paths, envs, tool, allow_empty}` rows | at least one; `cmd` and `paths` required; `envs` defaults to `[local]`; `allow_empty` as for an agentic `test-run`; `kind`, `min_depth` and `stage` are depth preset keys and an error here |
 | `evidence.app` | `{id, kind, tool, envs, paths, cmd}` rows | evidence a test run cannot give (`screenshots`, `api-calls`); asked at `standard` when the change touches `paths` (required); never `test-run` (declare it under `tests`) and no `allow_empty`. A test file that a test routes still asks that test instead (gotcha 7) |
-| `evidence.gate_paths` | the gate paths | absent: the gate script's defaults. A change to one is marked in the record and, when no test covers it, asks every test |
+| `evidence.gate_paths` | the gate paths | absent: `CORE_GATE_PATHS` in the gate script, which is `DEFAULT_GATE_PATHS` plus the dependency manifests and lockfiles (`DEPENDENCY_GATE_PATHS`), so a dependency bump with no test covering it asks every test; the depth preset's `human.paths` default stays `DEFAULT_GATE_PATHS`. A change to one is marked in the record and, when no test covers it, asks every test |
 | `evidence.github_environments` | as in "Keys" below | turns on the `deployments` extra |
 
 Extras are off until their key is declared. `bun run edd plan` and `bun run edd doctor` (`contract-shape`) print the shape and the extras it turns on:
