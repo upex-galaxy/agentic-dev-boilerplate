@@ -1,4 +1,5 @@
 import type { ActionsWorkflowPermissions, GitStrategy, PullRequestTargetVerdict, RefPlan, Rule, YamlEdit } from '../git-policy.ts';
+import type { Extra } from './edd/contract.ts';
 
 import process from 'node:process';
 
@@ -48,7 +49,7 @@ import {
   tipCheckRuns,
 } from '../git-policy.ts';
 import { validateBranchPolicy } from './edd/branch-policy.ts';
-import { canonical, contractShape, DEFAULT_GATE_PATHS, defaultStatic, EXTRAS, loadContract, PROJECT_YAML } from './edd/contract.ts';
+import { canonical, contractShape, DEFAULT_GATE_PATHS, defaultStatic, loadContract, PROJECT_YAML } from './edd/contract.ts';
 import { LOCAL_STRATEGIES } from './git-policy-local.ts';
 
 export type Lang = 'es' | 'en';
@@ -146,7 +147,7 @@ const COMING_NOTE: Record<Lang, string> = {
   es: 'Llegan más adelante, todavía no se pueden elegir: Semi-Continuo (una persona aprueba cada release a producción) y Team Review (una persona aprueba cada pull request).',
 };
 
-export type ExtraPreset = typeof EXTRAS[number] | 'host-rulesets';
+export type ExtraPreset = Extra | 'host-rulesets';
 
 export const EXTRA_PRESETS: Record<ExtraPreset, string> = {
   'depth': 'declare evidence.agentic, depth and human by hand (the depth preset); setup never rewrites an existing contract',
@@ -359,7 +360,7 @@ export function coreEvidenceBlock(deps: Pick<SetupDeps, 'readFile' | 'exists'>):
 
 export function replaceEvidenceBlock(text: string, block: string): string {
   const lines = text.split('\n');
-  const start = lines.findIndex(l => /^evidence:/.test(l));
+  const start = lines.findIndex(l => l.startsWith('evidence:'));
   let out: string;
   if (start === -1) {
     out = `${text.replace(/\n*$/, '')}\n\n${block}\n`;
