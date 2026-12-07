@@ -856,3 +856,17 @@ describe('an agentic check may declare the command its tester runs', () => {
     expect(() => loadContract(treeReader(r.dir), 'wt')).toThrow('allow_empty applies to test-run checks only');
   });
 });
+
+describe('the contract digest of the boilerplates stays the same', () => {
+  const dir = join(import.meta.dir, '..', 'fixtures', 'edd-digest');
+  const reader = (files: Record<string, string>) => (p: string): string | null => (p in files ? readFileSync(join(dir, files[p]), 'utf8') : null);
+
+  test.each([
+    ['dev', { [PROJECT_YAML]: 'dev.project.yaml', '.agents/skills/sprint-development/evidence.yaml': 'dev.sprint-development.evidence.yaml' }, 'sha256:e99ab875d99d291c1f3ff6fb2737f0ff139cbf367edb0e0d9f13b341e5157a4f'],
+    ['qa', { [PROJECT_YAML]: 'qa.project.yaml' }, 'sha256:07157d24f97dde0b41e6c0e2ee734018c9d79936f2341f98a99b86b86ef6e104'],
+  ] as const)('%s', (_, files, digest) => {
+    const loaded = loadContract(reader(files), 'fixture');
+    expect(loaded.digest).toBe(digest);
+    expect(contractDigest(loaded.contract)).toBe(digest);
+  });
+});
