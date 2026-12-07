@@ -14,6 +14,11 @@ export const STAGES = ['change', 'promote', 'post-deploy'] as const;
 export type Stage = typeof STAGES[number];
 export const UNMATCHED = ['regression', 'default'] as const;
 const PROMOTE_KEYS = ['regression_at', 'unmatched', 'labels', 'regression', 'smoke'];
+export const DEPTH_KEYS = ['agentic', 'depth', 'human'];
+const CORE_ONLY_KEYS = ['tests', 'gate_paths'];
+export const CORE_KEYS = ['include', 'static', ...CORE_ONLY_KEYS, 'review', 'record', 'github_environments'];
+const TEST_KEYS = ['id', 'cmd', 'paths', 'envs', 'tool', 'allow_empty'];
+export type ContractShape = 'undeclared' | 'core' | 'depth';
 
 export interface StaticCheck { id: string, cmd: string, where: string[] }
 export interface AgenticCheck { id: string, kind: string, tool: string | null, envs: string[], min_depth: Depth, paths?: string[], cmd?: string, stage?: Stage[], allow_empty?: boolean }
@@ -43,6 +48,7 @@ export interface LoadedContract {
   contract: Contract
   digest: string
   declared: boolean
+  shape: ContractShape
   source: string
   warnings: string[]
   facts: ProjectFacts
@@ -94,12 +100,12 @@ function depthOf(v: unknown, what: string): Depth {
   return v as Depth;
 }
 
-function staticList(v: unknown, what: string): StaticCheck[] {
+function staticList(v: unknown, what: string, defaultWhere: string[] = []): StaticCheck[] {
   if (v === undefined || v === null) { return []; }
   if (!Array.isArray(v)) { throw new ContractError(`${what} must be a list`); }
   return v.map((e, i) => {
     if (!isObject(e) || typeof e.id !== 'string' || !e.id || typeof e.cmd !== 'string' || !e.cmd) { throw new ContractError(`${what}[${i}] needs a string id and cmd`); }
-    const where = strings(e.where, `${what}[${i}].where`);
+    const where = e.where === undefined || e.where === null ? [...defaultWhere] : strings(e.where, `${what}[${i}].where`);
     const bad = where.filter(w => !(WHERE as readonly string[]).includes(w));
     if (bad.length > 0) { throw new ContractError(`${what}[${i}].where has ${bad.join(', ')}; allowed: ${WHERE.join(', ')}`); }
     return { id: e.id, cmd: e.cmd, where };
@@ -120,6 +126,23 @@ function agenticList(v: unknown, what: string): AgenticCheck[] {
     const stage = e.stage === undefined || e.stage === null ? null : strings(e.stage, `${what}[${i}].stage`);
     if (stage !== null && (stage.length === 0 || stage.some(s => !(STAGES as readonly string[]).includes(s)))) { throw new ContractError(`${what}[${i}].stage must list one or more of ${STAGES.join(', ')}, got ${JSON.stringify(e.stage)}`); }
     return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: depthOf(e.min_depth ?? 'standard', `${what}[${i}].min_depth`), ...(paths.length > 0 ? { paths } : {}), ...(typeof e.cmd === 'string' ? { cmd: e.cmd } : {}), ...(stage !== null ? { stage: stage as Stage[] } : {}), ...(e.allow_empty === true ? { allow_empty: true } : {}) };
+  });
+}
+
+export function testList(v: unknown, what: string): AgenticCheck[] {
+  if (v === undefined || v === null) { return []; }
+  if (!Array.isArray(v)) { throw new ContractError(`${what} must be a list`); }
+  return v.map((e, i): AgenticCheck => {
+    const at = `${what}[${i}]`;
+    if (!isObject(e) || typeof e.id !== 'string' || !e.id || typeof e.cmd !== 'string' || !e.cmd.trim()) { throw new ContractError(`${at} needs a string id and a non-empty cmd`); }
+    const unknown = Object.keys(e).filter(k => !TEST_KEYS.includes(k));
+    if (unknown.length > 0) { throw new ContractError(`${at} has ${unknown.join(', ')}; a core test takes ${TEST_KEYS.join(', ')} (kind, min_depth and stage belong to the depth preset)`); }
+    const paths = strings(e.paths, `${at}.paths`);
+    if (paths.length === 0) { throw new ContractError(`${at}.paths must name at least one glob: a core test is asked when the change touches its paths`); }
+    const envs = e.envs === undefined || e.envs === null ? ['local'] : strings(e.envs, `${at}.envs`);
+    if (envs.length === 0) { throw new ContractError(`${at}.envs must name at least one environment`); }
+    if (e.allow_empty !== undefined && e.allow_empty !== null && typeof e.allow_empty !== 'boolean') { throw new ContractError(`${at}.allow_empty must be true or false`); }
+    return { id: e.id, kind: 'test-run', tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: 'standard', paths, cmd: e.cmd, ...(e.allow_empty === true ? { allow_empty: true } : {}) };
   });
 }
 
@@ -251,16 +274,17 @@ function githubEnvironments(v: unknown, agentic: AgenticCheck[], warnings: strin
   return out;
 }
 
-export function loadContract(read: Reader, source: string): LoadedContract {
-  const doc = readProjectDoc(read);
-  const warnings: string[] = [];
-  const block = doc?.evidence;
-  const declared = isObject(block);
-  const ev: Record<string, unknown> = declared ? block : {};
-  const include = strings(ev.include, 'evidence.include');
-  const fragStatic: StaticCheck[][] = [];
-  const fragAgentic: AgenticCheck[][] = [];
-  const fragRules: DepthRule[] = [];
+export function contractShape(ev: unknown): ContractShape {
+  if (!isObject(ev)) { return 'undeclared'; }
+  if (Object.keys(ev).length === 0) { throw new ContractError('evidence is declared but empty: declare core `tests` (and `static`), or the depth preset keys (agentic, depth, human)'); }
+  const old = DEPTH_KEYS.filter(k => Object.hasOwn(ev, k));
+  const core = CORE_ONLY_KEYS.filter(k => Object.hasOwn(ev, k));
+  if (old.length > 0 && core.length > 0) { throw new ContractError(`evidence mixes core keys (${core.join(', ')}) with depth preset keys (${old.join(', ')}): pick core \`tests\` or the depth preset keys, not both`); }
+  return core.length > 0 ? 'core' : 'depth';
+}
+
+function fragments(read: Reader, source: string, include: string[], warnings: string[]): { where: string, frag: Record<string, unknown> }[] {
+  const out: { where: string, frag: Record<string, unknown> }[] = [];
   for (const skill of include) {
     const where = `.agents/skills/${skill}/evidence.yaml`;
     const raw = read(where);
@@ -272,16 +296,83 @@ export function loadContract(read: Reader, source: string): LoadedContract {
     try { frag = parseYaml(raw); }
     catch (e) { throw new ContractError(`${where} is not valid YAML: ${(e as Error).message}`); }
     if (!isObject(frag)) { throw new ContractError(`${where} must be a map`); }
+    out.push({ where, frag });
+  }
+  return out;
+}
+
+function retentionDays(ev: Record<string, unknown>): number {
+  const record = isObject(ev.record) ? ev.record : {};
+  const days = record.artifact_retention_days ?? 30;
+  if (typeof days !== 'number' || !Number.isFinite(days) || days < 0) { throw new ContractError('evidence.record.artifact_retention_days must be a non-negative number'); }
+  return days;
+}
+
+function reviewBlock(ev: Record<string, unknown>): Contract['review'] {
+  const review = isObject(ev.review) ? ev.review : {};
+  return { bot: typeof review.bot === 'string' ? review.bot : null, max_rounds: typeof review.max_rounds === 'number' ? review.max_rounds : 2 };
+}
+
+export function normalizeCore(ev: Record<string, unknown>, frags: { where: string, frag: Record<string, unknown> }[], warnings: string[]): Contract {
+  const unknown = Object.keys(ev).filter(k => !CORE_KEYS.includes(k));
+  if (unknown.includes('promote')) { throw new ContractError('evidence.promote is the promote-tiers extra, which only the depth preset reads: a core contract refuses it (drop promote, or declare the depth preset keys instead of tests)'); }
+  if (unknown.length > 0) { throw new ContractError(`${unknown.map(k => `evidence.${k}`).join(', ')}: not a core key; a core contract takes ${CORE_KEYS.join(', ')}`); }
+  const include = strings(ev.include, 'evidence.include');
+  const fragStatic: StaticCheck[][] = [];
+  const fragTests: AgenticCheck[][] = [];
+  for (const { where, frag } of frags) {
+    const old = DEPTH_KEYS.filter(k => Object.hasOwn(frag, k));
+    if (old.length > 0) { throw new ContractError(`${where} carries ${old.join(', ')}, which only the depth preset reads: under a core contract a fragment adds static and tests`); }
+    fragStatic.push(staticList(frag.static, `${where} static`, [...WHERE]));
+    fragTests.push(testList(frag.tests, `${where} tests`));
+  }
+  const tests = byId([...fragTests, testList(ev.tests, 'evidence.tests')]);
+  if (tests.length === 0) { throw new ContractError('evidence.tests must name at least one test: a core contract asks a test run for the paths it covers'); }
+  const covered = [...new Set(tests.flatMap(t => t.paths ?? []))];
+  const contract: Contract = {
+    include,
+    static: byId([...fragStatic, staticList(ev.static, 'evidence.static', [...WHERE])]),
+    agentic: tests,
+    depth: { default: 'none', rules: [{ paths: covered, depth: 'standard' }] },
+    human: {
+      paths: ev.gate_paths === undefined || ev.gate_paths === null ? DEFAULT_GATE_PATHS : strings(ev.gate_paths, 'evidence.gate_paths'),
+      keys: DEFAULT_GATE_KEYS,
+    },
+    review: reviewBlock(ev),
+    record: { artifact_retention_days: retentionDays(ev) },
+  };
+  const mapped = githubEnvironments(ev.github_environments, contract.agentic, warnings);
+  if (Object.keys(mapped).length > 0) { contract.github_environments = mapped; }
+  return contract;
+}
+
+export function loadContract(read: Reader, source: string): LoadedContract {
+  const doc = readProjectDoc(read);
+  const warnings: string[] = [];
+  const block = doc?.evidence;
+  const shape = contractShape(block);
+  const declared = isObject(block);
+  const ev: Record<string, unknown> = declared ? block : {};
+  if (shape === 'core') {
+    const contract = normalizeCore(ev, fragments(read, source, strings(ev.include, 'evidence.include'), warnings), warnings);
+    const policyErrors = validateBranchPolicy(doc?.git_strategy);
+    if (policyErrors.length > 0) { throw new ContractError(policyErrors.join('; ')); }
+    const uncovered = uncoveredDepths(contract);
+    if (uncovered.length > 0) { throw new ContractError(`a depth above none must ask for at least one agentic check: ${uncovered.join('; ')}`); }
+    return { contract, digest: contractDigest(contract), declared, shape, source, warnings, facts: facts(doc), doc };
+  }
+  const include = strings(ev.include, 'evidence.include');
+  const fragStatic: StaticCheck[][] = [];
+  const fragAgentic: AgenticCheck[][] = [];
+  const fragRules: DepthRule[] = [];
+  for (const { where, frag } of fragments(read, source, include, warnings)) {
     fragStatic.push(staticList(frag.static, `${where} static`));
     fragAgentic.push(agenticList(frag.agentic, `${where} agentic`));
     fragRules.push(...ruleList(isObject(frag.depth) ? frag.depth.rules : undefined, `${where} depth.rules`));
   }
   const depthBlock = isObject(ev.depth) ? ev.depth : {};
   const human = isObject(ev.human) ? ev.human : {};
-  const review = isObject(ev.review) ? ev.review : {};
-  const record = isObject(ev.record) ? ev.record : {};
-  const days = record.artifact_retention_days ?? 30;
-  if (typeof days !== 'number' || !Number.isFinite(days) || days < 0) { throw new ContractError('evidence.record.artifact_retention_days must be a non-negative number'); }
+  const days = retentionDays(ev);
   const contract: Contract = {
     include,
     static: byId([...fragStatic, declared ? staticList(ev.static, 'evidence.static') : defaultStatic(read)]),
@@ -294,7 +385,7 @@ export function loadContract(read: Reader, source: string): LoadedContract {
       paths: human.paths === undefined ? DEFAULT_GATE_PATHS : strings(human.paths, 'evidence.human.paths'),
       keys: human.keys === undefined ? DEFAULT_GATE_KEYS : strings(human.keys, 'evidence.human.keys'),
     },
-    review: { bot: typeof review.bot === 'string' ? review.bot : null, max_rounds: typeof review.max_rounds === 'number' ? review.max_rounds : 2 },
+    review: reviewBlock(ev),
     record: { artifact_retention_days: days },
   };
   const promote = declared ? promoteBlock(ev.promote, contract.agentic) : null;
@@ -305,7 +396,7 @@ export function loadContract(read: Reader, source: string): LoadedContract {
   if (policyErrors.length > 0) { throw new ContractError(policyErrors.join('; ')); }
   const uncovered = declared ? uncoveredDepths(contract) : [];
   if (uncovered.length > 0) { throw new ContractError(`a depth above none must ask for at least one agentic check: ${uncovered.join('; ')}`); }
-  return { contract, digest: contractDigest(contract), declared, source, warnings, facts: facts(doc), doc };
+  return { contract, digest: contractDigest(contract), declared, shape, source, warnings, facts: facts(doc), doc };
 }
 
 function covers(check: AgenticCheck, glob: string | null): boolean {
