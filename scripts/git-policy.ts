@@ -2361,6 +2361,10 @@ function setupDeps(slug: string | null): SetupDeps {
       return existsSync(full) ? readFileSync(full, 'utf8') : null;
     },
     exists: path => existsSync(join(REPO_ROOT, path)),
+    listFiles: () => {
+      const p = Bun.spawnSync(['git', 'ls-files', '-co', '--exclude-standard'], { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' });
+      return p.exitCode === 0 ? p.stdout.toString().split('\n').map(f => f.trim()).filter(f => f !== '') : null;
+    },
   };
 }
 

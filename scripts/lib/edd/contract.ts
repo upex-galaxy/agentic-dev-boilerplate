@@ -74,8 +74,10 @@ const DEFAULT_STATIC: { id: string, keys: string[] }[] = [
   { id: 'format', keys: ['format:check'] },
   { id: 'lint', keys: ['lint:check'] },
   { id: 'types', keys: ['types:check'] },
-  { id: 'unit', keys: ['test:unit', 'unit'] },
+  { id: 'unit', keys: ['test:unit', 'unit', 'test'] },
 ];
+
+export const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|go|rs|rb|java|kt|swift|php|cs|sql|sh|css|html)$/;
 
 export class ContractError extends Error {}
 
@@ -229,7 +231,7 @@ export function defaultStatic(read: Reader): StaticCheck[] {
   }
   catch { scripts = {}; }
   return DEFAULT_STATIC.flatMap(({ id, keys }) => {
-    const key = keys.find(k => typeof scripts[k] === 'string');
+    const key = keys.find(k => typeof scripts[k] === 'string' && !(k === 'test' && /playwright/.test(String(scripts[k]))));
     return key ? [{ id, cmd: `bun run ${key}`, where: ['pre-push', 'ci'] }] : [];
   });
 }

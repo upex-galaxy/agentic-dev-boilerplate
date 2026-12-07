@@ -1,5 +1,5 @@
 import type { ActionsWorkflowPermissions, GitStrategy, PullRequestTargetVerdict, RefPlan, Rule, YamlEdit } from '../git-policy.ts';
-import type { Extra } from './edd/contract.ts';
+import type { AgenticCheck, Extra, StaticCheck } from './edd/contract.ts';
 
 import process from 'node:process';
 
@@ -49,7 +49,8 @@ import {
   tipCheckRuns,
 } from '../git-policy.ts';
 import { validateBranchPolicy } from './edd/branch-policy.ts';
-import { canonical, contractShape, DEFAULT_GATE_PATHS, defaultStatic, loadContract, PROJECT_YAML } from './edd/contract.ts';
+import { canonical, contractShape, DEFAULT_GATE_PATHS, defaultStatic, loadContract, PROJECT_YAML, SOURCE_FILE } from './edd/contract.ts';
+import { globMatch } from './edd/depth.ts';
 import { LOCAL_STRATEGIES } from './git-policy-local.ts';
 
 export type Lang = 'es' | 'en';
@@ -219,6 +220,7 @@ export interface SetupDeps {
   applyHost: (write: boolean) => number
   readFile?: (path: string) => string | null
   exists?: (path: string) => boolean
+  listFiles?: () => string[] | null
 }
 
 function choices(copy: Record<string, Copy>, values: string[], lang: Lang, rec: string): Choice[] {
@@ -342,11 +344,52 @@ export function evidenceUnchosen(doc: Record<string, unknown> | null, schemaText
   return shipped !== undefined && shipped !== null && canonical(ev) === canonical(shipped);
 }
 
-export function coreEvidenceBlock(deps: Pick<SetupDeps, 'readFile' | 'exists'>): string {
-  const read = (path: string): string | null => deps.readFile?.(path) ?? null;
-  const found = APP_DIRS.filter(d => deps.exists?.(d) === true);
-  const dirs = found.length > 0 ? found : APP_DIRS;
-  const statics = defaultStatic(read).map(c => `    - { id: ${c.id}, cmd: ${c.cmd}, where: [${c.where.join(', ')}] }`);
+export const CORE_ALWAYS_PATHS = ['middleware.ts', 'supabase/migrations/**'];
+
+export function coreTestPaths(files: string[] | null, exists: (path: string) => boolean = () => false): string[] {
+  const keys = new Set<string>();
+  for (const f of files ?? []) {
+    if (!SOURCE_FILE.test(f) || DEFAULT_GATE_PATHS.some(g => globMatch(g, f))) { continue; }
+    const parts = f.split('/');
+    if (parts.length === 1) { keys.add(f); }
+    else if (parts[0]?.startsWith('.') && parts.length > 2) { keys.add(`${parts[0]}/${parts[1]}/**`); }
+    else { keys.add(`${parts[0]}/**`); }
+  }
+  if (keys.size === 0) {
+    const found = APP_DIRS.filter(d => exists(d));
+    for (const d of found.length > 0 ? found : APP_DIRS) { keys.add(`${d}/**`); }
+  }
+  const derived = [...keys].sort();
+  const probe = (p: string): string => p.replace(/\*\*$/, 'x.sql');
+  return [...derived, ...CORE_ALWAYS_PATHS.filter(p => !derived.some(k => globMatch(k, probe(p))))];
+}
+
+function yamlScalar(s: string): string {
+  return /^[\w./][\w .:/@=+-]*$/.test(s) && !s.includes(': ') && !s.endsWith(':') ? s : `'${s.replaceAll('\'', '\'\'')}'`;
+}
+
+function declaredStatic(text: string | null): StaticCheck[] | null {
+  let doc: unknown;
+  try { doc = text === null ? null : parseYaml(text); }
+  catch { return null; }
+  const list = (doc as { evidence?: { static?: unknown } } | null)?.evidence?.static;
+  if (!Array.isArray(list)) { return null; }
+  return list.flatMap((e) => {
+    const c = e as { id?: unknown, cmd?: unknown, where?: unknown } | null;
+    if (typeof c?.id !== 'string' || typeof c.cmd !== 'string') { return []; }
+    return [{ id: c.id, cmd: c.cmd, where: Array.isArray(c.where) ? c.where.filter((w): w is string => typeof w === 'string') : [] }];
+  });
+}
+
+export function coreEvidenceBlock(deps: Pick<SetupDeps, 'readFile' | 'exists' | 'listFiles'>, text: string | null = null): string {
+  const read = (path: string): string | null => (path === PROJECT_YAML && text !== null ? text : deps.readFile?.(path) ?? null);
+  let current: { static: StaticCheck[], agentic: AgenticCheck[] } | null = null;
+  try { current = loadContract(read, PROJECT_YAML).contract; }
+  catch { current = null; }
+  const statics = (current?.static ?? declaredStatic(text) ?? defaultStatic(read)).map(c => `    - { id: ${yamlScalar(c.id)}, cmd: ${yamlScalar(c.cmd)}, where: [${c.where.join(', ')}] }`);
+  const paths = coreTestPaths(deps.listFiles?.() ?? null, p => deps.exists?.(p) === true);
+  const pathLines = (list: string[]): string[] => ['      paths:', ...list.map(p => `        - ${yamlScalar(p)}`)];
+  const playwright = (current?.agentic ?? []).filter(c => c.kind === 'test-run' && c.tool === 'playwright' && typeof c.cmd === 'string' && c.id !== 'app-tests');
   return [
     'evidence:',
     ...(statics.length > 0 ? ['  static:', ...statics] : ['  static: []']),
@@ -354,7 +397,14 @@ export function coreEvidenceBlock(deps: Pick<SetupDeps, 'readFile' | 'exists'>):
     '    - id: app-tests',
     '      tool: bun',
     `      cmd: ${CORE_TEST_CMD}`,
-    `      paths: [${dirs.map(d => `'${d}/**'`).join(', ')}]`,
+    ...pathLines(paths),
+    ...playwright.flatMap(c => [
+      `    - id: ${yamlScalar(c.id)}`,
+      '      tool: playwright',
+      `      cmd: ${yamlScalar(c.cmd ?? '')}`,
+      `      envs: [${c.envs.join(', ')}]`,
+      ...pathLines(c.paths !== undefined && c.paths.length > 0 ? c.paths : paths),
+    ]),
   ].join('\n');
 }
 
@@ -1034,7 +1084,7 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
   const extras = flags.extras ?? [];
   const chained = presetChain(next).length > 1;
   const coreBlock = gs.meta?.strategy_source !== 'chosen' && !extras.includes('promote-tiers') && evidenceUnchosen(doc, deps.readFile?.(SCHEMA_YAML) ?? null)
-    ? coreEvidenceBlock(deps)
+    ? coreEvidenceBlock(deps, text)
     : null;
   const shown = [...defaultExtras(answers.preset, next), ...extras];
   if (answers.preset || extras.length > 0 || coreBlock) {

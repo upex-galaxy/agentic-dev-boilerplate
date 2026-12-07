@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { SKILLS_ALIAS_DEFERRED_MARKER, SKILLS_ALIAS_MISSING_ERROR } from '../../../cli/lib/agent-compatibility.ts';
+import { coreEvidenceBlock } from '../git-policy-setup.ts';
 import { ALLOWED_SIGNERS, loadContract, treeReader } from './contract.ts';
 import { applyFixes, doctorExitCode, doctorReport, formatDoctor, runDoctor } from './doctor.ts';
 import { fakeKey, makeRepo, projectYaml } from './fixture.ts';
@@ -708,6 +709,28 @@ describe('D13 core-coverage', () => {
     expect(run(r).filter(f => f.id === 'core-coverage')).toEqual([]);
     const { r: old } = cleanRepo({ files: { 'lib/b.ts': 'export {};\n' } });
     expect(run(old).filter(f => f.id === 'core-coverage')).toEqual([]);
+  });
+
+  test('the core block setup writes for a DEV-shaped scaffold leaves no source file uncovered', () => {
+    const files: Record<string, string> = {
+      'cli/install.ts': 'export {};\n',
+      'cli/lib/x.test.ts': 'export {};\n',
+      'scripts/agents-setup.ts': 'export {};\n',
+      'scripts/lib/edd/contract.ts': 'export {};\n',
+      'packages/ui/src/a.tsx': 'export {};\n',
+      '.agents/hooks/route.ts': 'export {};\n',
+      '.agents/skills/acli/scripts/run.sh': 'echo\n',
+      '.opencode/plugins/p.ts': 'export {};\n',
+      'docs/index.html': '<p></p>\n',
+      'guard-eslint-plugin.js': 'export {};\n',
+      'eslint.config.js': 'export default [];\n',
+      'middleware.ts': 'export {};\n',
+      'supabase/migrations/1_init.sql': 'select 1;\n',
+    };
+    const block = coreEvidenceBlock({ readFile: () => null, listFiles: () => Object.keys(files) });
+    const { r } = cleanRepo({ yaml: `harnesses: [codex]\n${projectYaml(`${block}\n`, 'forbidden')}`, files });
+    expect(loadContract(treeReader(r.dir), 'test').shape).toBe('core');
+    expect(run(r).filter(f => f.id === 'core-coverage')).toEqual([]);
   });
 
   test('counts shell, css and html files as source', () => {
