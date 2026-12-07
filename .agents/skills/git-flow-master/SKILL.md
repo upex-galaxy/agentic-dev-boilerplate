@@ -339,10 +339,10 @@ Before a direct push to a protected branch, read `git_strategy.policy.direct_pus
 
 | Value | Behaviour |
 | --- | --- |
-| `evidence` (a missing or null value or block reads as this) | Push without asking. The pre-push hook runs `bun run edd gate`, which re-runs the `pre-push` static checks and verifies the evidence commit when depth needs one. On a fail there is no push and no question: fix forward, re-attest if the diff changed, retry. `--no-verify` skips this gate, so it is human gate 2 like any other use of it. |
+| `evidence` (the declared solo-main exception) | Push without asking. The pre-push hook runs `bun run edd gate`, which re-runs the `pre-push` static checks and verifies the evidence commit when depth needs one. On a fail there is no push and no question: fix forward, re-attest if the diff changed, retry. `--no-verify` skips this gate, so it is human gate 2 like any other use of it. |
 | `allowed` | Standing authorization: push without asking and without a gate. The recorded value is the authorization (Strategy Setup stamped it with the user), and asking anyway collapses `allowed` into `confirm`. |
 | `confirm` | The team chose to be asked: ask every time, _"You are about to push directly to the protected branch `{branch}` in a `{strategy}` flow. Confirm?"_, and push only on a yes. |
-| `forbidden` | Never direct-push. Route the work through a PR without asking (branch off the strategy's default base, push the work branch, open a PR via 3.4). |
+| `forbidden` (default: a missing or null value or block reads as this) | Never direct-push. Route the work through a PR without asking (branch off the strategy's default base, push the work branch, open a PR via 3.4). |
 
 Admin bypass is rare and opt-in, and a bypass beyond the standing one the project declared is human gate 3 (`.agents/skills/edd/references/human-gates.md`). It may be offered only when `git_strategy.policy.admin_bypass: true`. Even then, confirm both at runtime before bypassing: that the operator is a repo admin (ask them, the skill cannot see the GitHub role) and that they accept the specific irreversible action. With `admin_bypass: false`, never offer a bypass.
 
