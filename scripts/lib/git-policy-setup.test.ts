@@ -9,13 +9,15 @@ import { parse as parseYaml } from 'yaml';
 
 import { parseGitPolicyQuestions } from '../../cli/install.ts';
 import { validateBranchPolicy } from './edd/branch-policy.ts';
-import { loadContract } from './edd/contract.ts';
+import { DEFAULT_GATE_PATHS, EXTRAS, loadContract } from './edd/contract.ts';
 
 import {
   assessPreflight,
   codeownersLines,
   CONTINUOUS_DEPLOYMENT_WARNING,
   derivePlan,
+  EXTRA_PRESETS,
+  gatePaths,
   missingCodeownersLines,
   normalizeOwner,
   parseSetupFlags,
@@ -23,6 +25,7 @@ import {
   renderHandoff,
   renderPlan,
   runSetup,
+  SETUP_EXTRAS,
   setupDefaults,
   setupEdits,
   setupQuestions,
@@ -926,5 +929,27 @@ describe('setup drops or refreshes the comments it made untrue (F3 item 4)', () 
     const out = h.written[0];
     expect(out).toContain('  strategy: github-flow # our release train ships weekly from here\n');
     expect(out).toContain('    direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence. DEFAULT was our decision; Ships confirm to staging\n');
+  });
+});
+
+describe('gate paths and extras for setup (EDD step 5, PR C)', () => {
+  test('gatePaths reads evidence.gate_paths first, then evidence.human.paths', () => {
+    expect(gatePaths({ evidence: { gate_paths: ['db/**'], tests: [] } })).toEqual(['db/**']);
+    expect(gatePaths({ evidence: { gate_paths: ['db/**'], human: { paths: ['x/**'] } } })).toEqual(['db/**']);
+    expect(gatePaths({ evidence: { human: { paths: ['.github/workflows/**', '', 3] } } })).toEqual(['.github/workflows/**']);
+  });
+
+  test('a core contract without gate_paths uses the default gate paths; the depth preset without human.paths and no block give none', () => {
+    expect(gatePaths({ evidence: { tests: [{ id: 'unit', cmd: 'bun test', paths: ['src/**'] }] } })).toEqual(DEFAULT_GATE_PATHS);
+    expect(gatePaths({ evidence: { agentic: [] } })).toEqual([]);
+    expect(gatePaths({ evidence: { tests: [], agentic: [] } })).toEqual([]);
+    expect(gatePaths({})).toEqual([]);
+    expect(gatePaths(null)).toEqual([]);
+  });
+
+  test('EXTRA_PRESETS names every contract extra plus host-rulesets, and says how each turns on', () => {
+    expect(Object.keys(EXTRA_PRESETS)).toEqual([...EXTRAS, 'host-rulesets']);
+    expect(Object.values(EXTRA_PRESETS).every(how => how.length > 0)).toBe(true);
+    expect(SETUP_EXTRAS).toEqual(['promote-tiers', 'deployments']);
   });
 });

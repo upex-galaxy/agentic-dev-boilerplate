@@ -48,7 +48,7 @@ import {
   tipCheckRuns,
 } from '../git-policy.ts';
 import { validateBranchPolicy } from './edd/branch-policy.ts';
-import { loadContract, PROJECT_YAML } from './edd/contract.ts';
+import { contractShape, DEFAULT_GATE_PATHS, EXTRAS, loadContract, PROJECT_YAML } from './edd/contract.ts';
 import { LOCAL_STRATEGIES } from './git-policy-local.ts';
 
 export type Lang = 'es' | 'en';
@@ -145,6 +145,22 @@ const COMING_NOTE: Record<Lang, string> = {
   en: 'Coming later, not selectable yet: Semi-Continuous (a person approves each release to production) and Team Review (a person approves every pull request).',
   es: 'Llegan más adelante, todavía no se pueden elegir: Semi-Continuo (una persona aprueba cada release a producción) y Team Review (una persona aprueba cada pull request).',
 };
+
+export type ExtraPreset = typeof EXTRAS[number] | 'host-rulesets';
+
+export const EXTRA_PRESETS: Record<ExtraPreset, string> = {
+  'depth': 'declare evidence.agentic, depth and human by hand (the depth preset); setup never rewrites an existing contract',
+  'app-evidence': 'declare evidence.app (core) or a non-test agentic check (depth preset) by hand',
+  'promote-tiers': 'setup writes a starter evidence.promote block with --extras promote-tiers (depth preset only, on a repository with an integration branch)',
+  'deployments': 'with --extras deployments setup prints how to map evidence.github_environments; the names are the host\'s, so it writes none',
+  'review-bot': 'set evidence.review.bot to the bot login by hand',
+  'branch-policy': 'the continuous preset writes git_strategy.branch_policy when the repository has an integration branch',
+  'delivery': 'a delivery preset writes git_strategy.delivery',
+  'host-divergences': 'list git_strategy.policy.accepted_divergences (or admin_bypass) by hand',
+  'host-rulesets': 'setup asks before it applies the plan to GitHub; bun run git:policy apply does it on its own',
+};
+
+export const SETUP_EXTRAS: ExtraPreset[] = ['promote-tiers', 'deployments'];
 
 const CONTINUOUS_DELIVERY = { preset: 'continuous', migrations: 'evidence', incidents: 'agentic', notify_on: ['release', 'incident'] };
 
@@ -499,9 +515,19 @@ export function setupEdits(gs: GitStrategy, a: SetupAnswers): YamlEdit[] {
   return edits;
 }
 
+function globList(v: unknown): string[] | null {
+  return Array.isArray(v) ? v.filter((p): p is string => typeof p === 'string' && p.length > 0) : null;
+}
+
+function isCore(ev: unknown): boolean {
+  try { return contractShape(ev) === 'core'; }
+  catch { return false; }
+}
+
 export function gatePaths(doc: unknown): string[] {
-  const paths = (doc as { evidence?: { human?: { paths?: unknown } } } | null)?.evidence?.human?.paths;
-  return Array.isArray(paths) ? paths.filter((p): p is string => typeof p === 'string' && p.length > 0) : [];
+  const ev = (doc as { evidence?: { gate_paths?: unknown, human?: { paths?: unknown } } } | null)?.evidence;
+  if (ev === null || typeof ev !== 'object') { return []; }
+  return globList(ev.gate_paths) ?? globList(ev.human?.paths) ?? (isCore(ev) ? [...DEFAULT_GATE_PATHS] : []);
 }
 
 export function codeownersLines(paths: string[], owner: string): string[] {
