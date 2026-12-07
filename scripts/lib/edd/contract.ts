@@ -15,10 +15,13 @@ export type Stage = typeof STAGES[number];
 export const UNMATCHED = ['regression', 'default'] as const;
 const PROMOTE_KEYS = ['regression_at', 'unmatched', 'labels', 'regression', 'smoke'];
 export const DEPTH_KEYS = ['agentic', 'depth', 'human'];
-const CORE_ONLY_KEYS = ['tests', 'gate_paths'];
+const CORE_ONLY_KEYS = ['tests', 'gate_paths', 'app'];
 export const CORE_KEYS = ['include', 'static', ...CORE_ONLY_KEYS, 'review', 'record', 'github_environments'];
 const TEST_KEYS = ['id', 'cmd', 'paths', 'envs', 'tool', 'allow_empty'];
+const APP_KEYS = ['id', 'kind', 'tool', 'envs', 'paths', 'cmd'];
 export type ContractShape = 'undeclared' | 'core' | 'depth';
+export const EXTRAS = ['depth', 'app-evidence', 'promote-tiers', 'deployments', 'review-bot', 'branch-policy', 'delivery', 'host-divergences'] as const;
+export type Extra = typeof EXTRAS[number];
 
 export interface StaticCheck { id: string, cmd: string, where: string[] }
 export interface AgenticCheck { id: string, kind: string, tool: string | null, envs: string[], min_depth: Depth, paths?: string[], cmd?: string, stage?: Stage[], allow_empty?: boolean }
@@ -49,6 +52,7 @@ export interface LoadedContract {
   digest: string
   declared: boolean
   shape: ContractShape
+  extras: Extra[]
   source: string
   warnings: string[]
   facts: ProjectFacts
@@ -143,6 +147,25 @@ export function testList(v: unknown, what: string): AgenticCheck[] {
     if (envs.length === 0) { throw new ContractError(`${at}.envs must name at least one environment`); }
     if (e.allow_empty !== undefined && e.allow_empty !== null && typeof e.allow_empty !== 'boolean') { throw new ContractError(`${at}.allow_empty must be true or false`); }
     return { id: e.id, kind: 'test-run', tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: 'standard', paths, cmd: e.cmd, ...(e.allow_empty === true ? { allow_empty: true } : {}) };
+  });
+}
+
+export function appList(v: unknown, what: string): AgenticCheck[] {
+  if (v === undefined || v === null) { return []; }
+  if (!Array.isArray(v)) { throw new ContractError(`${what} must be a list`); }
+  return v.map((e, i): AgenticCheck => {
+    const at = `${what}[${i}]`;
+    if (!isObject(e) || typeof e.id !== 'string' || !e.id || typeof e.kind !== 'string' || !e.kind) { throw new ContractError(`${at} needs a string id and kind`); }
+    if (e.kind === 'test-run') { throw new ContractError(`${at} is a test-run: declare it under evidence.tests`); }
+    if (Object.hasOwn(e, 'allow_empty')) { throw new ContractError(`${at}.allow_empty applies to evidence.tests only, not to ${e.kind}`); }
+    const unknown = Object.keys(e).filter(k => !APP_KEYS.includes(k));
+    if (unknown.length > 0) { throw new ContractError(`${at} has ${unknown.join(', ')}; an app check takes ${APP_KEYS.join(', ')} (min_depth and stage belong to the depth preset)`); }
+    const paths = strings(e.paths, `${at}.paths`);
+    if (paths.length === 0) { throw new ContractError(`${at}.paths must name at least one glob: an app check is asked when the change touches its paths`); }
+    const envs = e.envs === undefined || e.envs === null ? ['local'] : strings(e.envs, `${at}.envs`);
+    if (envs.length === 0) { throw new ContractError(`${at}.envs must name at least one environment`); }
+    if (e.cmd !== undefined && e.cmd !== null && (typeof e.cmd !== 'string' || !e.cmd.trim())) { throw new ContractError(`${at}.cmd must be a non-empty string`); }
+    return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: 'standard', paths, ...(typeof e.cmd === 'string' ? { cmd: e.cmd } : {}) };
   });
 }
 
@@ -320,19 +343,24 @@ export function normalizeCore(ev: Record<string, unknown>, frags: { where: strin
   const include = strings(ev.include, 'evidence.include');
   const fragStatic: StaticCheck[][] = [];
   const fragTests: AgenticCheck[][] = [];
+  const fragApp: AgenticCheck[][] = [];
   for (const { where, frag } of frags) {
     const old = DEPTH_KEYS.filter(k => Object.hasOwn(frag, k));
-    if (old.length > 0) { throw new ContractError(`${where} carries ${old.join(', ')}, which only the depth preset reads: under a core contract a fragment adds static and tests`); }
+    if (old.length > 0) { throw new ContractError(`${where} carries ${old.join(', ')}, which only the depth preset reads: under a core contract a fragment adds static, tests and app`); }
     fragStatic.push(staticList(frag.static, `${where} static`, [...WHERE]));
     fragTests.push(testList(frag.tests, `${where} tests`));
+    fragApp.push(appList(frag.app, `${where} app`));
   }
   const tests = byId([...fragTests, testList(ev.tests, 'evidence.tests')]);
   if (tests.length === 0) { throw new ContractError('evidence.tests must name at least one test: a core contract asks a test run for the paths it covers'); }
-  const covered = [...new Set(tests.flatMap(t => t.paths ?? []))];
+  const app = byId([...fragApp, appList(ev.app, 'evidence.app')]);
+  const clash = app.filter(a => tests.some(t => t.id === a.id)).map(a => a.id);
+  if (clash.length > 0) { throw new ContractError(`${clash.join(', ')}: an id names both a test and an app check`); }
+  const covered = [...new Set([...tests, ...app].flatMap(t => t.paths ?? []))];
   const contract: Contract = {
     include,
     static: byId([...fragStatic, staticList(ev.static, 'evidence.static', [...WHERE])]),
-    agentic: tests,
+    agentic: [...tests, ...app],
     depth: { default: 'none', rules: [{ paths: covered, depth: 'standard' }] },
     human: {
       paths: ev.gate_paths === undefined || ev.gate_paths === null ? DEFAULT_GATE_PATHS : strings(ev.gate_paths, 'evidence.gate_paths'),
@@ -344,6 +372,27 @@ export function normalizeCore(ev: Record<string, unknown>, frags: { where: strin
   const mapped = githubEnvironments(ev.github_environments, contract.agentic, warnings);
   if (Object.keys(mapped).length > 0) { contract.github_environments = mapped; }
   return contract;
+}
+
+function declaredMap(v: unknown): boolean {
+  return isObject(v) && Object.keys(v).length > 0;
+}
+
+export function extrasOn(loaded: Pick<LoadedContract, 'shape' | 'contract' | 'doc'>): Extra[] {
+  const { contract, doc } = loaded;
+  const gs = isObject(doc?.git_strategy) ? doc.git_strategy : {};
+  const policy = isObject(gs.policy) ? gs.policy : {};
+  const on: Record<Extra, boolean> = {
+    'depth': loaded.shape === 'depth',
+    'app-evidence': contract.agentic.some(c => c.kind !== 'test-run'),
+    'promote-tiers': contract.promote !== undefined,
+    'deployments': contract.github_environments !== undefined,
+    'review-bot': contract.review.bot !== null,
+    'branch-policy': declaredMap(gs.branch_policy),
+    'delivery': declaredMap(gs.delivery),
+    'host-divergences': (Array.isArray(policy.accepted_divergences) && policy.accepted_divergences.length > 0) || policy.admin_bypass === true,
+  };
+  return EXTRAS.filter(e => on[e]);
 }
 
 export function loadContract(read: Reader, source: string): LoadedContract {
@@ -359,7 +408,7 @@ export function loadContract(read: Reader, source: string): LoadedContract {
     if (policyErrors.length > 0) { throw new ContractError(policyErrors.join('; ')); }
     const uncovered = uncoveredDepths(contract);
     if (uncovered.length > 0) { throw new ContractError(`a depth above none must ask for at least one agentic check: ${uncovered.join('; ')}`); }
-    return { contract, digest: contractDigest(contract), declared, shape, source, warnings, facts: facts(doc), doc };
+    return { contract, digest: contractDigest(contract), declared, shape, extras: extrasOn({ shape, contract, doc }), source, warnings, facts: facts(doc), doc };
   }
   const include = strings(ev.include, 'evidence.include');
   const fragStatic: StaticCheck[][] = [];
@@ -396,7 +445,7 @@ export function loadContract(read: Reader, source: string): LoadedContract {
   if (policyErrors.length > 0) { throw new ContractError(policyErrors.join('; ')); }
   const uncovered = declared ? uncoveredDepths(contract) : [];
   if (uncovered.length > 0) { throw new ContractError(`a depth above none must ask for at least one agentic check: ${uncovered.join('; ')}`); }
-  return { contract, digest: contractDigest(contract), declared, shape, source, warnings, facts: facts(doc), doc };
+  return { contract, digest: contractDigest(contract), declared, shape, extras: extrasOn({ shape, contract, doc }), source, warnings, facts: facts(doc), doc };
 }
 
 function covers(check: AgenticCheck, glob: string | null): boolean {

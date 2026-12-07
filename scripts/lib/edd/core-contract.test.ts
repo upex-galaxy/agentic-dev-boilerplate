@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { contractShape, DEFAULT_GATE_KEYS, DEFAULT_GATE_PATHS, loadContract, PROJECT_YAML, refReader } from './contract.ts';
+import { contractShape, DEFAULT_GATE_KEYS, DEFAULT_GATE_PATHS, extrasOn, loadContract, PROJECT_YAML, refReader } from './contract.ts';
 import { changeDepth, requiredAgentic } from './depth.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { changeDepthWithKeys } from './verify.ts';
@@ -35,6 +35,7 @@ describe('the contract shape is detected from the keys the block declares', () =
     expect(contractShape(null)).toBe('undeclared');
     expect(contractShape({ tests: [] })).toBe('core');
     expect(contractShape({ gate_paths: [] })).toBe('core');
+    expect(contractShape({ app: [] })).toBe('core');
     expect(contractShape({ agentic: [] })).toBe('depth');
     expect(contractShape({ depth: {} })).toBe('depth');
     expect(contractShape({ human: {} })).toBe('depth');
@@ -144,5 +145,61 @@ describe('core semantics', () => {
     const d = changeDepthWithKeys(r.dir, base, ['.github/workflows/ci.yml'], head, loaded);
     expect(d.depth).toBe('standard');
     expect(d.required.map(c => c.id)).toEqual(['unit', 'e2e']);
+  });
+});
+
+describe('app checks in a core contract', () => {
+  const APP = `${CORE}  app:
+    - { id: app-screens, kind: screenshots, tool: playwright-cli, paths: ['src/app/**', '**/*.css'] }
+`;
+
+  test('an app check is a standard check on its paths, and its paths join the depth rule', () => {
+    const { contract } = load(APP);
+    expect(contract.agentic.at(-1)).toEqual({ id: 'app-screens', kind: 'screenshots', tool: 'playwright-cli', envs: ['local'], min_depth: 'standard', paths: ['src/app/**', '**/*.css'] });
+    expect(contract.depth.rules).toEqual([{ paths: ['src/**', 'e2e/**', 'src/app/**', '**/*.css'], depth: 'standard' }]);
+    expect(requiredAgentic(contract.agentic, changeDepth(['styles/a.css'], contract.depth).depth, ['styles/a.css']).map(c => c.id)).toEqual(['app-screens']);
+  });
+
+  test('a test file under app paths asks the test that routes it, not the app check', () => {
+    const { contract } = load(`${CORE}  app:\n    - { id: app-screens, kind: screenshots, paths: ['src/**'] }\n`);
+    expect(requiredAgentic(contract.agentic, 'standard', ['src/a.test.ts']).map(c => c.id)).toEqual(['unit']);
+    expect(requiredAgentic(contract.agentic, 'standard', ['src/a.ts']).map(c => c.id)).toEqual(['unit', 'app-screens']);
+  });
+
+  test('an app check needs paths, is never a test-run and takes no allow_empty or depth keys', () => {
+    expect(() => load(`${CORE}  app:\n    - { id: s, kind: screenshots }\n`)).toThrow('evidence.app[0].paths must name at least one glob');
+    expect(() => load(`${CORE}  app:\n    - { id: s, kind: test-run, paths: ['a/**'] }\n`)).toThrow('declare it under evidence.tests');
+    expect(() => load(`${CORE}  app:\n    - { id: s, kind: screenshots, paths: ['a/**'], allow_empty: true }\n`)).toThrow('allow_empty applies to evidence.tests only');
+    expect(() => load(`${CORE}  app:\n    - { id: s, kind: screenshots, paths: ['a/**'], min_depth: light }\n`)).toThrow('min_depth and stage belong to the depth preset');
+    expect(() => load(`${CORE}  app:\n    - { id: unit, kind: screenshots, paths: ['a/**'] }\n`)).toThrow('unit: an id names both a test and an app check');
+  });
+
+  test('app with the depth preset keys is a contract error', () => {
+    expect(() => load('evidence:\n  app:\n    - { id: s, kind: screenshots, paths: [\'a/**\'] }\n  agentic: []\n')).toThrow('mixes core keys (app)');
+  });
+});
+
+describe('the extras a contract turns on', () => {
+  test('a plain core contract turns none on', () => {
+    expect(load(CORE).extras).toEqual([]);
+  });
+
+  test('core keys turn on app-evidence, deployments and review-bot', () => {
+    const loaded = load(`${CORE}  app:\n    - { id: s, kind: screenshots, paths: ['src/**'] }\n  github_environments: { staging: Preview }\n  review: { bot: coderabbitai }\n`);
+    expect(loaded.extras).toEqual(['app-evidence', 'deployments', 'review-bot']);
+  });
+
+  test('the old shape is the depth preset, and its non-test checks and promote block are extras too', () => {
+    const dir = join(import.meta.dir, '..', 'fixtures', 'edd-digest');
+    const files: Record<string, string> = { [PROJECT_YAML]: readFileSync(join(dir, 'content-pulse.project.yaml.txt'), 'utf8'), '.agents/skills/sprint-development/evidence.yaml': readFileSync(join(dir, 'dev.sprint-development.evidence.yaml.txt'), 'utf8') };
+    expect(loadContract(p => files[p] ?? null, 'fixture').extras).toEqual(['depth', 'app-evidence', 'promote-tiers', 'deployments']);
+  });
+
+  test('git_strategy blocks turn on branch-policy, delivery and host-divergences', () => {
+    const { contract } = load(CORE);
+    const doc = { git_strategy: { branch_policy: { main: { direct_push_to_protected: 'forbidden' } }, delivery: { preset: 'continuous' }, policy: { admin_bypass: true } } };
+    expect(extrasOn({ shape: 'core', contract, doc })).toEqual(['branch-policy', 'delivery', 'host-divergences']);
+    expect(extrasOn({ shape: 'core', contract, doc: { git_strategy: { branch_policy: {}, policy: { admin_bypass: false, accepted_divergences: [] } } } })).toEqual([]);
+    expect(extrasOn({ shape: 'core', contract, doc: { git_strategy: { policy: { accepted_divergences: [{ field: 'x' }] } } } })).toEqual(['host-divergences']);
   });
 });
