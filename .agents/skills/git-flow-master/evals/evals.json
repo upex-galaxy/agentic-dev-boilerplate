@@ -140,6 +140,13 @@
       "expected_output": "On a base that does not require the edd/evidence check, the skill never runs gh pr merge --auto, because auto-merge would merge at once, red or not. While bun run git:policy verify --merge <base> exits 1 with checks red or pending it waits through the watcher and fixes; when the host cannot be read it stops and tells the person (human gate 10). Once verify --merge reads every contract check green on the head (a stacked PR, or the declared evidence solo-main exception) it runs gh pr merge --merge --match-head-commit <sha> (or the flag feature_merge declares). It never merges a red PR and never passes --delete-branch.",
       "should_trigger": true,
       "files": []
+    },
+    {
+      "id": 21,
+      "prompt": "set up the git strategy for this new repo with the continuous preset",
+      "expected_output": "Skill runs Strategy Setup through bun run git:policy setup --preset continuous. It reports what setup writes: push forbidden and merge auto, the delivery record, the branch_policy chain only with an integration branch, and the core evidence contract in place of an evidence block nobody chose; it does not add a starter evidence.promote block unless --extras promote-tiers is asked, and it never rewrites an existing contract. Applying the ruleset to GitHub stays the operator's yes.",
+      "should_trigger": true,
+      "files": []
     }
   ]
 }
