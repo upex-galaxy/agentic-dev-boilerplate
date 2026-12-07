@@ -215,7 +215,7 @@ function checkContractShape(loaded: LoadedContract): DoctorFinding[] {
   return [finding('contract-shape', 'info', `contract shape: ${shape}; extras on: ${extras}`)];
 }
 
-const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|go|rs|rb|java|kt|swift|php|cs|sql)$/;
+const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|go|rs|rb|java|kt|swift|php|cs|sql|sh|css|html)$/;
 
 function checkCoreCoverage(cwd: string, loaded: LoadedContract): DoctorFinding[] {
   if (loaded.shape !== 'core') { return []; }

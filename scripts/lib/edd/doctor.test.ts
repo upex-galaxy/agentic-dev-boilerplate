@@ -709,4 +709,9 @@ describe('D13 core-coverage', () => {
     const { r: old } = cleanRepo({ files: { 'lib/b.ts': 'export {};\n' } });
     expect(run(old).filter(f => f.id === 'core-coverage')).toEqual([]);
   });
+
+  test('counts shell, css and html files as source', () => {
+    const { r } = cleanRepo({ yaml: `harnesses: [codex]\n${projectYaml(CORE_CONTRACT, 'forbidden')}`, files: { 'src/a.ts': 'export {};\n', 'web/page.html': '<p></p>\n', 'web/site.css': 'p {}\n', 'bin/run.sh': 'echo\n', 'docs/x.md': '# x\n' } });
+    expect(run(r).filter(f => f.id === 'core-coverage').map(f => f.message)).toEqual(['3 tracked source files under bin/, web/ match no evidence.tests or evidence.app paths, so a change there needs the static checks only']);
+  });
 });

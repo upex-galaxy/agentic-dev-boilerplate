@@ -118,6 +118,22 @@ describe('the core reader', () => {
     expect(contract.agentic.map(c => c.id)).toEqual(['skill-unit', 'unit', 'e2e']);
     expect(() => load(`evidence:\n  include: [s]\n${CORE.slice('evidence:\n'.length)}`, { '.agents/skills/s/evidence.yaml': 'agentic:\n  - { id: s, kind: screenshots, envs: [local], min_depth: light }\n' })).toThrow('.agents/skills/s/evidence.yaml carries agentic, which only the depth preset reads');
   });
+
+  test('under core, a fragment that carries gate_paths, promote or an unknown key is a contract error, like the main block', () => {
+    const main = `evidence:\n  include: [s]\n${CORE.slice('evidence:\n'.length)}`;
+    const frag = (text: string): Record<string, string> => ({ '.agents/skills/s/evidence.yaml': text });
+    expect(() => load(main, frag('gate_paths: [\'db/**\']\n'))).toThrow('.agents/skills/s/evidence.yaml carries gate_paths: not a fragment key; under a core contract a fragment adds static, tests, app');
+    expect(() => load(main, frag('promote: { regression: [unit], smoke: [unit] }\n'))).toThrow('.agents/skills/s/evidence.yaml carries promote, the promote-tiers extra');
+    expect(() => load(main, frag('extra_gate_keys: [x]\n'))).toThrow('carries extra_gate_keys: not a fragment key');
+  });
+
+  test('under the depth preset, a fragment that carries tests, app or gate_paths is a contract error instead of being dropped', () => {
+    const main = 'evidence:\n  include: [s]\n  agentic:\n    - { id: unit, kind: test-run, envs: [local], min_depth: standard }\n  depth:\n    default: standard\n';
+    expect(() => load(main, { '.agents/skills/s/evidence.yaml': 'tests:\n  - { id: skill-unit, cmd: bun test x, paths: [\'skill/**\'] }\n' })).toThrow('.agents/skills/s/evidence.yaml carries tests, which only a core contract reads');
+    expect(() => load(main, { '.agents/skills/s/evidence.yaml': 'tests: []\n' })).toThrow('move the main evidence block to core');
+    expect(() => load(main, { '.agents/skills/s/evidence.yaml': 'app: []\ngate_paths: []\n' })).toThrow('carries gate_paths, app, which only a core contract reads');
+    expect(load(main, { '.agents/skills/s/evidence.yaml': 'static:\n  - { id: fmt, cmd: x }\n' }).contract.static.map(c => c.id)).toEqual(['fmt']);
+  });
 });
 
 describe('core semantics', () => {

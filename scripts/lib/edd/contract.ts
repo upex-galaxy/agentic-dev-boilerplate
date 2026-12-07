@@ -19,6 +19,7 @@ const CORE_ONLY_KEYS = ['tests', 'gate_paths', 'app'];
 export const CORE_KEYS = ['include', 'static', ...CORE_ONLY_KEYS, 'review', 'record', 'github_environments'];
 const TEST_KEYS = ['id', 'cmd', 'paths', 'envs', 'tool', 'allow_empty'];
 const APP_KEYS = ['id', 'kind', 'tool', 'envs', 'paths', 'cmd'];
+const CORE_FRAGMENT_KEYS = ['static', 'tests', 'app'];
 export type ContractShape = 'undeclared' | 'core' | 'depth';
 export const EXTRAS = ['depth', 'app-evidence', 'promote-tiers', 'deployments', 'review-bot', 'branch-policy', 'delivery', 'host-divergences'] as const;
 export type Extra = typeof EXTRAS[number];
@@ -347,6 +348,9 @@ export function normalizeCore(ev: Record<string, unknown>, frags: { where: strin
   for (const { where, frag } of frags) {
     const old = DEPTH_KEYS.filter(k => Object.hasOwn(frag, k));
     if (old.length > 0) { throw new ContractError(`${where} carries ${old.join(', ')}, which only the depth preset reads: under a core contract a fragment adds static, tests and app`); }
+    if (Object.hasOwn(frag, 'promote')) { throw new ContractError(`${where} carries promote, the promote-tiers extra, which only the depth preset reads: a core contract refuses it in a fragment too`); }
+    const stray = Object.keys(frag).filter(k => !CORE_FRAGMENT_KEYS.includes(k));
+    if (stray.length > 0) { throw new ContractError(`${where} carries ${stray.join(', ')}: not a fragment key; under a core contract a fragment adds ${CORE_FRAGMENT_KEYS.join(', ')} (gate_paths and the other keys belong to the main evidence block)`); }
     fragStatic.push(staticList(frag.static, `${where} static`, [...WHERE]));
     fragTests.push(testList(frag.tests, `${where} tests`));
     fragApp.push(appList(frag.app, `${where} app`));
@@ -415,6 +419,8 @@ export function loadContract(read: Reader, source: string): LoadedContract {
   const fragAgentic: AgenticCheck[][] = [];
   const fragRules: DepthRule[] = [];
   for (const { where, frag } of fragments(read, source, include, warnings)) {
+    const core = CORE_ONLY_KEYS.filter(k => Object.hasOwn(frag, k));
+    if (core.length > 0) { throw new ContractError(`${where} carries ${core.join(', ')}, which only a core contract reads: under the depth preset a fragment adds static, agentic and depth.rules, so use those keys, or move the main evidence block to core (evidence.tests)`); }
     fragStatic.push(staticList(frag.static, `${where} static`));
     fragAgentic.push(agenticList(frag.agentic, `${where} agentic`));
     fragRules.push(...ruleList(isObject(frag.depth) ? frag.depth.rules : undefined, `${where} depth.rules`));
