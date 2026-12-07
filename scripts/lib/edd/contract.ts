@@ -220,7 +220,7 @@ function byId<T extends { id: string }>(lists: T[][]): T[] {
   return [...m.values()];
 }
 
-function defaultStatic(read: Reader): StaticCheck[] {
+export function defaultStatic(read: Reader): StaticCheck[] {
   const raw = read('package.json');
   let scripts: Record<string, unknown> = {};
   try {

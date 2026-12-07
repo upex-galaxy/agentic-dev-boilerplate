@@ -114,7 +114,7 @@ interface Harness {
   codeowners: string[]
 }
 
-function harness(opts: { text?: string, interactive?: boolean, answers?: (string | boolean | null)[], bodies?: Record<string, unknown>, slug?: string | null, gateReady?: boolean, scopes?: string[] | null, existingCodeowners?: string | null } = {}): Harness {
+function harness(opts: { text?: string, interactive?: boolean, answers?: (string | boolean | null)[], bodies?: Record<string, unknown>, slug?: string | null, gateReady?: boolean, scopes?: string[] | null, existingCodeowners?: string | null, files?: Record<string, string> } = {}): Harness {
   let project = opts.text ?? projectYaml();
   const answers = [...(opts.answers ?? [])];
   const bodies = opts.bodies ?? hostBodies();
@@ -144,6 +144,12 @@ function harness(opts: { text?: string, interactive?: boolean, answers?: (string
       h.applied.push(write);
       return 0;
     },
+    ...(opts.files
+      ? {
+          readFile: (path: string) => opts.files?.[path] ?? null,
+          exists: (path: string) => Object.keys(opts.files ?? {}).some(f => f === path || f.startsWith(`${path}/`)),
+        }
+      : {}),
   };
   return h;
 }
@@ -701,9 +707,21 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
     expect(h.printed.join('\n')).toContain('Answers: strategy solo-main, push forbidden, merge auto, preset continuous');
   });
 
-  test('S1, integration plus production: the map chains staging into main, the starter promote block validates', async () => {
+  test('S1 by default: the map chains staging into main and no starter promote block is written (promote-tiers is opt-in)', async () => {
     const h = harness({ text: S1_YAML, slug: null });
     expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration' })).toBe(0);
+    const doc = parseYaml(h.written[0]) as { git_strategy: GitStrategy & { branch_policy?: Record<string, unknown> }, evidence: Record<string, unknown> };
+    expect(Object.keys(doc.git_strategy.branch_policy ?? {})).toEqual(['staging', 'main']);
+    expect(doc.evidence.promote).toBeUndefined();
+    expect(doc.evidence.agentic).toBeUndefined();
+    const out = h.printed.join('\n');
+    expect(out).toContain('Contract: kept as declared; extras: delivery, branch-policy');
+    expect(out).not.toContain(CONTINUOUS_DEPLOYMENT_WARNING);
+  });
+
+  test('S1 with --extras promote-tiers: the map chains staging into main, the starter promote block validates', async () => {
+    const h = harness({ text: S1_YAML, slug: null });
+    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration', extras: ['promote-tiers'] })).toBe(0);
     const text = h.written[0];
     expect(text).toContain('  delivery:\n    { preset: continuous, migrations: evidence, incidents: agentic, notify_on: [release, incident] }\n');
     expect(text).toContain('  branch_policy:\n    staging:\n      {\n        direct_push_to_protected: forbidden,\n        merge_mode: auto,\n        require_pr_reviews: 0,\n        feeds: main,\n        promote: continuous,\n      }\n    main:\n      { direct_push_to_protected: forbidden, merge_mode: auto, require_pr_reviews: 0, feeds: null }\n');
@@ -724,9 +742,9 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
     expect(text).toContain('# forbidden | confirm | allowed | evidence');
   });
 
-  test('Continuous warns that promotion waits for a GitHub deployment in staging, and how to map Vercel names; a custom answer does not', async () => {
+  test('a starter promote block warns that promotion waits for a GitHub deployment in staging, and how to map Vercel names; without one there is no warning', async () => {
     const h = harness({ text: S1_YAML, slug: null });
-    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration' })).toBe(0);
+    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration', extras: ['promote-tiers'] })).toBe(0);
     const out = h.printed.join('\n');
     expect(out).toContain(CONTINUOUS_DEPLOYMENT_WARNING);
     expect(CONTINUOUS_DEPLOYMENT_WARNING).toContain('successful GitHub deployment');
@@ -999,5 +1017,68 @@ describe('--extras asks setup for an opt-in extra', () => {
     expect(await runSetup(h.deps, { ...CUSTOM, extras: ['deployments'] })).toBe(0);
     expect(h.printed.join('\n')).toContain(DEPLOYMENTS_NOTE);
     expect(h.written[0]).not.toContain('github_environments');
+  });
+});
+
+describe('new projects get the core contract; a chosen contract is kept', () => {
+  const SCHEMA_EVIDENCE = 'evidence:\n  include: [sprint-development]\n  static:\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n  human:\n    paths: [\'.github/workflows/**\']\n';
+  const SCHEMA = `# template banner\n\nproject:\n  project_name: null # the name\n\n${SCHEMA_EVIDENCE}`;
+  const FRESH = projectYaml().replace('admin_bypass: true', 'admin_bypass: false').replace(/\nevidence:\n[\s\S]*$/, `\n${SCHEMA_EVIDENCE}\nchecks:\n  hooks: {}\n`);
+  const TWO = FRESH.replace('  protected: [main]', '  protected: [main, staging]');
+  const PKG = JSON.stringify({ scripts: { 'format:check': 'prettier --check .', 'lint:check': 'eslint .', 'types:check': 'tsc', 'test': 'bun test' } });
+  const FILES = { '.agents/project.schema.yaml': SCHEMA, 'package.json': PKG, 'src/index.ts': '', 'tests/a.test.ts': '' };
+  const reader = (text: string) => (p: string): string | null => (p === '.agents/project.yaml' ? text : null);
+  const PRESET: SetupFlags = { ...NO_FLAGS, preset: 'continuous', strategy: 'solo-main', planOnly: true, writePolicy: true };
+
+  test('continuous on one branch: the template block becomes core (static from package.json, one test over the app dirs), extras delivery', async () => {
+    const h = harness({ text: FRESH, slug: null, files: FILES });
+    expect(await runSetup(h.deps, PRESET)).toBe(0);
+    const text = h.written[0];
+    expect(text).toContain('evidence:\n  static:\n    - { id: format, cmd: bun run format:check, where: [pre-push, ci] }\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }\n  tests:\n    - id: app-tests\n      tool: bun\n      cmd: bun test --reporter=junit --reporter-outfile={out}/junit.xml\n      paths: [\'src/**\', \'tests/**\']\n\nchecks:\n  hooks: {}\n');
+    const loaded = loadContract(reader(text), 'test');
+    expect(loaded.shape).toBe('core');
+    expect(loaded.extras).toEqual(['delivery']);
+    expect(loaded.contract.promote).toBeUndefined();
+    const config = await resolveConfig(join(import.meta.dir, '..', '..', '.agents', 'project.yaml'));
+    expect(await format(text, { ...config, parser: 'yaml' })).toBe(text);
+    expect(h.printed.join('\n')).toContain('Contract: core (a new evidence block: nobody chose the one in .agents/project.yaml); extras: delivery');
+  });
+
+  test('continuous with an integration branch adds branch-policy, never promote-tiers or deployments', async () => {
+    const h = harness({ text: TWO, slug: null, files: FILES });
+    expect(await runSetup(h.deps, { ...PRESET, strategy: 'main-integration' })).toBe(0);
+    const loaded = loadContract(reader(h.written[0]), 'test');
+    expect(loaded.shape).toBe('core');
+    expect(loaded.extras).toEqual(['branch-policy', 'delivery']);
+  });
+
+  test('custom ships core only', async () => {
+    const h = harness({ text: FRESH, slug: null, files: FILES });
+    expect(await runSetup(h.deps, { ...NO_FLAGS, strategy: 'solo-main', push: 'forbidden', merge: 'auto', planOnly: true, writePolicy: true })).toBe(0);
+    const loaded = loadContract(reader(h.written[0]), 'test');
+    expect(loaded.shape).toBe('core');
+    expect(loaded.extras).toEqual([]);
+  });
+
+  test('no app dir yet: the test covers every usual app dir; no evidence block at all also gets core', async () => {
+    const h = harness({ text: FRESH.replace(/\nevidence:\n[\s\S]*$/, '\n'), slug: null, files: { 'package.json': PKG } });
+    expect(await runSetup(h.deps, PRESET)).toBe(0);
+    expect(h.written[0]).toContain('      paths: [\'app/**\', \'src/**\', \'components/**\', \'lib/**\', \'pages/**\', \'server/**\', \'tests/**\']\n');
+    expect(loadContract(reader(h.written[0]), 'test').shape).toBe('core');
+  });
+
+  test('a contract somebody chose is kept: a chosen strategy, an edited block, or promote-tiers asked', async () => {
+    const chosen = harness({ text: FRESH.replace('strategy_source: inherited', 'strategy_source: chosen'), slug: null, files: FILES });
+    expect(await runSetup(chosen.deps, PRESET)).toBe(0);
+    expect(chosen.written[0]).toContain(SCHEMA_EVIDENCE);
+    const edited = harness({ text: FRESH.replace('bun run lint:check', 'bun run lint'), slug: null, files: FILES });
+    expect(await runSetup(edited.deps, PRESET)).toBe(0);
+    expect(edited.written[0]).toContain('cmd: bun run lint, where');
+    expect(edited.written[0]).not.toContain('tests:');
+    const tiers = harness({ text: TWO.replace('  human:\n', '  depth:\n    default: none\n  human:\n'), slug: null, files: { ...FILES, '.agents/project.schema.yaml': SCHEMA.replace('  human:\n', '  depth:\n    default: none\n  human:\n') } });
+    expect(await runSetup(tiers.deps, { ...PRESET, strategy: 'main-integration', extras: ['promote-tiers'] })).toBe(0);
+    const doc = parseYaml(tiers.written[0]) as { evidence: Record<string, unknown> };
+    expect(doc.evidence.human).toBeDefined();
+    expect(doc.evidence.promote).toBeDefined();
   });
 });

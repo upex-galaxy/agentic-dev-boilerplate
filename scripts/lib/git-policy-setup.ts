@@ -48,7 +48,7 @@ import {
   tipCheckRuns,
 } from '../git-policy.ts';
 import { validateBranchPolicy } from './edd/branch-policy.ts';
-import { contractShape, DEFAULT_GATE_PATHS, EXTRAS, loadContract, PROJECT_YAML } from './edd/contract.ts';
+import { canonical, contractShape, DEFAULT_GATE_PATHS, defaultStatic, EXTRAS, loadContract, PROJECT_YAML } from './edd/contract.ts';
 import { LOCAL_STRATEGIES } from './git-policy-local.ts';
 
 export type Lang = 'es' | 'en';
@@ -217,6 +217,7 @@ export interface SetupDeps {
   writeCodeowners: (text: string) => void
   applyHost: (write: boolean) => number
   readFile?: (path: string) => string | null
+  exists?: (path: string) => boolean
 }
 
 function choices(copy: Record<string, Copy>, values: string[], lang: Lang, rec: string): Choice[] {
@@ -319,6 +320,64 @@ export const CONTINUOUS_DEPLOYMENT_WARNING = 'Continuous promotes on a deploymen
 export const DEPLOYMENTS_NOTE = 'deployments: a promotion or post-deploy check of an env looks for a GitHub deployment in the GitHub environment of the same name. When the host names them differently, map them by hand in .agents/project.yaml, e.g. evidence.github_environments: { staging: Preview, production: Production } for Vercel. Setup writes no mapping.';
 
 export const PROMOTE_NEEDS_CHAIN = 'promote-tiers needs an integration branch that feeds production, and this repository has one protected branch, so no starter evidence.promote block was written.';
+
+export function defaultExtras(preset: string | undefined, next: GitStrategy): ExtraPreset[] {
+  if (preset !== 'continuous') { return []; }
+  return presetChain(next).length > 1 ? ['delivery', 'branch-policy'] : ['delivery'];
+}
+
+export const SCHEMA_YAML = '.agents/project.schema.yaml';
+export const APP_DIRS = ['app', 'src', 'components', 'lib', 'pages', 'server', 'tests'];
+export const CORE_TEST_CMD = 'bun test --reporter=junit --reporter-outfile={out}/junit.xml';
+
+export function evidenceUnchosen(doc: Record<string, unknown> | null, schemaText: string | null): boolean {
+  const ev = doc?.evidence;
+  if (ev === undefined || ev === null) { return true; }
+  if (schemaText === null) { return false; }
+  let schema: unknown;
+  try { schema = parseYaml(schemaText); }
+  catch { return false; }
+  const shipped = (schema as { evidence?: unknown } | null)?.evidence;
+  return shipped !== undefined && shipped !== null && canonical(ev) === canonical(shipped);
+}
+
+export function coreEvidenceBlock(deps: Pick<SetupDeps, 'readFile' | 'exists'>): string {
+  const read = (path: string): string | null => deps.readFile?.(path) ?? null;
+  const found = APP_DIRS.filter(d => deps.exists?.(d) === true);
+  const dirs = found.length > 0 ? found : APP_DIRS;
+  const statics = defaultStatic(read).map(c => `    - { id: ${c.id}, cmd: ${c.cmd}, where: [${c.where.join(', ')}] }`);
+  return [
+    'evidence:',
+    ...(statics.length > 0 ? ['  static:', ...statics] : ['  static: []']),
+    '  tests:',
+    '    - id: app-tests',
+    '      tool: bun',
+    `      cmd: ${CORE_TEST_CMD}`,
+    `      paths: [${dirs.map(d => `'${d}/**'`).join(', ')}]`,
+  ].join('\n');
+}
+
+export function replaceEvidenceBlock(text: string, block: string): string {
+  const lines = text.split('\n');
+  const start = lines.findIndex(l => /^evidence:/.test(l));
+  let out: string;
+  if (start === -1) {
+    out = `${text.replace(/\n*$/, '')}\n\n${block}\n`;
+  }
+  else {
+    let end = start + 1;
+    while (end < lines.length && !/^\S/.test(lines[end] ?? '')) { end++; }
+    while (end > start + 1 && (lines[end - 1] ?? '').trim() === '') { end--; }
+    out = [...lines.slice(0, start), ...block.split('\n'), ...lines.slice(end)].join('\n');
+  }
+  const before = parseYaml(text) as Record<string, unknown> | null;
+  const after = parseYaml(out) as Record<string, unknown> | null;
+  const rest = (d: Record<string, unknown> | null): string => canonical(Object.fromEntries(Object.entries(d ?? {}).filter(([k]) => k !== 'evidence')));
+  if (rest(before) !== rest(after) || canonical(after?.evidence) !== canonical((parseYaml(block) as { evidence?: unknown }).evidence)) {
+    throw new Error('the core evidence block does not parse back in place');
+  }
+  return out;
+}
 
 export interface PresetStarter { edits: YamlEdit[], items: string[], note: string | null }
 
@@ -973,27 +1032,35 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
   p(`Answers: strategy ${answers.strategy}, push ${answers.push}, merge ${answers.merge}${answers.preset ? `, preset ${answers.preset}` : ''}`);
   const extras = flags.extras ?? [];
   const chained = presetChain(next).length > 1;
+  const coreBlock = gs.meta?.strategy_source !== 'chosen' && !extras.includes('promote-tiers') && evidenceUnchosen(doc, deps.readFile?.(SCHEMA_YAML) ?? null)
+    ? coreEvidenceBlock(deps)
+    : null;
+  const shown = [...defaultExtras(answers.preset, next), ...extras];
+  if (answers.preset || extras.length > 0 || coreBlock) {
+    p(`Contract: ${coreBlock ? 'core (a new evidence block: nobody chose the one in .agents/project.yaml)' : 'kept as declared'}; extras: ${shown.length > 0 ? shown.join(', ') : 'none'}`);
+  }
   if (extras.includes('promote-tiers') && !chained) { p(PROMOTE_NEEDS_CHAIN); }
-  const starter = chained && (answers.preset !== undefined || extras.includes('promote-tiers')) ? starterPromote(doc) : null;
+  const starter = chained && extras.includes('promote-tiers') ? starterPromote(doc) : null;
   if (starter?.note) { p(starter.note); }
   if (starter && starter.edits.length > 0) { p(CONTINUOUS_DEPLOYMENT_WARNING); }
   if (extras.includes('deployments')) { p(DEPLOYMENTS_NOTE); }
   const edits = [...setupEdits(gs, answers), ...(starter?.edits ?? [])];
   let nextText = text;
   let current = true;
-  if (edits.length === 0 && (starter?.items.length ?? 0) === 0) {
+  if (edits.length === 0 && (starter?.items.length ?? 0) === 0 && coreBlock === null) {
     p('.agents/project.yaml already holds these answers.');
   }
   else {
     try {
-      nextText = spliceKeys(text, edits);
+      nextText = edits.length > 0 ? spliceKeys(text, edits) : text;
       if (starter && starter.items.length > 0) { nextText = spliceListItems(nextText, ['evidence', 'agentic'], starter.items); }
+      if (coreBlock) { nextText = replaceEvidenceBlock(nextText, coreBlock); }
     }
     catch (e) {
       p(`Cannot write the answers into .agents/project.yaml in place: ${(e as Error).message}`);
       return 1;
     }
-    if (answers.preset || starter) {
+    if (answers.preset || starter || coreBlock) {
       const errors = validateBranchPolicy((parseYaml(nextText) as { git_strategy?: unknown } | null)?.git_strategy);
       if (errors.length > 0) {
         p('The preset would leave git_strategy.branch_policy invalid, so nothing was written:');
@@ -1035,10 +1102,11 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
   }
 
   const planned = effectiveForApply(current ? next : gs);
+  const planDoc = current && nextText !== text ? parseYaml(nextText) as Record<string, unknown> | null : doc;
   const codeownerLines = planned.policy?.merge_mode === 'human-approves' && owner !== null
-    ? missingCodeownersLines(existingCodeowners, codeownersLines(gatePaths(doc), owner))
+    ? missingCodeownersLines(existingCodeowners, codeownersLines(gatePaths(planDoc), owner))
     : [];
-  const contexts = requiredCheckContexts(doc?.evidence as never);
+  const contexts = requiredCheckContexts(planDoc?.evidence as never);
   const codeownersAfter = existingCodeowners !== null || codeownerLines.length > 0;
   const declaredLoosening = current && answers.preset ? presetLoosening(gs, next) : [];
   if (deps.slug === null) {
