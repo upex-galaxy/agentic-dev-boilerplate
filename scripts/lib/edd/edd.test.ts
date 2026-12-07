@@ -862,8 +862,8 @@ describe('the contract digest of the boilerplates stays the same', () => {
   const reader = (files: Record<string, string>) => (p: string): string | null => (p in files ? readFileSync(join(dir, files[p]), 'utf8') : null);
 
   test.each([
-    ['dev', { [PROJECT_YAML]: 'dev.project.yaml', '.agents/skills/sprint-development/evidence.yaml': 'dev.sprint-development.evidence.yaml' }, 'sha256:e99ab875d99d291c1f3ff6fb2737f0ff139cbf367edb0e0d9f13b341e5157a4f'],
-    ['qa', { [PROJECT_YAML]: 'qa.project.yaml' }, 'sha256:07157d24f97dde0b41e6c0e2ee734018c9d79936f2341f98a99b86b86ef6e104'],
+    ['dev', { [PROJECT_YAML]: 'dev.project.yaml.txt', '.agents/skills/sprint-development/evidence.yaml': 'dev.sprint-development.evidence.yaml.txt' }, 'sha256:e99ab875d99d291c1f3ff6fb2737f0ff139cbf367edb0e0d9f13b341e5157a4f'],
+    ['qa', { [PROJECT_YAML]: 'qa.project.yaml.txt' }, 'sha256:07157d24f97dde0b41e6c0e2ee734018c9d79936f2341f98a99b86b86ef6e104'],
   ] as const)('%s', (_, files, digest) => {
     const loaded = loadContract(reader(files), 'fixture');
     expect(loaded.digest).toBe(digest);
@@ -873,7 +873,7 @@ describe('the contract digest of the boilerplates stays the same', () => {
 
 describe('a test-only change asks for the test run that routes it, not for app evidence', () => {
   const dir = join(import.meta.dir, '..', 'fixtures', 'edd-digest');
-  const qa = loadContract(p => (p === PROJECT_YAML ? readFileSync(join(dir, 'qa.project.yaml'), 'utf8') : null), 'fixture').contract;
+  const qa = loadContract(p => (p === PROJECT_YAML ? readFileSync(join(dir, 'qa.project.yaml.txt'), 'utf8') : null), 'fixture').contract;
   const cliUnit = { id: 'cli-unit', kind: 'test-run', tool: 'bun', envs: ['local'], min_depth: 'light' as const, cmd: 'bun test {changed}', paths: ['cli/**/*.test.ts'] };
   const ids = (agentic: Parameters<typeof requiredAgentic>[0], files: string[], depth = changeDepth(files, qa.depth).depth): string[] => requiredAgentic(agentic, depth, files).map(c => c.id);
 

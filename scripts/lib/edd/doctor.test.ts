@@ -171,7 +171,7 @@ describe('D2 test-files-uncovered', () => {
   });
 
   test('passes when a test-run check routes the test files under app paths', () => {
-    const routed = appOnly.replace('  depth:', `    - { id: changed-tests, kind: test-run, tool: bun, envs: [local], min_depth: standard, cmd: 'bun test {changed}', paths: ['src/**/*.test.ts'] }\n  depth:`);
+    const routed = appOnly.replace('  depth:', '    - { id: changed-tests, kind: test-run, tool: bun, envs: [local], min_depth: standard, cmd: \'bun test {changed}\', paths: [\'src/**/*.test.ts\'] }\n  depth:');
     const { r } = cleanRepo({ yaml: `harnesses: [codex]\n${projectYaml(routed, 'forbidden')}`, files: { 'src/f1.test.ts': 'export {};\n' } });
     expect(run(r).filter(f => f.id === 'test-files-uncovered')).toEqual([]);
   });
