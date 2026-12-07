@@ -1,11 +1,11 @@
 {
   "description": "Files byte-identical in agentic-qa-boilerplate and agentic-dev-boilerplate (installer-ui owner answer Q8). Checked by `bun run shared:check`; re-hash with `--write`; header of scripts/shared-check.ts says how a change travels.",
   "files": {
-    ".agents/skills/edd/SKILL.md": "388fbe0443351d925d34a0b2ef8bd54fcf64b30a72e2d8e214cc9d114d86ec1d",
+    ".agents/skills/edd/SKILL.md": "37ed6d01961e50e20ca2f5daf13ef74ed7074f2c9e823633349f93c9eaa331b0",
     ".agents/skills/edd/evals/evals.json": "7c283d6f4e1c8a102f874b78ba161b3601c968f15b809989103b3e4c907eb63c",
-    ".agents/skills/edd/references/contract.md": "8d75aafa77b368c08e7c3008e0adcbc45e14b64793ae67d7355073181bec0a36",
+    ".agents/skills/edd/references/contract.md": "534ddb55299f1ed779fe3ec7628e8c9cb56f955f58bb9f3de988dad5b98ac282",
     ".agents/skills/edd/references/flows.md": "9f6a8b1e9f203c4cf311ee83490f17aa44bc1f76fee932415dc116a2be0d0abc",
-    ".agents/skills/edd/references/gotchas.md": "4d932835a0c4be34764bf06b479739a0b19b7b7d34a6bd9943303c7a6da9bbe7",
+    ".agents/skills/edd/references/gotchas.md": "d60171fd9c30a90c172dee3877aead5b007cd0558d3dc6c5ab9ff24f85cf1d45",
     ".agents/skills/edd/references/human-gates.md": "b799efff18c26ab38b3e50243978a366943a4264babff6bde6993216a61d4947",
     ".agents/skills/edd/references/record-and-signature.md": "941c63a47ff28b31e352a64a396c71bdf477d41ac1ac2004fd636470602b550b",
     ".agents/skills/edd/references/tester-recipe.md": "060dbdc43e044bf0d138a223481e819f1b68ef4cc6500854a3d2c8cba0b9b709",
