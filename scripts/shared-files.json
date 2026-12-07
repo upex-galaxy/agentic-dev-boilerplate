@@ -1,13 +1,13 @@
 {
   "description": "Files byte-identical in agentic-qa-boilerplate and agentic-dev-boilerplate (installer-ui owner answer Q8). Checked by `bun run shared:check`; re-hash with `--write`; header of scripts/shared-check.ts says how a change travels.",
   "files": {
-    ".agents/skills/edd/SKILL.md": "37ed6d01961e50e20ca2f5daf13ef74ed7074f2c9e823633349f93c9eaa331b0",
+    ".agents/skills/edd/SKILL.md": "5e747c91f9b536a5ace2f0edb8e172008b42ef466aadf591e0c18ac0a802961e",
     ".agents/skills/edd/evals/evals.json": "7c283d6f4e1c8a102f874b78ba161b3601c968f15b809989103b3e4c907eb63c",
-    ".agents/skills/edd/references/contract.md": "534ddb55299f1ed779fe3ec7628e8c9cb56f955f58bb9f3de988dad5b98ac282",
-    ".agents/skills/edd/references/flows.md": "9f6a8b1e9f203c4cf311ee83490f17aa44bc1f76fee932415dc116a2be0d0abc",
-    ".agents/skills/edd/references/gotchas.md": "d60171fd9c30a90c172dee3877aead5b007cd0558d3dc6c5ab9ff24f85cf1d45",
+    ".agents/skills/edd/references/contract.md": "99529c7dde762cf6efa0d7d8e240a50b6999c7853bd4844a7ef54ce501813a17",
+    ".agents/skills/edd/references/flows.md": "ff0efc1b434e3b7bdcaf50a424a855a8ee87c17161e8c369d80a0295323267bf",
+    ".agents/skills/edd/references/gotchas.md": "95e50482731ef5704c1ad56efc725b919ce85751dd0d741b5c1c7c4609da8e25",
     ".agents/skills/edd/references/human-gates.md": "b799efff18c26ab38b3e50243978a366943a4264babff6bde6993216a61d4947",
-    ".agents/skills/edd/references/record-and-signature.md": "941c63a47ff28b31e352a64a396c71bdf477d41ac1ac2004fd636470602b550b",
+    ".agents/skills/edd/references/record-and-signature.md": "d73aac6db8655c3f74c7e60b2211a0a2672545a7498d744d60f025a40083c5c5",
     ".agents/skills/edd/references/tester-recipe.md": "060dbdc43e044bf0d138a223481e819f1b68ef4cc6500854a3d2c8cba0b9b709",
     ".agents/skills/edd/references/waiting.md": "9b7830cdde976b41738c444764363935104e3788a1483c55b673c17d041adca5",
     ".agents/skills/edd/scripts/fixtures/pr-closed.json": "89f367771ecde08adc62842db29093dc03082782490d8f8a9c02a831a0adb66e",
