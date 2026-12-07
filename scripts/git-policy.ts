@@ -2478,6 +2478,9 @@ FLAGS
   --preset <name>     (setup) fill push, merge and the delivery keys from a preset: continuous (the only one
                       selectable today); with more than one protected branch it also writes the
                       branch_policy chain and a starter evidence.promote block
+  --extras <a,b>      (setup) opt-in extras setup writes on request: promote-tiers (a starter
+                      evidence.promote block, depth preset with an integration branch only) and
+                      deployments (how to map evidence.github_environments; writes no mapping)
   --questions-json    (setup) print the questions with their defaults as JSON, and exit (a project whose
                       strategy is not chosen yet gets the delivery preset question first)
   --help              this text

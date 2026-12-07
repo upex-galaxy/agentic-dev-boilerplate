@@ -15,12 +15,14 @@ import {
   assessPreflight,
   codeownersLines,
   CONTINUOUS_DEPLOYMENT_WARNING,
+  DEPLOYMENTS_NOTE,
   derivePlan,
   EXTRA_PRESETS,
   gatePaths,
   missingCodeownersLines,
   normalizeOwner,
   parseSetupFlags,
+  PROMOTE_NEEDS_CHAIN,
   readHostState,
   renderHandoff,
   renderPlan,
@@ -951,5 +953,51 @@ describe('gate paths and extras for setup (EDD step 5, PR C)', () => {
     expect(Object.keys(EXTRA_PRESETS)).toEqual([...EXTRAS, 'host-rulesets']);
     expect(Object.values(EXTRA_PRESETS).every(how => how.length > 0)).toBe(true);
     expect(SETUP_EXTRAS).toEqual(['promote-tiers', 'deployments']);
+  });
+});
+
+describe('--extras asks setup for an opt-in extra', () => {
+  const DEPTH = (o: Parameters<typeof projectYaml>[0] = {}): string => projectYaml(o).replace('  human:\n', '  depth:\n    default: none\n  human:\n');
+  const TWO = DEPTH({ strategy: 'main-integration' }).replace('  protected: [main]', '  protected: [main, staging]');
+  const CUSTOM: SetupFlags = { ...NO_FLAGS, strategy: 'main-integration', push: 'forbidden', merge: 'auto', planOnly: true, writePolicy: true };
+  const reader = (text: string) => (p: string): string | null => (p === '.agents/project.yaml' ? text : null);
+
+  test('parsed as a comma list of the extras setup writes; others are refused with how they turn on', () => {
+    expect(parseSetupFlags(['--extras', 'promote-tiers,deployments'])).toMatchObject({ extras: ['promote-tiers', 'deployments'] });
+    expect(parseSetupFlags(['--extras', ' deployments , deployments'])).toMatchObject({ extras: ['deployments'] });
+    expect(parseSetupFlags(['--extras'])).toEqual({ error: '--extras needs a value: a comma list such as promote-tiers,deployments' });
+    expect(parseSetupFlags(['--extras', ','])).toEqual({ error: '--extras needs at least one extra name' });
+    expect((parseSetupFlags(['--extras', 'yolo']) as { error: string }).error).toContain('--extras: yolo is not an extra; extras: depth, app-evidence');
+    expect((parseSetupFlags(['--extras', 'delivery']) as { error: string }).error).toContain('--extras delivery: setup does not write it; a delivery preset writes git_strategy.delivery');
+    expect((parseSetupFlags(['--extras', 'host-rulesets']) as { error: string }).error).toContain('Setup writes: promote-tiers, deployments');
+  });
+
+  test('promote-tiers writes the starter promote block on a custom answer too, and the contract still validates', async () => {
+    const h = harness({ text: TWO, slug: null });
+    expect(await runSetup(h.deps, { ...CUSTOM, extras: ['promote-tiers'] })).toBe(0);
+    const doc = parseYaml(h.written[0]) as { evidence: Record<string, unknown>, git_strategy: Record<string, unknown> };
+    expect(doc.evidence.promote).toEqual({ regression_at: 'deep', unmatched: 'regression', labels: ['edd:regression'], regression: ['promote-regression'], smoke: ['promote-smoke'] });
+    expect(doc.git_strategy.delivery).toBeUndefined();
+    expect(loadContract(reader(h.written[0]), 'test').contract.promote?.smoke).toEqual(['promote-smoke']);
+    expect(h.printed.join('\n')).toContain(CONTINUOUS_DEPLOYMENT_WARNING);
+  });
+
+  test('promote-tiers on one protected branch, or on a core contract, writes nothing and says why', async () => {
+    const one = harness({ text: DEPTH(), slug: null });
+    expect(await runSetup(one.deps, { ...CUSTOM, strategy: 'solo-main', extras: ['promote-tiers'] })).toBe(0);
+    expect(one.printed.join('\n')).toContain(PROMOTE_NEEDS_CHAIN);
+    expect(one.written[0]).not.toContain('promote:');
+    const core = TWO.replace(/\nevidence:\n[\s\S]*$/, '\nevidence:\n  tests:\n    - { id: unit, cmd: bun test, paths: [\'src/**\'] }\n');
+    const h = harness({ text: core, slug: null });
+    expect(await runSetup(h.deps, { ...CUSTOM, extras: ['promote-tiers'] })).toBe(0);
+    expect(h.printed.join('\n')).toContain('promote-tiers is read by the depth preset only');
+    expect(h.written[0]).not.toContain('promote:');
+  });
+
+  test('deployments prints how to map GitHub environments and writes no mapping', async () => {
+    const h = harness({ text: TWO, slug: null });
+    expect(await runSetup(h.deps, { ...CUSTOM, extras: ['deployments'] })).toBe(0);
+    expect(h.printed.join('\n')).toContain(DEPLOYMENTS_NOTE);
+    expect(h.written[0]).not.toContain('github_environments');
   });
 });

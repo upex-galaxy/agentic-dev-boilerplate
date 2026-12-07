@@ -196,6 +196,7 @@ export interface SetupFlags {
   featureMerge?: string
   preset?: string
   integration?: string
+  extras?: ExtraPreset[]
   planOnly: boolean
   writePolicy: boolean
   questionsJson?: boolean
@@ -315,12 +316,19 @@ function flowValue(v: unknown): string {
 
 export const CONTINUOUS_DEPLOYMENT_WARNING = 'Continuous promotes on a deployment: the starter check promote-regression runs against staging, so edd promote stays blocked until the candidate has a successful GitHub deployment in staging (or in the GitHub environment evidence.github_environments maps staging to). Vercel names its GitHub environments Preview and Production: map them in .agents/project.yaml with evidence.github_environments: { staging: Preview, production: Production }.';
 
+export const DEPLOYMENTS_NOTE = 'deployments: a promotion or post-deploy check of an env looks for a GitHub deployment in the GitHub environment of the same name. When the host names them differently, map them by hand in .agents/project.yaml, e.g. evidence.github_environments: { staging: Preview, production: Production } for Vercel. Setup writes no mapping.';
+
+export const PROMOTE_NEEDS_CHAIN = 'promote-tiers needs an integration branch that feeds production, and this repository has one protected branch, so no starter evidence.promote block was written.';
+
 export interface PresetStarter { edits: YamlEdit[], items: string[], note: string | null }
 
 export function starterPromote(doc: unknown): PresetStarter {
   const ev = (doc as { evidence?: unknown } | null)?.evidence;
   if (ev === null || typeof ev !== 'object' || Array.isArray(ev)) {
     return { edits: [], items: [], note: 'No evidence: block in .agents/project.yaml, so no starter evidence.promote block was written: edd promote then waits only for the required checks.' };
+  }
+  if (isCore(ev)) {
+    return { edits: [], items: [], note: 'promote-tiers is read by the depth preset only, and this evidence contract is core (evidence.tests), so no starter evidence.promote block was written.' };
   }
   const block = ev as { promote?: unknown, agentic?: unknown, static?: unknown };
   if (block.promote !== undefined && block.promote !== null) { return { edits: [], items: [], note: null }; }
@@ -373,6 +381,14 @@ export function parseSetupFlags(argv: string[]): SetupFlags | { error: string } 
     if (arg === '--plan-only') { flags.planOnly = true; }
     else if (arg === '--write-policy') { flags.writePolicy = true; }
     else if (arg === '--questions-json') { flags.questionsJson = true; }
+    else if (arg === '--extras') {
+      const value = argv[i + 1];
+      if (!value || value.startsWith('--')) { return { error: '--extras needs a value: a comma list such as promote-tiers,deployments' }; }
+      const extras = parseExtras(value);
+      if ('error' in extras) { return extras; }
+      flags.extras = extras.list;
+      i++;
+    }
     else if (arg in valued) {
       const value = argv[i + 1];
       if (!value || value.startsWith('--')) { return { error: `${arg} needs a value` }; }
@@ -405,6 +421,16 @@ export function parseSetupFlags(argv: string[]): SetupFlags | { error: string } 
     if (flags.push !== undefined || flags.merge !== undefined) { return { error: '--preset sets the push and merge answers itself: drop --push and --merge, or leave --preset out' }; }
   }
   return flags;
+}
+
+export function parseExtras(value: string): { list: ExtraPreset[] } | { error: string } {
+  const names = [...new Set(value.split(',').map(n => n.trim()).filter(n => n.length > 0))];
+  if (names.length === 0) { return { error: '--extras needs at least one extra name' }; }
+  for (const name of names) {
+    if (!Object.hasOwn(EXTRA_PRESETS, name)) { return { error: `--extras: ${name} is not an extra; extras: ${Object.keys(EXTRA_PRESETS).join(', ')}` }; }
+    if (!SETUP_EXTRAS.includes(name as ExtraPreset)) { return { error: `--extras ${name}: setup does not write it; ${EXTRA_PRESETS[name as ExtraPreset]}. Setup writes: ${SETUP_EXTRAS.join(', ')}` }; }
+  }
+  return { list: names as ExtraPreset[] };
 }
 
 function isBranchName(name: string): boolean {
@@ -945,9 +971,13 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
 
   p('');
   p(`Answers: strategy ${answers.strategy}, push ${answers.push}, merge ${answers.merge}${answers.preset ? `, preset ${answers.preset}` : ''}`);
-  const starter = answers.preset && presetChain(next).length > 1 ? starterPromote(doc) : null;
+  const extras = flags.extras ?? [];
+  const chained = presetChain(next).length > 1;
+  if (extras.includes('promote-tiers') && !chained) { p(PROMOTE_NEEDS_CHAIN); }
+  const starter = chained && (answers.preset !== undefined || extras.includes('promote-tiers')) ? starterPromote(doc) : null;
   if (starter?.note) { p(starter.note); }
-  if (answers.preset === 'continuous' && starter) { p(CONTINUOUS_DEPLOYMENT_WARNING); }
+  if (starter && starter.edits.length > 0) { p(CONTINUOUS_DEPLOYMENT_WARNING); }
+  if (extras.includes('deployments')) { p(DEPLOYMENTS_NOTE); }
   const edits = [...setupEdits(gs, answers), ...(starter?.edits ?? [])];
   let nextText = text;
   let current = true;
@@ -963,7 +993,7 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
       p(`Cannot write the answers into .agents/project.yaml in place: ${(e as Error).message}`);
       return 1;
     }
-    if (answers.preset) {
+    if (answers.preset || starter) {
       const errors = validateBranchPolicy((parseYaml(nextText) as { git_strategy?: unknown } | null)?.git_strategy);
       if (errors.length > 0) {
         p('The preset would leave git_strategy.branch_policy invalid, so nothing was written:');
