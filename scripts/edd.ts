@@ -3,10 +3,11 @@ import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticC
 import type { DoctorHost } from './lib/edd/doctor.ts';
 import type { PromoteVerdict } from './lib/edd/promote.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
+import type { PlanEntry } from './lib/edd/run-evidence.ts';
 import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
 
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
@@ -21,6 +22,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
+import { ciEnvs, notRunnable, PLAN_SCHEMA } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -46,6 +48,12 @@ const USAGE = `Usage: bun run edd <command>
            Before the first commit of a change: print its depth, the agentic checks it
            needs with the command each one runs, and the next command. Counts
            uncommitted and untracked files too.
+  plan --json [--base <ref>] [--out <dir>]
+           For the CI run job: print the plan of HEAD against --base as one JSON
+           line. With --base the contract is read from that commit. Each required
+           check, per env, says whether CI can run it and the command with {out}
+           (<dir>/<check>/<env>, default the artifacts folder of HEAD), {env},
+           {url} and {changed} filled in. Committed files only.
   gate     Pre-push evidence gate (reads git's pre-push refs on stdin; with none,
            checks HEAD against the production branch). Writes the record.
   plan --promote <source> <target> [<candidate>] [--depth <d>] [--deployment <sha>]
@@ -115,7 +123,7 @@ function positional(): string[] {
   const out: string[] = [];
   for (let i = 1; i < argv.length; i++) {
     if (argv[i].startsWith('--')) {
-      if (['--base', '--depth', '--tester', '--verdict', '--session', '--worktree', '--days', '--deployment', '--timeout', '--interval', '--env-file'].includes(argv[i])) { i++; }
+      if (['--base', '--depth', '--tester', '--verdict', '--session', '--worktree', '--days', '--deployment', '--timeout', '--interval', '--env-file', '--out', '--run'].includes(argv[i])) { i++; }
       continue;
     }
     out.push(argv[i]);
@@ -552,6 +560,38 @@ function plan(): number {
     say('  note: a gate key or a package.json script counts only once committed: run edd plan again after the commit.');
   }
   for (const w of loaded.warnings) { say(`  warning: ${w}`); }
+  return 0;
+}
+
+function planJson(): number {
+  const wt = load(treeReader(CWD), 'working tree');
+  const given = flag('--base');
+  const m = measured(wt.facts.production, true);
+  const base = m.target.sha;
+  const loaded = given === null ? m.loaded : load(refReader(CWD, base), given);
+  const head = resolveCommit(CWD, 'HEAD');
+  if (!head) { return die('no HEAD'); }
+  const files = changedFiles(CWD, base, head);
+  const { depth, reasons, required } = changeDepthWithKeys(CWD, base, files, head, loaded);
+  let pid: string;
+  try { pid = patchId(CWD, base, head); }
+  catch (e) {
+    if (!(e instanceof DiffTooLarge)) { throw e; }
+    pid = 'unknown';
+  }
+  const root = flag('--out') ?? artifactsRoot(PRIMARY, head);
+  const checks = required.flatMap(c => ciEnvs(c, depth === 'deep').map((env): PlanEntry => {
+    const out = join(root, c.id, env);
+    const changed = files.filter(f => isTestFile(f) && fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))) && existsSync(join(CWD, f)));
+    let why = notRunnable(c, env);
+    if (why === null && c.cmd?.includes('{changed}') && changed.length === 0) { why = 'its cmd takes {changed} and no changed test file exists at the head'; }
+    const run = why === null && c.cmd
+      ? c.cmd.replaceAll('{out}', out).replaceAll('{env}', env).replaceAll('{url}', loaded.facts.environments[env]?.web_url ?? '').replaceAll('{changed}', changed.map(shellQuote).join(' '))
+      : null;
+    if (run !== null) { mkdirSync(out, { recursive: true }); }
+    return { id: c.id, kind: c.kind, env, cmd: c.cmd ?? null, run, out, runnable: run !== null, why };
+  }));
+  console.log(JSON.stringify({ schema: PLAN_SCHEMA, base, base_ref: m.target.ref, head, patch_id: pid, depth, reasons, contract_digest: loaded.digest, contract_from: given === null ? m.contractLabel : `${given}, the base commit`, protected: loaded.facts.protected, checks }));
   return 0;
 }
 
@@ -1059,7 +1099,7 @@ async function main(): Promise<number> {
   switch (cmd) {
     case 'attest': return attest();
     case 'gate': return gate();
-    case 'plan': return has('--promote') ? planPromote() : plan();
+    case 'plan': return has('--promote') ? planPromote() : has('--json') ? planJson() : plan();
     case 'verify': return has('--ci') ? verifyCi() : has('--promote') ? verifyPromote() : verifyLocal();
     case 'promote': return promote();
     case 'render': return render();
