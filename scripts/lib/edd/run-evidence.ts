@@ -222,11 +222,9 @@ export interface WorkflowRun {
 }
 export interface WorkflowRunEvent { workflow_run?: WorkflowRun, repository?: { id?: number, full_name?: string, default_branch?: string } }
 
-export type RunContext =
-  | { kind: 'judge', event: 'pull_request', run: RunMeta, head: string, pr: PullRef, note: string | null }
-  | { kind: 'judge', event: 'push', run: RunMeta, head: string, branch: string | null, note: null }
-  | { kind: 'skip', reason: string }
-  | { kind: 'refuse', problem: string };
+export interface PullContext { kind: 'judge', event: 'pull_request', run: RunMeta, head: string, pr: PullRef, note: string | null }
+export interface PushContext { kind: 'judge', event: 'push', run: RunMeta, head: string, branch: string | null, note: null }
+export type RunContext = PullContext | PushContext | { kind: 'skip', reason: string } | { kind: 'refuse', problem: string };
 
 export function runContext(ev: WorkflowRunEvent, pullsForHead: ((sha: string) => PullRef[] | null) | null): RunContext {
   const wr = ev.workflow_run;
