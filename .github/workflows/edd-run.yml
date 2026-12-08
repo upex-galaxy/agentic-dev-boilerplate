@@ -14,7 +14,7 @@
 # secret, a write permission or a `${{ }}` of a PR-controlled string inside
 # `run:` here.
 
-name: EDD Run
+name: EDD  Run
 run-name: ${{ github.actor }} triggered EDD Run on ${{ github.ref_name }}
 
 on:
