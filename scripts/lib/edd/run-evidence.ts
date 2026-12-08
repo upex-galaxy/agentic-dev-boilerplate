@@ -8,7 +8,7 @@ import { join, relative } from 'node:path';
 import { claimFor } from './attest.ts';
 import { sha256 } from './contract.ts';
 import { globMatch } from './depth.ts';
-import { changedFiles, rangeCount } from './git.ts';
+import { changedFiles, EMPTY_TREE, git, isCommit, parentsOf, rangeCount } from './git.ts';
 import { DiffTooLarge, MAX_DIFF_BYTES, patchId } from './patch-id.ts';
 import { changeDepthWithKeys, coverageProblems, findEvidenceCommit, MAX_COMMITS } from './verify.ts';
 
@@ -20,6 +20,8 @@ export const RUN_CHECKS_DIR = 'checks';
 export const RUNNER_FILES = [RUN_WORKFLOW, 'scripts/edd.ts', 'scripts/lib/edd/**'];
 export const REVIEW_CONTEXT = 'edd/review';
 export const JUDGE = 'edd-judge';
+export const CI_CHECK = 'edd/evidence (ci)';
+export const CI_PUSH_CHECK = 'edd/evidence (ci push)';
 export const CI_ENV = 'local';
 const ATTESTABLE = new Set(['test-run', 'screenshots']);
 const MAX_MANIFEST_BYTES = 1024 * 1024;
@@ -202,4 +204,98 @@ export function judgeRange(input: RunEvidenceInput & { legacy: () => AgenticVerd
   if (evidence === null) { return verifyRunEvidence(input); }
   const legacy = input.legacy();
   return { ...legacy, source: 'evidence-commit', run: input.run, runnerFiles: runnerFilesChanged(changedFiles(input.cwd, input.base, input.head)) };
+}
+
+export interface PullRef { number: number, base: { ref: string, sha: string }, head: { sha: string } }
+export interface WorkflowRun {
+  id?: number
+  run_attempt?: number
+  path?: string
+  event?: string
+  head_sha?: string
+  head_branch?: string | null
+  conclusion?: string | null
+  created_at?: string
+  updated_at?: string
+  run_started_at?: string
+  pull_requests?: PullRef[]
+}
+export interface WorkflowRunEvent { workflow_run?: WorkflowRun, repository?: { id?: number, full_name?: string, default_branch?: string } }
+
+export type RunContext =
+  | { kind: 'judge', event: 'pull_request', run: RunMeta, head: string, pr: PullRef, note: string | null }
+  | { kind: 'judge', event: 'push', run: RunMeta, head: string, branch: string | null, note: null }
+  | { kind: 'skip', reason: string }
+  | { kind: 'refuse', problem: string };
+
+export function runContext(ev: WorkflowRunEvent, pullsForHead: ((sha: string) => PullRef[] | null) | null): RunContext {
+  const wr = ev.workflow_run;
+  if (!wr || typeof wr.id !== 'number' || typeof wr.head_sha !== 'string' || !/^[0-9a-f]{40}$/.test(wr.head_sha)) { return { kind: 'refuse', problem: 'the event carries no workflow_run with a numeric id and a full head_sha' }; }
+  const run: RunMeta = { id: String(wr.id), attempt: typeof wr.run_attempt === 'number' ? wr.run_attempt : 1, path: wr.path ?? '', event: wr.event ?? '', headSha: wr.head_sha };
+  if (!isRunWorkflow(run.path)) { return { kind: 'refuse', problem: `workflow_run ${run.id} came from ${run.path || 'an unnamed workflow'}, not ${RUN_WORKFLOW}: a workflow of the same name elsewhere is never judged` }; }
+  if (wr.conclusion === 'cancelled' || wr.conclusion === 'skipped') { return { kind: 'skip', reason: `run ${run.id} was ${wr.conclusion}: a newer run of the head is judged instead` }; }
+  if (run.event === 'push') { return { kind: 'judge', event: 'push', run, head: run.headSha, branch: wr.head_branch ?? null, note: null }; }
+  if (run.event !== 'pull_request') { return { kind: 'skip', reason: `EDD Run ran on ${run.event || 'no event'}; the judge handles pull_request and push runs` }; }
+  const own = (wr.pull_requests ?? []).filter(p => p.head?.sha === run.headSha);
+  if (own.length > 0) { return { kind: 'judge', event: 'pull_request', run, head: run.headSha, pr: [...own].sort((a, b) => a.number - b.number)[0], note: null }; }
+  const found = pullsForHead ? pullsForHead(run.headSha) : null;
+  if (found === null) { return { kind: 'refuse', problem: `workflow_run.pull_requests is empty (a fork pull request) and the open pull requests could not be read to map ${run.headSha.slice(0, 12)} to one` }; }
+  const mine = found.filter(p => p.head?.sha === run.headSha).sort((a, b) => a.number - b.number);
+  if (mine.length === 0) { return { kind: 'skip', reason: `no open pull request has head ${run.headSha.slice(0, 12)} any more` }; }
+  return { kind: 'judge', event: 'pull_request', run, head: run.headSha, pr: mine[0], note: `pull request #${mine[0].number} found through the pulls API (workflow_run.pull_requests was empty, as for a fork)` };
+}
+
+export function pushBase(cwd: string, head: string, claimed: string | null): { base: string, why: string } {
+  if (claimed !== null && /^[0-9a-f]{40}$/.test(claimed) && claimed !== head && isCommit(cwd, claimed) && git(cwd, ['merge-base', '--is-ancestor', claimed, head]).code === 0) {
+    return { base: claimed, why: `the base ${claimed.slice(0, 12)} the run reported, an ancestor of the head` };
+  }
+  const parent = parentsOf(cwd, head)[0];
+  return parent ? { base: parent, why: `the first parent ${parent.slice(0, 12)} of the head (the run reported no ancestor base)` } : { base: EMPTY_TREE, why: 'the head has no parent' };
+}
+
+export interface PostedCheck { id: number | null, url: string | null, appId: number | null, appSlug: string | null }
+export interface JudgeHost {
+  pullsForHead: (sha: string) => PullRef[] | null
+  reviewState: (sha: string) => ReviewState
+  postCheck: (check: CheckRunPost) => PostedCheck | null
+}
+
+export interface CheckRunPost {
+  name: string
+  head_sha: string
+  status: 'completed'
+  conclusion: 'success' | 'failure'
+  external_id: string
+  output: { title: string, summary: string, text: string }
+}
+
+const MAX_OUTPUT = 60_000;
+
+export function checkRunPayload(input: { name: string, head: string, base: string, verdict: RunVerdict, digest: string, contractFrom: string, recordSha256: string, notes: string[] }): CheckRunPost {
+  const v = input.verdict;
+  const pass = v.ok && v.problems.length === 0;
+  const lines = [
+    `Result: ${pass ? 'PASS' : 'FAIL'} for ${input.head}, judged by the default branch's ${JUDGE} from ${v.source === 'ci-run' ? `EDD Run ${v.run.id} attempt ${v.run.attempt}` : `the signed evidence commit ${v.evidenceCommit ?? 'none'}`}.`,
+    '',
+    `- base: ${input.base}`,
+    `- depth: ${v.depth}`,
+    `- required: ${v.required.length > 0 ? v.required.join(', ') : 'none'}`,
+    `- patch id: ${v.patchId}`,
+    `- contract: ${input.digest} read from ${input.contractFrom}`,
+    `- run: ${v.run.id} attempt ${v.run.attempt}, ${v.run.path}, event ${v.run.event}`,
+    `- source: ${v.source}`,
+    `- record sha256: ${input.recordSha256}`,
+    `- runner files changed: ${v.runnerFiles.length > 0 ? v.runnerFiles.join(', ') : 'none'}`,
+  ];
+  if (v.problems.length > 0) { lines.push('', 'Problems:', ...v.problems.map(p => `- ${p}`)); }
+  const checks = v.checks.map(c => `- ${c.id}/${c.env}: ${c.verdict}${c.claim ? `, ${c.claim}` : ''}`);
+  const text = [...(checks.length > 0 ? ['Checks:', ...checks, ''] : []), ...(input.notes.length > 0 ? ['Notes:', ...input.notes.map(n => `- ${n}`), ''] : []), 'What this proves: CI ran the checks the base contract requires on this head and the default branch\'s code judged their output. PR code can forge its own junit; it cannot choose the verdict, the required list or the run they came from.'];
+  return {
+    name: input.name,
+    head_sha: input.head,
+    status: 'completed',
+    conclusion: pass ? 'success' : 'failure',
+    external_id: `edd-run:${v.run.id}:${v.run.attempt}`,
+    output: { title: `${pass ? 'PASS' : 'FAIL'}: depth ${v.depth}, ${v.required.length} required check(s)`, summary: lines.join('\n').slice(0, MAX_OUTPUT), text: text.join('\n').slice(0, MAX_OUTPUT) },
+  };
 }

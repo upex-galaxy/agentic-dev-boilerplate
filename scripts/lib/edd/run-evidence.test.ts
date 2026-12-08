@@ -1,17 +1,19 @@
 import type { Repo } from './fixture.ts';
-import type { RunManifestCheck, RunMeta } from './run-evidence.ts';
+import type { PullRef, RunManifestCheck, RunMeta, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
 import type { AgenticVerdict } from './verify.ts';
 
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { parse as parseYaml } from 'yaml';
 
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { JUDGE, judgeRange, notRunnable, PLAN_SCHEMA, REVIEW_CONTEXT, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, verifyRunEvidence } from './run-evidence.ts';
+import { checkRunPayload, CI_CHECK, JUDGE, judgeRange, notRunnable, PLAN_SCHEMA, pushBase, REVIEW_CONTEXT, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, verifyRunEvidence } from './run-evidence.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
+const WORKFLOWS = resolve(import.meta.dir, '..', '..', '..', '.github', 'workflows');
 
 const repos: Repo[] = [];
 function repo(): Repo {
@@ -254,5 +256,114 @@ describe('notRunnable', () => {
     expect(notRunnable({ ...base, kind: 'test-run', envs: ['staging'], cmd: 'bun test' }, 'staging')).toContain('deployment');
     expect(notRunnable({ ...base, kind: 'api-calls', envs: ['local'] }, 'local')).toContain('not attestable by a tool');
     expect(notRunnable({ ...base, kind: 'screenshots', envs: ['local'] }, 'local')).toContain('no cmd');
+  });
+});
+
+const SHA = 'a'.repeat(40);
+const pr = (n: number, head = SHA): PullRef => ({ number: n, base: { ref: 'main', sha: 'b'.repeat(40) }, head: { sha: head } });
+const event = (wr: WorkflowRun): WorkflowRunEvent => ({ workflow_run: { id: 42, run_attempt: 1, path: RUN_WORKFLOW, event: 'pull_request', head_sha: SHA, conclusion: 'success', pull_requests: [], ...wr }, repository: { full_name: 'o/r', default_branch: 'main' } });
+
+describe('runContext', () => {
+  test('a pull request run names its PR through workflow_run.pull_requests', () => {
+    const ctx = runContext(event({ pull_requests: [pr(9)] }), null);
+    expect(ctx).toMatchObject({ kind: 'judge', event: 'pull_request', head: SHA, pr: { number: 9 }, run: { id: '42', attempt: 1, path: RUN_WORKFLOW } });
+  });
+
+  test('a fork run with empty pull_requests is mapped to its PR through the host', () => {
+    const ctx = runContext(event({}), () => [pr(3, 'c'.repeat(40)), pr(5)]);
+    expect(ctx).toMatchObject({ kind: 'judge', event: 'pull_request', pr: { number: 5 } });
+    expect(ctx.kind === 'judge' ? ctx.note : '').toContain('pulls API');
+  });
+
+  test('a fork run with no host to map it is refused', () => {
+    expect(runContext(event({}), null).kind).toBe('refuse');
+  });
+
+  test('a push run is judged as a push, a rerun keeps its attempt', () => {
+    expect(runContext(event({ event: 'push', head_branch: 'main', run_attempt: 2 }), null)).toMatchObject({ kind: 'judge', event: 'push', branch: 'main', run: { attempt: 2 } });
+  });
+
+  test('a run of another workflow file with the same name is refused, a cancelled run is skipped', () => {
+    expect(runContext(event({ path: '.github/workflows/fake.yml', pull_requests: [pr(9)] }), null).kind).toBe('refuse');
+    expect(runContext(event({ conclusion: 'cancelled', pull_requests: [pr(9)] }), null).kind).toBe('skip');
+    expect(runContext(event({ event: 'schedule' }), null).kind).toBe('skip');
+  });
+});
+
+describe('pushBase', () => {
+  test('the base the run reported is used only when it is an ancestor of the head', () => {
+    const { r, base, head } = change();
+    expect(pushBase(r.dir, head, base).base).toBe(base);
+    const side = r.commit('chore: later');
+    expect(pushBase(r.dir, head, side).base).toBe(base);
+    expect(pushBase(r.dir, head, null).why).toContain('first parent');
+  });
+});
+
+describe('checkRunPayload', () => {
+  test('posts the shadow name on the head with the run, patch id and problems in the output', () => {
+    const { r, base, head, loaded } = change();
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
+    const body = checkRunPayload({ name: CI_CHECK, head, base, verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: ['push base: x'] });
+    expect(body).toMatchObject({ name: 'edd/evidence (ci)', head_sha: head, status: 'completed', conclusion: 'failure', external_id: 'edd-run:42:1' });
+    expect(body.output.summary).toContain(`patch id: ${v.patchId}`);
+    expect(body.output.summary).toContain('run: 42 attempt 1');
+    expect(body.output.summary).toContain('left no artifact');
+    expect(body.output.text).toContain('push base: x');
+  });
+});
+
+describe('edd verify --ci --run', () => {
+  test('judges a workflow_run of EDD Run from its artifact and, with no token, says the check was not posted', () => {
+    const { r, base, head, loaded } = change();
+    const dir = artifact(r, { head, base, digest: loaded.digest });
+    const path = join(r.dir, '..', 'event.json');
+    writeFileSync(path, JSON.stringify({ workflow_run: { id: 42, run_attempt: 1, path: RUN_WORKFLOW, event: 'pull_request', head_sha: head, conclusion: 'success', pull_requests: [{ number: 7, base: { ref: 'main', sha: base }, head: { sha: head } }] }, repository: { full_name: 'o/r', default_branch: 'main' } }));
+    const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci', '--run', dir], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'workflow_run', GITHUB_EVENT_PATH: path, GITHUB_SHA: base, GH_TOKEN: '', GITHUB_STEP_SUMMARY: '' } });
+    const out = `${p.stdout.toString()}${p.stderr.toString()}`;
+    expect(out).toContain(`edd judge: PASS ${head.slice(0, 12)} at depth standard, source ci-run, required [specs]`);
+    expect(out).toContain('edd/evidence (ci) (success) was not posted');
+    expect(p.exitCode).toBe(0);
+    const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${head}.json`), 'utf8')) as { result: string, agentic: { source: string, run: { id: string } } };
+    expect(rec).toMatchObject({ result: 'pass', agentic: { source: 'ci-run', run: { id: '42' } } });
+  });
+});
+
+interface Step { uses?: string, run?: string, with?: Record<string, unknown> }
+interface Job { name?: string, permissions?: Record<string, string>, steps?: Step[] }
+interface Workflow { on?: Record<string, unknown>, permissions?: unknown, jobs?: Record<string, Job> }
+
+function workflow(name: string): Workflow {
+  return parseYaml(readFileSync(join(WORKFLOWS, name), 'utf8')) as Workflow;
+}
+
+describe('the run and judge workflows', () => {
+  const run = workflow('edd-run.yml');
+  const judge = workflow('edd-judge.yml');
+  const jobs = (w: Workflow): Job[] => Object.values(w.jobs ?? {});
+  const steps = (w: Workflow): Step[] => jobs(w).flatMap(j => j.steps ?? []);
+
+  test('no job of either takes the bare required name edd/evidence', () => {
+    for (const j of [...jobs(run), ...jobs(judge)]) { expect(j.name).not.toBe('edd/evidence'); }
+  });
+
+  test('the judge runs on workflow_run of EDD Run only, never checks out a ref, and interpolates nothing into run', () => {
+    expect(Object.keys(judge.on ?? {})).toEqual(['workflow_run']);
+    expect(judge.permissions).toEqual({});
+    for (const s of steps(judge)) {
+      if (s.uses?.startsWith('actions/checkout@')) { expect(s.with?.ref).toBeUndefined(); }
+      expect(s.run ?? '').not.toContain('${{');
+    }
+  });
+
+  test('the run job holds a read-only token and no secret', () => {
+    expect(run.permissions).toEqual({});
+    expect(jobs(run).map(j => j.permissions)).toEqual([{ contents: 'read' }]);
+    expect(readFileSync(join(WORKFLOWS, 'edd-run.yml'), 'utf8')).not.toContain('secrets.');
+    for (const s of steps(run)) { expect(s.run ?? '').not.toContain('${{'); }
+  });
+
+  test('every action is pinned to a full commit sha', () => {
+    for (const s of [...steps(run), ...steps(judge)].filter(x => x.uses)) { expect(s.uses).toMatch(/@[0-9a-f]{40}$/); }
   });
 });
