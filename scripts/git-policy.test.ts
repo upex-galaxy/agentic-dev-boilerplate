@@ -94,6 +94,7 @@ import {
   refLoosening,
   repoSettingsPatch,
   requiredCheckContexts,
+  requiredChecksFinding,
   resolveIntegrationId,
   RULESET_NAME,
   rulesetBody,
@@ -1245,6 +1246,18 @@ describe('edd/evidence is expected from the judge\'s GitHub App', () => {
     expect(checks).toEqual([{ context: EDD_CHECK, integration_id: JUDGE_APP }, { context: 'lint', integration_id: 15368 }]);
     const unchanged = buildRules(strategy({ merge_mode: 'auto' }), false, current, [EDD_CHECK, 'lint'], 15368);
     expect((unchanged.find(r => r.type === 'required_status_checks')?.parameters as { required_status_checks: unknown[] }).required_status_checks).toEqual([{ context: EDD_CHECK, integration_id: 15368 }, { context: 'lint', integration_id: 15368 }]);
+  });
+
+  test('verify reports drift when edd/evidence is bound to another app than the configured judge app', () => {
+    const actions = [{ context: EDD_CHECK, integration_id: 15368 }, { context: 'lint', integration_id: 15368 }];
+    const drift = requiredChecksFinding('main', [EDD_CHECK, 'lint'], actions, JUDGE_APP);
+    expect(drift).toMatchObject({ severity: 'drift', field: 'main.required_checks' });
+    expect(drift?.enforced).toContain(`bound to integration_id 15368, not the judge's GitHub App (${JUDGE_APP})`);
+    expect(drift?.declared).toContain(`integration_id ${JUDGE_APP}`);
+    expect(requiredChecksFinding('main', [EDD_CHECK, 'lint'], [{ context: EDD_CHECK, integration_id: JUDGE_APP }, { context: 'lint', integration_id: 15368 }], JUDGE_APP)).toBeNull();
+    expect(requiredChecksFinding('main', [EDD_CHECK, 'lint'], actions, null)).toBeNull();
+    expect(requiredChecksFinding('main', [EDD_CHECK], [{ context: EDD_CHECK }], JUDGE_APP)?.enforced).toContain('has no integration_id');
+    expect(requiredChecksFinding('main', [EDD_CHECK, 'lint'], [{ context: EDD_CHECK, integration_id: JUDGE_APP }], JUDGE_APP)?.enforced).toContain('missing: lint');
   });
 
   test('mergeGuard refuses a binding to any app but the judge\'s once the judge app is known', () => {

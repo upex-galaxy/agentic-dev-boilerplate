@@ -129,7 +129,7 @@ export interface EvidenceCheck { id: string, cmd?: string, where?: string[] }
 
 export interface EvidenceContract { static?: EvidenceCheck[] | null }
 
-interface StatusCheck { context: string, integration_id?: number }
+export interface StatusCheck { context: string, integration_id?: number }
 
 interface CheckRun {
   name?: string
@@ -570,6 +570,26 @@ export function noJudgeAppNote(): string {
 
 function eddFromJudge(run: CheckRun | null, judgeApp: number | null): boolean {
   return judgeApp === null ? run?.app?.slug === 'github-actions' : run?.app?.id === judgeApp;
+}
+
+export function requiredChecksFinding(branch: string, contexts: string[], hostChecks: StatusCheck[], judgeApp: number | null): Finding | null {
+  const missing = contexts.filter(c => !hostChecks.some(h => h.context === c));
+  const edd = hostChecks.find(h => h.context === EDD_CHECK);
+  const eddBound = typeof edd?.integration_id === 'number';
+  const eddWrongApp = eddBound && judgeApp !== null && edd?.integration_id !== judgeApp;
+  if (missing.length === 0 && eddBound && !eddWrongApp) { return null; }
+  const enforced: string[] = [hostChecks.length === 0
+    ? 'no required status checks'
+    : `required: ${hostChecks.map(h => typeof h.integration_id === 'number' ? `${h.context} (integration_id ${h.integration_id})` : h.context).join(', ')}`];
+  if (missing.length > 0) { enforced.push(`missing: ${missing.join(', ')}`); }
+  if (!eddBound && !missing.includes(EDD_CHECK)) { enforced.push(`${EDD_CHECK} has no integration_id`); }
+  if (eddWrongApp) { enforced.push(`${EDD_CHECK} is bound to integration_id ${edd?.integration_id}, not the judge's GitHub App (${judgeApp})`); }
+  return {
+    severity: 'drift',
+    field: `${branch}.required_checks`,
+    declared: `required: ${contexts.join(', ')}; ${EDD_CHECK} with ${judgeApp === null ? 'an integration_id' : `integration_id ${judgeApp} (the judge's GitHub App)`}`,
+    enforced: enforced.join('; '),
+  };
 }
 
 export function resolveIntegrationId(body: unknown): number | null {
@@ -1577,6 +1597,7 @@ export function verify(gs: GitStrategy, slug: string, stamp: boolean, host: Poli
   const findings: Finding[] = [];
   const accepted = gs.policy?.accepted_divergences ?? [];
   const contexts = requiredCheckContexts(host.evidence);
+  const judgeApp = branches.some(b => statusChecksManaged(branchStrategy(gs, b))) ? judgeAppId(p => host.read(p), slug) : null;
   const pushModeFinding = (field: string, declared: string[], enforced: string[], unknown: string[]): void => {
     if (declared.length > 0) {
       findings.push({ severity: 'drift', field, declared: declared.join(', '), enforced: enforced.join(', ') });
@@ -1700,22 +1721,8 @@ export function verify(gs: GitStrategy, slug: string, stamp: boolean, host: Poli
     pushModeFinding(`${branch}.merge_mode`, modeDeclared.length > 0 ? [...modeDeclared, `(merge_mode: ${mergeMode(bg)})`] : [], modeEnforced, modeUnknown);
 
     if (checksManaged) {
-      const hostChecks = statusChecksOf(reading.rulesetRules);
-      const missing = contexts.filter(c => !hostChecks.some(h => h.context === c));
-      const eddBound = hostChecks.some(h => h.context === EDD_CHECK && typeof h.integration_id === 'number');
-      if (missing.length > 0 || !eddBound) {
-        const enforced: string[] = [hostChecks.length === 0
-          ? 'no required status checks'
-          : `required: ${hostChecks.map(h => typeof h.integration_id === 'number' ? `${h.context} (integration_id ${h.integration_id})` : h.context).join(', ')}`];
-        if (missing.length > 0) { enforced.push(`missing: ${missing.join(', ')}`); }
-        if (!eddBound && !missing.includes(EDD_CHECK)) { enforced.push(`${EDD_CHECK} has no integration_id`); }
-        findings.push({
-          severity: 'drift',
-          field: `${branch}.required_checks`,
-          declared: `required: ${contexts.join(', ')}; ${EDD_CHECK} with an integration_id`,
-          enforced: enforced.join('; '),
-        });
-      }
+      const finding = requiredChecksFinding(branch, contexts, statusChecksOf(reading.rulesetRules), judgeApp);
+      if (finding !== null) { findings.push(finding); }
     }
 
     // --- force-push / deletion guards ---
