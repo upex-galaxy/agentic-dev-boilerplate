@@ -16,7 +16,7 @@ export interface EvidenceRecord {
   push: { remote_ref: string | null, flow: 'direct' | 'pr' | 'chain', where: 'pre-push' | 'ci' }
   contract: { digest: string, read_from: string, declared: boolean, shape?: ContractShape, depth: Depth, depth_reasons: string[], warnings: string[] }
   static: StaticResult[]
-  agentic: { required: string[], evidence_commit: string | null, signature: Signature, signer: string | null, checks: AttestedCheck[], source?: 'ci-run' | 'evidence-commit', run?: { id: string, attempt: number, workflow: string, event: string } }
+  agentic: { required: string[], evidence_commit: string | null, signature: Signature, signer: string | null, checks: AttestedCheck[], source?: 'ci-run' | 'ci-run+evidence-commit' | 'evidence-commit', run?: { id: string, attempt: number, workflow: string, event: string } }
   ready: ReadyState | null
   touches_gate: { touched: boolean, paths: string[], keys: string[] }
   problems: string[]

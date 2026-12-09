@@ -1,6 +1,6 @@
 import type { ArtifactRef, AttestedCheck } from './attest.ts';
 import type { AgenticCheck, LoadedContract } from './contract.ts';
-import type { AgenticVerdict } from './verify.ts';
+import type { AgenticVerdict, CheckEnv } from './verify.ts';
 
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -11,7 +11,7 @@ import { fileDepth, globMatch } from './depth.ts';
 import { changedFiles, git, isCommit, isZeroOid, mergeBase, rangeCount } from './git.ts';
 import { DiffTooLarge, MAX_DIFF_BYTES, patchId } from './patch-id.ts';
 import { isTestFile } from './test-discovery.ts';
-import { changeDepthWithKeys, coverageProblems, findEvidenceCommit, MAX_COMMITS } from './verify.ts';
+import { changeDepthWithKeys, findEvidenceCommit, MAX_COMMITS, pairCoverage, pairKey } from './verify.ts';
 
 export const PLAN_SCHEMA = 'edd-plan/1';
 export const RUN_SCHEMA = 'edd-run/1';
@@ -198,7 +198,13 @@ export interface RunEvidenceInput {
   exists?: (file: string) => boolean
   limits?: { commits?: number, diffBytes?: number, artifact?: ArtifactLimits }
 }
-export interface RunVerdict extends AgenticVerdict { source: 'ci-run' | 'evidence-commit', run: RunMeta, runnerFiles: string[], review: string | null, skipped: string[], fullRuns: string[] }
+export type RunSource = 'ci-run' | 'ci-run+evidence-commit';
+export interface SignedNeed extends CheckEnv { why: string }
+export interface RunVerdict extends AgenticVerdict { source: RunSource, run: RunMeta, runnerFiles: string[], review: string | null, skipped: string[], fullRuns: string[], fromCi: string[], fromSigned: string[], signedNeeded: SignedNeed[] }
+
+export function signedNeedProblem(n: SignedNeed): string {
+  return `${pairKey(n)}: ${n.why}; CI cannot run it, so a signed evidence commit in the range must cover it (until it gets a CI runner)`;
+}
 
 const REVIEW_DEPTHS = new Set(['standard', 'deep']);
 
@@ -212,7 +218,7 @@ export function reviewReason(depth: string, runnerFiles: string[]): string | nul
 
 export function verifyRunEvidence(input: RunEvidenceInput): RunVerdict {
   const { cwd, base, head, loaded, run } = input;
-  const v: RunVerdict = { ok: false, required: [], depth: 'none', depthReasons: [], patchId: 'unknown', evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [], source: 'ci-run', run, runnerFiles: [], review: null, skipped: [], fullRuns: [] };
+  const v: RunVerdict = { ok: false, required: [], depth: 'none', depthReasons: [], patchId: 'unknown', evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [], source: 'ci-run', run, runnerFiles: [], review: null, skipped: [], fullRuns: [], fromCi: [], fromSigned: [], signedNeeded: [] };
   const problems = v.problems;
   if (!isRunWorkflow(run.path)) {
     problems.push(`the run came from ${run.path || 'an unnamed workflow'}, not ${RUN_WORKFLOW}: only that workflow's runs are judged`);
@@ -257,16 +263,25 @@ export function verifyRunEvidence(input: RunEvidenceInput): RunVerdict {
     }
   }
   const full = new Set(keyed.required.filter(c => changedScope(c, files, loaded, exists).mode === 'full').map(c => c.id));
-  const active = keyed.required.filter(c => ciEnvs(c, v.depth === 'deep').some(env => !skippedEnvs.has(`${c.id}/${env}`)));
-  if (active.length > 0) { problems.push(...checkProblems(input, v, active, skippedEnvs, full)); }
+  const pairs: CheckEnv[] = keyed.required.flatMap(c => ciEnvs(c, v.depth === 'deep').map(env => ({ check: c, env })));
+  for (const p of pairs) {
+    const why = notRunnable(p.check, p.env);
+    if (why !== null) { v.signedNeeded.push({ ...p, why }); }
+  }
+  const signed = new Set(v.signedNeeded.map(pairKey));
+  const ciPairs = pairs.filter(p => !signed.has(pairKey(p)) && !skippedEnvs.has(pairKey(p)));
+  v.fromCi = ciPairs.map(pairKey);
+  v.fromSigned = v.signedNeeded.map(pairKey);
+  if (ciPairs.length > 0) { problems.push(...checkProblems(input, v, ciPairs, full)); }
+  problems.push(...v.signedNeeded.map(signedNeedProblem));
   v.problems = [...new Set(problems)];
   v.ok = v.problems.length === 0;
   return v;
 }
 
-function checkProblems(input: RunEvidenceInput, v: RunVerdict, required: AgenticCheck[], skippedEnvs: Set<string>, full: Set<string>): string[] {
+function checkProblems(input: RunEvidenceInput, v: RunVerdict, pairs: CheckEnv[], full: Set<string>): string[] {
   const { head, loaded, run, dir } = input;
-  const ids = required.map(r => r.id).join(', ');
+  const ids = [...new Set(pairs.map(p => p.check.id))].join(', ');
   if (dir === null || !existsSync(dir)) { return [`depth ${v.depth} requires ${ids} and the run ${run.id} left no artifact to read: rerun EDD Run`]; }
   const links = linksIn(dir);
   if (links.length > 0) { return [`the run artifact holds symbolic links (${links.slice(0, 5).join(', ')}): refused, the judge reads only regular files`]; }
@@ -280,42 +295,38 @@ function checkProblems(input: RunEvidenceInput, v: RunVerdict, required: Agentic
   if (m.run_id !== run.id) { out.push(`${RUN_MANIFEST} names run ${m.run_id}, the artifact was downloaded from run ${run.id}`); }
   if (m.plan?.contract_digest !== loaded.digest) { out.push(`the run planned against contract ${m.plan?.contract_digest ?? 'none'}; the base contract is ${loaded.digest}: rerun EDD Run`); }
   if (m.plan?.patch_id !== v.patchId) { out.push(`the run measured patch id ${m.plan?.patch_id ?? 'none'}, the change is ${v.patchId}: rerun EDD Run`); }
-  for (const c of required) {
-    for (const env of ciEnvs(c, v.depth === 'deep')) {
-      const why = notRunnable(c, env);
-      if (why !== null) { out.push(`${c.id}/${env}: ${why}`); continue; }
-      if (skippedEnvs.has(`${c.id}/${env}`)) { continue; }
-      const ran = m.checks.find(x => x.id === c.id && x.env === env);
-      if (!ran) { out.push(`${c.id}/${env}: ${RUN_MANIFEST} lists no run of this check`); continue; }
-      if (full.has(c.id) && c.cmd && !fullRunMatches(c.cmd, ran.cmd)) { out.push(`${c.id}/${env}: ${FULL_RUN}, and the run ran ${ran.cmd === undefined ? 'no command it named' : `\`${ran.cmd.slice(0, 200)}\``} instead`); }
-      const envDir = join(dir, RUN_CHECKS_DIR, c.id, env);
-      if (!existsSync(envDir)) { out.push(`${c.id}/${env}: the run left no ${RUN_CHECKS_DIR}/${c.id}/${env}/ folder`); continue; }
-      const claim = claimFor(c, env, envDir);
-      if (ran.exit !== 0) { out.push(`${c.id}/${env}: its command exited ${ran.exit}`); }
-      if ('problem' in claim) { out.push(`${c.id}/${env}: ${claim.problem}`); }
-      const artifacts: ArtifactRef[] = filesIn(envDir).map((f) => {
-        const bytes = readFileSync(f);
-        return { path: relative(envDir, f), sha256: sha256(bytes), bytes: bytes.length };
-      });
-      const check: AttestedCheck = { id: c.id, verdict: ran.exit === 0 && !('problem' in claim) ? 'pass' : 'fail', verdict_by: JUDGE, env, artifacts, ...('claim' in claim ? { claim: claim.claim } : {}) };
-      v.checks.push(check);
-    }
+  for (const { check: c, env } of pairs) {
+    const ran = m.checks.find(x => x.id === c.id && x.env === env);
+    if (!ran) { out.push(`${c.id}/${env}: ${RUN_MANIFEST} lists no run of this check`); continue; }
+    if (full.has(c.id) && c.cmd && !fullRunMatches(c.cmd, ran.cmd)) { out.push(`${c.id}/${env}: ${FULL_RUN}, and the run ran ${ran.cmd === undefined ? 'no command it named' : `\`${ran.cmd.slice(0, 200)}\``} instead`); }
+    const envDir = join(dir, RUN_CHECKS_DIR, c.id, env);
+    if (!existsSync(envDir)) { out.push(`${c.id}/${env}: the run left no ${RUN_CHECKS_DIR}/${c.id}/${env}/ folder`); continue; }
+    const claim = claimFor(c, env, envDir);
+    if (ran.exit !== 0) { out.push(`${c.id}/${env}: its command exited ${ran.exit}`); }
+    if ('problem' in claim) { out.push(`${c.id}/${env}: ${claim.problem}`); }
+    const artifacts: ArtifactRef[] = filesIn(envDir).map((f) => {
+      const bytes = readFileSync(f);
+      return { path: relative(envDir, f), sha256: sha256(bytes), bytes: bytes.length };
+    });
+    const check: AttestedCheck = { id: c.id, verdict: ran.exit === 0 && !('problem' in claim) ? 'pass' : 'fail', verdict_by: JUDGE, env, artifacts, ...('claim' in claim ? { claim: claim.claim } : {}) };
+    v.checks.push(check);
   }
-  out.push(...coverageProblems(required, v.checks, v.depth));
+  out.push(...pairCoverage(pairs, v.checks, v.depth, `the CI run ${run.id}`));
   return out;
 }
 
-export function judgeRange(input: RunEvidenceInput & { legacy: () => AgenticVerdict }): RunVerdict {
+export function judgeRange(input: RunEvidenceInput & { signed: (cover: SignedNeed[]) => AgenticVerdict }): RunVerdict {
   const ci = verifyRunEvidence(input);
   const evidence = findEvidenceCommit(input.cwd, input.base, input.head);
   if (evidence === null) { return ci; }
-  const artifact = input.dir !== null && existsSync(input.dir);
-  if (ci.ok || artifact) {
-    return { ...ci, depthReasons: [...ci.depthReasons, `the signed evidence commit ${evidence.slice(0, 12)} in the range does not count: the CI run ${input.run.id} of this head ${artifact ? 'left its artifact' : 'needs none'}, and CI evidence is the default`] };
+  if (ci.signedNeeded.length === 0) {
+    return { ...ci, depthReasons: [...ci.depthReasons, `the signed evidence commit ${evidence.slice(0, 12)} in the range does not count: CI runs every check this change requires, and a signed commit never stands in for a check CI can run`] };
   }
-  const legacy = input.legacy();
-  const runnerFiles = runnerFilesChanged(changedFiles(input.cwd, input.base, input.head));
-  return { ...legacy, depthReasons: [...legacy.depthReasons, `break-glass: the CI run ${input.run.id} of this head left no artifact, so the signed evidence commit ${evidence.slice(0, 12)} is judged instead`], source: 'evidence-commit', run: input.run, runnerFiles, review: reviewReason(legacy.depth, runnerFiles), skipped: [], fullRuns: [] };
+  const s = input.signed(ci.signedNeeded);
+  const own = new Set(ci.signedNeeded.map(signedNeedProblem));
+  const problems = [...new Set([...ci.problems.filter(p => !own.has(p)), ...s.problems])];
+  const reasons = [...ci.depthReasons, ...s.depthReasons.filter(r => !ci.depthReasons.includes(r)), `split coverage: CI covers ${ci.fromCi.length > 0 ? ci.fromCi.join(', ') : 'nothing'}; the signed evidence commit ${evidence.slice(0, 12)} covers only ${ci.fromSigned.join(', ')}, the checks CI cannot run`];
+  return { ...ci, ok: problems.length === 0, source: 'ci-run+evidence-commit', evidenceCommit: s.evidenceCommit, signature: s.signature, signer: s.signer, checks: [...ci.checks, ...s.checks], problems, depthReasons: reasons };
 }
 
 export function pagedList<T>(fetchPage: (page: number) => T[] | null, perPage = 100, maxPages = 20): T[] | null {
@@ -465,7 +476,7 @@ export function checkRunPayload(input: { name: string, head: string, base: strin
   const v = input.verdict;
   const pass = v.ok && v.problems.length === 0;
   const lines = [
-    `Result: ${pass ? 'PASS' : 'FAIL'} for ${input.head}, judged by the default branch's ${JUDGE} from ${v.source === 'ci-run' ? `EDD Run ${v.run.id} attempt ${v.run.attempt}` : `the signed evidence commit ${v.evidenceCommit ?? 'none'}`}.`,
+    `Result: ${pass ? 'PASS' : 'FAIL'} for ${input.head}, judged by the default branch's ${JUDGE} from EDD Run ${v.run.id} attempt ${v.run.attempt}${v.source === 'ci-run+evidence-commit' ? ` and the signed evidence commit ${v.evidenceCommit ?? 'none'} for the checks CI cannot run` : ''}.`,
     '',
     `- base: ${input.base}`,
     `- depth: ${v.depth}`,
@@ -474,6 +485,8 @@ export function checkRunPayload(input: { name: string, head: string, base: strin
     `- contract: ${input.digest} read from ${input.contractFrom}`,
     `- run: ${v.run.id} attempt ${v.run.attempt}, ${v.run.path}, event ${v.run.event}`,
     `- source: ${v.source}`,
+    `- from CI: ${v.fromCi.length > 0 ? v.fromCi.join(', ') : 'none'}`,
+    `- from the signed evidence commit: ${v.fromSigned.length > 0 ? `${v.fromSigned.join(', ')} (checks CI cannot run yet)` : 'none'}`,
     `- record sha256: ${input.recordSha256}`,
     `- identity: ${input.identity === 'actions' ? NOT_FORGERY_PROOF : 'posted by the judge\'s GitHub App, which a pull request cannot act as'}`,
     `- runner files changed: ${v.runnerFiles.length > 0 ? v.runnerFiles.join(', ') : 'none'}`,

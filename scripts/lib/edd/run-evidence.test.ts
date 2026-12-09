@@ -1,5 +1,6 @@
+import type { AttestedCheck } from './attest.ts';
 import type { Repo } from './fixture.ts';
-import type { PullRef, RunManifestCheck, RunMeta, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
+import type { PullRef, RunManifestCheck, RunMeta, SignedNeed, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
 import type { AgenticVerdict } from './verify.ts';
 
 import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -7,10 +8,12 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 
+import { AGENTIC_SCHEMA, evidenceMessage } from './attest.ts';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
 import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, JUDGE, JUDGE_APP_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const WORKFLOWS = resolve(import.meta.dir, '..', '..', '..', '.github', 'workflows');
@@ -249,43 +252,123 @@ describe('verifyRunEvidence', () => {
   });
 });
 
-describe('judgeRange', () => {
-  const legacy = (): AgenticVerdict => ({ ok: true, required: ['specs'], depth: 'standard', depthReasons: [], patchId: 'p', evidenceCommit: 'e', signature: 'valid', signer: 'SHA256:x', checks: [], problems: [] });
+describe('judgeRange: split coverage, CI for what it can run, a signed commit only for the rest', () => {
+  const signedOk = (): AgenticVerdict => ({ ok: true, required: ['specs'], depth: 'standard', depthReasons: [], patchId: 'p', evidenceCommit: 'e', signature: 'valid', signer: 'SHA256:x', checks: [], problems: [] });
 
-  test('break-glass: a signed evidence commit counts only when the CI run of the head left no artifact', () => {
-    const { r, base, loaded } = change();
-    const head = r.commit('test(evidence): attest 0000000 standard');
-    const v = judgeRange({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), legacy });
-    expect(v).toMatchObject({ ok: true, source: 'evidence-commit', evidenceCommit: 'e', signature: 'valid' });
-    expect(v.depthReasons.join('\n')).toContain('break-glass');
-  });
-
-  test('a signed evidence commit never overrides a CI run that left its artifact, even a failing one', () => {
+  test('a signed evidence commit never stands in for a check CI can run, even when the run left no artifact', () => {
     const { r, base, loaded } = change();
     const head = r.commit('test(evidence): attest 0000000 standard');
     let asked = 0;
-    const dir = artifact(r, { head, base, digest: loaded.digest, checks: [{ id: 'specs', env: 'local', exit: 1 }] });
     const counted = (): AgenticVerdict => {
       asked++;
-      return legacy();
+      return signedOk();
     };
-    const v = judgeRange({ cwd: r.dir, base, head, loaded, dir, run: meta(head), legacy: counted });
+    const v = judgeRange({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), signed: counted });
     expect(asked).toBe(0);
-    expect(v).toMatchObject({ ok: false, source: 'ci-run' });
-    expect(v.depthReasons.join('\n')).toContain('does not count');
+    expect(v).toMatchObject({ ok: false, source: 'ci-run', fromSigned: [] });
+    expect(v.problems.join('\n')).toContain('left no artifact');
+    expect(v.depthReasons.join('\n')).toContain('never stands in for a check CI can run');
   });
 
   test('a passing CI run wins over a signed evidence commit in the range', () => {
     const { r, base, loaded } = change();
     const head = r.commit('test(evidence): attest 0000000 standard');
     const dir = artifact(r, { head, base, digest: loaded.digest });
-    expect(judgeRange({ cwd: r.dir, base, head, loaded, dir, run: meta(head), legacy })).toMatchObject({ ok: true, source: 'ci-run' });
+    expect(judgeRange({ cwd: r.dir, base, head, loaded, dir, run: meta(head), signed: signedOk })).toMatchObject({ ok: true, source: 'ci-run', fromCi: ['specs/local'], fromSigned: [] });
   });
 
   test('a range with no evidence commit is judged from the run', () => {
     const { r, base, head, loaded } = change();
-    const v = judgeRange({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), legacy });
+    const v = judgeRange({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), signed: signedOk });
     expect(v).toMatchObject({ ok: false, source: 'ci-run' });
+  });
+});
+
+describe('split coverage with a check CI cannot run', () => {
+  const SPLIT = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  agentic:
+    - { id: specs, kind: test-run, tool: bun, envs: [local], min_depth: standard, paths: ['tests/**'], cmd: 'bun test --reporter=junit --reporter-outfile={out}/junit.xml' }
+    - { id: screens, kind: screenshots, tool: playwright-cli, envs: [local], min_depth: light, paths: ['**/*.css'] }
+  depth:
+    default: none
+    rules:
+      - { paths: ['**/*.md'], depth: none }
+      - { paths: ['**/*.css'], depth: light }
+      - { paths: ['tests/**'], depth: standard }
+  human:
+    paths: ['.github/workflows/**']
+    keys: [evidence]
+`;
+  const VALID = (): { signature: 'valid', signer: string } => ({ signature: 'valid', signer: 'SHA256:test' });
+  const passOf = (id: string, env = 'local'): AttestedCheck => ({ id, verdict: 'pass', verdict_by: 'tester-1', env, artifacts: [{ path: 'a.png', sha256: 'x', bytes: 1 }] });
+
+  function splitChange(files: Record<string, string>): { r: Repo, base: string, loaded: ReturnType<typeof loadContract> } {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(SPLIT), 'README.md': 'x\n' });
+    r.commit('feat: change\n\nWorktree: primary\nSession: author-7', files);
+    return { r, base, loaded: loadContract(refReader(r.dir, base), base) };
+  }
+
+  function attestSigned(r: Repo, base: string, depth: string, digest: string, checks: AttestedCheck[]): string {
+    const subject = r.git('rev-parse', 'HEAD');
+    const msg = evidenceMessage({ schema: AGENTIC_SCHEMA, subject, patch_id: patchId(r.dir, base, subject), depth: depth as 'light', contract_digest: digest, checks }, 'primary', 'tester-1');
+    const file = join(r.dir, '..', 'MSG');
+    writeFileSync(file, msg);
+    r.git('commit', '-q', '--allow-empty', '-F', file);
+    return r.git('rev-parse', 'HEAD');
+  }
+
+  const signedBy = (r: Repo, base: string, head: string, loaded: ReturnType<typeof loadContract>) => (cover: SignedNeed[]): AgenticVerdict => verifyAgentic({ cwd: r.dir, base, head, loaded, allowedSigners: null, signatureOf: VALID, cover });
+
+  test('a CSS-only change needs only the signed part: no CI artifact, the signed commit covers screens', () => {
+    const { r, base, loaded } = splitChange({ 'app/site.css': 'a{}\n' });
+    const ciOnly = verifyRunEvidence({ cwd: r.dir, base, head: r.git('rev-parse', 'HEAD'), loaded, dir: null, run: meta(r.git('rev-parse', 'HEAD')) });
+    expect(ciOnly).toMatchObject({ ok: false, fromCi: [], fromSigned: ['screens/local'] });
+    expect(ciOnly.problems).toEqual([expect.stringContaining('screens/local: the contract declares no cmd')]);
+    const head = attestSigned(r, base, 'light', loaded.digest, [passOf('screens')]);
+    let cover: string[] = [];
+    const recorded = (c: SignedNeed[]): AgenticVerdict => {
+      cover = c.map(n => `${n.check.id}/${n.env}`);
+      return signedBy(r, base, head, loaded)(c);
+    };
+    const v = judgeRange({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), signed: recorded });
+    expect(cover).toEqual(['screens/local']);
+    expect(v.problems).toEqual([]);
+    expect(v).toMatchObject({ ok: true, source: 'ci-run+evidence-commit', fromCi: [], fromSigned: ['screens/local'], evidenceCommit: head });
+    const text = checkRunPayload({ name: CI_CHECK, head, base, verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'x', notes: [] }).output.summary;
+    expect(text).toContain('- from CI: none');
+    expect(text).toContain('- from the signed evidence commit: screens/local');
+  });
+
+  test('a mixed change needs both parts: the signed commit alone fails, CI alone fails, both pass', () => {
+    const { r, base, loaded } = splitChange({ 'app/site.css': 'a{}\n', 'tests/a.test.ts': '1\n' });
+    const code = r.git('rev-parse', 'HEAD');
+    const dir = artifact(r, { head: code, base, digest: loaded.digest });
+    const ciAlone = judgeRange({ cwd: r.dir, base, head: code, loaded, dir, run: meta(code), signed: signedBy(r, base, code, loaded) });
+    expect(ciAlone.ok).toBe(false);
+    expect(ciAlone.fromCi).toEqual(['specs/local']);
+    expect(ciAlone.problems).toEqual([expect.stringContaining('screens/local')]);
+    const head = attestSigned(r, base, 'standard', loaded.digest, [passOf('screens')]);
+    const signedAlone = judgeRange({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), signed: signedBy(r, base, head, loaded) });
+    expect(signedAlone.ok).toBe(false);
+    expect(signedAlone.problems.join('\n')).toContain('requires specs and the run 42 left no artifact');
+    const both = artifact(r, { head, base, digest: loaded.digest });
+    const v = judgeRange({ cwd: r.dir, base, head, loaded, dir: both, run: meta(head), signed: signedBy(r, base, head, loaded) });
+    expect(v.problems).toEqual([]);
+    expect(v).toMatchObject({ ok: true, source: 'ci-run+evidence-commit', fromCi: ['specs/local'], fromSigned: ['screens/local'] });
+  });
+
+  test('a signed commit that attests a check CI can run is refused for it: CI must still cover specs', () => {
+    const { r, base, loaded } = splitChange({ 'app/site.css': 'a{}\n', 'tests/a.test.ts': '1\n' });
+    const head = attestSigned(r, base, 'standard', loaded.digest, [passOf('screens'), passOf('specs')]);
+    const failing = artifact(r, { head, base, digest: loaded.digest, checks: [{ id: 'specs', env: 'local', exit: 1 }] });
+    const v = judgeRange({ cwd: r.dir, base, head, loaded, dir: failing, run: meta(head), signed: signedBy(r, base, head, loaded) });
+    expect(v.ok).toBe(false);
+    expect(v.problems.join('\n')).toContain('specs/local: its command exited 1');
+    expect(v.depthReasons.join('\n')).toContain('also attests specs/local: ignored');
+    expect(v.checks.filter(c => c.id === 'specs').map(c => c.verdict_by)).toEqual([JUDGE]);
   });
 });
 

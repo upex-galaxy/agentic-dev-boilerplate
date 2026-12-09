@@ -1,6 +1,6 @@
 # Tester recipe
 
-CI evidence posted by the judge's GitHub App is the default. On every pull request and push, EDD Run executes on the head the agentic checks the base contract requires (`bun run edd plan` lists them), and the judge, running the default branch's code, posts `edd/evidence` from that run. A delivery needs no local tester run and no signed commit. Contract and gate changes take the same path. Two jobs are left for a session other than the author: the review, which the delivery skill requires, and the break-glass signed evidence commit. Delivery presets place the human (`continuous`: evidence only, agent merges; `semi-continuous`: stop before production for the owner's OK, then the agent merges; `team-review`: other humans approve each pull request on GitHub).
+CI evidence posted by the judge's GitHub App is the default. On every pull request and push, EDD Run executes on the head the agentic checks the base contract requires (`bun run edd plan` lists them), and the judge, running the default branch's code, posts `edd/evidence` from that run. A delivery needs no local tester run and no signed commit. Contract and gate changes take the same path. Two jobs are left for a session other than the author: the review, which the delivery skill requires, and the signed evidence commit for the required checks CI cannot run yet. Delivery presets place the human (`continuous`: evidence only, agent merges; `semi-continuous`: stop before production for the owner's OK, then the agent merges; `team-review`: other humans approve each pull request on GitHub).
 
 ## Review (required by the skill, not by a status)
 
@@ -10,11 +10,11 @@ At depth `standard` or deeper, and whenever the change edits the CI runner's fil
 2. Reads the judge's `edd/evidence` output on the head: the depth, the required and skipped checks, the runner files changed.
 3. Reports each finding with a pass or fail verdict to the author, who fixes or refutes it before the merge. Done when the verdict is pass. No commit status records it, and none gates the merge.
 
-## Break-glass: a signed evidence commit
+## A signed evidence commit for the checks CI cannot run
 
-Only when the CI run of the head left no artifact (it could not execute the checks) and the launcher asks for it. A signed evidence commit never overrides a CI run that left its artifact.
+Only when the judge's output lists required checks under `from the signed evidence commit` (no `cmd`, a deployed environment, a kind no tool attests) and the launcher asks for it. Those checks need it until they get a CI runner (phase 2 of the CI evidence plan). The commit covers exactly those checks: whatever else it attests is ignored, and it never stands in for a check CI can run.
 
-1. Run `bun run edd plan` and copy each agentic check's command exactly as it prints. Run it unchanged, so the runner writes the report into the check's artifact folder. Done when every required check has a folder with its artifacts.
+1. Run `bun run edd plan` and copy the command of each check CI cannot run exactly as it prints. Run it unchanged, so the runner writes the report into the check's artifact folder. Done when every required check has a folder with its artifacts.
 2. A check that fails on a lone timeout (a 5 s limit under machine load) is rerun once, as the whole check. A second failure is a result: report it.
 3. Attest with `bun run edd attest --tester <label> --verdict pass`, where `<label>` is `<author label>/tester`. For a `test-run` check the script writes `verdict.json` from the check's `junit.xml` (zero tests pass only where the check sets `allow_empty`). For a `screenshots` check it writes `verdict.json` with a manifest of the images the tool produced and their hashes. For any other kind (exploratory, api-calls), keep the real artifacts the tool produced, write no `verdict.json`, and report the check to the launcher as one the tool cannot attest yet, which decides. Done when attest creates the evidence commit, or the launcher has the report.
 4. Run `bun run edd verify`, then `bun run edd gate`. Done when the gate exits 0.
