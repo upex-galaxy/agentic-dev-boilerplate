@@ -68,6 +68,8 @@ import {
   JUDGE_WORKFLOW,
   judgeAppId,
   judgeAppSource,
+  judgeVariablesFinding,
+  judgeVariablesSet,
   lineDiff,
   MANAGED_RULE_TYPES,
   mapLoosening,
@@ -1231,6 +1233,19 @@ describe('edd/evidence is expected from the judge\'s GitHub App', () => {
     expect(judgeAppId(() => null, 'o/r', {})).toBeNull();
     expect(judgeAppId(() => ({ value: 'abc' }), 'o/r', { [JUDGE_APP_VARIABLE]: '' })).toBeNull();
     expect(judgeAppId(read, null, {})).toBeNull();
+  });
+
+  test('exactly one of EDD_APP_CLIENT_ID and EDD_APP_ID set is reported as drift; both or neither, or unknown, is not', () => {
+    const list = (vars: Record<string, string>): ((path: string) => unknown) => (path: string): unknown => (path === 'repos/o/r/actions/variables?per_page=100' ? { variables: Object.entries(vars).map(([name, value]) => ({ name, value })) } : null);
+    const clientOnly = judgeVariablesFinding(judgeVariablesSet(list({ EDD_APP_CLIENT_ID: 'Iv1.x' }), 'o/r', {}));
+    expect(clientOnly).toMatchObject({ severity: 'drift', field: 'judge_app.variables' });
+    expect(clientOnly?.enforced).toContain(`set ${JUDGE_APP_VARIABLE}`);
+    const appOnly = judgeVariablesFinding(judgeVariablesSet(() => null, 'o/r', { EDD_APP_CLIENT_ID: '', [JUDGE_APP_VARIABLE]: '7' }));
+    expect(appOnly?.enforced).toContain('never counts');
+    expect(judgeVariablesFinding(judgeVariablesSet(list({ EDD_APP_CLIENT_ID: 'Iv1.x', [JUDGE_APP_VARIABLE]: '7' }), 'o/r', {}))).toBeNull();
+    expect(judgeVariablesFinding(judgeVariablesSet(list({}), 'o/r', {}))).toBeNull();
+    expect(judgeVariablesSet(() => null, 'o/r', {})).toEqual({ clientId: null, appId: null });
+    expect(judgeVariablesFinding(judgeVariablesSet(() => null, 'o/r', { [JUDGE_APP_VARIABLE]: '7' }))).toBeNull();
   });
 
   test('precedence is explicit: an env value (how CI passes vars.EDD_APP_ID) wins, then the repository variable', () => {

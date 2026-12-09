@@ -27,6 +27,7 @@ export const LEGACY_CHECK = 'edd/evidence (legacy)';
 export const LEGACY_PUSH_CHECK = 'edd/evidence (legacy push)';
 export const JUDGE_TOKEN_ENV = 'EDD_CHECK_TOKEN';
 export const JUDGE_APP_ENV = 'EDD_APP_ID';
+export const JUDGE_CLIENT_ENV = 'EDD_APP_CLIENT_ID';
 export const JUDGE_IDENTITY_ENV = 'EDD_JUDGE_IDENTITY';
 export const JUDGE_DONE_ENV = 'EDD_JUDGE_DONE';
 export const CI_ENV = 'local';
@@ -492,6 +493,18 @@ export function appCheckPoster(repo: string, token: string | null | undefined, s
     if (expectedAppId !== null && posted.appId !== expectedAppId) { return { problem: `${check.name} was posted by app ${posted.appId ?? 'unknown'} (${posted.appSlug ?? '?'}), not by the judge's GitHub App ${expectedAppId} (${JUDGE_APP_ENV}): the ruleset does not accept it` }; }
     return { posted };
   };
+}
+
+export function judgeVariablesProblem(clientId: boolean | null, appId: boolean | null): string | null {
+  if (clientId === null || appId === null || clientId === appId) { return null; }
+  return clientId
+    ? `the variable ${JUDGE_CLIENT_ENV} is set and ${JUDGE_APP_ENV} is empty: the judge posts ${CI_CHECK} as its GitHub App, but git:policy and promotion read no app id and expect ${CI_CHECK} from the GitHub Actions app; set ${JUDGE_APP_ENV} to the id of the judge's GitHub App`
+    : `the variable ${JUDGE_APP_ENV} is set and ${JUDGE_CLIENT_ENV} is empty: the judge runs without its GitHub App and posts ${CI_CHECK} as the GitHub Actions app, while git:policy and the ruleset expect it from app ${JUDGE_APP_ENV}, so the required check never counts; set ${JUDGE_CLIENT_ENV} or clear ${JUDGE_APP_ENV}`;
+}
+
+export function judgeVariablesFromEnv(env: Record<string, string | undefined>): string | null {
+  const known = (name: string): boolean | null => (env[name] === undefined ? null : (env[name] ?? '').trim() !== '');
+  return judgeVariablesProblem(known(JUDGE_CLIENT_ENV), known(JUDGE_APP_ENV));
 }
 
 export function expectedJudgeApp(env: Record<string, string | undefined>): number | null {

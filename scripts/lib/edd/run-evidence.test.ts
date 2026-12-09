@@ -12,7 +12,7 @@ import { AGENTIC_SCHEMA, evidenceMessage } from './attest.ts';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, refusalPayload, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, LEGACY_PUSH_CHECK, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, refusalPayload, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -1120,6 +1120,21 @@ describe('the run and judge workflows', () => {
     writeFileSync(done, '1\n');
     expect(runStep({ RUN_EVENT: 'pull_request', DONE: done })).toBe(0);
     expect(readFileSync(sent, 'utf8')).toBe('untouched');
+  });
+
+  test('exactly one of EDD_APP_CLIENT_ID and EDD_APP_ID set is reported by the judge, and both judge steps receive both', () => {
+    expect(judgeVariablesProblem(true, false)).toContain(`set ${JUDGE_APP_ENV}`);
+    expect(judgeVariablesProblem(false, true)).toContain('never counts');
+    expect(judgeVariablesProblem(true, true)).toBeNull();
+    expect(judgeVariablesProblem(false, false)).toBeNull();
+    expect(judgeVariablesProblem(null, true)).toBeNull();
+    expect(judgeVariablesFromEnv({ [JUDGE_CLIENT_ENV]: 'Iv1.x', [JUDGE_APP_ENV]: '' })).toContain(JUDGE_CLIENT_ENV);
+    expect(judgeVariablesFromEnv({ [JUDGE_APP_ENV]: '7' })).toBeNull();
+    for (const job of ['Judge', 'JudgeWithoutApp']) {
+      const judgeStep = (judge.jobs?.[job]?.steps ?? []).find(x => x.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
+      expect(judgeStep.env?.[JUDGE_APP_ENV]).toBe(ghx('vars.EDD_APP_ID'));
+      expect(judgeStep.env?.[JUDGE_CLIENT_ENV]).toBe(ghx('vars.EDD_APP_CLIENT_ID'));
+    }
   });
 
   test('the run workflow names no secret and no environment', () => {

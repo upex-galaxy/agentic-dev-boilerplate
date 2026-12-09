@@ -120,6 +120,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EDD_CHECK_TOKEN: ${{ steps.app.outputs.token }}
           EDD_APP_ID: ${{ vars.EDD_APP_ID }}
+          EDD_APP_CLIENT_ID: ${{ vars.EDD_APP_CLIENT_ID }}
           EDD_JUDGE_DONE: ${{ runner.temp }}/edd-judge-done
         timeout-minutes: 7
         run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"
@@ -214,6 +215,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EDD_CHECK_TOKEN: ${{ github.token }}
           EDD_JUDGE_IDENTITY: actions
+          EDD_APP_ID: ${{ vars.EDD_APP_ID }}
+          EDD_APP_CLIENT_ID: ${{ vars.EDD_APP_CLIENT_ID }}
           EDD_JUDGE_DONE: ${{ runner.temp }}/edd-judge-done
         timeout-minutes: 7
         run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"

@@ -82,6 +82,7 @@ import pc from 'picocolors';
 import { parse as parseYaml } from 'yaml';
 import { pickLang } from '../cli/lib/ui/strings.ts';
 import { BranchPolicyError, DIRECT_PUSH_VALUES, MERGE_MODES, protectedOf, validateBranchPolicy } from './lib/edd/branch-policy.ts';
+import { JUDGE_CLIENT_ENV, judgeVariablesProblem } from './lib/edd/run-evidence.ts';
 import { parseSetupFlags, promptAsk, runSetup } from './lib/git-policy-setup.ts';
 
 const REPO_ROOT = join(import.meta.dir, '..');
@@ -564,6 +565,28 @@ export function judgeAppSource(read: (path: string) => unknown | null, slug: str
   const v = read(`repos/${slug}/actions/variables/${JUDGE_APP_VARIABLE}`) as { value?: unknown } | null;
   const n = Number(typeof v?.value === 'string' ? v.value.trim() : Number.NaN);
   return Number.isInteger(n) && n > 0 ? { id: n, from: 'variable' } : { id: null, from: null };
+}
+
+export function judgeVariablesSet(read: (path: string) => unknown | null, slug: string | null, env: Record<string, string | undefined> = process.env): { clientId: boolean | null, appId: boolean | null } {
+  const fromEnv = (name: string): boolean | null => (env[name] === undefined ? null : (env[name] ?? '').trim() !== '');
+  let clientId = fromEnv(JUDGE_CLIENT_ENV);
+  let appId = fromEnv(JUDGE_APP_VARIABLE);
+  if ((clientId === null || appId === null) && slug !== null) {
+    const list = read(`repos/${slug}/actions/variables?per_page=100`) as { variables?: { name?: unknown, value?: unknown }[] } | null;
+    if (list !== null && Array.isArray(list?.variables)) {
+      const vars = list.variables;
+      const has = (name: string): boolean => vars.some(v => v?.name === name && typeof v.value === 'string' && v.value.trim() !== '');
+      clientId ??= has(JUDGE_CLIENT_ENV);
+      appId ??= has(JUDGE_APP_VARIABLE);
+    }
+  }
+  return { clientId, appId };
+}
+
+export function judgeVariablesFinding(vars: { clientId: boolean | null, appId: boolean | null }): Finding | null {
+  const problem = judgeVariablesProblem(vars.clientId, vars.appId);
+  if (problem === null) { return null; }
+  return { severity: 'drift', field: 'judge_app.variables', declared: `${JUDGE_CLIENT_ENV} and ${JUDGE_APP_VARIABLE} both set (the judge posts as its GitHub App) or both empty (it posts as the GitHub Actions app)`, enforced: problem };
 }
 
 export function judgeAppId(read: (path: string) => unknown | null, slug: string | null, env: Record<string, string | undefined> = process.env): number | null {
@@ -1604,6 +1627,8 @@ export function verify(gs: GitStrategy, slug: string, stamp: boolean, host: Poli
   const accepted = gs.policy?.accepted_divergences ?? [];
   const contexts = requiredCheckContexts(host.evidence);
   const judgeApp = branches.some(b => statusChecksManaged(branchStrategy(gs, b))) ? judgeAppId(p => host.read(p), slug) : null;
+  const variablesFinding = judgeVariablesFinding(judgeVariablesSet(p => host.read(p), slug));
+  if (variablesFinding !== null) { findings.push(variablesFinding); }
   const pushModeFinding = (field: string, declared: string[], enforced: string[], unknown: string[]): void => {
     if (declared.length > 0) {
       findings.push({ severity: 'drift', field, declared: declared.join(', '), enforced: enforced.join(', ') });

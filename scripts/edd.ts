@@ -23,7 +23,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, newerJudgement, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, newerJudgement, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -1014,6 +1014,8 @@ function judgeCiRun(): number {
   const wr = ev.workflow_run;
   const identity = judgeIdentity(process.env);
   const appId = expectedJudgeApp(process.env);
+  const mismatch = judgeVariablesFromEnv(process.env);
+  if (mismatch !== null) { say(`edd judge: warning: ${mismatch}`); }
   const deliver = (body: CheckRunPost, run: RunMeta, what: string): 'posted' | 'stale' | 'failed' | 'offline' => {
     const state = body.conclusion ?? body.status;
     if (host === null) {
@@ -1095,7 +1097,7 @@ function judgeCiRun(): number {
       const lead = judged.find(x => !x.verdict.ok) ?? judged[0];
       if (!lead && extraProblems.length === 0) { return true; }
       const body = lead
-        ? checkRunPayload({ name, head, base: lead.base, verdict: { ...lead.verdict, ok: lead.verdict.ok && extraProblems.length === 0 && judged.every(x => x.verdict.ok), problems: [...extraProblems, ...lead.verdict.problems] }, digest: lead.loaded.digest, contractFrom: lead.loaded.source, recordSha256: lead.recordSha256, notes: [...extra, ...lead.notes], identity })
+        ? checkRunPayload({ name, head, base: lead.base, verdict: { ...lead.verdict, ok: lead.verdict.ok && extraProblems.length === 0 && judged.every(x => x.verdict.ok), problems: [...extraProblems, ...lead.verdict.problems] }, digest: lead.loaded.digest, contractFrom: lead.loaded.source, recordSha256: lead.recordSha256, notes: [...extra, ...(mismatch === null ? [] : [`warning: ${mismatch}`]), ...lead.notes], identity })
         : refusalPayload({ name, head, run: ctx.run, problems: extraProblems, identity });
       const ok = body.conclusion === 'success';
       const sent = deliver(body, ctx.run, what);
