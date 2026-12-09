@@ -17,6 +17,7 @@ import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const WORKFLOWS = resolve(import.meta.dir, '..', '..', '..', '.github', 'workflows');
+const ghx = (e: string): string => `\${{ ${e} }}`;
 
 const repos: Repo[] = [];
 function repo(): Repo {
@@ -503,7 +504,7 @@ describe('pullsToJudge: edd/evidence belongs to the head, judged against the cur
 
   test('the run plans a pull request against the current tip of its base branch, so a re-run plans against the new base', () => {
     const text = readFileSync(join(WORKFLOWS, 'edd-run.yml'), 'utf8');
-    expect(text).toContain('PR_BASE_REF: ${{ github.event.pull_request.base.ref }}');
+    expect(text).toContain(`PR_BASE_REF: ${ghx('github.event.pull_request.base.ref')}`);
     expect(text).toContain('refs/remotes/origin/$PR_BASE_REF^{commit}');
     expect(text).toMatch(/types: \[[^\]]*\bedited\b[^\]]*\]/);
     expect(text).toMatch(/types: \[[^\]]*\bsynchronize\b[^\]]*\]/);
@@ -946,8 +947,6 @@ describe('edd verify --ci --run with several pull requests on one head', () => {
 interface Step { uses?: string, run?: string, with?: Record<string, unknown> }
 interface Job { name?: string, environment?: unknown, permissions?: Record<string, string>, steps?: Step[] }
 interface Workflow { on?: Record<string, unknown>, permissions?: unknown, jobs?: Record<string, Job> }
-
-const ghx = (e: string): string => `\${{ ${e} }}`;
 
 function workflow(name: string): Workflow {
   return parseYaml(readFileSync(join(WORKFLOWS, name), 'utf8')) as Workflow;
