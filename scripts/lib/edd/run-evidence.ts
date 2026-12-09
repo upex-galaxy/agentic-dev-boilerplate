@@ -27,6 +27,7 @@ export const LEGACY_CHECK = 'edd/evidence (legacy)';
 export const LEGACY_PUSH_CHECK = 'edd/evidence (legacy push)';
 export const JUDGE_TOKEN_ENV = 'EDD_CHECK_TOKEN';
 export const JUDGE_APP_ENV = 'EDD_APP_ID';
+export const JUDGE_IDENTITY_ENV = 'EDD_JUDGE_IDENTITY';
 export const CI_ENV = 'local';
 export const NO_CHANGED_TESTS = 'its cmd takes {changed} and no changed test file exists at the head';
 const ATTESTABLE = new Set(['test-run', 'screenshots']);
@@ -391,12 +392,21 @@ export interface JudgeHost {
 
 export type CheckSender = (path: string, body: string, token: string) => unknown;
 
-export function appCheckPoster(repo: string, token: string | null | undefined, send: CheckSender, expectedAppId: number | null = null): (check: CheckRunPost) => PostResult {
+export type JudgeIdentity = 'app' | 'actions';
+
+export function judgeIdentity(env: Record<string, string | undefined>): JudgeIdentity {
+  return env[JUDGE_IDENTITY_ENV] === 'actions' ? 'actions' : 'app';
+}
+
+export const NOT_FORGERY_PROOF = "posted with the workflow's GITHUB_TOKEN (the GitHub Actions app) because the judge's GitHub App is not set up (no EDD_APP_CLIENT_ID variable): not forgery-proof, a pull request's own workflow can post a check of the same name";
+
+export function appCheckPoster(repo: string, token: string | null | undefined, send: CheckSender, expectedAppId: number | null = null, identity: JudgeIdentity = 'app'): (check: CheckRunPost) => PostResult {
   return (check) => {
-    if (!token) { return { problem: `the judge's GitHub App token (${JUDGE_TOKEN_ENV}) is not set, so ${check.name} is not posted: the workflow token never posts it` }; }
+    if (!token) { return { problem: identity === 'app' ? `the judge's GitHub App token (${JUDGE_TOKEN_ENV}) is not set, so ${check.name} is not posted: the workflow token never posts it` : `no token in ${JUDGE_TOKEN_ENV}, so ${check.name} is not posted` }; }
     const res = send(`repos/${repo}/check-runs`, JSON.stringify(check), token) as { id?: number, html_url?: string, app?: { id?: number, slug?: string } } | null;
     if (res === null || typeof res !== 'object') { return { problem: `posting ${check.name} on ${check.head_sha} failed` }; }
     const posted = { id: res.id ?? null, url: res.html_url ?? null, appId: res.app?.id ?? null, appSlug: res.app?.slug ?? null };
+    if (identity === 'actions') { return { posted }; }
     if (posted.appSlug === 'github-actions') { return { problem: `${check.name} was posted by the GitHub Actions app, not by the judge's GitHub App: the token is the workflow's own` }; }
     if (expectedAppId !== null && posted.appId !== expectedAppId) { return { problem: `${check.name} was posted by app ${posted.appId ?? 'unknown'} (${posted.appSlug ?? '?'}), not by the judge's GitHub App ${expectedAppId} (${JUDGE_APP_ENV}): the ruleset does not accept it` }; }
     return { posted };
@@ -419,7 +429,7 @@ export interface CheckRunPost {
 
 const MAX_OUTPUT = 60_000;
 
-export function checkRunPayload(input: { name: string, head: string, base: string, verdict: RunVerdict, digest: string, contractFrom: string, recordSha256: string, notes: string[] }): CheckRunPost {
+export function checkRunPayload(input: { name: string, head: string, base: string, verdict: RunVerdict, digest: string, contractFrom: string, recordSha256: string, notes: string[], identity?: JudgeIdentity }): CheckRunPost {
   const v = input.verdict;
   const pass = v.ok && v.problems.length === 0;
   const lines = [
@@ -433,13 +443,14 @@ export function checkRunPayload(input: { name: string, head: string, base: strin
     `- run: ${v.run.id} attempt ${v.run.attempt}, ${v.run.path}, event ${v.run.event}`,
     `- source: ${v.source}`,
     `- record sha256: ${input.recordSha256}`,
+    `- identity: ${input.identity === 'actions' ? NOT_FORGERY_PROOF : 'posted by the judge\'s GitHub App, which a pull request cannot act as'}`,
     `- runner files changed: ${v.runnerFiles.length > 0 ? v.runnerFiles.join(', ') : 'none'}`,
     `- review: ${v.review ?? 'not required by the delivery skill at this depth'}`,
     ...v.skipped.map(x => `- skipped: ${x}`),
   ];
   if (v.problems.length > 0) { lines.push('', 'Problems:', ...v.problems.map(p => `- ${p}`)); }
   const checks = v.checks.map(c => `- ${c.id}/${c.env}: ${c.verdict}${c.claim ? `, ${c.claim}` : ''}`);
-  const text = [...(checks.length > 0 ? ['Checks:', ...checks, ''] : []), ...(input.notes.length > 0 ? ['Notes:', ...input.notes.map(n => `- ${n}`), ''] : []), 'What this proves: CI ran the checks the base contract requires on this head and the default branch\'s code judged their output. PR code can forge its own junit; it cannot choose the verdict, the required list or the run they came from.'];
+  const text = [...(checks.length > 0 ? ['Checks:', ...checks, ''] : []), ...(input.notes.length > 0 ? ['Notes:', ...input.notes.map(n => `- ${n}`), ''] : []), 'What this proves: CI ran the checks the base contract requires on this head and the default branch\'s code judged their output. PR code can forge its own junit; it cannot choose the verdict, the required list or the run they came from.', ...(input.identity === 'actions' ? [`Not forgery-proof: ${NOT_FORGERY_PROOF}. Set up the judge's GitHub App to make it so.`] : [])];
   return {
     name: input.name,
     head_sha: input.head,

@@ -23,7 +23,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { ADVISORY_CHECK, appCheckPoster, changedTestsFor, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, JUDGE_TOKEN_ENV, judgeRange, pagedList, PLAN_SCHEMA, plannedBase, pullsToJudge, pushBase, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, changedTestsFor, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, pullsToJudge, pushBase, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -987,7 +987,7 @@ function judgeHost(repo: string | null): JudgeHost | null {
       const list = ghJson([`repos/${repo}/activity?ref=${encodeURIComponent(`refs/heads/${branch}`)}&per_page=100`]);
       return Array.isArray(list) ? list as PushActivity[] : null;
     },
-    postCheck: appCheckPoster(repo, process.env[JUDGE_TOKEN_ENV], (path, body, token) => ghSend(['-X', 'POST', path], body, token), expectedJudgeApp(process.env)),
+    postCheck: appCheckPoster(repo, process.env[JUDGE_TOKEN_ENV], (path, body, token) => ghSend(['-X', 'POST', path], body, token), expectedJudgeApp(process.env), judgeIdentity(process.env)),
   };
 }
 
@@ -1048,7 +1048,7 @@ function judgeCi(): number {
     if (!lead) { return true; }
     const verdict = { ...lead.verdict, ok: lead.verdict.ok && extraProblems.length === 0 && judged.every(x => x.verdict.ok), problems: [...extraProblems, ...lead.verdict.problems] };
     const notes = [...extra, ...lead.notes];
-    const body = checkRunPayload({ name, head, base: lead.base, verdict, digest: lead.loaded.digest, contractFrom: lead.loaded.source, recordSha256: lead.recordSha256, notes });
+    const body = checkRunPayload({ name, head, base: lead.base, verdict, digest: lead.loaded.digest, contractFrom: lead.loaded.source, recordSha256: lead.recordSha256, notes, identity: judgeIdentity(process.env) });
     if (host === null) {
       say(`edd judge: no GH_TOKEN or repository, so ${name} (${body.conclusion}) was not posted.`);
       return verdict.ok;
@@ -1061,6 +1061,7 @@ function judgeCi(): number {
     }
     const posted = sent.posted;
     say(`edd judge: posted ${name} = ${body.conclusion} on ${head} for ${what}: check run ${posted.id ?? '?'} by app ${posted.appId ?? '?'} (${posted.appSlug ?? '?'}) ${posted.url ?? ''}`);
+    if (judgeIdentity(process.env) === 'actions') { say(`edd judge: warning: ${NOT_FORGERY_PROOF}`); }
     say(`edd judge: timings: judged and posted in ${Date.now() - t0} ms; judged run ${ctx.run.id} attempt ${ctx.run.attempt} of ${RUN_WORKFLOW}`);
     return verdict.ok;
   };

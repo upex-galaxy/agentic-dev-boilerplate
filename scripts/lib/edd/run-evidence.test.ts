@@ -10,7 +10,7 @@ import { parse as parseYaml } from 'yaml';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, JUDGE, JUDGE_APP_ENV, JUDGE_TOKEN_ENV, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, JUDGE, JUDGE_APP_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const WORKFLOWS = resolve(import.meta.dir, '..', '..', '..', '.github', 'workflows');
@@ -527,6 +527,16 @@ describe('checkRunPayload', () => {
     expect(body.output.summary).toContain('run: 42 attempt 1');
     expect(body.output.summary).toContain('left no artifact');
     expect(body.output.text).toContain('push base: x');
+    expect(body.output.summary).toContain('identity: posted by the judge\'s GitHub App');
+  });
+
+  test('posted without the app, the output says it is not forgery-proof', () => {
+    const { r, base, head, loaded } = change();
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
+    const body = checkRunPayload({ name: CI_CHECK, head, base, verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: [], identity: 'actions' });
+    expect(body.name).toBe(CI_CHECK);
+    expect(body.output.summary).toContain(NOT_FORGERY_PROOF);
+    expect(body.output.text).toContain('Not forgery-proof');
   });
 });
 
@@ -564,6 +574,13 @@ describe('appCheckPoster', () => {
     expect(expectedJudgeApp({ [JUDGE_APP_ENV]: ' 6133680 ' })).toBe(6133680);
     expect(expectedJudgeApp({ [JUDGE_APP_ENV]: '' })).toBeNull();
     expect(expectedJudgeApp({})).toBeNull();
+  });
+
+  test('without the app the workflow token posts as GitHub Actions, and the check output says it is not forgery-proof', () => {
+    const actions = appCheckPoster('o/r', 'workflow-token', () => ({ id: 1, app: { id: 15368, slug: 'github-actions' } }), null, 'actions')(body);
+    expect(actions).toEqual({ posted: { id: 1, url: null, appId: 15368, appSlug: 'github-actions' } });
+    expect(judgeIdentity({ [JUDGE_IDENTITY_ENV]: 'actions' })).toBe('actions');
+    expect(judgeIdentity({})).toBe('app');
   });
 
   test('a failed send or a check attributed to the GitHub Actions app is a problem', () => {
@@ -672,7 +689,7 @@ describe('the run and judge workflows', () => {
   });
 
   test('the judge runs in the edd-judge environment and mints the app token with a pinned create-github-app-token', () => {
-    expect(jobs(judge).map(j => j.environment)).toEqual(['edd-judge']);
+    expect(jobs(judge).map(j => j.environment)).toEqual(['edd-judge', undefined]);
     const mint = steps(judge).filter(s => s.uses?.startsWith('actions/create-github-app-token@'));
     expect(mint).toHaveLength(1);
     expect(mint[0].uses).toMatch(/^actions\/create-github-app-token@[0-9a-f]{40}$/);
@@ -685,9 +702,39 @@ describe('the run and judge workflows', () => {
 
   test('the judge gets the app id from vars.EDD_APP_ID as an env value, because its token cannot read the variables API', () => {
     const gha = (e: string): string => `\${{ ${e} }}`;
-    const judgeSteps = steps(judge).filter(s => s.run?.includes('verify --ci --run')) as (Step & { env?: Record<string, string> })[];
-    expect(judgeSteps.length).toBeGreaterThan(0);
-    for (const s of judgeSteps) { expect(s.env?.[JUDGE_APP_ENV]).toBe(gha('vars.EDD_APP_ID')); }
+    const judgeStep = (judge.jobs?.Judge?.steps ?? []).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
+    expect(judgeStep.env?.[JUDGE_APP_ENV]).toBe(gha('vars.EDD_APP_ID'));
+  });
+
+  test('exactly one judge job runs: the app job when EDD_APP_CLIENT_ID is set, the job without the app otherwise', () => {
+    const app = judge.jobs?.Judge as Job & { if?: string };
+    const noApp = judge.jobs?.JudgeWithoutApp as Job & { if?: string };
+    expect(Object.keys(judge.jobs ?? {})).toEqual(['Judge', 'JudgeWithoutApp']);
+    expect(app.if).toBe(`\${{ vars.EDD_APP_CLIENT_ID != '' }}`);
+    expect(noApp.if).toBe(`\${{ vars.EDD_APP_CLIENT_ID == '' }}`);
+  });
+
+  test('the app shape: environment edd-judge, the minted app token, the app id, no checks permission on the workflow token', () => {
+    const app = judge.jobs?.Judge as Job;
+    expect(app.environment).toBe('edd-judge');
+    expect(app.permissions).toEqual({ 'contents': 'read', 'actions': 'read', 'pull-requests': 'read' });
+    expect((app.steps ?? []).some(s => s.uses?.startsWith('actions/create-github-app-token@'))).toBe(true);
+    const judgeStep = (app.steps ?? []).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
+    expect(judgeStep.env?.[JUDGE_TOKEN_ENV]).toBe(`\${{ steps.app.outputs.token }}`);
+    expect(judgeStep.env?.[JUDGE_IDENTITY_ENV]).toBeUndefined();
+  });
+
+  test('the shape without the app: no environment, no secret, no app token, the workflow token posts and says so', () => {
+    const noApp = judge.jobs?.JudgeWithoutApp as Job;
+    expect(noApp.environment).toBeUndefined();
+    expect(noApp.permissions).toEqual({ 'contents': 'read', 'actions': 'read', 'pull-requests': 'read', 'checks': 'write' });
+    expect(JSON.stringify(noApp)).not.toContain('secrets.');
+    expect((noApp.steps ?? []).some(s => s.uses?.startsWith('actions/create-github-app-token@'))).toBe(false);
+    const judgeStep = (noApp.steps ?? []).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
+    expect(judgeStep.env?.[JUDGE_TOKEN_ENV]).toBe(`\${{ github.token }}`);
+    expect(judgeStep.env?.[JUDGE_IDENTITY_ENV]).toBe('actions');
+    const strip = (j: Job): Step[] => (j.steps ?? []).filter(s => !s.uses?.startsWith('actions/create-github-app-token@') && !s.run?.includes('verify --ci --run'));
+    expect(strip(noApp)).toEqual(strip(judge.jobs?.Judge as Job));
   });
 
   test('the run workflow names no secret and no environment', () => {

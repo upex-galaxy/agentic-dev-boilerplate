@@ -8,10 +8,16 @@
 # only producer of both names; evidence.yml and evidence-push.yml post theirs
 # as `edd/evidence (legacy)` and `edd/evidence (legacy push)`.
 #
-# IDENTITY. The check is posted with a token of the judge's GitHub App, minted
-# in the `edd-judge` environment, which only the default branch may use. A
-# pull request's own workflow cannot mint it, so it cannot post a check the
-# ruleset accepts from that app. The workflow's GITHUB_TOKEN only reads.
+# IDENTITY. Two jobs, exactly one runs, chosen by the repository variable
+# EDD_APP_CLIENT_ID. When it is set, `Judge` posts with a token of the judge's
+# GitHub App, minted in the `edd-judge` environment, which only the default
+# branch may use. A pull request's own workflow cannot mint it, so it cannot
+# post a check the ruleset accepts from that app; the workflow's GITHUB_TOKEN
+# only reads. When it is not set (a project without the app), `Judge without
+# app` posts the same names with the workflow's GITHUB_TOKEN (the GitHub
+# Actions app), and the check output says that this is not forgery-proof. Only
+# the app job names the environment, so a project without the app never gets
+# an unprotected `edd-judge` environment created by a run.
 #
 # SECURITY. `workflow_run` runs this file and every checkout without a `ref`
 # from the DEFAULT branch, with the app token above. No step here may
@@ -42,6 +48,7 @@ concurrency:
 jobs:
   Judge:
     name: edd/judge
+    if: ${{ vars.EDD_APP_CLIENT_ID != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: edd-judge
@@ -104,6 +111,73 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EDD_CHECK_TOKEN: ${{ steps.app.outputs.token }}
           EDD_APP_ID: ${{ vars.EDD_APP_ID }}
+        run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"
+
+      - name: Upload the record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: edd-judge-${{ github.run_id }}
+          path: .session/evidence/*.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  JudgeWithoutApp:
+    name: edd/judge (without app)
+    if: ${{ vars.EDD_APP_CLIENT_ID == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      checks: write
+
+    steps:
+      - name: Checkout the trusted code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the head as data
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$HEAD_SHA" | grep -qE '^[0-9a-f]{40}$' || { echo "::error::workflow_run.head_sha is not a full sha"; exit 1; }
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags origin "$HEAD_SHA"
+
+      - name: Download the run artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          dir="$RUNNER_TEMP/edd-run"
+          start=$(date +%s)
+          if gh run download "$RUN_ID" --repo "$REPO" --name "edd-run-$HEAD_SHA" --dir "$dir"; then
+            echo "downloaded edd-run-$HEAD_SHA of run $RUN_ID in $(( $(date +%s) - start )) s"
+          else
+            echo "run $RUN_ID has no artifact edd-run-$HEAD_SHA; the judge decides whether one was needed"
+          fi
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile --ignore-scripts --production
+
+      - name: Judge the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDD_CHECK_TOKEN: ${{ github.token }}
+          EDD_JUDGE_IDENTITY: actions
         run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"
 
       - name: Upload the record
