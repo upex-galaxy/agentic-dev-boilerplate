@@ -3,7 +3,7 @@ import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticC
 import type { DoctorHost } from './lib/edd/doctor.ts';
 import type { PromoteVerdict } from './lib/edd/promote.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
-import type { CheckRunPost, JudgeHost, PlanEntry, PullRef, ReviewState, WorkflowRunEvent } from './lib/edd/run-evidence.ts';
+import type { JudgeHost, PlanEntry, PullRef, WorkflowRunEvent } from './lib/edd/run-evidence.ts';
 import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
 
@@ -22,7 +22,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { appCheckPoster, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, JUDGE_TOKEN_ENV, judgeRange, notRunnable, PLAN_SCHEMA, pushBase, readManifest, REVIEW_CONTEXT, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
+import { appCheckPoster, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, JUDGE_TOKEN_ENV, judgeRange, notRunnable, PLAN_SCHEMA, pushBase, readManifest, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -978,12 +978,6 @@ function judgeHost(repo: string | null): JudgeHost | null {
       const list = ghJson([`repos/${repo}/pulls?state=open&per_page=100`]);
       return Array.isArray(list) ? list as PullRef[] : null;
     },
-    reviewState: (sha) => {
-      const res = ghJson([`repos/${repo}/commits/${sha}/status`]) as { statuses?: { context?: string, state?: string }[] } | null;
-      if (res === null || !Array.isArray(res.statuses)) { return 'unknown'; }
-      const state = res.statuses.find(x => x.context === REVIEW_CONTEXT)?.state;
-      return (['success', 'failure', 'error', 'pending'].includes(state ?? '') ? state : 'absent') as ReviewState;
-    },
     postCheck: appCheckPoster(repo, process.env[JUDGE_TOKEN_ENV], (path, body, token) => ghSend(['-X', 'POST', path], body, token)),
   };
 }
@@ -1063,7 +1057,6 @@ function judgeCi(): number {
     loaded,
     dir,
     run: ctx.run,
-    review: () => (host ? host.reviewState(head) : 'unknown'),
     legacy: () => verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: signersAt(CWD, source), untouchedCopy: copy }),
   });
   const rec = record({ sha: head, base, branch: ctx.event === 'pull_request' ? null : branch, repo, remoteRef: `refs/heads/${branch}`, flow, where: 'ci', loaded, read: refReader(CWD, trusted), agentic: verdict, statics: [], ready: null, touches: touches(changedFiles(CWD, base, head), loaded, base, head), problems: [] });

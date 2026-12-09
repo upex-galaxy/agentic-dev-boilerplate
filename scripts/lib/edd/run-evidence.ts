@@ -18,7 +18,6 @@ export const RUN_WORKFLOW = '.github/workflows/edd-run.yml';
 export const RUN_MANIFEST = 'run-manifest.json';
 export const RUN_CHECKS_DIR = 'checks';
 export const RUNNER_FILES = [RUN_WORKFLOW, 'scripts/edd.ts', 'scripts/lib/edd/**'];
-export const REVIEW_CONTEXT = 'edd/review';
 export const JUDGE = 'edd-judge';
 export const CI_CHECK = 'edd/evidence';
 export const CI_PUSH_CHECK = 'edd/evidence (push)';
@@ -109,7 +108,6 @@ export function runnerFilesChanged(files: string[]): string[] {
   return files.filter(f => RUNNER_FILES.some(p => globMatch(p, f)));
 }
 
-export type ReviewState = 'success' | 'failure' | 'error' | 'pending' | 'absent' | 'unknown';
 export interface RunMeta { id: string, attempt: number, path: string, event: string, headSha: string }
 export interface RunEvidenceInput {
   cwd: string
@@ -118,14 +116,23 @@ export interface RunEvidenceInput {
   loaded: LoadedContract
   dir: string | null
   run: RunMeta
-  review?: () => ReviewState
   limits?: { commits?: number, diffBytes?: number }
 }
-export interface RunVerdict extends AgenticVerdict { source: 'ci-run' | 'evidence-commit', run: RunMeta, runnerFiles: string[] }
+export interface RunVerdict extends AgenticVerdict { source: 'ci-run' | 'evidence-commit', run: RunMeta, runnerFiles: string[], review: string | null }
+
+const REVIEW_DEPTHS = new Set(['standard', 'deep']);
+
+export function reviewReason(depth: string, runnerFiles: string[]): string | null {
+  const why = [
+    ...(REVIEW_DEPTHS.has(depth) ? [`depth ${depth}`] : []),
+    ...(runnerFiles.length > 0 ? [`the change edits the CI runner's own files (${runnerFiles.slice(0, 5).join(', ')})`] : []),
+  ];
+  return why.length > 0 ? `required by the delivery skill before merge: ${why.join('; ')}` : null;
+}
 
 export function verifyRunEvidence(input: RunEvidenceInput): RunVerdict {
   const { cwd, base, head, loaded, run } = input;
-  const v: RunVerdict = { ok: false, required: [], depth: 'none', depthReasons: [], patchId: 'unknown', evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [], source: 'ci-run', run, runnerFiles: [] };
+  const v: RunVerdict = { ok: false, required: [], depth: 'none', depthReasons: [], patchId: 'unknown', evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [], source: 'ci-run', run, runnerFiles: [], review: null };
   const problems = v.problems;
   if (!isRunWorkflow(run.path)) {
     problems.push(`the run came from ${run.path || 'an unnamed workflow'}, not ${RUN_WORKFLOW}: only that workflow's runs are judged`);
@@ -154,11 +161,9 @@ export function verifyRunEvidence(input: RunEvidenceInput): RunVerdict {
   v.required = keyed.required.map(r => r.id);
   v.runnerFiles = runnerFilesChanged(files);
   if (v.runnerFiles.length > 0) {
-    const state = input.review ? input.review() : 'absent';
-    const list = v.runnerFiles.slice(0, 5).join(', ');
-    v.depthReasons.push(`the change edits the CI runner's own files (${list}), so the run executed the change's runner and its output alone proves nothing`);
-    if (state !== 'success') { problems.push(`the change edits the CI runner's own files (${list}) and the head has no ${REVIEW_CONTEXT} success (it reads ${state}): the review agent must pass it`); }
+    v.depthReasons.push(`the change edits the CI runner's own files (${v.runnerFiles.slice(0, 5).join(', ')}), so the run executed the change's runner and its output alone proves nothing: the review agent must pass it before merge`);
   }
+  v.review = reviewReason(v.depth, v.runnerFiles);
   if (keyed.required.length > 0) { problems.push(...checkProblems(input, v, keyed.required)); }
   v.problems = [...new Set(problems)];
   v.ok = v.problems.length === 0;
@@ -206,7 +211,8 @@ export function judgeRange(input: RunEvidenceInput & { legacy: () => AgenticVerd
   const evidence = findEvidenceCommit(input.cwd, input.base, input.head);
   if (evidence === null) { return verifyRunEvidence(input); }
   const legacy = input.legacy();
-  return { ...legacy, source: 'evidence-commit', run: input.run, runnerFiles: runnerFilesChanged(changedFiles(input.cwd, input.base, input.head)) };
+  const runnerFiles = runnerFilesChanged(changedFiles(input.cwd, input.base, input.head));
+  return { ...legacy, source: 'evidence-commit', run: input.run, runnerFiles, review: reviewReason(legacy.depth, runnerFiles) };
 }
 
 export interface PullRef { number: number, base: { ref: string, sha: string }, head: { sha: string } }
@@ -258,7 +264,6 @@ export interface PostedCheck { id: number | null, url: string | null, appId: num
 export type PostResult = { posted: PostedCheck } | { problem: string };
 export interface JudgeHost {
   pullsForHead: (sha: string) => PullRef[] | null
-  reviewState: (sha: string) => ReviewState
   postCheck: (check: CheckRunPost) => PostResult
 }
 
@@ -301,6 +306,7 @@ export function checkRunPayload(input: { name: string, head: string, base: strin
     `- source: ${v.source}`,
     `- record sha256: ${input.recordSha256}`,
     `- runner files changed: ${v.runnerFiles.length > 0 ? v.runnerFiles.join(', ') : 'none'}`,
+    `- review: ${v.review ?? 'not required by the delivery skill at this depth'}`,
   ];
   if (v.problems.length > 0) { lines.push('', 'Problems:', ...v.problems.map(p => `- ${p}`)); }
   const checks = v.checks.map(c => `- ${c.id}/${c.env}: ${c.verdict}${c.claim ? `, ${c.claim}` : ''}`);

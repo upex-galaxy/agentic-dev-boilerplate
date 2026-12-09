@@ -10,7 +10,7 @@ import { parse as parseYaml } from 'yaml';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { appCheckPoster, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, JUDGE, JUDGE_TOKEN_ENV, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, notRunnable, PLAN_SCHEMA, pushBase, REVIEW_CONTEXT, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, verifyRunEvidence } from './run-evidence.ts';
+import { appCheckPoster, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, JUDGE, JUDGE_TOKEN_ENV, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, notRunnable, PLAN_SCHEMA, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, verifyRunEvidence } from './run-evidence.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const WORKFLOWS = resolve(import.meta.dir, '..', '..', '..', '.github', 'workflows');
@@ -219,16 +219,33 @@ describe('verifyRunEvidence', () => {
     expect(v.problems.join('\n')).toContain('symbolic links (checks/specs/local/other.xml)');
   });
 
-  test('a change to the runner\'s own files needs the review status on top of a passing run', () => {
+  test('a change to the runner\'s own files is marked for the skill-required review and no status gates it', () => {
     const { r, base, head, loaded } = change({ 'scripts/edd.ts': 'changed\n' });
     const dir = artifact(r, { head, base, digest: loaded.digest });
-    const absent = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir, run: meta(head) });
-    expect(absent.runnerFiles).toEqual(['scripts/edd.ts']);
-    expect(absent.ok).toBe(false);
-    expect(absent.problems.join('\n')).toContain(`no ${REVIEW_CONTEXT} success (it reads absent)`);
-    const reviewed = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir, run: meta(head), review: () => 'success' });
-    expect(reviewed.problems).toEqual([]);
-    expect(reviewed.ok).toBe(true);
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir, run: meta(head) });
+    expect(v.runnerFiles).toEqual(['scripts/edd.ts']);
+    expect(v.problems).toEqual([]);
+    expect(v.ok).toBe(true);
+    expect(v.review).toContain('the change edits the CI runner\'s own files (scripts/edd.ts)');
+    expect(v.problems.join('\n')).not.toContain('edd/review');
+    const body = checkRunPayload({ name: CI_CHECK, head, base, verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: [] });
+    expect(body.conclusion).toBe('success');
+    expect(body.output.summary).toContain('- review: required by the delivery skill before merge');
+  });
+
+  test('the review is marked from depth standard up, and not for a docs-only change', () => {
+    expect(reviewReason('standard', [])).toBe('required by the delivery skill before merge: depth standard');
+    expect(reviewReason('deep', [])).toContain('depth deep');
+    expect(reviewReason('light', [])).toBeNull();
+    expect(reviewReason('none', ['package.json'])).toContain('(package.json)');
+    const { r, base, head, loaded } = change({ 'README.md': 'x\n' });
+    expect(verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) }).review).toBeNull();
+  });
+
+  test('the judge workflow reads no commit status, so no edd/review status can gate it', () => {
+    const text = readFileSync(join(WORKFLOWS, 'edd-judge.yml'), 'utf8');
+    expect(text).not.toContain('statuses:');
+    expect(readFileSync(EDD, 'utf8')).not.toContain('edd/review');
   });
 });
 
