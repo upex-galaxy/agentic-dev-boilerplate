@@ -341,6 +341,8 @@ export function allowedMergeMethods(gs: GitStrategy): string[] | null {
 export const MANAGED_RULE_TYPES = new Set(['deletion', 'non_fast_forward', 'creation', 'pull_request', 'required_status_checks']);
 
 export const EDD_CHECK = 'edd/evidence';
+export const JUDGE_APP_VARIABLE = 'EDD_APP_ID';
+export const JUDGE_WORKFLOW = '.github/workflows/edd-judge.yml';
 export { DIRECT_PUSH_VALUES, MERGE_MODES };
 
 const MERGE_MODE_UNDECLARED_NOTE = 'merge_mode is not declared; defaulted to auto, so this is a warning until git_strategy.policy.merge_mode is set';
@@ -553,6 +555,23 @@ function runStartedAt(run: CheckRun): number {
   return Number.isNaN(t) ? 0 : t;
 }
 
+export function judgeAppId(read: (path: string) => unknown | null, slug: string | null, env: Record<string, string | undefined> = process.env): number | null {
+  const fromEnv = Number((env[JUDGE_APP_VARIABLE] ?? '').trim());
+  if (Number.isInteger(fromEnv) && fromEnv > 0) { return fromEnv; }
+  if (slug === null) { return null; }
+  const v = read(`repos/${slug}/actions/variables/${JUDGE_APP_VARIABLE}`) as { value?: unknown } | null;
+  const n = Number(typeof v?.value === 'string' ? v.value.trim() : Number.NaN);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+export function noJudgeAppNote(): string {
+  return `no judge's GitHub App id is configured (the repository variable ${JUDGE_APP_VARIABLE}, or the environment variable of that name), so ${EDD_CHECK} is expected from the GitHub Actions app, which any workflow of a pull request can imitate`;
+}
+
+function eddFromJudge(run: CheckRun | null, judgeApp: number | null): boolean {
+  return judgeApp === null ? run?.app?.slug === 'github-actions' : run?.app?.id === judgeApp;
+}
+
 export function resolveIntegrationId(body: unknown): number | null {
   const runs = (body as { check_runs?: unknown } | null)?.check_runs;
   if (!Array.isArray(runs)) { return null; }
@@ -563,15 +582,15 @@ export function resolveIntegrationId(body: unknown): number | null {
   return (latestEdd ?? actions[0])?.app.id ?? null;
 }
 
-function reported(run: (CheckRun & { conclusion?: string | null }) | null, context: string): boolean {
+function reported(run: (CheckRun & { conclusion?: string | null }) | null, context: string, judgeApp: number | null): boolean {
   if (run?.name !== context) { return false; }
-  return context !== EDD_CHECK || (run.app?.slug === 'github-actions' && run.conclusion === 'success');
+  return context !== EDD_CHECK || (eddFromJudge(run, judgeApp) && run.conclusion === 'success');
 }
 
-export function missingCheckRuns(contexts: string[], checkRunsBody: unknown): string[] {
+export function missingCheckRuns(contexts: string[], checkRunsBody: unknown, judgeApp: number | null = null): string[] {
   const runs = (checkRunsBody as { check_runs?: unknown } | null)?.check_runs;
   const list = (Array.isArray(runs) ? runs : []) as ((CheckRun & { conclusion?: string | null }) | null)[];
-  return [...new Set(contexts)].filter(c => !list.some(r => reported(r, c)));
+  return [...new Set(contexts)].filter(c => !list.some(r => reported(r, c, judgeApp)));
 }
 
 function eitherOf(branches: string | string[]): string {
@@ -579,7 +598,7 @@ function eitherOf(branches: string | string[]): string {
   return list.length <= 1 ? (list[0] ?? 'main') : `${list.slice(0, -1).join(', ')} or ${list.at(-1)}`;
 }
 
-export function prHeadCheckRuns(read: (path: string) => unknown | null, slug: string, bases: string | string[]): unknown | null {
+export function prHeadCheckRuns(read: (path: string) => unknown | null, slug: string, bases: string | string[], judgeApp: number | null = null): unknown | null {
   let unread = false;
   for (const base of typeof bases === 'string' ? [bases] : bases) {
     const pulls = read(`repos/${slug}/pulls?state=all&base=${base}&sort=created&direction=desc&per_page=10`);
@@ -591,7 +610,7 @@ export function prHeadCheckRuns(read: (path: string) => unknown | null, slug: st
       const sha = pr?.head?.sha;
       if (typeof sha !== 'string') { continue; }
       const runs = read(`repos/${slug}/commits/${sha}/check-runs?check_name=${encodeURIComponent(EDD_CHECK)}&per_page=100`);
-      if (missingCheckRuns([EDD_CHECK], runs).length === 0) { return runs; }
+      if (missingCheckRuns([EDD_CHECK], runs, judgeApp).length === 0) { return runs; }
     }
   }
   return unread ? null : { check_runs: [] };
@@ -610,10 +629,10 @@ export function tipCheckRuns(read: (path: string) => unknown | null, slug: strin
   return readable ? { check_runs: all } : null;
 }
 
-export function missingRequiredChecks(contexts: string[], tipCheckRuns: unknown, prCheckRuns: unknown): { tip: string[], pr: string[], prUnread: boolean } {
+export function missingRequiredChecks(contexts: string[], tipCheckRuns: unknown, prCheckRuns: unknown, judgeApp: number | null = null): { tip: string[], pr: string[], prUnread: boolean } {
   const wanted = [...new Set(contexts)];
   const tip = missingCheckRuns(wanted.filter(c => c !== EDD_CHECK), tipCheckRuns);
-  const eddSeen = missingCheckRuns([EDD_CHECK], tipCheckRuns).length === 0 || missingCheckRuns([EDD_CHECK], prCheckRuns).length === 0;
+  const eddSeen = missingCheckRuns([EDD_CHECK], tipCheckRuns, judgeApp).length === 0 || missingCheckRuns([EDD_CHECK], prCheckRuns, judgeApp).length === 0;
   const pr = wanted.includes(EDD_CHECK) && !eddSeen ? [EDD_CHECK] : [];
   return { tip, pr, prUnread: pr.length > 0 && prCheckRuns === null };
 }
@@ -623,39 +642,40 @@ export function prChecksUnread(branches: string | string[]): string {
 }
 
 export function evidenceWorkflowWarning(root: string): string | null {
-  if (existsSync(join(root, '.github', 'workflows', 'evidence.yml'))) { return null; }
-  return `.github/workflows/evidence.yml is missing: nothing posts the ${EDD_CHECK} check, so a required ${EDD_CHECK} would hold every pull request. bun sync delivers it once when it is missing.`;
+  if (existsSync(join(root, JUDGE_WORKFLOW))) { return null; }
+  return `${JUDGE_WORKFLOW} is missing: nothing posts the ${EDD_CHECK} check, so a required ${EDD_CHECK} would hold every pull request.`;
 }
 
 export function firstPullRequestNeeded(branches: string | string[]): string {
   const list = typeof branches === 'string' ? [branches] : branches;
   const into = eitherOf(list);
   if (list.length <= 1) {
-    return `${EDD_CHECK} has not reported on any of the latest pull requests into ${into}. It runs only on pull requests (pull_request_target), never on ${into} itself, so the first one has to be a pull request into ${into} opened after .github/workflows/evidence.yml is on ${into} (a draft is enough, it is never merged for this); its run reports ${EDD_CHECK} on the PR head. Then re-run.`;
+    return `${EDD_CHECK} has not reported on any of the latest pull requests into ${into}. The judge (${JUDGE_WORKFLOW}) posts it only on pull request heads, never on ${into} itself, so the first one has to be a pull request into ${into} opened after ${JUDGE_WORKFLOW} is on the default branch (a draft is enough, it is never merged for this); its EDD Run wakes the judge, which reports ${EDD_CHECK} on the PR head. Then re-run.`;
   }
-  return `${EDD_CHECK} has not reported on any of the latest pull requests into the protected branches ${list.join(', ')}. It runs only on pull requests (pull_request_target), never on a branch tip, so the first one has to be a pull request into one of them opened after .github/workflows/evidence.yml is on that branch (a draft is enough, it is never merged for this); its run reports ${EDD_CHECK} on the PR head. Then re-run.`;
+  return `${EDD_CHECK} has not reported on any of the latest pull requests into the protected branches ${list.join(', ')}. The judge (${JUDGE_WORKFLOW}) posts it only on pull request heads, never on a branch tip, so the first one has to be a pull request into one of them opened after ${JUDGE_WORKFLOW} is on the default branch (a draft is enough, it is never merged for this); its EDD Run wakes the judge, which reports ${EDD_CHECK} on the PR head. Then re-run.`;
 }
 
-export function evidenceGuard(gs: GitStrategy, contexts: string[], read: (path: string) => unknown | null, slug: string): { integrationId: number | null, error: string | null } {
+export function evidenceGuard(gs: GitStrategy, contexts: string[], read: (path: string) => unknown | null, slug: string, judgeApp: number | null = null): { integrationId: number | null, eddIntegrationId: number | null, error: string | null } {
   const branches = protectedBranches(gs);
   const on = eitherOf(branches);
   const tips = tipCheckRuns(read, slug, branches);
   const integrationId = resolveIntegrationId(tips);
+  const eddIntegrationId = judgeApp ?? integrationId;
   if (integrationId === null) {
-    return { integrationId, error: `No GitHub Actions check run exists yet on ${on} to read the GitHub Actions app id (integration_id) from. Run any GitHub Actions workflow on ${on} once, then re-run apply.` };
+    return { integrationId, eddIntegrationId, error: `No GitHub Actions check run exists yet on ${on} to read the GitHub Actions app id (integration_id) from. Run any GitHub Actions workflow on ${on} once, then re-run apply.` };
   }
-  const needPr = contexts.includes(EDD_CHECK) && missingCheckRuns([EDD_CHECK], tips).length > 0;
-  const missing = missingRequiredChecks(contexts, tips, needPr ? prHeadCheckRuns(read, slug, branches) : null);
+  const needPr = contexts.includes(EDD_CHECK) && missingCheckRuns([EDD_CHECK], tips, judgeApp).length > 0;
+  const missing = missingRequiredChecks(contexts, tips, needPr ? prHeadCheckRuns(read, slug, branches, judgeApp) : null, judgeApp);
   if (missing.tip.length > 0) {
-    return { integrationId, error: `No check run on ${on} has the name of these required contexts: ${missing.tip.join(', ')}. A required check that never reports blocks every merge. Run the CI jobs with those names on ${on} (or fix the ids in evidence.static), then re-run apply.` };
+    return { integrationId, eddIntegrationId, error: `No check run on ${on} has the name of these required contexts: ${missing.tip.join(', ')}. A required check that never reports blocks every merge. Run the CI jobs with those names on ${on} (or fix the ids in evidence.static), then re-run apply.` };
   }
   if (missing.pr.length > 0) {
-    return { integrationId, error: missing.prUnread ? prChecksUnread(branches) : firstPullRequestNeeded(branches) };
+    return { integrationId, eddIntegrationId, error: missing.prUnread ? prChecksUnread(branches) : firstPullRequestNeeded(branches) };
   }
-  return { integrationId, error: null };
+  return { integrationId, eddIntegrationId, error: null };
 }
 
-export function mergeGuard(rules: unknown): { ok: boolean, reason: string } {
+export function mergeGuard(rules: unknown, judgeApp: number | null = null): { ok: boolean, reason: string } {
   if (!Array.isArray(rules)) {
     return { ok: false, reason: 'the base branch rules could not be read, so nothing proves a required check guards the merge' };
   }
@@ -666,6 +686,9 @@ export function mergeGuard(rules: unknown): { ok: boolean, reason: string } {
   const bound = edd.find(c => typeof c.integration_id === 'number');
   if (!bound) {
     return { ok: false, reason: `${EDD_CHECK} is required on the base but carries no integration_id, so any app could post it` };
+  }
+  if (judgeApp !== null && !edd.some(c => c.integration_id === judgeApp)) {
+    return { ok: false, reason: `${EDD_CHECK} is required on the base from integration_id ${bound.integration_id}, not from the judge's GitHub App (${judgeApp}), so a workflow of the pull request could post it` };
   }
   return { ok: true, reason: `${EDD_CHECK} is required on the base (integration_id ${bound.integration_id})` };
 }
@@ -1196,6 +1219,7 @@ export function buildRules(
   current: Rule[] = [],
   contexts: string[] = [EDD_CHECK],
   integrationId: number | null = null,
+  eddIntegrationId: number | null = null,
 ): Rule[] {
   const rules: Rule[] = [
     { type: 'deletion' },
@@ -1242,7 +1266,7 @@ export function buildRules(
     const wanted = [...new Set(contexts)];
     const managed = wanted.map((context) => {
       const hostId = hostChecks.find(c => c.context === context)?.integration_id;
-      const id = typeof hostId === 'number' ? hostId : integrationId;
+      const id = context === EDD_CHECK && eddIntegrationId !== null ? eddIntegrationId : typeof hostId === 'number' ? hostId : integrationId;
       return id === null ? { context } : { context, integration_id: id };
     });
     const hostParams = hostChecksRule?.parameters ?? {};
@@ -1947,8 +1971,11 @@ export function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosen
 
   const contexts = requiredCheckContexts(host.evidence);
   let integrationId: number | null = null;
+  let eddIntegrationId: number | null = null;
   if (effs.some(e => statusChecksManaged(e))) {
-    const guard = evidenceGuard(gs, contexts, p => host.read(p), slug);
+    const judgeApp = judgeAppId(p => host.read(p), slug);
+    if (judgeApp === null) { log.warn(noJudgeAppNote()); }
+    const guard = evidenceGuard(gs, contexts, p => host.read(p), slug, judgeApp);
     if (guard.error !== null) {
       // The policy is what lets edd/evidence report at all, so it is created even when the ruleset waits for that report.
       if (policyStep.action === 'create') {
@@ -1959,6 +1986,7 @@ export function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosen
       return 1;
     }
     integrationId = guard.integrationId;
+    eddIntegrationId = judgeApp;
   }
 
   const branches = protectedBranches(gs);
@@ -1983,7 +2011,7 @@ export function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosen
     const elsewhere = branches.filter(b => !group.branches.includes(b)).map(toRef);
     const moved = hostInclude.filter(r => elsewhere.includes(r));
     const refs = planRefInclude(group.branches, hostInclude.filter(r => !moved.includes(r)), narrowRefs);
-    const rules = buildRules(effs[i], codeowners, currentRuleset?.rules ?? [], contexts, integrationId);
+    const rules = buildRules(effs[i], codeowners, currentRuleset?.rules ?? [], contexts, integrationId, eddIntegrationId);
     writes.push({ group, existing, current: existing ? currentRuleset?.rules ?? [] : [], refs, moved, rules });
   }
   const repoPatch: RepoSettingsPatch = Object.assign({}, ...writes.map((w, i) => repoSettingsPatch(effs[i], w.rules)));
@@ -2161,14 +2189,13 @@ function sendActionsPolicy(slug: string, write: boolean, host: PolicyHost): numb
   return 0;
 }
 
-export function headChecksVerdict(contexts: string[], checkRunsBody: unknown): { green: string[], notGreen: string[] } {
+export function headChecksVerdict(contexts: string[], checkRunsBody: unknown, judgeApp: number | null = null): { green: string[], notGreen: string[] } {
   const runs = (checkRunsBody as { check_runs?: unknown } | null)?.check_runs;
-  const list = ((Array.isArray(runs) ? runs : []) as (CheckRun & { conclusion?: string | null, status?: string })[])
-    .filter(r => r?.app?.slug === 'github-actions');
+  const list = (Array.isArray(runs) ? runs : []) as (CheckRun & { conclusion?: string | null, status?: string })[];
   const green: string[] = [];
   const notGreen: string[] = [];
   for (const c of [...new Set(contexts)]) {
-    const latest = list.filter(r => r?.name === c).sort((a, b) => runStartedAt(b) - runStartedAt(a))[0];
+    const latest = list.filter(r => r?.name === c && (c === EDD_CHECK ? eddFromJudge(r, judgeApp) : r?.app?.slug === 'github-actions')).sort((a, b) => runStartedAt(b) - runStartedAt(a))[0];
     if (latest?.conclusion === 'success') { green.push(c); }
     else { notGreen.push(`${c} (${latest ? latest.conclusion ?? latest.status ?? 'pending' : 'never ran'})`); }
   }
@@ -2271,10 +2298,11 @@ function verifyMerge(base: string, head: string | null): number {
   }
   const sha = head ?? Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: REPO_ROOT, stdout: 'pipe' }).stdout.toString().trim();
   const rules = gh(`repos/${slug}/rules/branches/${base}`);
-  const guard = mergeGuard(rules);
+  const judgeApp = judgeAppId(p => gh(p), slug);
+  const guard = mergeGuard(rules, judgeApp);
   const contract = guard.ok ? null : evidenceAt(at);
   const runs = guard.ok || contract === null ? null : gh(`repos/${slug}/commits/${sha}/check-runs?per_page=100`);
-  const verdict = runs === null ? null : headChecksVerdict(requiredCheckContexts(contract), runs);
+  const verdict = runs === null ? null : headChecksVerdict(requiredCheckContexts(contract), runs, judgeApp);
   const prs = mode === 'human-approves' ? gh(`repos/${slug}/commits/${sha}/pulls`) as { number?: unknown, base?: { ref?: unknown } }[] | null : null;
   const pr = Array.isArray(prs) ? prs.find(p => typeof p?.number === 'number' && p.base?.ref === base) : undefined;
   const approved = pr ? approvedFromReviews(gh(`repos/${slug}/pulls/${pr.number as number}/reviews?per_page=100`), sha) : false;
@@ -2580,7 +2608,7 @@ export function planReport(gs: GitStrategy, evidence: EvidenceContract | null, c
     repo_settings: repoSettingsPatch(eff, rules),
     actions_settings: actionsSettingsPatch(eff) ?? {},
     actions_policy: planActionsPolicy(evidence),
-    integration_id: 'resolved by apply from the latest edd/evidence check run',
+    integration_id: 'edd/evidence: the id of the GitHub App of the judge, read from the EDD_APP_ID variable; every other check: the GitHub Actions app id, resolved by apply from the latest check run',
   }, null, 2);
 }
 
@@ -2610,7 +2638,7 @@ function groupedPlanReport(gs: GitStrategy, evidence: EvidenceContract | null, c
     repo_settings: Object.assign({}, ...blocks.map(b => repoSettingsPatch(b.eff, b.rules))) as RepoSettingsPatch,
     actions_settings: blocks.map(b => actionsSettingsPatch(b.eff)).find(p => p !== null) ?? {},
     actions_policy: planActionsPolicy(evidence),
-    integration_id: 'resolved by apply from the latest edd/evidence check run',
+    integration_id: 'edd/evidence: the id of the GitHub App of the judge, read from the EDD_APP_ID variable; every other check: the GitHub Actions app id, resolved by apply from the latest check run',
     stale_rulesets: 'a ruleset named "EDD ..." that no group above names stays on the host: apply lists it and never deletes it',
     loosening: mapLoosening(gs).map(mapLooseningLine),
   }, null, 2);

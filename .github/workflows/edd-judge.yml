@@ -1,11 +1,12 @@
 # ============================================
-# EDD - Judge of the CI run (posts edd/evidence (ci))
+# EDD - Judge of the CI run (posts edd/evidence)
 # ============================================
 # Purpose: when an EDD Run (edd-run.yml) completes, judge its output and post
-# the result as a check run on the run's head commit: `edd/evidence (ci)` for
-# a pull request, `edd/evidence (ci push)` for a push to a protected branch.
-# These are shadow names: no ruleset requires them while the switch to
-# `edd/evidence` waits on measurements.
+# the result as a check run on the run's head commit: `edd/evidence` for a
+# pull request (the required check), `edd/evidence (push)` for a push to a
+# protected branch (detection after the push, never a gate). This judge is the
+# only producer of both names; evidence.yml and evidence-push.yml post theirs
+# as `edd/evidence (legacy)` and `edd/evidence (legacy push)`.
 #
 # IDENTITY. The check is posted with a token of the judge's GitHub App, minted
 # in the `edd-judge` environment, which only the default branch may use. A

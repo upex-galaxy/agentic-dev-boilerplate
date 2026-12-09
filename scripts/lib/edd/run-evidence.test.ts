@@ -2,7 +2,7 @@ import type { Repo } from './fixture.ts';
 import type { PullRef, RunManifestCheck, RunMeta, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
 import type { AgenticVerdict } from './verify.ts';
 
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
@@ -10,7 +10,7 @@ import { parse as parseYaml } from 'yaml';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { appCheckPoster, checkRunPayload, CI_CHECK, JUDGE, JUDGE_TOKEN_ENV, judgeRange, notRunnable, PLAN_SCHEMA, pushBase, REVIEW_CONTEXT, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, verifyRunEvidence } from './run-evidence.ts';
+import { appCheckPoster, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, JUDGE, JUDGE_TOKEN_ENV, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, notRunnable, PLAN_SCHEMA, pushBase, REVIEW_CONTEXT, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, verifyRunEvidence } from './run-evidence.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const WORKFLOWS = resolve(import.meta.dir, '..', '..', '..', '.github', 'workflows');
@@ -301,11 +301,15 @@ describe('pushBase', () => {
 });
 
 describe('checkRunPayload', () => {
-  test('posts the shadow name on the head with the run, patch id and problems in the output', () => {
+  test('the judge posts the real names, the old workflows the legacy ones', () => {
+    expect([CI_CHECK, CI_PUSH_CHECK, LEGACY_CHECK, LEGACY_PUSH_CHECK]).toEqual(['edd/evidence', 'edd/evidence (push)', 'edd/evidence (legacy)', 'edd/evidence (legacy push)']);
+  });
+
+  test('posts edd/evidence on the head with the run, patch id and problems in the output', () => {
     const { r, base, head, loaded } = change();
     const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
     const body = checkRunPayload({ name: CI_CHECK, head, base, verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: ['push base: x'] });
-    expect(body).toMatchObject({ name: 'edd/evidence (ci)', head_sha: head, status: 'completed', conclusion: 'failure', external_id: 'edd-run:42:1' });
+    expect(body).toMatchObject({ name: 'edd/evidence', head_sha: head, status: 'completed', conclusion: 'failure', external_id: 'edd-run:42:1' });
     expect(body.output.summary).toContain(`patch id: ${v.patchId}`);
     expect(body.output.summary).toContain('run: 42 attempt 1');
     expect(body.output.summary).toContain('left no artifact');
@@ -354,7 +358,7 @@ describe('edd verify --ci --run', () => {
     const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci', '--run', dir], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'workflow_run', GITHUB_EVENT_PATH: path, GITHUB_SHA: base, GH_TOKEN: '', GITHUB_STEP_SUMMARY: '' } });
     const out = `${p.stdout.toString()}${p.stderr.toString()}`;
     expect(out).toContain(`edd judge: PASS ${head.slice(0, 12)} at depth standard, source ci-run, required [specs]`);
-    expect(out).toContain('edd/evidence (ci) (success) was not posted');
+    expect(out).toContain('edd/evidence (success) was not posted');
     expect(p.exitCode).toBe(0);
     const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${head}.json`), 'utf8')) as { result: string, agentic: { source: string, run: { id: string } } };
     expect(rec).toMatchObject({ result: 'pass', agentic: { source: 'ci-run', run: { id: '42' } } });
@@ -375,8 +379,13 @@ describe('the run and judge workflows', () => {
   const jobs = (w: Workflow): Job[] => Object.values(w.jobs ?? {});
   const steps = (w: Workflow): Step[] => jobs(w).flatMap(j => j.steps ?? []);
 
-  test('no job of either takes the bare required name edd/evidence', () => {
-    for (const j of [...jobs(run), ...jobs(judge)]) { expect(j.name).not.toBe('edd/evidence'); }
+  test('no job of any workflow takes a name the judge posts, and the old verifiers carry the legacy names', () => {
+    const all = readdirSync(WORKFLOWS).filter(f => /\.ya?ml$/.test(f));
+    for (const f of all) {
+      for (const j of jobs(workflow(f))) { expect([CI_CHECK, CI_PUSH_CHECK]).not.toContain(j.name); }
+    }
+    expect(jobs(workflow('evidence.yml')).map(j => j.name)).toEqual([LEGACY_CHECK]);
+    expect(jobs(workflow('evidence-push.yml')).map(j => j.name)).toEqual([LEGACY_PUSH_CHECK]);
   });
 
   test('the judge runs on workflow_run of EDD Run only, never checks out a ref, and interpolates nothing into run', () => {
