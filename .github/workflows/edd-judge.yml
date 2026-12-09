@@ -82,11 +82,12 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           dir="$RUNNER_TEMP/edd-run"
+          part="$RUNNER_TEMP/edd-run.part-$RUN_ID"
           start=$(date +%s)
-          if gh run download "$RUN_ID" --repo "$REPO" --name "edd-run-$HEAD_SHA" --dir "$dir"; then
+          if gh run download "$RUN_ID" --repo "$REPO" --name "edd-run-$HEAD_SHA" --dir "$part" && [ ! -e "$dir" ] && mv "$part" "$dir"; then
             echo "downloaded edd-run-$HEAD_SHA of run $RUN_ID in $(( $(date +%s) - start )) s"
           else
-            echo "run $RUN_ID has no artifact edd-run-$HEAD_SHA; the judge decides whether one was needed"
+            echo "run $RUN_ID left no complete artifact edd-run-$HEAD_SHA (whatever a failed download wrote stays in $part, which the judge never reads); the judge decides whether one was needed"
           fi
 
       - name: Setup Bun
@@ -158,11 +159,12 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           dir="$RUNNER_TEMP/edd-run"
+          part="$RUNNER_TEMP/edd-run.part-$RUN_ID"
           start=$(date +%s)
-          if gh run download "$RUN_ID" --repo "$REPO" --name "edd-run-$HEAD_SHA" --dir "$dir"; then
+          if gh run download "$RUN_ID" --repo "$REPO" --name "edd-run-$HEAD_SHA" --dir "$part" && [ ! -e "$dir" ] && mv "$part" "$dir"; then
             echo "downloaded edd-run-$HEAD_SHA of run $RUN_ID in $(( $(date +%s) - start )) s"
           else
-            echo "run $RUN_ID has no artifact edd-run-$HEAD_SHA; the judge decides whether one was needed"
+            echo "run $RUN_ID left no complete artifact edd-run-$HEAD_SHA (whatever a failed download wrote stays in $part, which the judge never reads); the judge decides whether one was needed"
           fi
 
       - name: Setup Bun

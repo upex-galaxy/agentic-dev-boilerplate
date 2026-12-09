@@ -795,6 +795,24 @@ describe('the run and judge workflows', () => {
     expect(strip(noApp)).toEqual(strip(judge.jobs?.Judge as Job));
   });
 
+  test('a failed download that leaves a folder behind counts as no artifact, in both judge jobs', () => {
+    const r = repo();
+    const bin = join(r.dir, '..', 'fake-bin');
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, 'gh'), '#!/bin/sh\nwhile [ $# -gt 0 ]; do if [ "$1" = --dir ]; then d="$2"; fi; shift; done\nmkdir -p "$d"\necho partial > "$d/run-manifest.json"\nexit "$GH_EXIT"\n', { mode: 0o755 });
+    for (const job of ['Judge', 'JudgeWithoutApp']) {
+      const step = (judge.jobs?.[job]?.steps ?? []).find(x => x.run?.includes('gh run download'));
+      expect(step?.run).toBeDefined();
+      for (const [code, kept] of [['1', false], ['0', true]] as const) {
+        const tmp = join(r.dir, '..', `runner-${job}-${code}`);
+        mkdirSync(tmp, { recursive: true });
+        const p = Bun.spawnSync(['bash', '-e', '-c', step?.run ?? ''], { stdout: 'pipe', stderr: 'pipe', env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, RUNNER_TEMP: tmp, RUN_ID: '42', REPO: 'o/r', HEAD_SHA: SHA, GH_TOKEN: 'x', GH_EXIT: code } });
+        expect(p.exitCode).toBe(0);
+        expect(readdirSync(tmp).includes('edd-run')).toBe(kept);
+      }
+    }
+  });
+
   test('the run workflow names no secret and no environment', () => {
     const text = readFileSync(join(WORKFLOWS, 'edd-run.yml'), 'utf8');
     expect(text).not.toMatch(/secrets\./);
