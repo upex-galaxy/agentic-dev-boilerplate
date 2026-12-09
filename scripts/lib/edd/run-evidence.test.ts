@@ -580,6 +580,41 @@ describe('the plan and the judge agree on a {changed} check with no changed test
     expect(v.problems.join('\n')).toContain('requires app and the run');
   });
 
+  test('a check required through a reached config is never skipped: the widened file list runs it in full', () => {
+    const r = repo();
+    const contract = CHANGED.replace('cmd: \'bun test {changed}', 'paths: [\'tests/**\', \'tsconfig.json\'], cmd: \'bun test {changed}').replace('      - { paths: [\'tests/**\'], depth: standard }', '      - { paths: [\'tests/**\', \'tsconfig.json\'], depth: standard }');
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(contract), 'tsconfig.json': '{ "extends": "./config/base.json" }\n', 'config/base.json': '{}\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('chore: the extended config only', { 'config/base.json': '{ "compilerOptions": { "strict": true } }\n' });
+    const [specs] = planOf(r, base);
+    expect(specs).toMatchObject({ id: 'specs', runnable: true });
+    expect(specs.why).toContain(FULL_RUN);
+    expect(specs.why).toContain('tsconfig.json');
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
+    expect(v.required).toEqual(['specs']);
+    expect(v.skipped).toEqual([]);
+    expect(v.fullRuns).toEqual([expect.stringContaining('tsconfig.json')]);
+    expect(v.problems.join('\n')).toContain('left no artifact');
+  });
+
+  test('a gate change no check covers makes every agentic check apply, and a {changed} check then runs in full, never skipped', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(CHANGED), 'tests/a.test.ts': '1\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('ci: a workflow only', { '.github/workflows/ci.yml': 'on: push\n' });
+    const [specs] = planOf(r, base);
+    expect(specs).toMatchObject({ id: 'specs', runnable: true });
+    expect(specs.why).toContain(FULL_RUN);
+    expect(specs.why).toContain('every agentic check it declares applies');
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
+    expect(v.required).toEqual(['specs']);
+    expect(v.skipped).toEqual([]);
+    expect(v.fullRuns).toEqual([expect.stringContaining('every agentic check it declares applies')]);
+    expect(v.ok).toBe(false);
+  });
+
   test('a full run whose manifest names the changed-files command fails; the full command passes', () => {
     const r = repo();
     const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(CHANGED) });

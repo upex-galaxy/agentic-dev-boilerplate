@@ -230,7 +230,7 @@ function keyFile(key: string): string {
   return own ? own[1] : PROJECT_YAML;
 }
 
-export interface Requirement { depth: Depth, reasons: string[], files: string[], required: AgenticCheck[] }
+export interface Requirement { depth: Depth, reasons: string[], files: string[], required: AgenticCheck[], escalated: string | null }
 
 export function changeDepthWithKeys(cwd: string, base: string, files: string[], head: string, loaded: LoadedContract, raise: Depth | null = null, stages: readonly string[] = ['change']): Requirement {
   const reach = withReachedConfigs(cwd, base, head, files);
@@ -243,18 +243,20 @@ export function changeDepthWithKeys(cwd: string, base: string, files: string[], 
   let required = requiredAgentic(agentic, depth, reach.files, stages);
   const gateFiles = [...new Set([...gatePaths, ...keys.map(keyFile)])];
   const uncovered = gateFiles.filter(f => !required.some(c => !c.paths || c.paths.some(p => globMatch(p, f))));
+  let escalated: string | null = null;
   if (uncovered.length > 0) {
     if (depthRank(depth) < depthRank('standard')) { depth = 'standard'; }
     if (agentic.length > 0) {
       required = [...required, ...agentic.filter(c => !required.includes(c))];
-      reasons.push(`no agentic check of the base contract covers the gate change (${uncovered.slice(0, 5).join(', ')}), so every agentic check it declares applies`);
+      escalated = `no agentic check of the base contract covers the gate change (${uncovered.slice(0, 5).join(', ')}), so every agentic check it declares applies`;
+      reasons.push(escalated);
     }
     else {
       required = [GATE_REVIEW];
       reasons.push(`the base contract declares no agentic check, so the gate change (${uncovered.slice(0, 5).join(', ')}) needs the built-in ${GATE_REVIEW.id} check: a tester's verdict on the change itself`);
     }
   }
-  return { depth, reasons, files: reach.files, required };
+  return { depth, reasons, files: reach.files, required, escalated };
 }
 
 export function isEvidenceCommit(cwd: string, sha: string): boolean {

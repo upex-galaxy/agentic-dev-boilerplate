@@ -51,8 +51,9 @@ export function takesChanged(c: AgenticCheck): boolean {
 
 export type ChangedScope = { mode: 'none' } | { mode: 'skip' } | { mode: 'changed', tests: string[] } | { mode: 'full', why: string };
 
-export function changedScope(c: AgenticCheck, files: string[], loaded: LoadedContract, exists: (file: string) => boolean): ChangedScope {
+export function changedScope(c: AgenticCheck, files: string[], loaded: LoadedContract, exists: (file: string) => boolean, escalated: string | null = null): ChangedScope {
   if (!takesChanged(c)) { return { mode: 'none' }; }
+  if (escalated !== null) { return { mode: 'full', why: `${FULL_RUN}: ${escalated}` }; }
   const relevant = files.filter(f => fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))));
   const other = relevant.filter(f => !isTestFile(f));
   const deleted = relevant.filter(f => isTestFile(f) && !exists(f));
@@ -252,8 +253,9 @@ export function verifyRunEvidence(input: RunEvidenceInput): RunVerdict {
   v.review = reviewReason(v.depth, v.runnerFiles);
   const exists = input.exists ?? ((f: string) => git(cwd, ['cat-file', '-e', `${head}:${f}`]).code === 0);
   const skippedEnvs = new Set<string>();
+  const scopeOf = (c: AgenticCheck): ChangedScope => changedScope(c, keyed.files, loaded, exists, keyed.escalated);
   for (const c of keyed.required) {
-    const scope = changedScope(c, files, loaded, exists);
+    const scope = scopeOf(c);
     if (scope.mode === 'full') { v.fullRuns.push(`${c.id}: ${scope.why}; the run must have run it, or the check fails`); }
     for (const env of ciEnvs(c, v.depth === 'deep')) {
       if (ciSkipReason(c, env, scope) === NO_CHANGED_TESTS) {
@@ -262,7 +264,7 @@ export function verifyRunEvidence(input: RunEvidenceInput): RunVerdict {
       }
     }
   }
-  const full = new Set(keyed.required.filter(c => changedScope(c, files, loaded, exists).mode === 'full').map(c => c.id));
+  const full = new Set(keyed.required.filter(c => scopeOf(c).mode === 'full').map(c => c.id));
   const pairs: CheckEnv[] = keyed.required.flatMap(c => ciEnvs(c, v.depth === 'deep').map(env => ({ check: c, env })));
   for (const p of pairs) {
     const why = notRunnable(p.check, p.env);

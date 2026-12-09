@@ -580,7 +580,7 @@ function planJson(): number {
   const head = resolveCommit(CWD, 'HEAD');
   if (!head) { return die('no HEAD'); }
   const files = changedFiles(CWD, base, head);
-  const { depth, reasons, required } = changeDepthWithKeys(CWD, base, files, head, loaded);
+  const { depth, reasons, required, files: reached, escalated } = changeDepthWithKeys(CWD, base, files, head, loaded);
   let pid: string;
   try { pid = patchId(CWD, base, head); }
   catch (e) {
@@ -590,7 +590,7 @@ function planJson(): number {
   const root = flag('--out') ?? artifactsRoot(PRIMARY, head);
   const checks = required.flatMap(c => ciEnvs(c, depth === 'deep').map((env): PlanEntry => {
     const out = join(root, c.id, env);
-    const scope = changedScope(c, files, loaded, f => existsSync(join(CWD, f)));
+    const scope = changedScope(c, reached, loaded, f => existsSync(join(CWD, f)), escalated);
     const why = ciSkipReason(c, env, scope);
     const run = why === null && c.cmd
       ? fillChanged(c.cmd.replaceAll('{out}', out).replaceAll('{env}', env).replaceAll('{url}', loaded.facts.environments[env]?.web_url ?? ''), scope, shellQuote)
