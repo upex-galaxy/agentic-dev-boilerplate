@@ -1066,8 +1066,8 @@ function judgeCi(): number {
     return verdict.ok;
   };
   if (ctx.event === 'pull_request') {
-    const plan = pullsToJudge(ctx.prs, defaultLoaded.facts.protected, plannedBase(dir));
-    for (const n of plan.notes) { say(`edd judge: ${n}`); }
+    const pulls = pullsToJudge(ctx.prs, defaultLoaded.facts.protected, plannedBase(dir));
+    for (const n of pulls.notes) { say(`edd judge: ${n}`); }
     const judgePull = (pr: PullRef): Judged | null => {
       if (!isCommit(CWD, pr.base.sha)) {
         say(`edd judge: the base commit ${pr.base.sha} of pull request #${pr.number} is not in the checkout (fetch-depth 0)`);
@@ -1079,22 +1079,22 @@ function judgeCi(): number {
       return judgeOne({ base: pr.base.sha, branch: pr.base.ref, source: isProtected ? pr.base.sha : trusted, loaded, flow: pr.base.ref === loaded.facts.production ? 'pr' : 'chain', notes: [`judged for pull request #${pr.number} into ${pr.base.ref}`] });
     };
     let ok = true;
-    if (plan.required.length > 0) {
-      const judged = plan.required.map(judgePull);
-      const missing = plan.required.filter((_, i) => judged[i] === null).map(p => `the base commit of pull request #${p.number} is not in the checkout`);
+    if (pulls.required.length > 0) {
+      const judged = pulls.required.map(judgePull);
+      const missing = pulls.required.filter((_, i) => judged[i] === null).map(p => `the base commit of pull request #${p.number} is not in the checkout`);
       const done = judged.filter((x): x is Judged => x !== null);
-      const problems = [...(plan.conflict ? [plan.conflict] : []), ...missing];
+      const problems = [...(pulls.conflict ? [pulls.conflict] : []), ...missing];
       if (done.length === 0) { return die(missing.join('; ')); }
-      const extra = plan.required.length > 1 ? [`${CI_CHECK} passes only when every open pull request with this head into a protected branch passes: ${plan.required.map((p, i) => `#${p.number} ${judged[i]?.verdict.ok ? 'pass' : 'fail'}`).join(', ')}`] : [];
-      ok = post(CI_CHECK, done, extra, problems, `pull request(s) ${plan.required.map(p => `#${p.number}`).join(', ')}`);
+      const extra = pulls.required.length > 1 ? [`${CI_CHECK} passes only when every open pull request with this head into a protected branch passes: ${pulls.required.map((p, i) => `#${p.number} ${judged[i]?.verdict.ok ? 'pass' : 'fail'}`).join(', ')}`] : [];
+      ok = post(CI_CHECK, done, extra, problems, `pull request(s) ${pulls.required.map(p => `#${p.number}`).join(', ')}`);
     }
     else {
       say(`edd judge: no open pull request with this head into a protected branch is judged by this run, so ${CI_CHECK} is not posted.`);
     }
-    if (plan.advisory.length > 0) {
-      const done = plan.advisory.map(judgePull).filter((x): x is Judged => x !== null);
-      const advisoryOk = post(ADVISORY_CHECK, done, [`advisory only: these pull requests target branches the default-branch contract does not protect, so this result never counts as ${CI_CHECK}`], [], `pull request(s) ${plan.advisory.map(p => `#${p.number}`).join(', ')}`);
-      if (plan.required.length === 0) { ok = advisoryOk; }
+    if (pulls.advisory.length > 0) {
+      const done = pulls.advisory.map(judgePull).filter((x): x is Judged => x !== null);
+      const advisoryOk = post(ADVISORY_CHECK, done, [`advisory only: these pull requests target branches the default-branch contract does not protect, so this result never counts as ${CI_CHECK}`], [], `pull request(s) ${pulls.advisory.map(p => `#${p.number}`).join(', ')}`);
+      if (pulls.required.length === 0) { ok = advisoryOk; }
     }
     return ok ? 0 : 1;
   }
