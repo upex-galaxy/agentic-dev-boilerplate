@@ -23,7 +23,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, newerJudgement, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -958,7 +958,7 @@ function verifyCi(): number {
   say(`edd verify --ci: ${rec.result.toUpperCase()} ${head.slice(0, 12)}. Record: ${path}`);
   for (const p of rec.problems) { say(`  - ${p}`); }
   if (process.env.GITHUB_STEP_SUMMARY) { appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`); }
-  if (pr && repo && process.env.GH_TOKEN) { upsertComment(repo, pr.number, md); }
+  if (pr && repo && process.env.GH_TOKEN) { upsertComment(repo, pr.number, legacyComment(md)); }
   return rec.result === 'pass' ? 0 : 1;
 }
 

@@ -1,8 +1,9 @@
 # ============================================
 # EDD - Legacy evidence verifier (edd/evidence (legacy))
 # ============================================
-# Purpose: verify a signed evidence commit (the break-glass path) and keep the
-# sticky evidence comment and its ready section fresh. It posts
+# Purpose: verify a signed evidence commit and keep the sticky evidence
+# comment and its ready section fresh; the comment is headed as a legacy check
+# that is not required, so its result is never read as the gate. It posts
 # `edd/evidence (legacy)`, which no ruleset requires: the required
 # `edd/evidence` comes from edd-judge.yml alone, posted by the judge's GitHub
 # App.

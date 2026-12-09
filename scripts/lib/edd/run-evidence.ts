@@ -26,6 +26,10 @@ export const ADVISORY_CHECK = 'edd/evidence (advisory)';
 export const LEGACY_CHECK = 'edd/evidence (legacy)';
 export const LEGACY_PUSH_CHECK = 'edd/evidence (legacy push)';
 export const JUDGE_TOKEN_ENV = 'EDD_CHECK_TOKEN';
+
+export function legacyComment(md: string): string {
+  return md.replace('## Evidence', `## Evidence (legacy check, not required)\n\n> This comment comes from \`${LEGACY_CHECK}\`, which no ruleset requires, so its result does not block the merge. The required \`${CI_CHECK}\` is posted by the judge from the CI run: read it in the checks list.`);
+}
 export const JUDGE_APP_ENV = 'EDD_APP_ID';
 export const JUDGE_CLIENT_ENV = 'EDD_APP_CLIENT_ID';
 export const JUDGE_IDENTITY_ENV = 'EDD_JUDGE_IDENTITY';
