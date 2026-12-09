@@ -704,6 +704,8 @@ interface Step { uses?: string, run?: string, with?: Record<string, unknown> }
 interface Job { name?: string, environment?: unknown, permissions?: Record<string, string>, steps?: Step[] }
 interface Workflow { on?: Record<string, unknown>, permissions?: unknown, jobs?: Record<string, Job> }
 
+const ghx = (e: string): string => `\${{ ${e} }}`;
+
 function workflow(name: string): Workflow {
   return parseYaml(readFileSync(join(WORKFLOWS, name), 'utf8')) as Workflow;
 }
@@ -746,7 +748,7 @@ describe('the run and judge workflows', () => {
     const lookup = (ctx: Record<string, unknown>, path: string): unknown => path.split('.').reduce<unknown>((o, k) => (o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), ctx);
     const evaluate = (e: string, ctx: Record<string, unknown>): unknown => {
       const js = e.replace(/github(?:\.\w+)+/g, m => JSON.stringify(lookup({ github: ctx }, m) ?? null)).replaceAll('==', '===');
-      // eslint-disable-next-line no-new-func -- evaluates the workflow's own expression, translated to JS, against fixed payloads
+      // eslint-disable-next-line no-new-func, ts/no-implied-eval -- evaluates the workflow's own expression, translated to JS, against fixed payloads
       return new Function(`return (${js});`)();
     };
     const job = jobs(run)[0] as Job & { if?: string };
@@ -793,8 +795,8 @@ describe('the run and judge workflows', () => {
     const app = judge.jobs?.Judge as Job & { if?: string };
     const noApp = judge.jobs?.JudgeWithoutApp as Job & { if?: string };
     expect(Object.keys(judge.jobs ?? {})).toEqual(['Judge', 'JudgeWithoutApp']);
-    expect(app.if).toBe(`\${{ vars.EDD_APP_CLIENT_ID != '' }}`);
-    expect(noApp.if).toBe(`\${{ vars.EDD_APP_CLIENT_ID == '' }}`);
+    expect(app.if).toBe(ghx('vars.EDD_APP_CLIENT_ID != \'\''));
+    expect(noApp.if).toBe(ghx('vars.EDD_APP_CLIENT_ID == \'\''));
   });
 
   test('the app shape: environment edd-judge, the minted app token, the app id, no checks permission on the workflow token', () => {
@@ -803,7 +805,7 @@ describe('the run and judge workflows', () => {
     expect(app.permissions).toEqual({ 'contents': 'read', 'actions': 'read', 'pull-requests': 'read' });
     expect((app.steps ?? []).some(s => s.uses?.startsWith('actions/create-github-app-token@'))).toBe(true);
     const judgeStep = (app.steps ?? []).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
-    expect(judgeStep.env?.[JUDGE_TOKEN_ENV]).toBe(`\${{ steps.app.outputs.token }}`);
+    expect(judgeStep.env?.[JUDGE_TOKEN_ENV]).toBe(ghx('steps.app.outputs.token'));
     expect(judgeStep.env?.[JUDGE_IDENTITY_ENV]).toBeUndefined();
   });
 
@@ -814,7 +816,7 @@ describe('the run and judge workflows', () => {
     expect(JSON.stringify(noApp)).not.toContain('secrets.');
     expect((noApp.steps ?? []).some(s => s.uses?.startsWith('actions/create-github-app-token@'))).toBe(false);
     const judgeStep = (noApp.steps ?? []).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
-    expect(judgeStep.env?.[JUDGE_TOKEN_ENV]).toBe(`\${{ github.token }}`);
+    expect(judgeStep.env?.[JUDGE_TOKEN_ENV]).toBe(ghx('github.token'));
     expect(judgeStep.env?.[JUDGE_IDENTITY_ENV]).toBe('actions');
     const strip = (j: Job): Step[] => (j.steps ?? []).filter(s => !s.uses?.startsWith('actions/create-github-app-token@') && !s.run?.includes('verify --ci --run'));
     expect(strip(noApp)).toEqual(strip(judge.jobs?.Judge as Job));
