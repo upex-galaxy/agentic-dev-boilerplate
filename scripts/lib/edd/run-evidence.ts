@@ -22,6 +22,7 @@ export const RUNNER_FILES = [RUN_WORKFLOW, 'scripts/edd.ts', 'scripts/lib/edd/**
 export const JUDGE = 'edd-judge';
 export const CI_CHECK = 'edd/evidence';
 export const CI_PUSH_CHECK = 'edd/evidence (push)';
+export const ADVISORY_CHECK = 'edd/evidence (advisory)';
 export const LEGACY_CHECK = 'edd/evidence (legacy)';
 export const LEGACY_PUSH_CHECK = 'edd/evidence (legacy push)';
 export const JUDGE_TOKEN_ENV = 'EDD_CHECK_TOKEN';
@@ -139,6 +140,12 @@ export function artifactLimitProblem(dir: string, limits: ArtifactLimits = ARTIF
     return null;
   };
   return scan(dir);
+}
+
+export function plannedBase(dir: string | null): string | null {
+  if (dir === null || !existsSync(dir)) { return null; }
+  const read = readManifest(dir);
+  return 'manifest' in read && /^[0-9a-f]{40}$/.test(read.manifest.base_sha) ? read.manifest.base_sha : null;
 }
 
 export function isRunWorkflow(path: string): boolean {
@@ -304,7 +311,7 @@ export interface WorkflowRun {
 }
 export interface WorkflowRunEvent { workflow_run?: WorkflowRun, repository?: { id?: number, full_name?: string, default_branch?: string } }
 
-export interface PullContext { kind: 'judge', event: 'pull_request', run: RunMeta, head: string, pr: PullRef, note: string | null }
+export interface PullContext { kind: 'judge', event: 'pull_request', run: RunMeta, head: string, prs: PullRef[], note: string | null }
 export interface PushContext { kind: 'judge', event: 'push', run: RunMeta, head: string, branch: string | null, note: null }
 export type RunContext = PullContext | PushContext | { kind: 'skip', reason: string } | { kind: 'refuse', problem: string };
 
@@ -317,12 +324,37 @@ export function runContext(ev: WorkflowRunEvent, pullsForHead: ((sha: string) =>
   if (run.event === 'push') { return { kind: 'judge', event: 'push', run, head: run.headSha, branch: wr.head_branch ?? null, note: null }; }
   if (run.event !== 'pull_request') { return { kind: 'skip', reason: `EDD Run ran on ${run.event || 'no event'}; the judge handles pull_request and push runs` }; }
   const own = (wr.pull_requests ?? []).filter(p => p.head?.sha === run.headSha);
-  if (own.length > 0) { return { kind: 'judge', event: 'pull_request', run, head: run.headSha, pr: [...own].sort((a, b) => a.number - b.number)[0], note: null }; }
   const found = pullsForHead ? pullsForHead(run.headSha) : null;
-  if (found === null) { return { kind: 'refuse', problem: `workflow_run.pull_requests is empty (a fork pull request) and the open pull requests could not be read to map ${run.headSha.slice(0, 12)} to one` }; }
-  const mine = found.filter(p => p.head?.sha === run.headSha).sort((a, b) => a.number - b.number);
-  if (mine.length === 0) { return { kind: 'skip', reason: `no open pull request has head ${run.headSha.slice(0, 12)} any more` }; }
-  return { kind: 'judge', event: 'pull_request', run, head: run.headSha, pr: mine[0], note: `pull request #${mine[0].number} found through the pulls API (workflow_run.pull_requests was empty, as for a fork)` };
+  if (pullsForHead !== null && found === null) { return { kind: 'refuse', problem: `the open pull requests could not be read, so every pull request with head ${run.headSha.slice(0, 12)} cannot be judged` }; }
+  if (found === null && own.length === 0) { return { kind: 'refuse', problem: `workflow_run.pull_requests is empty (a fork pull request) and the open pull requests could not be read to map ${run.headSha.slice(0, 12)} to one` }; }
+  const byNumber = new Map<number, PullRef>();
+  for (const p of [...own, ...(found ?? []).filter(x => x.head?.sha === run.headSha)]) { byNumber.set(p.number, p); }
+  const prs = [...byNumber.values()].sort((a, b) => a.number - b.number);
+  if (prs.length === 0) { return { kind: 'skip', reason: `no open pull request has head ${run.headSha.slice(0, 12)} any more` }; }
+  const note = own.length === 0 ? `pull request(s) ${prs.map(p => `#${p.number}`).join(', ')} found through the pulls API (workflow_run.pull_requests was empty, as for a fork)` : null;
+  return { kind: 'judge', event: 'pull_request', run, head: run.headSha, prs, note };
+}
+
+export interface PullJudgement { required: PullRef[], advisory: PullRef[], conflict: string | null, notes: string[] }
+
+export function pullsToJudge(prs: PullRef[], protectedBranches: string[], plannedBase: string | null): PullJudgement {
+  const into = prs.filter(p => protectedBranches.includes(p.base.ref));
+  const other = prs.filter(p => !protectedBranches.includes(p.base.ref));
+  const notes: string[] = [];
+  const planned = (p: PullRef): boolean => plannedBase === null || plannedBase === p.base.sha;
+  const advisory = other.filter(planned);
+  for (const p of other) {
+    notes.push(`pull request #${p.number} targets ${p.base.ref}, which the default-branch contract does not protect: ${planned(p) ? `judged for the advisory ${ADVISORY_CHECK} only` : 'not judged by this run, which planned against another base'}, never for ${CI_CHECK}`);
+  }
+  const bases = [...new Set(into.map(p => p.base.sha))];
+  if (bases.length > 1) {
+    return { required: into, advisory, conflict: `the open pull requests ${into.map(p => `#${p.number} (${p.base.ref} at ${p.base.sha.slice(0, 12)})`).join(', ')} share this head into protected branches at different commits; one EDD Run is planned against one base, so ${CI_CHECK} on this head cannot pass for all of them: close or retarget all but one`, notes };
+  }
+  if (into.length > 0 && !planned(into[0])) {
+    notes.push(`this run planned against ${plannedBase?.slice(0, 12)}, not the base ${into[0].base.sha.slice(0, 12)} of ${into.map(p => `#${p.number}`).join(', ')}: it judges no pull request into a protected branch, and their own EDD Run posts ${CI_CHECK}`);
+    return { required: [], advisory, conflict: null, notes };
+  }
+  return { required: into, advisory, conflict: null, notes };
 }
 
 export function everyJobSkipped(jobs: { conclusion?: string | null }[] | null): boolean {

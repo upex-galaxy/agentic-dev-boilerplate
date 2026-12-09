@@ -90,7 +90,8 @@ The judge recomputes from the base contract (the same source rules as the legacy
 
 | Case | What the judge does |
 |---|---|
-| pull request | posts `edd/evidence` on the head; the ruleset requires it from the judge's GitHub App |
+| pull request | `edd/evidence` belongs to the head commit, so the judge lists every open pull request with that head. It posts `edd/evidence` only from judgements against pull requests whose base the default-branch contract protects, and only `success` when every one of them passes; the ruleset requires it from the judge's GitHub App. A run planned against another base judges none of them (their own run does), so a re-run of any run decides the same. Pull requests into protected branches at different base commits cannot share one passing check: it fails until all but one are closed or retargeted |
+| pull request into a branch the default-branch contract does not protect | judged for the advisory `edd/evidence (advisory)` only, never for `edd/evidence` |
 | push to a protected branch whose base policy is `evidence` | posts `edd/evidence (push)`, detection after the push, never a gate. The range starts at the push's `before`, read from the repository activity (trusted data, never the run's manifest), so the whole pushed range is judged; an unreadable or non-fast-forward push is refused |
 | a change to the runner's own files (the runner, `bunfig.toml`, the root `package.json`, lockfiles, `tsconfig*.json`) | the run executed the change's own runner, so the check output lists the files and says `review: required`; the delivery skill requires the review agent's pass before merge. No commit status gates it |
 | depth `standard` or deeper | the check output says `review: required`, for the same skill rule |

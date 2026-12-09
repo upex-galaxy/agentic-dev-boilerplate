@@ -10,7 +10,7 @@ import { parse as parseYaml } from 'yaml';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { appCheckPoster, artifactLimitProblem, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, JUDGE, JUDGE_TOKEN_ENV, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, notRunnable, pagedList, PLAN_SCHEMA, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, JUDGE, JUDGE_TOKEN_ENV, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const WORKFLOWS = resolve(import.meta.dir, '..', '..', '..', '.github', 'workflows');
@@ -306,13 +306,23 @@ const event = (wr: WorkflowRun): WorkflowRunEvent => ({ workflow_run: { id: 42, 
 describe('runContext', () => {
   test('a pull request run names its PR through workflow_run.pull_requests', () => {
     const ctx = runContext(event({ pull_requests: [pr(9)] }), null);
-    expect(ctx).toMatchObject({ kind: 'judge', event: 'pull_request', head: SHA, pr: { number: 9 }, run: { id: '42', attempt: 1, path: RUN_WORKFLOW } });
+    expect(ctx).toMatchObject({ kind: 'judge', event: 'pull_request', head: SHA, prs: [{ number: 9 }], run: { id: '42', attempt: 1, path: RUN_WORKFLOW } });
   });
 
   test('a fork run with empty pull_requests is mapped to its PR through the host', () => {
     const ctx = runContext(event({}), () => [pr(3, 'c'.repeat(40)), pr(5)]);
-    expect(ctx).toMatchObject({ kind: 'judge', event: 'pull_request', pr: { number: 5 } });
+    expect(ctx).toMatchObject({ kind: 'judge', event: 'pull_request', prs: [{ number: 5 }] });
     expect(ctx.kind === 'judge' ? ctx.note : '').toContain('pulls API');
+  });
+
+  test('every open pull request with the head is listed, from workflow_run.pull_requests and the pulls API together', () => {
+    const intoX: PullRef = { number: 4, base: { ref: 'x', sha: 'c'.repeat(40) }, head: { sha: SHA } };
+    const ctx = runContext(event({ pull_requests: [pr(9)] }), () => [pr(9), intoX, pr(2, 'd'.repeat(40))]);
+    expect(ctx.kind === 'judge' && ctx.event === 'pull_request' ? ctx.prs.map(p => p.number) : []).toEqual([4, 9]);
+  });
+
+  test('an unreadable pulls API is refused even when workflow_run names a pull request, so no same-head pull request is missed', () => {
+    expect(runContext(event({ pull_requests: [pr(9)] }), () => null).kind).toBe('refuse');
   });
 
   test('a fork run with no host to map it is refused', () => {
@@ -327,6 +337,56 @@ describe('runContext', () => {
     expect(runContext(event({ path: '.github/workflows/fake.yml', pull_requests: [pr(9)] }), null).kind).toBe('refuse');
     expect(runContext(event({ conclusion: 'cancelled', pull_requests: [pr(9)] }), null).kind).toBe('skip');
     expect(runContext(event({ event: 'schedule' }), null).kind).toBe('skip');
+  });
+});
+
+describe('pullsToJudge: edd/evidence belongs to the head, so it is judged against every protected base', () => {
+  const H1 = 'c'.repeat(40);
+  const MAIN = 'b'.repeat(40);
+  const intoX: PullRef = { number: 4, base: { ref: 'x', sha: H1 }, head: { sha: SHA } };
+  const intoMain: PullRef = { number: 5, base: { ref: 'main', sha: MAIN }, head: { sha: SHA } };
+  const intoStaging: PullRef = { number: 6, base: { ref: 'staging', sha: 'e'.repeat(40) }, head: { sha: SHA } };
+
+  test('same head into an unprotected x and into main: the run of the x pull request never judges main, and is advisory only', () => {
+    const j = pullsToJudge([intoX, intoMain], ['main'], H1);
+    expect(j.required).toEqual([]);
+    expect(j.advisory).toEqual([intoX]);
+    expect(j.conflict).toBeNull();
+    expect(j.notes.join('\n')).toContain(ADVISORY_CHECK);
+  });
+
+  test('the run of the main pull request judges main for edd/evidence and leaves x out of it', () => {
+    const j = pullsToJudge([intoX, intoMain], ['main'], MAIN);
+    expect(j.required).toEqual([intoMain]);
+    expect(j.advisory).toEqual([]);
+  });
+
+  test('the re-run order changes nothing: each run decides the same, whichever finishes last', () => {
+    const runs = [H1, MAIN];
+    const forward = runs.map(b => pullsToJudge([intoX, intoMain], ['main'], b).required);
+    const backward = [...runs].reverse().map(b => pullsToJudge([intoMain, intoX], ['main'], b).required).reverse();
+    expect(forward).toEqual(backward);
+    expect(forward).toEqual([[], [intoMain]]);
+  });
+
+  test('a lone pull request into an unprotected branch never gets edd/evidence', () => {
+    expect(pullsToJudge([intoX], ['main'], H1)).toMatchObject({ required: [], advisory: [intoX], conflict: null });
+  });
+
+  test('two protected bases at different commits are judged together and cannot pass', () => {
+    const j = pullsToJudge([intoMain, intoStaging], ['main', 'staging'], MAIN);
+    expect(j.required).toEqual([intoMain, intoStaging]);
+    expect(j.conflict).toContain('#5');
+    expect(j.conflict).toContain('#6');
+  });
+
+  test('two protected bases at the same commit are both required from one run', () => {
+    const same: PullRef = { ...intoStaging, base: { ref: 'staging', sha: MAIN } };
+    expect(pullsToJudge([intoMain, same], ['main', 'staging'], MAIN)).toMatchObject({ required: [intoMain, same], conflict: null });
+  });
+
+  test('with no readable manifest every protected pull request is judged, so a missing artifact fails closed', () => {
+    expect(pullsToJudge([intoX, intoMain], ['main'], null)).toMatchObject({ required: [intoMain], advisory: [intoX] });
   });
 });
 
@@ -510,11 +570,46 @@ describe('edd verify --ci --run', () => {
     writeFileSync(path, JSON.stringify({ workflow_run: { id: 42, run_attempt: 1, path: RUN_WORKFLOW, event: 'pull_request', head_sha: head, conclusion: 'success', pull_requests: [{ number: 7, base: { ref: 'main', sha: base }, head: { sha: head } }] }, repository: { full_name: 'o/r', default_branch: 'main' } }));
     const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci', '--run', dir], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'workflow_run', GITHUB_EVENT_PATH: path, GITHUB_SHA: base, GH_TOKEN: '', GITHUB_STEP_SUMMARY: '' } });
     const out = `${p.stdout.toString()}${p.stderr.toString()}`;
-    expect(out).toContain(`edd judge: PASS ${head.slice(0, 12)} at depth standard, source ci-run, required [specs]`);
+    expect(out).toContain(`edd judge: PASS ${head.slice(0, 12)} against main ${base.slice(0, 12)} at depth standard, source ci-run, required [specs]`);
     expect(out).toContain('edd/evidence (success) was not posted');
     expect(p.exitCode).toBe(0);
     const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${head}.json`), 'utf8')) as { result: string, agentic: { source: string, run: { id: string } } };
     expect(rec).toMatchObject({ result: 'pass', agentic: { source: 'ci-run', run: { id: '42' } } });
+  });
+});
+
+describe('edd verify --ci --run with several pull requests on one head', () => {
+  function judgeWith(r: Repo, dir: string, head: string, trusted: string, prs: PullRef[]): string {
+    const path = join(r.dir, '..', 'event.json');
+    writeFileSync(path, JSON.stringify({ workflow_run: { id: 42, run_attempt: 1, path: RUN_WORKFLOW, event: 'pull_request', head_sha: head, conclusion: 'success', pull_requests: prs }, repository: { full_name: 'o/r', default_branch: 'main' } }));
+    const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci', '--run', dir], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'workflow_run', GITHUB_EVENT_PATH: path, GITHUB_SHA: trusted, GH_TOKEN: '', GITHUB_STEP_SUMMARY: '' } });
+    return `${p.stdout.toString()}${p.stderr.toString()}`;
+  }
+
+  function twoBases(): { r: Repo, main: string, x: string, head: string, loaded: ReturnType<typeof loadContract> } {
+    const r = repo();
+    const main = r.commit('chore: base', { '.agents/project.yaml': projectYaml(RUN_CONTRACT) });
+    const x = r.commit('docs: x tip', { 'README.md': 'x\n' });
+    const head = r.commit('test: change', { 'tests/a.test.ts': '1\n' });
+    return { r, main, x, head, loaded: loadContract(refReader(r.dir, main), main) };
+  }
+
+  test('the run of a pull request into an unprotected branch posts no edd/evidence, only the advisory check', () => {
+    const { r, main, x, head, loaded } = twoBases();
+    const dir = artifact(r, { head, base: x, digest: loaded.digest });
+    const out = judgeWith(r, dir, head, main, [{ number: 4, base: { ref: 'x', sha: x }, head: { sha: head } }, { number: 5, base: { ref: 'main', sha: main }, head: { sha: head } }]);
+    expect(out).toContain(`so ${CI_CHECK} is not posted`);
+    expect(out).toContain(`${ADVISORY_CHECK} (success) was not posted`);
+    expect(out).not.toContain(`${CI_CHECK} (success)`);
+  });
+
+  test('the run of the pull request into main judges main for edd/evidence', () => {
+    const { r, main, x, head, loaded } = twoBases();
+    const dir = artifact(r, { head, base: main, digest: loaded.digest });
+    const out = judgeWith(r, dir, head, main, [{ number: 4, base: { ref: 'x', sha: x }, head: { sha: head } }, { number: 5, base: { ref: 'main', sha: main }, head: { sha: head } }]);
+    expect(out).toContain(`edd judge: PASS ${head.slice(0, 12)} against main ${main.slice(0, 12)}`);
+    expect(out).toContain(`${CI_CHECK} (success) was not posted`);
+    expect(out).not.toContain(ADVISORY_CHECK);
   });
 });
 
