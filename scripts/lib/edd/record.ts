@@ -75,8 +75,8 @@ export function renderMarkdown(rec: EvidenceRecord): string {
     '',
     `**Result: ${rec.result.toUpperCase()}** for ${short(rec.subject.sha)} (${rec.push.where}, ${rec.push.flow}), depth \`${rec.contract.depth}\`, contract \`${rec.contract.digest.slice(0, 19)}\` read from ${cell(rec.contract.read_from)}.`,
     '',
-    rec.agentic.source === 'ci-run'
-      ? 'What this proves: CI ran the checks the base contract requires on this head and the default branch\'s code judged their output. PR code can forge its own junit; it cannot choose the verdict, the required list or the run they came from.'
+    rec.agentic.source === 'ci-run' || rec.agentic.source === 'ci-run+evidence-commit'
+      ? `What this proves: CI ran the checks the base contract requires on this head that CI can run, and the default branch's code judged their output. PR code can forge its own junit; it cannot choose the verdict, the required list or the run they came from.${rec.agentic.source === 'ci-run+evidence-commit' ? ' The checks CI cannot run yet come from a signed evidence commit bound to this diff by patch id.' : ''}`
       : rec.agentic.signature === 'valid'
         ? 'What this proves: the declared checks ran and the agentic evidence is bound to this exact diff and signed by an allowed key. It catches mistakes and drift; it does not stop an agent that deliberately forges a check or its artifacts.'
         : 'What this proves: only the rows below. No evidence commit with a valid signature is bound to this diff, so nothing here shows that an agentic check ran.',
