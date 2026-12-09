@@ -430,7 +430,7 @@ export function judgeIdentity(env: Record<string, string | undefined>): JudgeIde
   return env[JUDGE_IDENTITY_ENV] === 'actions' ? 'actions' : 'app';
 }
 
-export const NOT_FORGERY_PROOF = "posted with the workflow's GITHUB_TOKEN (the GitHub Actions app) because the judge's GitHub App is not set up (no EDD_APP_CLIENT_ID variable): not forgery-proof, a pull request's own workflow can post a check of the same name";
+export const NOT_FORGERY_PROOF = 'posted with the workflow\'s GITHUB_TOKEN (the GitHub Actions app) because the judge\'s GitHub App is not set up (no EDD_APP_CLIENT_ID variable): not forgery-proof, a pull request\'s own workflow can post a check of the same name';
 
 export function appCheckPoster(repo: string, token: string | null | undefined, send: CheckSender, expectedAppId: number | null = null, identity: JudgeIdentity = 'app'): (check: CheckRunPost) => PostResult {
   return (check) => {

@@ -440,7 +440,7 @@ describe('the plan and the judge agree on a {changed} check with no changed test
     keys: [evidence]
 `;
 
-  const SCOPED = CHANGED.replace("cmd: 'bun test {changed}", "paths: ['tests/**'], cmd: 'bun test {changed}").replace("      - { paths: ['tests/**'], depth: standard }", "      - { paths: ['**/*.md'], depth: none }\n      - { paths: ['tests/**', 'src/**'], depth: standard }");
+  const SCOPED = CHANGED.replace('cmd: \'bun test {changed}', 'paths: [\'tests/**\'], cmd: \'bun test {changed}').replace('  depth:\n', '    - { id: app, kind: test-run, tool: bun, envs: [local], min_depth: standard, paths: [\'src/**\'], cmd: \'bun test src --reporter=junit --reporter-outfile={out}/junit.xml\' }\n  depth:\n').replace('      - { paths: [\'tests/**\'], depth: standard }', '      - { paths: [\'**/*.md\'], depth: none }\n      - { paths: [\'tests/**\', \'src/**\'], depth: standard }');
   const FULL_CMD = 'bun test {changed} --reporter=junit --reporter-outfile={out}/junit.xml';
 
   function planOf(r: Repo, base: string): { id: string, run: string | null, runnable: boolean, why: string | null }[] {
@@ -487,13 +487,14 @@ describe('the plan and the judge agree on a {changed} check with no changed test
     const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(SCOPED) });
     r.git('update-ref', 'refs/remotes/origin/main', base);
     const head = r.commit('feat: app code, outside the check\'s paths', { 'src/app.ts': '1\n', 'tests/README.md': 'notes\n' });
-    const [specs] = planOf(r, base);
-    expect(specs).toMatchObject({ id: 'specs', runnable: false, why: NO_CHANGED_TESTS });
+    const checks = planOf(r, base);
+    expect(checks.find(c => c.id === 'specs')).toMatchObject({ runnable: false, why: NO_CHANGED_TESTS });
+    expect(checks.find(c => c.id === 'app')).toMatchObject({ runnable: true });
     const loaded = loadContract(refReader(r.dir, base), base);
     const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
-    expect(v.problems).toEqual([]);
-    expect(v.ok).toBe(true);
     expect(v.skipped).toEqual([expect.stringContaining(`specs/local: ${NO_CHANGED_TESTS}`)]);
+    expect(v.fullRuns).toEqual([]);
+    expect(v.problems.join('\n')).toContain('requires app and the run');
   });
 
   test('a full run whose manifest names the changed-files command fails; the full command passes', () => {
