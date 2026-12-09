@@ -1,6 +1,6 @@
 # The record and the signature
 
-Two artifacts carry a delivery's evidence. The **record** is the gate's full account of one push, kept on the machine. The **evidence commit** is the signed, permanent part, kept in git history and checked by CI. This file says what each holds, what the pair proves and what it cannot.
+Two artifacts carry a delivery's evidence. The **record** is the gate's full account of one push, kept on the machine. The agentic part comes from CI by default: EDD Run executes the required checks on the head and the judge posts `edd/evidence` with the judge's GitHub App (CI run evidence, below). The **evidence commit** is the signed, permanent alternative, kept in git history; it is now the break-glass path for a head whose CI run left no artifact. This file says what each holds, what they prove and what they cannot.
 
 ## The record
 
@@ -52,7 +52,9 @@ Normal hooks run on it. The forensic trailers stay last.
 
 ## What CI verifies
 
-The check `edd/evidence` runs the verifier from the **default** branch's code (`pull_request_target`). It decides whether `pull_request.base.ref` is protected from the trusted **default-branch** contract: when protected there, it reads the contract and allowed signers from the **PR's base commit** (`pull_request.base.sha`); when not protected there, it judges the PR by the **default-branch** contract and allowed signers. It reads the PR's commits as data and never runs them, so a PR cannot edit the verifier or weaken the contract that judges it. Where the ruleset requires that check (the `forbidden` PR-flow default), it requires it from the GitHub Actions app, so a status posted with a personal token does not count; under the declared `evidence` solo-main exception nothing on the host requires it. A PR can still add a workflow of its own with a job of the same name: it comes from the same Actions app, and GitHub accepts its green check. See the table below. When the real verifier runs, it enforces:
+CI evidence posted by the judge's GitHub App is the default and the only source of the required `edd/evidence` (CI run evidence, below). This section describes the legacy verifier, `evidence.yml`, which still checks signed evidence commits and keeps the sticky comment, and posts `edd/evidence (legacy)`, which no ruleset requires. The rules below are the ones a signed evidence commit must pass, wherever it is judged.
+
+The legacy check runs the verifier from the **default** branch's code (`pull_request_target`). It decides whether `pull_request.base.ref` is protected from the trusted **default-branch** contract: when protected there, it reads the contract and allowed signers from the **PR's base commit** (`pull_request.base.sha`); when not protected there, it judges the PR by the **default-branch** contract and allowed signers. It reads the PR's commits as data and never runs them, so a PR cannot edit the verifier or weaken the contract that judges it. A PR can add a workflow of its own with a job of the same name, and it would come from the same Actions app; that is why the required `edd/evidence` now comes only from the judge's GitHub App. When the legacy verifier runs, it enforces:
 
 | Rule | Why |
 |---|---|
@@ -75,20 +77,29 @@ A line counts as a signer only when it parses as `principal [options] keytype ba
 
 Trust is per key, not per committer. Git finds the principal by the key that signed, so the principal in `allowed_signers` is a label and never binds to the commit's author, and the record's `signer` is the key fingerprint. `bun run edd signers` resolves a relative `user.signingkey` from the top of the worktree, the way git does when it runs `ssh-keygen` to sign, and prints the key's SHA256 fingerprint and the file it read it from, so the user can check that the key is their own.
 
-## CI run evidence (shadow)
+## CI run evidence (the default)
 
-CI can produce the agentic evidence instead of a person's machine. Two workflows split the work by trust:
+CI produces the agentic evidence; no person's machine runs the heavy checks. Two workflows split the work by trust:
 
 | Workflow | Trigger and code | Does |
 |---|---|---|
 | `edd-run.yml`, job `edd/run` | `pull_request` and `push`; the PR's code, a read-only token, no secrets | `bun scripts/edd.ts plan --json --base <base>` lists the checks the base contract's `evidence.agentic` requires and which of them CI can run (a local `test-run` or `screenshots` check with a `cmd`); the job runs those on the head commit and uploads their output with `plan.json` and `run-manifest.json` as the artifact `edd-run-<head sha>`. It decides nothing |
-| `edd-judge.yml`, job `edd/judge` | `workflow_run` of EDD Run; the default branch's code, no `ref:` checkout | downloads the artifact of the exact run that woke it, by run id, and reads it as data with `bun scripts/edd.ts verify --ci --run <dir>`; posts the verdict through the Checks API on the head sha |
+| `edd-judge.yml`, job `edd/judge` | `workflow_run` of EDD Run; the default branch's code, no `ref:` checkout, environment `edd-judge` | downloads the artifact of the exact run that woke it, by run id, and reads it as data with `bun scripts/edd.ts verify --ci --run <dir>`; posts the verdict through the Checks API on the head sha with a token of the judge's GitHub App, minted in the `edd-judge` environment, which only the default branch may use. The workflow's own token only reads; without the app token nothing is posted |
 
-The judge recomputes from the base contract (the same source rules as `edd/evidence` above) the depth, the required checks and the patch id, and reads the junit counts and screenshot hashes itself with the rules `edd attest --verdict pass` uses. It refuses a run of any workflow file other than `edd-run.yml`, an artifact with a symbolic link, and a manifest that names another head, run, patch id or contract digest. A required check CI cannot run (another environment, a kind no tool attests) fails with that reason. A change to the runner's own files ran its own runner, so the judge marks it in the check output (`runner files changed`, `review: required`) and the delivery skill requires the review agent's pass before merge; no commit status gates it. A range that holds a signed evidence commit is judged by the evidence-commit rules instead, so signed evidence stays valid.
+The judge recomputes from the base contract (the same source rules as the legacy verifier above) the depth, the required checks and the patch id, and reads the junit counts and screenshot hashes itself with the rules `edd attest --verdict pass` uses. It refuses a run of any workflow file other than `edd-run.yml`, an artifact with a symbolic link or over its size caps (per file, file count and total, checked before any file is read), and a manifest that names another head, run, patch id or contract digest. A required check CI cannot run (another environment, a kind no tool attests) fails with that reason. A check whose `cmd` takes `{changed}` when no changed test file exists at the head is skipped by the plan and by the judge with the same reason, and the check output lists it.
 
-The check names are shadows while the switch waits on measurements: `edd/evidence (ci)` on a pull request and `edd/evidence (ci push)` after a push to a protected branch whose base policy is `evidence`. No ruleset requires them. The record gains `agentic.source` (`ci-run` or `evidence-commit`) and `agentic.run` (run id, attempt, workflow path, event), and the judge's log names the posted check run's app id, the judged run and its timings.
+| Case | What the judge does |
+|---|---|
+| pull request | posts `edd/evidence` on the head; the ruleset requires it from the judge's GitHub App |
+| push to a protected branch whose base policy is `evidence` | posts `edd/evidence (push)`, detection after the push, never a gate. The range starts at the push's `before`, read from the repository activity (trusted data, never the run's manifest), so the whole pushed range is judged; an unreadable or non-fast-forward push is refused |
+| a change to the runner's own files (the runner, `bunfig.toml`, the root `package.json`, lockfiles, `tsconfig*.json`) | the run executed the change's own runner, so the check output lists the files and says `review: required`; the delivery skill requires the review agent's pass before merge. No commit status gates it |
+| depth `standard` or deeper | the check output says `review: required`, for the same skill rule |
+| a signed evidence commit in the range | break-glass only: it counts when the CI run of the head left no artifact. A run that left its artifact is judged on its own, pass or fail, and the evidence commit does not override it |
+| an `edited` pull request event | a base retarget re-runs EDD Run and the judge; an edit that keeps the base runs nothing and is not judged |
 
-What it changes in the table below: PR code can still forge its own junit, as an agent with the tools could before, but the verdict, the list of required checks and the run they came from are fixed by code the PR cannot edit. Nobody writes a verdict by hand.
+The record gains `agentic.source` (`ci-run` or `evidence-commit`) and `agentic.run` (run id, attempt, workflow path, event), and the judge's log names the posted check run's app, the judged run and its timings. The old workflows post `edd/evidence (legacy)` and `edd/evidence (legacy push)`; no other job carries a name the judge posts.
+
+What it changes in the table below: PR code can still forge its own junit, as an agent with the tools could before, but the verdict, the list of required checks and the run they came from are fixed by code the PR cannot edit, and the check that carries them is posted by an app a PR cannot act as. Nobody writes a verdict by hand.
 
 ## What this can and cannot guarantee
 
@@ -96,7 +107,8 @@ The gate protects against mistakes and drift, not against an agent that delibera
 
 | Caught: mistakes and drift | Not caught: an agent that deliberately forges |
 |---|---|
-| a static check that fails: the pre-push gate re-runs it and CI runs it again | a green `edd/evidence` posted by a workflow the PR itself adds: same Actions app, same name, so the ruleset accepts it |
+| a static check that fails: the pre-push gate re-runs it and CI runs it again | junit forged by the PR's own code during the CI run: the judge counts what the run wrote, and the run executed the PR's code |
+| a green `edd/evidence` posted by a workflow the PR itself adds: the ruleset requires it from the judge's GitHub App, whose key only the default branch's `edd-judge` environment can use | a change to the judge by anyone who can push to the default branch or bypass the ruleset: they can already skip the ruleset |
 | evidence attested for another diff, or left stale by a later code change (patch-id) | a weakened static level below the script a contract `cmd` names: the static jobs run the PR's own workflow files, tool configs and the files that script runs, so a PR that edits them is judged by its edited checks (a changed `package.json` script itself is a gate key, `contract.md`) |
 | a contract, signer list or verifier weakened by the change it judges, when the real verifier runs | that the agentic test happened as claimed: an agent holding the signing key and the tools can fabricate artifacts and the tester's claim |
 | the author giving its own agentic verdict (`verdict_by` against the `Session:` trailer) | that session labels are real: they are self-declared and as honest as the harness's identity hook |
@@ -107,7 +119,7 @@ In EDD the evidence approves, not who approves: each session acts as one indepen
 
 Other cheap mitigations: a reader who opens every record flagged `touches_gate`, a tester session separate from the author, artifacts a reader can open from the PR, an optional reviewer session (`waiting.md`), post-merge detection (CI on push, regression runs), and `human-approves` for a team that wants a person on every merge.
 
-**Upgrade path.** A dedicated GitHub App as the only source of `edd/evidence`, with the ruleset pinned to that app's `integration_id`, closes the forged-check gap: a workflow a PR adds cannot post as that app. It is offered to the owner at rollout and not built yet.
+**The judge's GitHub App.** The judge is the only source of `edd/evidence`, and it posts with its own GitHub App; the ruleset pins the check to that app's `integration_id`, which `bun run git:policy apply` reads from the `EDD_APP_ID` variable. A workflow a PR adds cannot mint the app's token, because its private key lives in the `edd-judge` environment that only the default branch may use.
 
 ## Why not something simpler
 
