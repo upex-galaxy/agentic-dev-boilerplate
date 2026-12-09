@@ -27,13 +27,13 @@ on:
 permissions: {}
 
 concurrency:
-  group: edd-run-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}${{ github.event.action == 'edited' && !github.event.changes.base.sha.from && '-edit' || '' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' && !(github.event.action == 'edited' && !github.event.changes.base.sha.from) }}
+  group: edd-run-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}${{ github.event.action == 'edited' && !(github.event.changes.base.ref.from || github.event.changes.base.sha.from) && '-edit' || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !(github.event.action == 'edited' && !(github.event.changes.base.ref.from || github.event.changes.base.sha.from)) }}
 
 jobs:
   Run:
     name: edd/run
-    if: ${{ !(github.event.action == 'edited' && !github.event.changes.base.sha.from) }}
+    if: ${{ !(github.event.action == 'edited' && !(github.event.changes.base.ref.from || github.event.changes.base.sha.from)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

@@ -734,9 +734,33 @@ describe('the run and judge workflows', () => {
   test('a base retarget re-runs: edited is a trigger, and an edit that keeps the base skips the job without cancelling a real run', () => {
     expect((run.on?.pull_request as { types?: string[] }).types).toContain('edited');
     const job = jobs(run)[0] as Job & { if?: string };
+    expect(job.if).toContain('github.event.changes.base.ref.from');
     expect(job.if).toContain('github.event.changes.base.sha.from');
     const text = readFileSync(join(WORKFLOWS, 'edd-run.yml'), 'utf8');
     expect(text).toContain('-edit');
+  });
+
+  test('the edited condition reads the real payload shape: changes.base.ref.from and changes.base.sha.from', () => {
+    const expr = (field: string): string => field.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, '$1');
+    const lookup = (ctx: Record<string, unknown>, path: string): unknown => path.split('.').reduce<unknown>((o, k) => (o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), ctx);
+    const evaluate = (e: string, ctx: Record<string, unknown>): unknown => {
+      const js = e.replace(/github(?:\.\w+)+/g, m => JSON.stringify(lookup({ github: ctx }, m) ?? null)).replaceAll('==', '===');
+      // eslint-disable-next-line no-new-func -- evaluates the workflow's own expression, translated to JS, against fixed payloads
+      return new Function(`return (${js});`)();
+    };
+    const job = jobs(run)[0] as Job & { if?: string };
+    const conc = (run as Workflow & { concurrency?: { 'group': string, 'cancel-in-progress': string } }).concurrency;
+    const pull = { number: 7, head: { sha: SHA } };
+    const retarget = { event_name: 'pull_request', sha: SHA, event: { action: 'edited', pull_request: pull, changes: { base: { ref: { from: 'x' }, sha: { from: 'c'.repeat(40) } } } } };
+    const refOnly = { event_name: 'pull_request', sha: SHA, event: { action: 'edited', pull_request: pull, changes: { base: { ref: { from: 'x' } } } } };
+    const titleEdit = { event_name: 'pull_request', sha: SHA, event: { action: 'edited', pull_request: pull, changes: { title: { from: 'old' } } } };
+    const sync = { event_name: 'pull_request', sha: SHA, event: { action: 'synchronize', pull_request: pull } };
+    expect([retarget, refOnly, titleEdit, sync].map(c => Boolean(evaluate(expr(job.if ?? ''), c)))).toEqual([true, true, false, true]);
+    expect([retarget, titleEdit, sync].map(c => Boolean(evaluate(expr(conc?.['cancel-in-progress'] ?? ''), c)))).toEqual([true, false, true]);
+    const group = (c: Record<string, unknown>): string => (conc?.group ?? '').replace(/\$\{\{([^}]*)\}\}/g, (_, e: string) => String(evaluate(e, c)));
+    expect(group(titleEdit)).toBe('edd-run-pull_request-7-edit');
+    expect(group(retarget)).toBe('edd-run-pull_request-7');
+    expect(group(sync)).toBe('edd-run-pull_request-7');
   });
 
   test('the run job holds a read-only token and no secret', () => {
