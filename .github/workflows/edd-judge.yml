@@ -103,6 +103,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EDD_CHECK_TOKEN: ${{ steps.app.outputs.token }}
+          EDD_APP_ID: ${{ vars.EDD_APP_ID }}
         run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"
 
       - name: Upload the record

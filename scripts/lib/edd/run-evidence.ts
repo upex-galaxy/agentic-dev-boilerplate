@@ -26,6 +26,7 @@ export const ADVISORY_CHECK = 'edd/evidence (advisory)';
 export const LEGACY_CHECK = 'edd/evidence (legacy)';
 export const LEGACY_PUSH_CHECK = 'edd/evidence (legacy push)';
 export const JUDGE_TOKEN_ENV = 'EDD_CHECK_TOKEN';
+export const JUDGE_APP_ENV = 'EDD_APP_ID';
 export const CI_ENV = 'local';
 export const NO_CHANGED_TESTS = 'its cmd takes {changed} and no changed test file exists at the head';
 const ATTESTABLE = new Set(['test-run', 'screenshots']);
@@ -390,15 +391,21 @@ export interface JudgeHost {
 
 export type CheckSender = (path: string, body: string, token: string) => unknown;
 
-export function appCheckPoster(repo: string, token: string | null | undefined, send: CheckSender): (check: CheckRunPost) => PostResult {
+export function appCheckPoster(repo: string, token: string | null | undefined, send: CheckSender, expectedAppId: number | null = null): (check: CheckRunPost) => PostResult {
   return (check) => {
     if (!token) { return { problem: `the judge's GitHub App token (${JUDGE_TOKEN_ENV}) is not set, so ${check.name} is not posted: the workflow token never posts it` }; }
     const res = send(`repos/${repo}/check-runs`, JSON.stringify(check), token) as { id?: number, html_url?: string, app?: { id?: number, slug?: string } } | null;
     if (res === null || typeof res !== 'object') { return { problem: `posting ${check.name} on ${check.head_sha} failed` }; }
     const posted = { id: res.id ?? null, url: res.html_url ?? null, appId: res.app?.id ?? null, appSlug: res.app?.slug ?? null };
     if (posted.appSlug === 'github-actions') { return { problem: `${check.name} was posted by the GitHub Actions app, not by the judge's GitHub App: the token is the workflow's own` }; }
+    if (expectedAppId !== null && posted.appId !== expectedAppId) { return { problem: `${check.name} was posted by app ${posted.appId ?? 'unknown'} (${posted.appSlug ?? '?'}), not by the judge's GitHub App ${expectedAppId} (${JUDGE_APP_ENV}): the ruleset does not accept it` }; }
     return { posted };
   };
+}
+
+export function expectedJudgeApp(env: Record<string, string | undefined>): number | null {
+  const n = Number((env[JUDGE_APP_ENV] ?? '').trim());
+  return Number.isInteger(n) && n > 0 ? n : null;
 }
 
 export interface CheckRunPost {

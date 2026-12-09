@@ -67,6 +67,7 @@ import {
   JUDGE_APP_VARIABLE,
   JUDGE_WORKFLOW,
   judgeAppId,
+  judgeAppSource,
   lineDiff,
   MANAGED_RULE_TYPES,
   mapLoosening,
@@ -1230,6 +1231,14 @@ describe('edd/evidence is expected from the judge\'s GitHub App', () => {
     expect(judgeAppId(() => null, 'o/r', {})).toBeNull();
     expect(judgeAppId(() => ({ value: 'abc' }), 'o/r', { [JUDGE_APP_VARIABLE]: '' })).toBeNull();
     expect(judgeAppId(read, null, {})).toBeNull();
+  });
+
+  test('precedence is explicit: an env value (how CI passes vars.EDD_APP_ID) wins, then the repository variable', () => {
+    const read = (path: string): unknown => (path === `repos/o/r/actions/variables/${JUDGE_APP_VARIABLE}` ? { value: String(JUDGE_APP) } : null);
+    expect(judgeAppSource(read, 'o/r', { [JUDGE_APP_VARIABLE]: '7' })).toEqual({ id: 7, from: 'env' });
+    expect(judgeAppSource(read, 'o/r', { [JUDGE_APP_VARIABLE]: '' })).toEqual({ id: JUDGE_APP, from: 'variable' });
+    expect(judgeAppSource(() => null, 'o/r', { [JUDGE_APP_VARIABLE]: String(JUDGE_APP) })).toEqual({ id: JUDGE_APP, from: 'env' });
+    expect(judgeAppSource(() => null, 'o/r', {})).toEqual({ id: null, from: null });
   });
 
   test('with the judge app known, only its successful edd/evidence counts, never the GitHub Actions app', () => {

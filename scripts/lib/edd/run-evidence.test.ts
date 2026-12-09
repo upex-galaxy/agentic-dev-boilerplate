@@ -10,7 +10,7 @@ import { parse as parseYaml } from 'yaml';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, JUDGE, JUDGE_TOKEN_ENV, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, JUDGE, JUDGE_APP_ENV, JUDGE_TOKEN_ENV, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const WORKFLOWS = resolve(import.meta.dir, '..', '..', '..', '.github', 'workflows');
@@ -555,6 +555,17 @@ describe('appCheckPoster', () => {
     expect(appCheckPoster('o/r', undefined, () => ({}))(body)).toHaveProperty('problem');
   });
 
+  test('with the judge app id passed from vars.EDD_APP_ID, a check posted by any other app is a problem', () => {
+    const by = (id: number, slug: string) => () => ({ id: 1, app: { id, slug } });
+    expect(appCheckPoster('o/r', 't', by(6133680, 'upex-edd-judge'), 6133680)(body)).toHaveProperty('posted');
+    const other = appCheckPoster('o/r', 't', by(77, 'someone-else'), 6133680)(body);
+    expect('problem' in other ? other.problem : '').toContain(JUDGE_APP_ENV);
+    expect(appCheckPoster('o/r', 't', by(77, 'someone-else'))(body)).toHaveProperty('posted');
+    expect(expectedJudgeApp({ [JUDGE_APP_ENV]: ' 6133680 ' })).toBe(6133680);
+    expect(expectedJudgeApp({ [JUDGE_APP_ENV]: '' })).toBeNull();
+    expect(expectedJudgeApp({})).toBeNull();
+  });
+
   test('a failed send or a check attributed to the GitHub Actions app is a problem', () => {
     expect(appCheckPoster('o/r', 't', () => null)(body)).toHaveProperty('problem');
     const actions = appCheckPoster('o/r', 't', () => ({ id: 1, app: { id: 15368, slug: 'github-actions' } }))(body);
@@ -670,6 +681,13 @@ describe('the run and judge workflows', () => {
     const judgeStep = steps(judge).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
     expect(judgeStep.env?.[JUDGE_TOKEN_ENV]).toBe(gha('steps.app.outputs.token'));
     expect(jobs(judge)[0].permissions?.checks).toBeUndefined();
+  });
+
+  test('the judge gets the app id from vars.EDD_APP_ID as an env value, because its token cannot read the variables API', () => {
+    const gha = (e: string): string => `\${{ ${e} }}`;
+    const judgeSteps = steps(judge).filter(s => s.run?.includes('verify --ci --run')) as (Step & { env?: Record<string, string> })[];
+    expect(judgeSteps.length).toBeGreaterThan(0);
+    for (const s of judgeSteps) { expect(s.env?.[JUDGE_APP_ENV]).toBe(gha('vars.EDD_APP_ID')); }
   });
 
   test('the run workflow names no secret and no environment', () => {

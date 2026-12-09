@@ -555,17 +555,23 @@ function runStartedAt(run: CheckRun): number {
   return Number.isNaN(t) ? 0 : t;
 }
 
-export function judgeAppId(read: (path: string) => unknown | null, slug: string | null, env: Record<string, string | undefined> = process.env): number | null {
+export interface JudgeAppSource { id: number | null, from: 'env' | 'variable' | null }
+
+export function judgeAppSource(read: (path: string) => unknown | null, slug: string | null, env: Record<string, string | undefined> = process.env): JudgeAppSource {
   const fromEnv = Number((env[JUDGE_APP_VARIABLE] ?? '').trim());
-  if (Number.isInteger(fromEnv) && fromEnv > 0) { return fromEnv; }
-  if (slug === null) { return null; }
+  if (Number.isInteger(fromEnv) && fromEnv > 0) { return { id: fromEnv, from: 'env' }; }
+  if (slug === null) { return { id: null, from: null }; }
   const v = read(`repos/${slug}/actions/variables/${JUDGE_APP_VARIABLE}`) as { value?: unknown } | null;
   const n = Number(typeof v?.value === 'string' ? v.value.trim() : Number.NaN);
-  return Number.isInteger(n) && n > 0 ? n : null;
+  return Number.isInteger(n) && n > 0 ? { id: n, from: 'variable' } : { id: null, from: null };
+}
+
+export function judgeAppId(read: (path: string) => unknown | null, slug: string | null, env: Record<string, string | undefined> = process.env): number | null {
+  return judgeAppSource(read, slug, env).id;
 }
 
 export function noJudgeAppNote(): string {
-  return `no judge's GitHub App id is configured (the repository variable ${JUDGE_APP_VARIABLE}, or the environment variable of that name), so ${EDD_CHECK} is expected from the GitHub Actions app, which any workflow of a pull request can imitate`;
+  return `no judge's GitHub App id is configured (the environment variable ${JUDGE_APP_VARIABLE} first, then the repository variable of that name; in CI the workflow token cannot read repository variables, so a workflow passes \${{ vars.${JUDGE_APP_VARIABLE} }} as that environment variable), so ${EDD_CHECK} is expected from the GitHub Actions app, which any workflow of a pull request can imitate`;
 }
 
 function eddFromJudge(run: CheckRun | null, judgeApp: number | null): boolean {
