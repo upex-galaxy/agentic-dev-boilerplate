@@ -439,8 +439,8 @@ describe('pagedList', () => {
   });
 
   test('an unreadable page or a list longer than the cap is unknown, never a partial answer', () => {
-    expect(pagedList(page => (page === 2 ? null : Array.from({ length: 100 }, () => 1)))).toBeNull();
-    expect(pagedList(() => Array.from({ length: 2 }, () => 1), 2, 3)).toBeNull();
+    expect(pagedList(page => (page === 2 ? null : Array.from({ length: 100 }).fill(1)))).toBeNull();
+    expect(pagedList(() => Array.from({ length: 2 }).fill(1), 2, 3)).toBeNull();
   });
 });
 
