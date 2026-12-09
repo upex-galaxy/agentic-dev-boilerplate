@@ -29,7 +29,8 @@ export const JUDGE_TOKEN_ENV = 'EDD_CHECK_TOKEN';
 export const JUDGE_APP_ENV = 'EDD_APP_ID';
 export const JUDGE_IDENTITY_ENV = 'EDD_JUDGE_IDENTITY';
 export const CI_ENV = 'local';
-export const NO_CHANGED_TESTS = 'its cmd takes {changed} and no changed test file exists at the head';
+export const NO_CHANGED_TESTS = 'its cmd takes {changed} and nothing under its paths changed that could affect it';
+export const FULL_RUN = 'its cmd runs in full, without {changed}';
 const ATTESTABLE = new Set(['test-run', 'screenshots']);
 const MAX_MANIFEST_BYTES = 1024 * 1024;
 export interface ArtifactLimits { fileBytes: number, totalBytes: number, files: number }
@@ -48,14 +49,42 @@ export function takesChanged(c: AgenticCheck): boolean {
   return typeof c.cmd === 'string' && c.cmd.includes('{changed}');
 }
 
-export function changedTestsFor(c: AgenticCheck, files: string[], loaded: LoadedContract, exists: (file: string) => boolean): string[] {
-  return files.filter(f => isTestFile(f) && fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))) && exists(f));
+export type ChangedScope = { mode: 'none' } | { mode: 'skip' } | { mode: 'changed', tests: string[] } | { mode: 'full', why: string };
+
+export function changedScope(c: AgenticCheck, files: string[], loaded: LoadedContract, exists: (file: string) => boolean): ChangedScope {
+  if (!takesChanged(c)) { return { mode: 'none' }; }
+  const relevant = files.filter(f => fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))));
+  const other = relevant.filter(f => !isTestFile(f));
+  const deleted = relevant.filter(f => isTestFile(f) && !exists(f));
+  if (other.length > 0 || deleted.length > 0) {
+    const why = [
+      ...(other.length > 0 ? [`a file under its paths that is not a test changed (${other.slice(0, 5).join(', ')})`] : []),
+      ...(deleted.length > 0 ? [`a test file was deleted (${deleted.slice(0, 5).join(', ')})`] : []),
+    ].join(' and ');
+    return { mode: 'full', why: `${FULL_RUN}: ${why}` };
+  }
+  return relevant.length > 0 ? { mode: 'changed', tests: relevant } : { mode: 'skip' };
 }
 
-export function ciSkipReason(c: AgenticCheck, env: string, changed: string[]): string | null {
+export function fillChanged(cmd: string, scope: ChangedScope, quote: (s: string) => string): string {
+  return cmd.replaceAll('{changed}', scope.mode === 'changed' ? scope.tests.map(quote).join(' ') : '');
+}
+
+export function fullRunMatches(cmd: string, ran: string | undefined): boolean {
+  if (ran === undefined) { return false; }
+  const parts = cmd.split(/(\{out\}|\{env\}|\{url\}|\{changed\})/);
+  const pattern = parts.map((p) => {
+    if (p === '{changed}') { return ''; }
+    if (p === '{out}' || p === '{env}' || p === '{url}') { return '\\S*'; }
+    return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }).join('');
+  return new RegExp(`^${pattern}$`).test(ran);
+}
+
+export function ciSkipReason(c: AgenticCheck, env: string, scope: ChangedScope): string | null {
   const why = notRunnable(c, env);
   if (why !== null) { return why; }
-  return takesChanged(c) && changed.length === 0 ? NO_CHANGED_TESTS : null;
+  return scope.mode === 'skip' ? NO_CHANGED_TESTS : null;
 }
 
 export function ciEnvs(c: AgenticCheck, deep: boolean): string[] {
@@ -63,7 +92,7 @@ export function ciEnvs(c: AgenticCheck, deep: boolean): string[] {
   return [c.envs.includes(CI_ENV) ? CI_ENV : c.envs[0]].filter((e): e is string => typeof e === 'string');
 }
 
-export interface RunManifestCheck { id: string, env: string, exit: number }
+export interface RunManifestCheck { id: string, env: string, exit: number, cmd?: string }
 export interface RunManifest { schema: string, head_sha: string, base_sha: string, run_id: string, run_attempt: string, event: string, plan: { patch_id: string, contract_digest: string } | null, checks: RunManifestCheck[] }
 
 const str = (v: unknown): v is string => typeof v === 'string';
@@ -88,7 +117,7 @@ export function readManifest(dir: string): { manifest: RunManifest } | { problem
   for (const [i, c] of o.checks.entries()) {
     const e = c as Record<string, unknown> | null;
     if (e === null || typeof e !== 'object' || !str(e.id) || !str(e.env) || typeof e.exit !== 'number') { return { problem: `${RUN_MANIFEST} checks[${i}] needs a string id and env and a number exit` }; }
-    checks.push({ id: e.id, env: e.env, exit: e.exit });
+    checks.push({ id: e.id, env: e.env, exit: e.exit, ...(str(e.cmd) ? { cmd: e.cmd } : {}) });
   }
   const p = o.plan as Record<string, unknown> | null | undefined;
   const plan = p && typeof p === 'object' && str(p.patch_id) && str(p.contract_digest) ? { patch_id: p.patch_id, contract_digest: p.contract_digest } : null;
@@ -169,7 +198,7 @@ export interface RunEvidenceInput {
   exists?: (file: string) => boolean
   limits?: { commits?: number, diffBytes?: number, artifact?: ArtifactLimits }
 }
-export interface RunVerdict extends AgenticVerdict { source: 'ci-run' | 'evidence-commit', run: RunMeta, runnerFiles: string[], review: string | null, skipped: string[] }
+export interface RunVerdict extends AgenticVerdict { source: 'ci-run' | 'evidence-commit', run: RunMeta, runnerFiles: string[], review: string | null, skipped: string[], fullRuns: string[] }
 
 const REVIEW_DEPTHS = new Set(['standard', 'deep']);
 
@@ -183,7 +212,7 @@ export function reviewReason(depth: string, runnerFiles: string[]): string | nul
 
 export function verifyRunEvidence(input: RunEvidenceInput): RunVerdict {
   const { cwd, base, head, loaded, run } = input;
-  const v: RunVerdict = { ok: false, required: [], depth: 'none', depthReasons: [], patchId: 'unknown', evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [], source: 'ci-run', run, runnerFiles: [], review: null, skipped: [] };
+  const v: RunVerdict = { ok: false, required: [], depth: 'none', depthReasons: [], patchId: 'unknown', evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [], source: 'ci-run', run, runnerFiles: [], review: null, skipped: [], fullRuns: [] };
   const problems = v.problems;
   if (!isRunWorkflow(run.path)) {
     problems.push(`the run came from ${run.path || 'an unnamed workflow'}, not ${RUN_WORKFLOW}: only that workflow's runs are judged`);
@@ -218,22 +247,24 @@ export function verifyRunEvidence(input: RunEvidenceInput): RunVerdict {
   const exists = input.exists ?? ((f: string) => git(cwd, ['cat-file', '-e', `${head}:${f}`]).code === 0);
   const skippedEnvs = new Set<string>();
   for (const c of keyed.required) {
-    const changed = takesChanged(c) ? changedTestsFor(c, files, loaded, exists) : [];
+    const scope = changedScope(c, files, loaded, exists);
+    if (scope.mode === 'full') { v.fullRuns.push(`${c.id}: ${scope.why}; the run must have run it, or the check fails`); }
     for (const env of ciEnvs(c, v.depth === 'deep')) {
-      if (ciSkipReason(c, env, changed) === NO_CHANGED_TESTS) {
+      if (ciSkipReason(c, env, scope) === NO_CHANGED_TESTS) {
         skippedEnvs.add(`${c.id}/${env}`);
         v.skipped.push(`${c.id}/${env}: ${NO_CHANGED_TESTS}, so the plan ran nothing for it and the judge requires nothing`);
       }
     }
   }
+  const full = new Set(keyed.required.filter(c => changedScope(c, files, loaded, exists).mode === 'full').map(c => c.id));
   const active = keyed.required.filter(c => ciEnvs(c, v.depth === 'deep').some(env => !skippedEnvs.has(`${c.id}/${env}`)));
-  if (active.length > 0) { problems.push(...checkProblems(input, v, active, skippedEnvs)); }
+  if (active.length > 0) { problems.push(...checkProblems(input, v, active, skippedEnvs, full)); }
   v.problems = [...new Set(problems)];
   v.ok = v.problems.length === 0;
   return v;
 }
 
-function checkProblems(input: RunEvidenceInput, v: RunVerdict, required: AgenticCheck[], skippedEnvs: Set<string>): string[] {
+function checkProblems(input: RunEvidenceInput, v: RunVerdict, required: AgenticCheck[], skippedEnvs: Set<string>, full: Set<string>): string[] {
   const { head, loaded, run, dir } = input;
   const ids = required.map(r => r.id).join(', ');
   if (dir === null || !existsSync(dir)) { return [`depth ${v.depth} requires ${ids} and the run ${run.id} left no artifact to read: rerun EDD Run`]; }
@@ -256,6 +287,7 @@ function checkProblems(input: RunEvidenceInput, v: RunVerdict, required: Agentic
       if (skippedEnvs.has(`${c.id}/${env}`)) { continue; }
       const ran = m.checks.find(x => x.id === c.id && x.env === env);
       if (!ran) { out.push(`${c.id}/${env}: ${RUN_MANIFEST} lists no run of this check`); continue; }
+      if (full.has(c.id) && c.cmd && !fullRunMatches(c.cmd, ran.cmd)) { out.push(`${c.id}/${env}: ${FULL_RUN}, and the run ran ${ran.cmd === undefined ? 'no command it named' : `\`${ran.cmd.slice(0, 200)}\``} instead`); }
       const envDir = join(dir, RUN_CHECKS_DIR, c.id, env);
       if (!existsSync(envDir)) { out.push(`${c.id}/${env}: the run left no ${RUN_CHECKS_DIR}/${c.id}/${env}/ folder`); continue; }
       const claim = claimFor(c, env, envDir);
@@ -283,7 +315,7 @@ export function judgeRange(input: RunEvidenceInput & { legacy: () => AgenticVerd
   }
   const legacy = input.legacy();
   const runnerFiles = runnerFilesChanged(changedFiles(input.cwd, input.base, input.head));
-  return { ...legacy, depthReasons: [...legacy.depthReasons, `break-glass: the CI run ${input.run.id} of this head left no artifact, so the signed evidence commit ${evidence.slice(0, 12)} is judged instead`], source: 'evidence-commit', run: input.run, runnerFiles, review: reviewReason(legacy.depth, runnerFiles), skipped: [] };
+  return { ...legacy, depthReasons: [...legacy.depthReasons, `break-glass: the CI run ${input.run.id} of this head left no artifact, so the signed evidence commit ${evidence.slice(0, 12)} is judged instead`], source: 'evidence-commit', run: input.run, runnerFiles, review: reviewReason(legacy.depth, runnerFiles), skipped: [], fullRuns: [] };
 }
 
 export function pagedList<T>(fetchPage: (page: number) => T[] | null, perPage = 100, maxPages = 20): T[] | null {
@@ -447,6 +479,7 @@ export function checkRunPayload(input: { name: string, head: string, base: strin
     `- runner files changed: ${v.runnerFiles.length > 0 ? v.runnerFiles.join(', ') : 'none'}`,
     `- review: ${v.review ?? 'not required by the delivery skill at this depth'}`,
     ...v.skipped.map(x => `- skipped: ${x}`),
+    ...v.fullRuns.map(x => `- full run: ${x}`),
   ];
   if (v.problems.length > 0) { lines.push('', 'Problems:', ...v.problems.map(p => `- ${p}`)); }
   const checks = v.checks.map(c => `- ${c.id}/${c.env}: ${c.verdict}${c.claim ? `, ${c.claim}` : ''}`);

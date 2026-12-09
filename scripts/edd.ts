@@ -23,7 +23,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { ADVISORY_CHECK, appCheckPoster, changedTestsFor, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, pullsToJudge, pushBase, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, pullsToJudge, pushBase, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -590,13 +590,13 @@ function planJson(): number {
   const root = flag('--out') ?? artifactsRoot(PRIMARY, head);
   const checks = required.flatMap(c => ciEnvs(c, depth === 'deep').map((env): PlanEntry => {
     const out = join(root, c.id, env);
-    const changed = changedTestsFor(c, files, loaded, f => existsSync(join(CWD, f)));
-    const why = ciSkipReason(c, env, changed);
+    const scope = changedScope(c, files, loaded, f => existsSync(join(CWD, f)));
+    const why = ciSkipReason(c, env, scope);
     const run = why === null && c.cmd
-      ? c.cmd.replaceAll('{out}', out).replaceAll('{env}', env).replaceAll('{url}', loaded.facts.environments[env]?.web_url ?? '').replaceAll('{changed}', changed.map(shellQuote).join(' '))
+      ? fillChanged(c.cmd.replaceAll('{out}', out).replaceAll('{env}', env).replaceAll('{url}', loaded.facts.environments[env]?.web_url ?? ''), scope, shellQuote)
       : null;
     if (run !== null) { mkdirSync(out, { recursive: true }); }
-    return { id: c.id, kind: c.kind, env, cmd: c.cmd ?? null, run, out, runnable: run !== null, why };
+    return { id: c.id, kind: c.kind, env, cmd: c.cmd ?? null, run, out, runnable: run !== null, why: why ?? (scope.mode === 'full' ? scope.why : null) };
   }));
   console.log(JSON.stringify({ schema: PLAN_SCHEMA, base, base_ref: m.target.ref, head, patch_id: pid, depth, reasons, contract_digest: loaded.digest, contract_from: given === null ? m.contractLabel : `${given}, the base commit`, protected: loaded.facts.protected, checks }));
   return 0;

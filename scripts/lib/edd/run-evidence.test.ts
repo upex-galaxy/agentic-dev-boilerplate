@@ -10,7 +10,7 @@ import { parse as parseYaml } from 'yaml';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, JUDGE, JUDGE_APP_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, JUDGE, JUDGE_APP_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const WORKFLOWS = resolve(import.meta.dir, '..', '..', '..', '.github', 'workflows');
@@ -440,24 +440,82 @@ describe('the plan and the judge agree on a {changed} check with no changed test
     keys: [evidence]
 `;
 
-  test('the plan skips it with the reason the judge records, and the judge requires nothing for it', () => {
+  const SCOPED = CHANGED.replace("cmd: 'bun test {changed}", "paths: ['tests/**'], cmd: 'bun test {changed}").replace("      - { paths: ['tests/**'], depth: standard }", "      - { paths: ['**/*.md'], depth: none }\n      - { paths: ['tests/**', 'src/**'], depth: standard }");
+  const FULL_CMD = 'bun test {changed} --reporter=junit --reporter-outfile={out}/junit.xml';
+
+  function planOf(r: Repo, base: string): { id: string, run: string | null, runnable: boolean, why: string | null }[] {
+    const res = run(r.dir, ['plan', '--json', '--base', base, '--out', join(r.dir, '..', 'run', 'checks')]);
+    expect(res.code).toBe(0);
+    return (JSON.parse(res.out.trim()) as { checks: { id: string, run: string | null, runnable: boolean, why: string | null }[] }).checks;
+  }
+
+  test('a changed helper under the check\'s paths runs the whole cmd without {changed}, and the judge requires it', () => {
     const r = repo();
     const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(CHANGED), 'tests/a.test.ts': '1\n' });
     r.git('update-ref', 'refs/remotes/origin/main', base);
-    const head = r.commit('test: helper only, and a deleted spec', { 'tests/helper.ts': 'x\n' });
+    const head = r.commit('test: helper only', { 'tests/helper.ts': 'x\n' });
+    const [specs] = planOf(r, base);
+    expect(specs).toMatchObject({ id: 'specs', runnable: true });
+    expect(specs.why).toContain(FULL_RUN);
+    expect(specs.run).toBe(`bun test  --reporter=junit --reporter-outfile=${join(r.dir, '..', 'run', 'checks', 'specs', 'local')}/junit.xml`);
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
+    expect(v.ok).toBe(false);
+    expect(v.skipped).toEqual([]);
+    expect(v.fullRuns).toEqual([expect.stringContaining('tests/helper.ts')]);
+    expect(v.problems.join('\n')).toContain('left no artifact');
+  });
+
+  test('a deleted test file runs the whole cmd too, never a skip', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(CHANGED), 'tests/a.test.ts': '1\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
     r.git('rm', '-q', 'tests/a.test.ts');
     r.git('commit', '-q', '-m', 'test: drop a spec');
-    const top = r.git('rev-parse', 'HEAD').trim();
-    const res = run(r.dir, ['plan', '--json', '--base', base, '--out', join(r.dir, '..', 'run', 'checks')]);
-    expect(res.code).toBe(0);
-    const plan = JSON.parse(res.out.trim()) as { checks: { id: string, runnable: boolean, why: string | null }[] };
-    expect(plan.checks).toEqual([expect.objectContaining({ id: 'specs', runnable: false, why: NO_CHANGED_TESTS })]);
+    const head = r.git('rev-parse', 'HEAD').trim();
+    const [specs] = planOf(r, base);
+    expect(specs).toMatchObject({ runnable: true });
+    expect(specs.why).toContain('a test file was deleted (tests/a.test.ts)');
     const loaded = loadContract(refReader(r.dir, base), base);
-    const v = verifyRunEvidence({ cwd: r.dir, base, head: top, loaded, dir: null, run: meta(top) });
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
+    expect(v.ok).toBe(false);
+    expect(v.skipped).toEqual([]);
+  });
+
+  test('the skip holds only when nothing under the check\'s paths changed that could affect it', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(SCOPED) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: app code, outside the check\'s paths', { 'src/app.ts': '1\n', 'tests/README.md': 'notes\n' });
+    const [specs] = planOf(r, base);
+    expect(specs).toMatchObject({ id: 'specs', runnable: false, why: NO_CHANGED_TESTS });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
     expect(v.problems).toEqual([]);
     expect(v.ok).toBe(true);
     expect(v.skipped).toEqual([expect.stringContaining(`specs/local: ${NO_CHANGED_TESTS}`)]);
-    expect(head).not.toBe(top);
+  });
+
+  test('a full run whose manifest names the changed-files command fails; the full command passes', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(CHANGED) });
+    const head = r.commit('test: helper and a spec', { 'tests/helper.ts': 'x\n', 'tests/b.test.ts': '1\n' });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const out = '/tmp/run/checks/specs/local';
+    const narrow = artifact(r, { head, base, digest: loaded.digest, checks: [{ id: 'specs', env: 'local', exit: 0, cmd: `bun test 'tests/b.test.ts' --reporter=junit --reporter-outfile=${out}/junit.xml` }] });
+    const bad = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: narrow, run: meta(head) });
+    expect(bad.ok).toBe(false);
+    expect(bad.problems.join('\n')).toContain(FULL_RUN);
+    const whole = artifact(r, { head, base, digest: loaded.digest, checks: [{ id: 'specs', env: 'local', exit: 0, cmd: `bun test  --reporter=junit --reporter-outfile=${out}/junit.xml` }] });
+    const good = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: whole, run: meta(head) });
+    expect(good.problems).toEqual([]);
+    expect(good.ok).toBe(true);
+  });
+
+  test('fullRunMatches takes the cmd with {changed} empty and any {out}, {env} or {url}', () => {
+    expect(fullRunMatches(FULL_CMD, 'bun test  --reporter=junit --reporter-outfile=/r/specs/local/junit.xml')).toBe(true);
+    expect(fullRunMatches(FULL_CMD, 'bun test \'tests/a.test.ts\' --reporter=junit --reporter-outfile=/r/junit.xml')).toBe(false);
+    expect(fullRunMatches(FULL_CMD, undefined)).toBe(false);
   });
 
   test('with a changed test file at the head the check is required and runs', () => {
