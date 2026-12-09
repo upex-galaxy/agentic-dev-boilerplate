@@ -22,6 +22,7 @@ export const REVIEW_CONTEXT = 'edd/review';
 export const JUDGE = 'edd-judge';
 export const CI_CHECK = 'edd/evidence (ci)';
 export const CI_PUSH_CHECK = 'edd/evidence (ci push)';
+export const JUDGE_TOKEN_ENV = 'EDD_CHECK_TOKEN';
 export const CI_ENV = 'local';
 const ATTESTABLE = new Set(['test-run', 'screenshots']);
 const MAX_MANIFEST_BYTES = 1024 * 1024;
@@ -252,10 +253,24 @@ export function pushBase(cwd: string, head: string, claimed: string | null): { b
 }
 
 export interface PostedCheck { id: number | null, url: string | null, appId: number | null, appSlug: string | null }
+export type PostResult = { posted: PostedCheck } | { problem: string };
 export interface JudgeHost {
   pullsForHead: (sha: string) => PullRef[] | null
   reviewState: (sha: string) => ReviewState
-  postCheck: (check: CheckRunPost) => PostedCheck | null
+  postCheck: (check: CheckRunPost) => PostResult
+}
+
+export type CheckSender = (path: string, body: string, token: string) => unknown;
+
+export function appCheckPoster(repo: string, token: string | null | undefined, send: CheckSender): (check: CheckRunPost) => PostResult {
+  return (check) => {
+    if (!token) { return { problem: `the judge's GitHub App token (${JUDGE_TOKEN_ENV}) is not set, so ${check.name} is not posted: the workflow token never posts it` }; }
+    const res = send(`repos/${repo}/check-runs`, JSON.stringify(check), token) as { id?: number, html_url?: string, app?: { id?: number, slug?: string } } | null;
+    if (res === null || typeof res !== 'object') { return { problem: `posting ${check.name} on ${check.head_sha} failed` }; }
+    const posted = { id: res.id ?? null, url: res.html_url ?? null, appId: res.app?.id ?? null, appSlug: res.app?.slug ?? null };
+    if (posted.appSlug === 'github-actions') { return { problem: `${check.name} was posted by the GitHub Actions app, not by the judge's GitHub App: the token is the workflow's own` }; }
+    return { posted };
+  };
 }
 
 export interface CheckRunPost {

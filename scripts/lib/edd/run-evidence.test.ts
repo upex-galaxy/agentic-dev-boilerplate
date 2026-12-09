@@ -10,7 +10,7 @@ import { parse as parseYaml } from 'yaml';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { checkRunPayload, CI_CHECK, JUDGE, judgeRange, notRunnable, PLAN_SCHEMA, pushBase, REVIEW_CONTEXT, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, verifyRunEvidence } from './run-evidence.ts';
+import { appCheckPoster, checkRunPayload, CI_CHECK, JUDGE, JUDGE_TOKEN_ENV, judgeRange, notRunnable, PLAN_SCHEMA, pushBase, REVIEW_CONTEXT, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, verifyRunEvidence } from './run-evidence.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const WORKFLOWS = resolve(import.meta.dir, '..', '..', '..', '.github', 'workflows');
@@ -313,6 +313,38 @@ describe('checkRunPayload', () => {
   });
 });
 
+describe('appCheckPoster', () => {
+  const body = { name: CI_CHECK, head_sha: SHA, status: 'completed' as const, conclusion: 'success' as const, external_id: 'edd-run:42:1', output: { title: 't', summary: 's', text: 'x' } };
+
+  test('posts with the judge\'s app token through the injected sender, never with another token', () => {
+    const sent: { path: string, body: string, token: string }[] = [];
+    const post = appCheckPoster('o/r', 'app-token', (path, b, token) => {
+      sent.push({ path, body: b, token });
+      return { id: 9, html_url: 'https://x/9', app: { id: 6133680, slug: 'upex-edd-judge' } };
+    });
+    expect(post(body)).toEqual({ posted: { id: 9, url: 'https://x/9', appId: 6133680, appSlug: 'upex-edd-judge' } });
+    expect(sent).toEqual([{ path: 'repos/o/r/check-runs', body: JSON.stringify(body), token: 'app-token' }]);
+  });
+
+  test('without the app token nothing is sent and the problem names the variable', () => {
+    let calls = 0;
+    const post = appCheckPoster('o/r', '', () => {
+      calls++;
+      return {};
+    });
+    const res = post(body);
+    expect(calls).toBe(0);
+    expect('problem' in res ? res.problem : '').toContain(JUDGE_TOKEN_ENV);
+    expect(appCheckPoster('o/r', undefined, () => ({}))(body)).toHaveProperty('problem');
+  });
+
+  test('a failed send or a check attributed to the GitHub Actions app is a problem', () => {
+    expect(appCheckPoster('o/r', 't', () => null)(body)).toHaveProperty('problem');
+    const actions = appCheckPoster('o/r', 't', () => ({ id: 1, app: { id: 15368, slug: 'github-actions' } }))(body);
+    expect('problem' in actions ? actions.problem : '').toContain('GitHub Actions app');
+  });
+});
+
 describe('edd verify --ci --run', () => {
   test('judges a workflow_run of EDD Run from its artifact and, with no token, says the check was not posted', () => {
     const { r, base, head, loaded } = change();
@@ -330,7 +362,7 @@ describe('edd verify --ci --run', () => {
 });
 
 interface Step { uses?: string, run?: string, with?: Record<string, unknown> }
-interface Job { name?: string, permissions?: Record<string, string>, steps?: Step[] }
+interface Job { name?: string, environment?: unknown, permissions?: Record<string, string>, steps?: Step[] }
 interface Workflow { on?: Record<string, unknown>, permissions?: unknown, jobs?: Record<string, Job> }
 
 function workflow(name: string): Workflow {
@@ -361,6 +393,25 @@ describe('the run and judge workflows', () => {
     expect(jobs(run).map(j => j.permissions)).toEqual([{ contents: 'read' }]);
     expect(readFileSync(join(WORKFLOWS, 'edd-run.yml'), 'utf8')).not.toContain('secrets.');
     for (const s of steps(run)) { expect(s.run ?? '').not.toContain('${{'); }
+  });
+
+  test('the judge runs in the edd-judge environment and mints the app token with a pinned create-github-app-token', () => {
+    expect(jobs(judge).map(j => j.environment)).toEqual(['edd-judge']);
+    const mint = steps(judge).filter(s => s.uses?.startsWith('actions/create-github-app-token@'));
+    expect(mint).toHaveLength(1);
+    expect(mint[0].uses).toMatch(/^actions\/create-github-app-token@[0-9a-f]{40}$/);
+    const gha = (e: string): string => `\${{ ${e} }}`;
+    expect(mint[0].with).toMatchObject({ 'client-id': gha('vars.EDD_APP_CLIENT_ID'), 'private-key': gha('secrets.EDD_APP_PRIVATE_KEY'), 'repositories': gha('github.event.repository.name'), 'permission-checks': 'write' });
+    const judgeStep = steps(judge).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
+    expect(judgeStep.env?.[JUDGE_TOKEN_ENV]).toBe(gha('steps.app.outputs.token'));
+    expect(jobs(judge)[0].permissions?.checks).toBeUndefined();
+  });
+
+  test('the run workflow names no secret and no environment', () => {
+    const text = readFileSync(join(WORKFLOWS, 'edd-run.yml'), 'utf8');
+    expect(text).not.toMatch(/secrets\./);
+    expect(text).not.toContain('create-github-app-token');
+    for (const j of jobs(run)) { expect(j.environment).toBeUndefined(); }
   });
 
   test('every action is pinned to a full commit sha', () => {

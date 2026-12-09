@@ -22,7 +22,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, judgeRange, notRunnable, PLAN_SCHEMA, pushBase, readManifest, REVIEW_CONTEXT, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
+import { appCheckPoster, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, JUDGE_TOKEN_ENV, judgeRange, notRunnable, PLAN_SCHEMA, pushBase, readManifest, REVIEW_CONTEXT, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -961,8 +961,8 @@ function verifyCi(): number {
   return rec.result === 'pass' ? 0 : 1;
 }
 
-function ghSend(args: string[], body: string): unknown {
-  const p = Bun.spawnSync(['gh', 'api', ...args, '--input', '-'], { cwd: CWD, stdin: Buffer.from(body), stdout: 'pipe', stderr: 'pipe', env: process.env, timeout: 60_000 });
+function ghSend(args: string[], body: string, token?: string): unknown {
+  const p = Bun.spawnSync(['gh', 'api', ...args, '--input', '-'], { cwd: CWD, stdin: Buffer.from(body), stdout: 'pipe', stderr: 'pipe', env: token === undefined ? process.env : { ...process.env, GH_TOKEN: token }, timeout: 60_000 });
   if (p.exitCode !== 0) {
     say(`edd: gh api ${args.join(' ')} failed: ${p.stderr.toString().trim().split('\n')[0] ?? ''}`);
     return null;
@@ -984,10 +984,7 @@ function judgeHost(repo: string | null): JudgeHost | null {
       const state = res.statuses.find(x => x.context === REVIEW_CONTEXT)?.state;
       return (['success', 'failure', 'error', 'pending'].includes(state ?? '') ? state : 'absent') as ReviewState;
     },
-    postCheck: (check: CheckRunPost) => {
-      const res = ghSend(['-X', 'POST', `repos/${repo}/check-runs`], JSON.stringify(check)) as { id?: number, html_url?: string, app?: { id?: number, slug?: string } } | null;
-      return res === null ? null : { id: res.id ?? null, url: res.html_url ?? null, appId: res.app?.id ?? null, appSlug: res.app?.slug ?? null };
-    },
+    postCheck: appCheckPoster(repo, process.env[JUDGE_TOKEN_ENV], (path, body, token) => ghSend(['-X', 'POST', path], body, token)),
   };
 }
 
@@ -1084,11 +1081,12 @@ function judgeCi(): number {
     return rec.result === 'pass' ? 0 : 1;
   }
   const t1 = Date.now();
-  const posted = host.postCheck(body);
-  if (posted === null) {
-    say(`edd judge: posting ${name} on ${head} failed after ${Date.now() - t1} ms.`);
+  const sent = host.postCheck(body);
+  if ('problem' in sent) {
+    say(`edd judge: ${sent.problem} (after ${Date.now() - t1} ms).`);
     return 1;
   }
+  const posted = sent.posted;
   say(`edd judge: posted ${name} = ${body.conclusion} on ${head} for ${ctx.event === 'pull_request' ? `pull request #${ctx.pr.number}` : `push to ${branch}`}: check run ${posted.id ?? '?'} by app ${posted.appId ?? '?'} (${posted.appSlug ?? '?'}) ${posted.url ?? ''}`);
   say(`edd judge: timings: judged in ${t1 - t0} ms, posted in ${Date.now() - t1} ms; judged run ${ctx.run.id} attempt ${ctx.run.attempt} of ${RUN_WORKFLOW}`);
   return rec.result === 'pass' ? 0 : 1;
