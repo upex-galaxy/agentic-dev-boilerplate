@@ -28,6 +28,7 @@ export const LEGACY_PUSH_CHECK = 'edd/evidence (legacy push)';
 export const JUDGE_TOKEN_ENV = 'EDD_CHECK_TOKEN';
 export const JUDGE_APP_ENV = 'EDD_APP_ID';
 export const JUDGE_IDENTITY_ENV = 'EDD_JUDGE_IDENTITY';
+export const JUDGE_DONE_ENV = 'EDD_JUDGE_DONE';
 export const CI_ENV = 'local';
 export const NO_CHANGED_TESTS = 'its cmd takes {changed} and nothing under its paths changed that could affect it';
 export const FULL_RUN = 'its cmd runs in full, without {changed}';
@@ -446,11 +447,28 @@ export function pushBase(cwd: string, head: string, branch: string, activity: Pu
 
 export interface PostedCheck { id: number | null, url: string | null, appId: number | null, appSlug: string | null }
 export type PostResult = { posted: PostedCheck } | { problem: string };
+export interface ListedCheckRun { external_id?: string | null, app?: { id?: number, slug?: string } | null }
 export interface JudgeHost {
   pullsForHead: (sha: string) => PullRef[] | null
   pushActivity: (branch: string) => PushActivity[] | null
   runJobs: (runId: string) => { conclusion?: string | null }[] | null
+  checkRuns: (sha: string, name: string) => ListedCheckRun[] | null
   postCheck: (check: CheckRunPost) => PostResult
+}
+
+export function newerJudgement(runs: ListedCheckRun[], run: RunMeta, identity: JudgeIdentity, appId: number | null): string | null {
+  const mine = (c: ListedCheckRun): boolean => {
+    if (identity === 'actions') { return c.app?.slug === 'github-actions'; }
+    return appId !== null ? c.app?.id === appId : c.app?.slug !== 'github-actions';
+  };
+  const id = Number(run.id);
+  for (const c of runs) {
+    const m = /^edd-run:(\d+):(\d+)$/.exec(c?.external_id ?? '');
+    if (!m || !mine(c)) { continue; }
+    const [otherId, otherAttempt] = [Number(m[1]), Number(m[2])];
+    if (otherId > id || (otherId === id && otherAttempt > run.attempt)) { return `EDD Run ${otherId} attempt ${otherAttempt}`; }
+  }
+  return null;
 }
 
 export type CheckSender = (path: string, body: string, token: string) => unknown;
@@ -484,13 +502,18 @@ export function expectedJudgeApp(env: Record<string, string | undefined>): numbe
 export interface CheckRunPost {
   name: string
   head_sha: string
-  status: 'completed'
-  conclusion: 'success' | 'failure'
+  status: 'completed' | 'in_progress'
+  conclusion?: 'success' | 'failure'
   external_id: string
   output: { title: string, summary: string, text: string }
 }
 
 const MAX_OUTPUT = 60_000;
+
+export function inProgressPayload(input: { name: string, head: string, run: RunMeta }): CheckRunPost {
+  const summary = `The default branch's ${JUDGE} is judging EDD Run ${input.run.id} attempt ${input.run.attempt} of ${input.head}. Any earlier result on this head no longer stands: this check ends as success or failure, or the judge job's last step marks it failed.`;
+  return { name: input.name, head_sha: input.head, status: 'in_progress', external_id: `edd-run:${input.run.id}:${input.run.attempt}`, output: { title: 'Judging', summary, text: summary } };
+}
 
 export function refusalPayload(input: { name: string, head: string, run: RunMeta, problems: string[], identity?: JudgeIdentity }): CheckRunPost {
   const summary = [

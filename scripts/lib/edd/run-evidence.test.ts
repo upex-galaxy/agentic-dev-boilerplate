@@ -12,7 +12,7 @@ import { AGENTIC_SCHEMA, evidenceMessage } from './attest.ts';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, JUDGE, JUDGE_APP_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, refusalPayload, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -810,14 +810,79 @@ describe('edd verify --ci --run', () => {
     r.git('update-ref', 'refs/remotes/origin/main', base);
     const dir = artifact(r, { head, base, digest: loaded.digest });
     const path = join(r.dir, '..', 'event.json');
+    const done = join(r.dir, '..', 'judge-done');
     writeFileSync(path, JSON.stringify({ workflow_run: { id: 42, run_attempt: 1, path: RUN_WORKFLOW, event: 'pull_request', head_sha: head, conclusion: 'success', pull_requests: [{ number: 7, base: { ref: 'main', sha: base }, head: { sha: head } }] }, repository: { full_name: 'o/r', default_branch: 'main' } }));
-    const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci', '--run', dir], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'workflow_run', GITHUB_EVENT_PATH: path, GITHUB_SHA: base, GH_TOKEN: '', GITHUB_STEP_SUMMARY: '' } });
+    const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci', '--run', dir], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'workflow_run', GITHUB_EVENT_PATH: path, GITHUB_SHA: base, GH_TOKEN: '', GITHUB_STEP_SUMMARY: '', [JUDGE_DONE_ENV]: done } });
     const out = `${p.stdout.toString()}${p.stderr.toString()}`;
+    expect(out.indexOf(`${CI_CHECK} (in_progress) was not posted`)).toBeGreaterThan(-1);
+    expect(out.indexOf(`${CI_CHECK} (in_progress) was not posted`)).toBeLessThan(out.indexOf(`${CI_CHECK} (success) was not posted`));
+    expect(readFileSync(done, 'utf8')).toBe('0\n');
     expect(out).toContain(`edd judge: PASS ${head.slice(0, 12)} against main ${base.slice(0, 12)} at depth standard, source ci-run, required [specs]`);
     expect(out).toContain('edd/evidence (success) was not posted');
     expect(p.exitCode).toBe(0);
     const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${head}.json`), 'utf8')) as { result: string, agentic: { source: string, run: { id: string } } };
     expect(rec).toMatchObject({ result: 'pass', agentic: { source: 'ci-run', run: { id: '42' } } });
+  });
+});
+
+describe('no stale pass: every judgement path ends the check, never leaving an earlier success', () => {
+  const RUN: RunMeta = { id: '42', attempt: 2, path: RUN_WORKFLOW, event: 'pull_request', headSha: SHA };
+  const APP = { id: 99, slug: 'upex-edd-judge' };
+
+  test('a judgement starts by posting the check in progress, which replaces any earlier result', () => {
+    expect(inProgressPayload({ name: CI_CHECK, head: SHA, run: RUN })).toMatchObject({ name: CI_CHECK, head_sha: SHA, status: 'in_progress', external_id: 'edd-run:42:2' });
+    expect(inProgressPayload({ name: CI_CHECK, head: SHA, run: RUN }).conclusion).toBeUndefined();
+  });
+
+  test('a refusal posts failure with every reason', () => {
+    const body = refusalPayload({ name: CI_CHECK, head: SHA, run: RUN, problems: ['one', 'two'] });
+    expect(body).toMatchObject({ status: 'completed', conclusion: 'failure', external_id: 'edd-run:42:2' });
+    expect(body.output.summary).toContain('- one');
+    expect(body.output.summary).toContain('- two');
+  });
+
+  test('the judge of an older run posts nothing once a newer run of the head has posted, by run id then attempt', () => {
+    expect(newerJudgement([{ external_id: 'edd-run:43:1', app: APP }], RUN, 'app', 99)).toBe('EDD Run 43 attempt 1');
+    expect(newerJudgement([{ external_id: 'edd-run:42:3', app: APP }], RUN, 'app', 99)).toBe('EDD Run 42 attempt 3');
+    expect(newerJudgement([{ external_id: 'edd-run:42:2', app: APP }, { external_id: 'edd-run:41:9', app: APP }], RUN, 'app', 99)).toBeNull();
+  });
+
+  test('only the judge\'s own checks count as newer: another app, the Actions app or a malformed id is ignored', () => {
+    expect(newerJudgement([{ external_id: 'edd-run:50:1', app: { id: 7, slug: 'other' } }], RUN, 'app', 99)).toBeNull();
+    expect(newerJudgement([{ external_id: 'edd-run:50:1', app: { id: 15368, slug: 'github-actions' } }], RUN, 'app', null)).toBeNull();
+    expect(newerJudgement([{ external_id: 'edd-run:50:x', app: APP }, { external_id: null, app: APP }], RUN, 'app', 99)).toBeNull();
+    expect(newerJudgement([{ external_id: 'edd-run:50:1', app: { id: 15368, slug: 'github-actions' } }], RUN, 'actions', null)).toBe('EDD Run 50 attempt 1');
+  });
+
+  function judgeEvent(r: Repo, wr: WorkflowRun, dir: string, trusted: string): { out: string, code: number } {
+    const path = join(r.dir, '..', 'event.json');
+    writeFileSync(path, JSON.stringify({ workflow_run: { id: 42, run_attempt: 1, path: RUN_WORKFLOW, conclusion: 'success', ...wr }, repository: { full_name: 'o/r', default_branch: 'main' } }));
+    const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci', '--run', dir], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'workflow_run', GITHUB_EVENT_PATH: path, GITHUB_SHA: trusted, GH_TOKEN: '', GITHUB_STEP_SUMMARY: '' } });
+    return { out: `${p.stdout.toString()}${p.stderr.toString()}`, code: p.exitCode ?? 1 };
+  }
+
+  test('a run the judge refuses to map to its pull requests posts failure', () => {
+    const { r, base, head } = change();
+    const res = judgeEvent(r, { event: 'pull_request', head_sha: head, pull_requests: [] }, join(r.dir, '..', 'none'), base);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('REFUSED');
+    expect(res.out).toContain(`${CI_CHECK} (failure) was not posted`);
+  });
+
+  test('a head that is not fetched posts failure instead of exiting with nothing posted', () => {
+    const { r, base } = change();
+    const ghost = '9'.repeat(40);
+    const res = judgeEvent(r, { event: 'pull_request', head_sha: ghost, pull_requests: [{ number: 7, base: { ref: 'main', sha: base }, head: { sha: ghost } }] }, join(r.dir, '..', 'none'), base);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('is not fetched');
+    expect(res.out).toContain(`${CI_CHECK} (failure) was not posted`);
+  });
+
+  test('a push whose range cannot be read posts edd/evidence (push) failure', () => {
+    const { r, base, head } = change();
+    const res = judgeEvent(r, { event: 'push', head_sha: head, head_branch: 'main' }, join(r.dir, '..', 'none'), base);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain(`${CI_PUSH_CHECK} (failure) was not posted`);
   });
 });
 
@@ -1016,6 +1081,46 @@ describe('the run and judge workflows', () => {
         expect(readdirSync(tmp).includes('edd-run')).toBe(kept);
       }
     }
+  });
+
+  test('each EDD Run gets its own judge, so a newer judge never cancels the queued judgement of another run', () => {
+    const conc = (judge as Workflow & { concurrency?: { 'group': string, 'cancel-in-progress': boolean } }).concurrency;
+    expect(conc?.group).toBe(`edd-judge-${ghx('github.event.workflow_run.id')}-${ghx('github.event.workflow_run.run_attempt')}`);
+    expect(conc?.['cancel-in-progress']).toBe(false);
+  });
+
+  test('the app token is minted first, and a judge that fails or is cancelled before it finished marks the check failed, in both jobs', () => {
+    expect(judge.jobs?.Judge?.steps?.[0]?.uses).toMatch(/^actions\/create-github-app-token@/);
+    for (const job of ['Judge', 'JudgeWithoutApp']) {
+      const all = judge.jobs?.[job]?.steps ?? [];
+      const judgeAt = all.findIndex(x => x.run?.includes('verify --ci --run'));
+      const judgeStep = all[judgeAt] as Step & { 'env'?: Record<string, string>, 'timeout-minutes'?: number };
+      expect(judgeStep.env?.[JUDGE_DONE_ENV]).toBe(`${ghx('runner.temp')}/edd-judge-done`);
+      expect(judgeStep['timeout-minutes']).toBeLessThan(10);
+      const last = all[judgeAt + 1] as Step & { if?: string, env?: Record<string, string> };
+      expect(last.if).toBe(ghx('failure() || cancelled()'));
+      expect(last.env?.DONE).toBe(`${ghx('runner.temp')}/edd-judge-done`);
+      expect(last.env?.GH_TOKEN).toBe(ghx('steps.app.outputs.token || github.token'));
+    }
+  });
+
+  test('the last step posts failure only when the judge left no done marker, under the name of the run\'s event', () => {
+    const r = repo();
+    const bin = join(r.dir, '..', 'fake-bin-fail');
+    mkdirSync(bin, { recursive: true });
+    const sent = join(r.dir, '..', 'sent.json');
+    writeFileSync(join(bin, 'gh'), `#!/bin/sh\ncat > "${sent}"\n`, { mode: 0o755 });
+    const step = (judge.jobs?.Judge?.steps ?? []).find(x => x.run?.includes('the judge did not finish'));
+    const runStep = (env: Record<string, string>): number => Bun.spawnSync(['bash', '-e', '-c', step?.run ?? ''], { stdout: 'pipe', stderr: 'pipe', env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, REPO: 'o/r', HEAD_SHA: SHA, RUN_ID: '42', RUN_ATTEMPT: '1', GH_TOKEN: 'x', ...env } }).exitCode ?? 1;
+    const done = join(r.dir, '..', 'done');
+    expect(runStep({ RUN_EVENT: 'pull_request', DONE: done })).toBe(0);
+    expect(JSON.parse(readFileSync(sent, 'utf8'))).toMatchObject({ name: CI_CHECK, head_sha: SHA, status: 'completed', conclusion: 'failure', external_id: 'edd-run:42:1' });
+    expect(runStep({ RUN_EVENT: 'push', DONE: done })).toBe(0);
+    expect(JSON.parse(readFileSync(sent, 'utf8'))).toMatchObject({ name: CI_PUSH_CHECK });
+    writeFileSync(sent, 'untouched');
+    writeFileSync(done, '1\n');
+    expect(runStep({ RUN_EVENT: 'pull_request', DONE: done })).toBe(0);
+    expect(readFileSync(sent, 'utf8')).toBe('untouched');
   });
 
   test('the run workflow names no secret and no environment', () => {
