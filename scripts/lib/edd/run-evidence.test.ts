@@ -12,7 +12,7 @@ import { AGENTIC_SCHEMA, evidenceMessage } from './attest.ts';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, JUDGE, JUDGE_APP_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, JUDGE, JUDGE_APP_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, pagedList, PLAN_SCHEMA, pullsToJudge, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -423,53 +423,90 @@ describe('runContext', () => {
   });
 });
 
-describe('pullsToJudge: edd/evidence belongs to the head, so it is judged against every protected base', () => {
-  const H1 = 'c'.repeat(40);
+describe('pullsToJudge: edd/evidence belongs to the head, judged against the current tip of every protected base branch', () => {
+  const XTIP = 'c'.repeat(40);
   const MAIN = 'b'.repeat(40);
-  const intoX: PullRef = { number: 4, base: { ref: 'x', sha: H1 }, head: { sha: SHA } };
+  const STAGING = 'e'.repeat(40);
+  const OLD = 'f'.repeat(40);
+  const tips: Record<string, string> = { x: XTIP, main: MAIN, staging: STAGING };
+  const tipOf = (ref: string): string | null => tips[ref] ?? null;
+  const intoX: PullRef = { number: 4, base: { ref: 'x', sha: XTIP }, head: { sha: SHA } };
   const intoMain: PullRef = { number: 5, base: { ref: 'main', sha: MAIN }, head: { sha: SHA } };
-  const intoStaging: PullRef = { number: 6, base: { ref: 'staging', sha: 'e'.repeat(40) }, head: { sha: SHA } };
+  const intoStaging: PullRef = { number: 6, base: { ref: 'staging', sha: STAGING }, head: { sha: SHA } };
 
   test('same head into an unprotected x and into main: the run of the x pull request never judges main, and is advisory only', () => {
-    const j = pullsToJudge([intoX, intoMain], ['main'], H1);
-    expect(j.required).toEqual([]);
+    const j = pullsToJudge([intoX, intoMain], ['main'], XTIP, tipOf);
+    expect(j.groups).toEqual([]);
     expect(j.advisory).toEqual([intoX]);
-    expect(j.conflict).toBeNull();
+    expect(j.problems).toEqual([]);
     expect(j.notes.join('\n')).toContain(ADVISORY_CHECK);
   });
 
-  test('the run of the main pull request judges main for edd/evidence and leaves x out of it', () => {
-    const j = pullsToJudge([intoX, intoMain], ['main'], MAIN);
-    expect(j.required).toEqual([intoMain]);
+  test('the run of the main pull request judges main against its current tip and leaves x out of it', () => {
+    const j = pullsToJudge([intoX, intoMain], ['main'], MAIN, tipOf);
+    expect(j.groups).toEqual([{ ref: 'main', tip: MAIN, prs: [intoMain] }]);
     expect(j.advisory).toEqual([]);
+    expect(j.problems).toEqual([]);
   });
 
   test('the re-run order changes nothing: each run decides the same, whichever finishes last', () => {
-    const runs = [H1, MAIN];
-    const forward = runs.map(b => pullsToJudge([intoX, intoMain], ['main'], b).required);
-    const backward = [...runs].reverse().map(b => pullsToJudge([intoMain, intoX], ['main'], b).required).reverse();
+    const runs = [XTIP, MAIN];
+    const forward = runs.map(b => pullsToJudge([intoX, intoMain], ['main'], b, tipOf).groups);
+    const backward = [...runs].reverse().map(b => pullsToJudge([intoMain, intoX], ['main'], b, tipOf).groups).reverse();
     expect(forward).toEqual(backward);
-    expect(forward).toEqual([[], [intoMain]]);
+    expect(forward).toEqual([[], [{ ref: 'main', tip: MAIN, prs: [intoMain] }]]);
   });
 
   test('a lone pull request into an unprotected branch never gets edd/evidence', () => {
-    expect(pullsToJudge([intoX], ['main'], H1)).toMatchObject({ required: [], advisory: [intoX], conflict: null });
+    expect(pullsToJudge([intoX], ['main'], XTIP, tipOf)).toMatchObject({ groups: [], advisory: [intoX], problems: [] });
   });
 
-  test('two protected bases at different commits are judged together and cannot pass', () => {
-    const j = pullsToJudge([intoMain, intoStaging], ['main', 'staging'], MAIN);
-    expect(j.required).toEqual([intoMain, intoStaging]);
-    expect(j.conflict).toContain('#5');
-    expect(j.conflict).toContain('#6');
+  test('two pull requests into main with the same head are one judgement against the tip of main, whatever base sha each recorded', () => {
+    const dup: PullRef = { number: 7, base: { ref: 'main', sha: OLD }, head: { sha: SHA } };
+    const j = pullsToJudge([intoMain, dup], ['main'], MAIN, tipOf);
+    expect(j.groups).toEqual([{ ref: 'main', tip: MAIN, prs: [intoMain, dup] }]);
+    expect(j.problems).toEqual([]);
+    expect(pullsToJudge([dup, intoMain], ['main'], MAIN, tipOf).problems).toEqual([]);
   });
 
-  test('two protected bases at the same commit are both required from one run', () => {
-    const same: PullRef = { ...intoStaging, base: { ref: 'staging', sha: MAIN } };
-    expect(pullsToJudge([intoMain, same], ['main', 'staging'], MAIN)).toMatchObject({ required: [intoMain, same], conflict: null });
+  test('two protected base branches at different tips are judged together and cannot pass from one run', () => {
+    const j = pullsToJudge([intoMain, intoStaging], ['main', 'staging'], MAIN, tipOf);
+    expect(j.groups.map(g => g.ref)).toEqual(['main', 'staging']);
+    expect(j.problems).toEqual([expect.stringContaining('#6 into staging')]);
+    expect(j.problems[0]).toContain('every one passes');
   });
 
-  test('with no readable manifest every protected pull request is judged, so a missing artifact fails closed', () => {
-    expect(pullsToJudge([intoX, intoMain], ['main'], null)).toMatchObject({ required: [intoMain], advisory: [intoX] });
+  test('two protected base branches at the same tip are both judged from one run', () => {
+    const same = (ref: string): string | null => (ref === 'staging' ? MAIN : tipOf(ref));
+    expect(pullsToJudge([intoMain, intoStaging], ['main', 'staging'], MAIN, same)).toMatchObject({ groups: [{ ref: 'main', tip: MAIN }, { ref: 'staging', tip: MAIN }], problems: [] });
+  });
+
+  test('with no readable manifest every protected base is judged, so a missing artifact fails closed', () => {
+    expect(pullsToJudge([intoX, intoMain], ['main'], null, tipOf)).toMatchObject({ groups: [{ ref: 'main', tip: MAIN }], advisory: [intoX], problems: [] });
+  });
+
+  test('a run planned against a base that is no longer the tip of the branch fails with base moved, never silence', () => {
+    const j = pullsToJudge([intoMain], ['main'], OLD, tipOf);
+    expect(j.groups).toEqual([{ ref: 'main', tip: MAIN, prs: [intoMain] }]);
+    expect(j.problems).toEqual([expect.stringContaining(BASE_MOVED)]);
+    expect(j.problems[0]).toContain(OLD.slice(0, 12));
+    expect(j.problems[0]).toContain(MAIN.slice(0, 12));
+    const retargeted: PullRef = { ...intoMain, base: { ref: 'staging', sha: MAIN } };
+    expect(pullsToJudge([retargeted], ['main', 'staging'], MAIN, tipOf).problems).toEqual([expect.stringContaining(BASE_MOVED)]);
+  });
+
+  test('a protected base whose tip is not in the checkout is a problem, so the check fails instead of keeping an old result', () => {
+    const j = pullsToJudge([intoMain], ['main'], MAIN, () => null);
+    expect(j.groups).toEqual([]);
+    expect(j.problems).toEqual([expect.stringContaining('not in the checkout')]);
+  });
+
+  test('the run plans a pull request against the current tip of its base branch, so a re-run plans against the new base', () => {
+    const text = readFileSync(join(WORKFLOWS, 'edd-run.yml'), 'utf8');
+    expect(text).toContain('PR_BASE_REF: ${{ github.event.pull_request.base.ref }}');
+    expect(text).toContain('refs/remotes/origin/$PR_BASE_REF^{commit}');
+    expect(text).toMatch(/types: \[[^\]]*\bedited\b[^\]]*\]/);
+    expect(text).toMatch(/types: \[[^\]]*\bsynchronize\b[^\]]*\]/);
   });
 });
 
@@ -770,6 +807,7 @@ describe('appCheckPoster', () => {
 describe('edd verify --ci --run', () => {
   test('judges a workflow_run of EDD Run from its artifact and, with no token, says the check was not posted', () => {
     const { r, base, head, loaded } = change();
+    r.git('update-ref', 'refs/remotes/origin/main', base);
     const dir = artifact(r, { head, base, digest: loaded.digest });
     const path = join(r.dir, '..', 'event.json');
     writeFileSync(path, JSON.stringify({ workflow_run: { id: 42, run_attempt: 1, path: RUN_WORKFLOW, event: 'pull_request', head_sha: head, conclusion: 'success', pull_requests: [{ number: 7, base: { ref: 'main', sha: base }, head: { sha: head } }] }, repository: { full_name: 'o/r', default_branch: 'main' } }));
@@ -796,6 +834,8 @@ describe('edd verify --ci --run with several pull requests on one head', () => {
     const main = r.commit('chore: base', { '.agents/project.yaml': projectYaml(RUN_CONTRACT) });
     const x = r.commit('docs: x tip', { 'README.md': 'x\n' });
     const head = r.commit('test: change', { 'tests/a.test.ts': '1\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', main);
+    r.git('update-ref', 'refs/remotes/origin/x', x);
     return { r, main, x, head, loaded: loadContract(refReader(r.dir, main), main) };
   }
 
@@ -815,6 +855,26 @@ describe('edd verify --ci --run with several pull requests on one head', () => {
     expect(out).toContain(`edd judge: PASS ${head.slice(0, 12)} against main ${main.slice(0, 12)}`);
     expect(out).toContain(`${CI_CHECK} (success) was not posted`);
     expect(out).not.toContain(ADVISORY_CHECK);
+  });
+
+  test('a duplicate pull request into main with an older recorded base sha is the same judgement, so it cannot keep the other red', () => {
+    const { r, main, x, head, loaded } = twoBases();
+    const dir = artifact(r, { head, base: main, digest: loaded.digest });
+    const out = judgeWith(r, dir, head, main, [{ number: 5, base: { ref: 'main', sha: main }, head: { sha: head } }, { number: 8, base: { ref: 'main', sha: x }, head: { sha: head } }]);
+    expect(out).toContain(`edd judge: PASS ${head.slice(0, 12)} against main ${main.slice(0, 12)}`);
+    expect(out).toContain(`${CI_CHECK} (success) was not posted`);
+    expect(out).not.toContain(`${CI_CHECK} (failure)`);
+  });
+
+  test('a run planned against an old tip of main posts a failure that says the base moved', () => {
+    const { r, main, head, loaded } = twoBases();
+    const dir = artifact(r, { head, base: main, digest: loaded.digest });
+    r.git('checkout', '-q', '-b', 'later', main);
+    const moved = r.commit('docs: main moves on', { 'NOTES.md': 'n\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', moved);
+    const out = judgeWith(r, dir, head, main, [{ number: 5, base: { ref: 'main', sha: main }, head: { sha: head } }]);
+    expect(out).toContain(BASE_MOVED);
+    expect(out).toContain(`${CI_CHECK} (failure) was not posted`);
   });
 });
 

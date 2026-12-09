@@ -382,26 +382,44 @@ export function runContext(ev: WorkflowRunEvent, pullsForHead: ((sha: string) =>
   return { kind: 'judge', event: 'pull_request', run, head: run.headSha, prs, note };
 }
 
-export interface PullJudgement { required: PullRef[], advisory: PullRef[], conflict: string | null, notes: string[] }
+export interface PullGroup { ref: string, tip: string, prs: PullRef[] }
+export interface PullJudgement { groups: PullGroup[], advisory: PullRef[], problems: string[], notes: string[] }
 
-export function pullsToJudge(prs: PullRef[], protectedBranches: string[], plannedBase: string | null): PullJudgement {
+export const BASE_MOVED = 'base moved: push again or re-run EDD Run on the new base';
+
+const listed = (prs: PullRef[]): string => prs.map(p => `#${p.number}`).join(', ');
+
+export function pullsToJudge(prs: PullRef[], protectedBranches: string[], plannedBase: string | null, tipOf: (ref: string) => string | null): PullJudgement {
   const into = prs.filter(p => protectedBranches.includes(p.base.ref));
   const other = prs.filter(p => !protectedBranches.includes(p.base.ref));
   const notes: string[] = [];
-  const planned = (p: PullRef): boolean => plannedBase === null || plannedBase === p.base.sha;
+  const problems: string[] = [];
+  const planned = (p: PullRef): boolean => plannedBase === null || plannedBase === (tipOf(p.base.ref) ?? p.base.sha) || plannedBase === p.base.sha;
   const advisory = other.filter(planned);
   for (const p of other) {
     notes.push(`pull request #${p.number} targets ${p.base.ref}, which the default-branch contract does not protect: ${planned(p) ? `judged for the advisory ${ADVISORY_CHECK} only` : 'not judged by this run, which planned against another base'}, never for ${CI_CHECK}`);
   }
-  const bases = [...new Set(into.map(p => p.base.sha))];
-  if (bases.length > 1) {
-    return { required: into, advisory, conflict: `the open pull requests ${into.map(p => `#${p.number} (${p.base.ref} at ${p.base.sha.slice(0, 12)})`).join(', ')} share this head into protected branches at different commits; one EDD Run is planned against one base, so ${CI_CHECK} on this head cannot pass for all of them: close or retarget all but one`, notes };
+  if (into.length === 0) { return { groups: [], advisory, problems, notes }; }
+  const groups: PullGroup[] = [];
+  for (const ref of [...new Set(into.map(p => p.base.ref))]) {
+    const members = into.filter(p => p.base.ref === ref);
+    const tip = tipOf(ref);
+    if (tip === null) { problems.push(`the current tip of ${ref}, the base of ${listed(members)}, is not in the checkout, so ${CI_CHECK} cannot be judged for it`); }
+    else { groups.push({ ref, tip, prs: members }); }
   }
-  if (into.length > 0 && !planned(into[0])) {
-    notes.push(`this run planned against ${plannedBase?.slice(0, 12)}, not the base ${into[0].base.sha.slice(0, 12)} of ${into.map(p => `#${p.number}`).join(', ')}: it judges no pull request into a protected branch, and their own EDD Run posts ${CI_CHECK}`);
-    return { required: [], advisory, conflict: null, notes };
+  if (plannedBase !== null && !groups.some(g => g.tip === plannedBase) && other.some(p => p.base.sha === plannedBase || tipOf(p.base.ref) === plannedBase)) {
+    notes.push(`this run planned against ${plannedBase.slice(0, 12)}, the base of ${listed(advisory)}: it judges no pull request into a protected branch, and their own EDD Run posts ${CI_CHECK}`);
+    return { groups: [], advisory, problems: [], notes };
   }
-  return { required: into, advisory, conflict: null, notes };
+  const ours = plannedBase === null ? null : groups.find(g => g.tip === plannedBase) ?? null;
+  for (const g of groups) {
+    if (plannedBase === null || g.tip === plannedBase) { continue; }
+    problems.push(ours === null
+      ? `${BASE_MOVED}: this run planned against ${plannedBase.slice(0, 12)}, and ${g.ref}, the base of ${listed(g.prs)}, is now at ${g.tip.slice(0, 12)}`
+      : `${listed(g.prs)} into ${g.ref} (now at ${g.tip.slice(0, 12)}) was not planned by this run, which planned against the tip of ${ours.ref}; ${CI_CHECK} on a head shared by pull requests into different protected branches passes only when every one passes from one run: close or retarget all but one`);
+  }
+  if (groups.length > 1) { notes.push(`${CI_CHECK} on this head passes only when the judgement against every protected base passes: ${groups.map(g => `${g.ref} (${listed(g.prs)})`).join(', ')}`); }
+  return { groups, advisory, problems, notes };
 }
 
 export function everyJobSkipped(jobs: { conclusion?: string | null }[] | null): boolean {
@@ -473,6 +491,23 @@ export interface CheckRunPost {
 }
 
 const MAX_OUTPUT = 60_000;
+
+export function refusalPayload(input: { name: string, head: string, run: RunMeta, problems: string[], identity?: JudgeIdentity }): CheckRunPost {
+  const summary = [
+    `Result: FAIL for ${input.head}: the default branch's ${JUDGE} refused to judge EDD Run ${input.run.id} attempt ${input.run.attempt}, so no earlier result stands.`,
+    '',
+    'Problems:',
+    ...input.problems.map(p => `- ${p}`),
+  ];
+  return {
+    name: input.name,
+    head_sha: input.head,
+    status: 'completed',
+    conclusion: 'failure',
+    external_id: `edd-run:${input.run.id}:${input.run.attempt}`,
+    output: { title: 'FAIL: not judged', summary: summary.join('\n').slice(0, MAX_OUTPUT), text: (input.identity === 'actions' ? `Not forgery-proof: ${NOT_FORGERY_PROOF}.` : 'Posted by the judge\'s GitHub App, which a pull request cannot act as.').slice(0, MAX_OUTPUT) },
+  };
+}
 
 export function checkRunPayload(input: { name: string, head: string, base: string, verdict: RunVerdict, digest: string, contractFrom: string, recordSha256: string, notes: string[], identity?: JudgeIdentity }): CheckRunPost {
   const v = input.verdict;

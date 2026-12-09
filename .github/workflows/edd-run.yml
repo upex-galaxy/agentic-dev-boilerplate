@@ -60,6 +60,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           BEFORE: ${{ github.event.before }}
           BRANCH: ${{ github.ref_name }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -73,7 +74,9 @@ jobs:
             exit 0
           fi
           if [ "$EVENT" = pull_request ]; then
-            base="$PR_BASE"
+            base=$(git rev-parse --verify -q "refs/remotes/origin/$PR_BASE_REF^{commit}" || true)
+            [ -n "$base" ] || base="$PR_BASE"
+            echo "planning against the current tip of $PR_BASE_REF, $base: a re-run of this workflow plans against the tip at that time"
           elif [ -n "$BEFORE" ] && ! printf '%s' "$BEFORE" | grep -qE '^0+$' && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             base="$BEFORE"
           else
