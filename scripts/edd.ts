@@ -3,7 +3,7 @@ import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticC
 import type { DoctorHost } from './lib/edd/doctor.ts';
 import type { PromoteVerdict } from './lib/edd/promote.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
-import type { JudgeHost, PlanEntry, PullRef, WorkflowRunEvent } from './lib/edd/run-evidence.ts';
+import type { JudgeHost, PlanEntry, PullRef, PushActivity, WorkflowRunEvent } from './lib/edd/run-evidence.ts';
 import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
 
@@ -22,7 +22,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { appCheckPoster, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, JUDGE_TOKEN_ENV, judgeRange, notRunnable, PLAN_SCHEMA, pushBase, readManifest, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
+import { appCheckPoster, changedTestsFor, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, JUDGE_TOKEN_ENV, judgeRange, pagedList, PLAN_SCHEMA, pushBase, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -589,9 +589,8 @@ function planJson(): number {
   const root = flag('--out') ?? artifactsRoot(PRIMARY, head);
   const checks = required.flatMap(c => ciEnvs(c, depth === 'deep').map((env): PlanEntry => {
     const out = join(root, c.id, env);
-    const changed = files.filter(f => isTestFile(f) && fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))) && existsSync(join(CWD, f)));
-    let why = notRunnable(c, env);
-    if (why === null && c.cmd?.includes('{changed}') && changed.length === 0) { why = 'its cmd takes {changed} and no changed test file exists at the head'; }
+    const changed = changedTestsFor(c, files, loaded, f => existsSync(join(CWD, f)));
+    const why = ciSkipReason(c, env, changed);
     const run = why === null && c.cmd
       ? c.cmd.replaceAll('{out}', out).replaceAll('{env}', env).replaceAll('{url}', loaded.facts.environments[env]?.web_url ?? '').replaceAll('{changed}', changed.map(shellQuote).join(' '))
       : null;
@@ -974,9 +973,17 @@ function ghSend(args: string[], body: string, token?: string): unknown {
 function judgeHost(repo: string | null): JudgeHost | null {
   if (repo === null || !process.env.GH_TOKEN) { return null; }
   return {
-    pullsForHead: () => {
-      const list = ghJson([`repos/${repo}/pulls?state=open&per_page=100`]);
+    pullsForHead: () => pagedList((page) => {
+      const list = ghJson([`repos/${repo}/pulls?state=open&per_page=100&page=${page}`]);
       return Array.isArray(list) ? list as PullRef[] : null;
+    }),
+    runJobs: (runId) => {
+      const res = ghJson([`repos/${repo}/actions/runs/${runId}/jobs?per_page=100`]) as { jobs?: { conclusion?: string | null }[] } | null;
+      return res !== null && Array.isArray(res.jobs) ? res.jobs : null;
+    },
+    pushActivity: (branch) => {
+      const list = ghJson([`repos/${repo}/activity?ref=${encodeURIComponent(`refs/heads/${branch}`)}&per_page=100`]);
+      return Array.isArray(list) ? list as PushActivity[] : null;
     },
     postCheck: appCheckPoster(repo, process.env[JUDGE_TOKEN_ENV], (path, body, token) => ghSend(['-X', 'POST', path], body, token)),
   };
@@ -993,6 +1000,10 @@ function judgeCi(): number {
   const host = judgeHost(repo);
   const wr = ev.workflow_run;
   say(`edd judge: workflow_run ${wr?.id ?? '?'} attempt ${wr?.run_attempt ?? '?'} of ${wr?.path ?? '?'} on ${wr?.event ?? '?'}, head ${wr?.head_sha ?? '?'}, conclusion ${wr?.conclusion ?? '?'}; run created ${wr?.created_at ?? '?'}, started ${wr?.run_started_at ?? '?'}, updated ${wr?.updated_at ?? '?'}; judge started ${new Date(t0).toISOString()}`);
+  if (host && typeof wr?.id === 'number' && everyJobSkipped(host.runJobs(String(wr.id)))) {
+    say(`edd judge: nothing to judge: every job of run ${wr.id} was skipped (a pull request edit that did not change the base)`);
+    return 0;
+  }
   const ctx = runContext(ev, host ? host.pullsForHead : null);
   if (ctx.kind === 'skip') {
     say(`edd judge: nothing to judge: ${ctx.reason}`);
@@ -1006,7 +1017,6 @@ function judgeCi(): number {
   const head = ctx.head;
   if (!isCommit(CWD, head)) { return die(`the head ${head} is not fetched: fetch it as data first`); }
   const dir = existsSync(dirArg) ? dirArg : null;
-  const read = dir === null ? null : readManifest(dir);
   const trusted = resolveCommit(CWD, process.env.GITHUB_SHA ?? 'HEAD') ?? resolveCommit(CWD, 'HEAD');
   if (!trusted) { return die('the default branch commit of the checkout cannot be resolved'); }
   const defaultLoaded = load(refReader(CWD, trusted), `default branch ${trusted}`);
@@ -1037,11 +1047,15 @@ function judgeCi(): number {
       say(`edd judge: ${branch ?? 'the pushed ref'} is not a protected branch in the default-branch contract; nothing to judge, no check posted.`);
       return 0;
     }
-    const pb = pushBase(CWD, head, read !== null && 'manifest' in read ? read.manifest.base_sha : null);
+    const pb = pushBase(CWD, head, branch, host ? host.pushActivity(branch) : null, trusted);
+    if ('problem' in pb) {
+      say(`edd judge: REFUSED, no check posted: ${pb.problem}`);
+      return 1;
+    }
     base = pb.base;
     notes.push(`push base: ${pb.why}`);
-    source = base === EMPTY_TREE ? trusted : base;
-    loaded = source === trusted ? defaultLoaded : load(refReader(CWD, source), source);
+    source = base;
+    loaded = load(refReader(CWD, source), source);
     if (pushPolicyOf(loaded.facts, branch) !== 'evidence') {
       say(`edd judge: direct_push_to_protected is ${pushPolicyOf(loaded.facts, branch)} for ${branch} at the base, not evidence; nothing to judge, no check posted.`);
       return 0;

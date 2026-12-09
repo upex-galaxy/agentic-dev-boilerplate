@@ -7,9 +7,10 @@ import { join, relative } from 'node:path';
 
 import { claimFor } from './attest.ts';
 import { sha256 } from './contract.ts';
-import { globMatch } from './depth.ts';
-import { changedFiles, EMPTY_TREE, git, isCommit, parentsOf, rangeCount } from './git.ts';
+import { fileDepth, globMatch } from './depth.ts';
+import { changedFiles, git, isCommit, isZeroOid, mergeBase, rangeCount } from './git.ts';
 import { DiffTooLarge, MAX_DIFF_BYTES, patchId } from './patch-id.ts';
+import { isTestFile } from './test-discovery.ts';
 import { changeDepthWithKeys, coverageProblems, findEvidenceCommit, MAX_COMMITS } from './verify.ts';
 
 export const PLAN_SCHEMA = 'edd-plan/1';
@@ -17,7 +18,7 @@ export const RUN_SCHEMA = 'edd-run/1';
 export const RUN_WORKFLOW = '.github/workflows/edd-run.yml';
 export const RUN_MANIFEST = 'run-manifest.json';
 export const RUN_CHECKS_DIR = 'checks';
-export const RUNNER_FILES = [RUN_WORKFLOW, 'scripts/edd.ts', 'scripts/lib/edd/**'];
+export const RUNNER_FILES = [RUN_WORKFLOW, 'scripts/edd.ts', 'scripts/lib/edd/**', '**/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', '**/tsconfig*.json'];
 export const JUDGE = 'edd-judge';
 export const CI_CHECK = 'edd/evidence';
 export const CI_PUSH_CHECK = 'edd/evidence (push)';
@@ -25,8 +26,11 @@ export const LEGACY_CHECK = 'edd/evidence (legacy)';
 export const LEGACY_PUSH_CHECK = 'edd/evidence (legacy push)';
 export const JUDGE_TOKEN_ENV = 'EDD_CHECK_TOKEN';
 export const CI_ENV = 'local';
+export const NO_CHANGED_TESTS = 'its cmd takes {changed} and no changed test file exists at the head';
 const ATTESTABLE = new Set(['test-run', 'screenshots']);
 const MAX_MANIFEST_BYTES = 1024 * 1024;
+export interface ArtifactLimits { fileBytes: number, totalBytes: number, files: number }
+export const ARTIFACT_LIMITS: ArtifactLimits = { fileBytes: 25 * 1024 * 1024, totalBytes: 250 * 1024 * 1024, files: 2000 };
 
 export interface PlanEntry { id: string, kind: string, env: string, cmd: string | null, run: string | null, out: string, runnable: boolean, why: string | null }
 
@@ -35,6 +39,20 @@ export function notRunnable(c: AgenticCheck, env: string): string | null {
   if (!ATTESTABLE.has(c.kind)) { return `a ${c.kind} check is not attestable by a tool`; }
   if (!c.cmd) { return 'the contract declares no cmd for it, so CI has nothing to run'; }
   return null;
+}
+
+export function takesChanged(c: AgenticCheck): boolean {
+  return typeof c.cmd === 'string' && c.cmd.includes('{changed}');
+}
+
+export function changedTestsFor(c: AgenticCheck, files: string[], loaded: LoadedContract, exists: (file: string) => boolean): string[] {
+  return files.filter(f => isTestFile(f) && fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))) && exists(f));
+}
+
+export function ciSkipReason(c: AgenticCheck, env: string, changed: string[]): string | null {
+  const why = notRunnable(c, env);
+  if (why !== null) { return why; }
+  return takesChanged(c) && changed.length === 0 ? NO_CHANGED_TESTS : null;
 }
 
 export function ciEnvs(c: AgenticCheck, deep: boolean): string[] {
@@ -100,6 +118,29 @@ function filesIn(dir: string): string[] {
   return out;
 }
 
+export function artifactLimitProblem(dir: string, limits: ArtifactLimits = ARTIFACT_LIMITS): string | null {
+  let files = 0;
+  let total = 0;
+  const scan = (d: string): string | null => {
+    for (const name of readdirSync(d)) {
+      const p = join(d, name);
+      const st = lstatSync(p);
+      if (st.isDirectory()) {
+        const inner = scan(p);
+        if (inner !== null) { return inner; }
+        continue;
+      }
+      files++;
+      total += st.size;
+      if (st.size > limits.fileBytes) { return `the run artifact file ${relative(dir, p)} is ${st.size} bytes, over the ${limits.fileBytes}-byte cap per file: refused`; }
+      if (files > limits.files) { return `the run artifact holds over ${limits.files} files: refused`; }
+      if (total > limits.totalBytes) { return `the run artifact is over ${limits.totalBytes} bytes in all: refused`; }
+    }
+    return null;
+  };
+  return scan(dir);
+}
+
 export function isRunWorkflow(path: string): boolean {
   return path === RUN_WORKFLOW || path.startsWith(`${RUN_WORKFLOW}@`);
 }
@@ -116,9 +157,10 @@ export interface RunEvidenceInput {
   loaded: LoadedContract
   dir: string | null
   run: RunMeta
-  limits?: { commits?: number, diffBytes?: number }
+  exists?: (file: string) => boolean
+  limits?: { commits?: number, diffBytes?: number, artifact?: ArtifactLimits }
 }
-export interface RunVerdict extends AgenticVerdict { source: 'ci-run' | 'evidence-commit', run: RunMeta, runnerFiles: string[], review: string | null }
+export interface RunVerdict extends AgenticVerdict { source: 'ci-run' | 'evidence-commit', run: RunMeta, runnerFiles: string[], review: string | null, skipped: string[] }
 
 const REVIEW_DEPTHS = new Set(['standard', 'deep']);
 
@@ -132,7 +174,7 @@ export function reviewReason(depth: string, runnerFiles: string[]): string | nul
 
 export function verifyRunEvidence(input: RunEvidenceInput): RunVerdict {
   const { cwd, base, head, loaded, run } = input;
-  const v: RunVerdict = { ok: false, required: [], depth: 'none', depthReasons: [], patchId: 'unknown', evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [], source: 'ci-run', run, runnerFiles: [], review: null };
+  const v: RunVerdict = { ok: false, required: [], depth: 'none', depthReasons: [], patchId: 'unknown', evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [], source: 'ci-run', run, runnerFiles: [], review: null, skipped: [] };
   const problems = v.problems;
   if (!isRunWorkflow(run.path)) {
     problems.push(`the run came from ${run.path || 'an unnamed workflow'}, not ${RUN_WORKFLOW}: only that workflow's runs are judged`);
@@ -164,18 +206,32 @@ export function verifyRunEvidence(input: RunEvidenceInput): RunVerdict {
     v.depthReasons.push(`the change edits the CI runner's own files (${v.runnerFiles.slice(0, 5).join(', ')}), so the run executed the change's runner and its output alone proves nothing: the review agent must pass it before merge`);
   }
   v.review = reviewReason(v.depth, v.runnerFiles);
-  if (keyed.required.length > 0) { problems.push(...checkProblems(input, v, keyed.required)); }
+  const exists = input.exists ?? ((f: string) => git(cwd, ['cat-file', '-e', `${head}:${f}`]).code === 0);
+  const skippedEnvs = new Set<string>();
+  for (const c of keyed.required) {
+    const changed = takesChanged(c) ? changedTestsFor(c, files, loaded, exists) : [];
+    for (const env of ciEnvs(c, v.depth === 'deep')) {
+      if (ciSkipReason(c, env, changed) === NO_CHANGED_TESTS) {
+        skippedEnvs.add(`${c.id}/${env}`);
+        v.skipped.push(`${c.id}/${env}: ${NO_CHANGED_TESTS}, so the plan ran nothing for it and the judge requires nothing`);
+      }
+    }
+  }
+  const active = keyed.required.filter(c => ciEnvs(c, v.depth === 'deep').some(env => !skippedEnvs.has(`${c.id}/${env}`)));
+  if (active.length > 0) { problems.push(...checkProblems(input, v, active, skippedEnvs)); }
   v.problems = [...new Set(problems)];
   v.ok = v.problems.length === 0;
   return v;
 }
 
-function checkProblems(input: RunEvidenceInput, v: RunVerdict, required: AgenticCheck[]): string[] {
+function checkProblems(input: RunEvidenceInput, v: RunVerdict, required: AgenticCheck[], skippedEnvs: Set<string>): string[] {
   const { head, loaded, run, dir } = input;
   const ids = required.map(r => r.id).join(', ');
   if (dir === null || !existsSync(dir)) { return [`depth ${v.depth} requires ${ids} and the run ${run.id} left no artifact to read: rerun EDD Run`]; }
   const links = linksIn(dir);
   if (links.length > 0) { return [`the run artifact holds symbolic links (${links.slice(0, 5).join(', ')}): refused, the judge reads only regular files`]; }
+  const tooBig = artifactLimitProblem(dir, input.limits?.artifact);
+  if (tooBig !== null) { return [tooBig]; }
   const read = readManifest(dir);
   if ('problem' in read) { return [read.problem]; }
   const m = read.manifest;
@@ -188,6 +244,7 @@ function checkProblems(input: RunEvidenceInput, v: RunVerdict, required: Agentic
     for (const env of ciEnvs(c, v.depth === 'deep')) {
       const why = notRunnable(c, env);
       if (why !== null) { out.push(`${c.id}/${env}: ${why}`); continue; }
+      if (skippedEnvs.has(`${c.id}/${env}`)) { continue; }
       const ran = m.checks.find(x => x.id === c.id && x.env === env);
       if (!ran) { out.push(`${c.id}/${env}: ${RUN_MANIFEST} lists no run of this check`); continue; }
       const envDir = join(dir, RUN_CHECKS_DIR, c.id, env);
@@ -208,11 +265,27 @@ function checkProblems(input: RunEvidenceInput, v: RunVerdict, required: Agentic
 }
 
 export function judgeRange(input: RunEvidenceInput & { legacy: () => AgenticVerdict }): RunVerdict {
+  const ci = verifyRunEvidence(input);
   const evidence = findEvidenceCommit(input.cwd, input.base, input.head);
-  if (evidence === null) { return verifyRunEvidence(input); }
+  if (evidence === null) { return ci; }
+  const artifact = input.dir !== null && existsSync(input.dir);
+  if (ci.ok || artifact) {
+    return { ...ci, depthReasons: [...ci.depthReasons, `the signed evidence commit ${evidence.slice(0, 12)} in the range does not count: the CI run ${input.run.id} of this head ${artifact ? 'left its artifact' : 'needs none'}, and CI evidence is the default`] };
+  }
   const legacy = input.legacy();
   const runnerFiles = runnerFilesChanged(changedFiles(input.cwd, input.base, input.head));
-  return { ...legacy, source: 'evidence-commit', run: input.run, runnerFiles, review: reviewReason(legacy.depth, runnerFiles) };
+  return { ...legacy, depthReasons: [...legacy.depthReasons, `break-glass: the CI run ${input.run.id} of this head left no artifact, so the signed evidence commit ${evidence.slice(0, 12)} is judged instead`], source: 'evidence-commit', run: input.run, runnerFiles, review: reviewReason(legacy.depth, runnerFiles), skipped: [] };
+}
+
+export function pagedList<T>(fetchPage: (page: number) => T[] | null, perPage = 100, maxPages = 20): T[] | null {
+  const all: T[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const got = fetchPage(page);
+    if (!Array.isArray(got)) { return null; }
+    all.push(...got);
+    if (got.length < perPage) { return all; }
+  }
+  return null;
 }
 
 export interface PullRef { number: number, base: { ref: string, sha: string }, head: { sha: string } }
@@ -252,18 +325,34 @@ export function runContext(ev: WorkflowRunEvent, pullsForHead: ((sha: string) =>
   return { kind: 'judge', event: 'pull_request', run, head: run.headSha, pr: mine[0], note: `pull request #${mine[0].number} found through the pulls API (workflow_run.pull_requests was empty, as for a fork)` };
 }
 
-export function pushBase(cwd: string, head: string, claimed: string | null): { base: string, why: string } {
-  if (claimed !== null && /^[0-9a-f]{40}$/.test(claimed) && claimed !== head && isCommit(cwd, claimed) && git(cwd, ['merge-base', '--is-ancestor', claimed, head]).code === 0) {
-    return { base: claimed, why: `the base ${claimed.slice(0, 12)} the run reported, an ancestor of the head` };
+export function everyJobSkipped(jobs: { conclusion?: string | null }[] | null): boolean {
+  return Array.isArray(jobs) && jobs.length > 0 && jobs.every(j => j?.conclusion === 'skipped');
+}
+
+export interface PushActivity { before?: string, after?: string, ref?: string, activity_type?: string }
+
+export function pushBase(cwd: string, head: string, branch: string, activity: PushActivity[] | null, defaultTip: string): { base: string, why: string } | { problem: string } {
+  if (activity === null) { return { problem: `the repository activity of ${branch} could not be read, so the push's before is unknown and the pushed range cannot be judged` }; }
+  const push = activity.find(a => a?.after === head && (a.ref === `refs/heads/${branch}` || a.ref === branch));
+  if (!push) { return { problem: `the repository activity of ${branch} lists no push whose after is ${head.slice(0, 12)}, so the pushed range cannot be judged` }; }
+  const before = push.before ?? '';
+  if (!/^[0-9a-f]{40}$/.test(before)) { return { problem: `the push to ${branch} reports no full before sha` }; }
+  if (isZeroOid(before)) {
+    const mb = mergeBase(cwd, defaultTip, head);
+    if (mb === null) { return { problem: `the push created ${branch} with no history in common with the default branch, so the pushed range cannot be judged` }; }
+    return { base: mb, why: `the push created ${branch}; base is its merge base ${mb.slice(0, 12)} with the default branch` };
   }
-  const parent = parentsOf(cwd, head)[0];
-  return parent ? { base: parent, why: `the first parent ${parent.slice(0, 12)} of the head (the run reported no ancestor base)` } : { base: EMPTY_TREE, why: 'the head has no parent' };
+  if (!isCommit(cwd, before)) { return { problem: `the push's before ${before.slice(0, 12)} is not in the checkout` }; }
+  if (git(cwd, ['merge-base', '--is-ancestor', before, head]).code !== 0) { return { problem: `the push to ${branch} was not a fast-forward of ${before.slice(0, 12)} (activity ${push.activity_type ?? 'unknown'}), so the pushed range cannot be judged` }; }
+  return { base: before, why: `the push's before ${before.slice(0, 12)} from the repository activity (${push.activity_type ?? 'push'}): the whole pushed range is judged` };
 }
 
 export interface PostedCheck { id: number | null, url: string | null, appId: number | null, appSlug: string | null }
 export type PostResult = { posted: PostedCheck } | { problem: string };
 export interface JudgeHost {
   pullsForHead: (sha: string) => PullRef[] | null
+  pushActivity: (branch: string) => PushActivity[] | null
+  runJobs: (runId: string) => { conclusion?: string | null }[] | null
   postCheck: (check: CheckRunPost) => PostResult
 }
 
@@ -307,6 +396,7 @@ export function checkRunPayload(input: { name: string, head: string, base: strin
     `- record sha256: ${input.recordSha256}`,
     `- runner files changed: ${v.runnerFiles.length > 0 ? v.runnerFiles.join(', ') : 'none'}`,
     `- review: ${v.review ?? 'not required by the delivery skill at this depth'}`,
+    ...v.skipped.map(x => `- skipped: ${x}`),
   ];
   if (v.problems.length > 0) { lines.push('', 'Problems:', ...v.problems.map(p => `- ${p}`)); }
   const checks = v.checks.map(c => `- ${c.id}/${c.env}: ${c.verdict}${c.claim ? `, ${c.claim}` : ''}`);

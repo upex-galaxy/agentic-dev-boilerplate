@@ -10,7 +10,7 @@ import { parse as parseYaml } from 'yaml';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { appCheckPoster, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, JUDGE, JUDGE_TOKEN_ENV, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, notRunnable, PLAN_SCHEMA, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, verifyRunEvidence } from './run-evidence.ts';
+import { appCheckPoster, artifactLimitProblem, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, JUDGE, JUDGE_TOKEN_ENV, judgeRange, LEGACY_CHECK, LEGACY_PUSH_CHECK, NO_CHANGED_TESTS, notRunnable, pagedList, PLAN_SCHEMA, pushBase, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const WORKFLOWS = resolve(import.meta.dir, '..', '..', '..', '.github', 'workflows');
@@ -252,11 +252,34 @@ describe('verifyRunEvidence', () => {
 describe('judgeRange', () => {
   const legacy = (): AgenticVerdict => ({ ok: true, required: ['specs'], depth: 'standard', depthReasons: [], patchId: 'p', evidenceCommit: 'e', signature: 'valid', signer: 'SHA256:x', checks: [], problems: [] });
 
-  test('a range that holds a signed evidence commit is judged by the legacy path', () => {
+  test('break-glass: a signed evidence commit counts only when the CI run of the head left no artifact', () => {
     const { r, base, loaded } = change();
     const head = r.commit('test(evidence): attest 0000000 standard');
     const v = judgeRange({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), legacy });
     expect(v).toMatchObject({ ok: true, source: 'evidence-commit', evidenceCommit: 'e', signature: 'valid' });
+    expect(v.depthReasons.join('\n')).toContain('break-glass');
+  });
+
+  test('a signed evidence commit never overrides a CI run that left its artifact, even a failing one', () => {
+    const { r, base, loaded } = change();
+    const head = r.commit('test(evidence): attest 0000000 standard');
+    let asked = 0;
+    const dir = artifact(r, { head, base, digest: loaded.digest, checks: [{ id: 'specs', env: 'local', exit: 1 }] });
+    const counted = (): AgenticVerdict => {
+      asked++;
+      return legacy();
+    };
+    const v = judgeRange({ cwd: r.dir, base, head, loaded, dir, run: meta(head), legacy: counted });
+    expect(asked).toBe(0);
+    expect(v).toMatchObject({ ok: false, source: 'ci-run' });
+    expect(v.depthReasons.join('\n')).toContain('does not count');
+  });
+
+  test('a passing CI run wins over a signed evidence commit in the range', () => {
+    const { r, base, loaded } = change();
+    const head = r.commit('test(evidence): attest 0000000 standard');
+    const dir = artifact(r, { head, base, digest: loaded.digest });
+    expect(judgeRange({ cwd: r.dir, base, head, loaded, dir, run: meta(head), legacy })).toMatchObject({ ok: true, source: 'ci-run' });
   });
 
   test('a range with no evidence commit is judged from the run', () => {
@@ -308,12 +331,125 @@ describe('runContext', () => {
 });
 
 describe('pushBase', () => {
-  test('the base the run reported is used only when it is an ancestor of the head', () => {
+  test('the base is the push\'s before from the repository activity, so the whole pushed range is judged', () => {
+    const { r, base } = change();
+    r.commit('test: second', { 'tests/b.test.ts': '2\n' });
+    const head = r.commit('test: third', { 'tests/c.test.ts': '3\n' });
+    const pb = pushBase(r.dir, head, 'main', [{ activity_type: 'push', ref: 'refs/heads/main', before: base, after: head }], base);
+    expect(pb).toEqual({ base, why: expect.stringContaining('whole pushed range') });
+  });
+
+  test('no readable activity, no matching push or a non-fast-forward is a problem, never a first-parent guess', () => {
     const { r, base, head } = change();
-    expect(pushBase(r.dir, head, base).base).toBe(base);
+    expect(pushBase(r.dir, head, 'main', null, base)).toHaveProperty('problem');
+    expect(pushBase(r.dir, head, 'main', [{ ref: 'refs/heads/other', before: base, after: head }], base)).toHaveProperty('problem');
     const side = r.commit('chore: later');
-    expect(pushBase(r.dir, head, side).base).toBe(base);
-    expect(pushBase(r.dir, head, null).why).toContain('first parent');
+    expect(pushBase(r.dir, head, 'main', [{ ref: 'refs/heads/main', before: side, after: head, activity_type: 'force_push' }], base)).toHaveProperty('problem');
+  });
+
+  test('a push that created the branch is judged from its merge base with the default branch', () => {
+    const { r, base, head } = change();
+    const pb = pushBase(r.dir, head, 'release', [{ ref: 'refs/heads/release', before: '0'.repeat(40), after: head, activity_type: 'branch_creation' }], base);
+    expect(pb).toMatchObject({ base });
+  });
+
+  test('the judge never reads the manifest\'s base_sha for a push', () => {
+    expect(readFileSync(EDD, 'utf8')).not.toContain('manifest.base_sha');
+  });
+});
+
+describe('runnerFilesChanged', () => {
+  test('covers the runner, bunfig, the root package.json, lockfiles and every tsconfig', () => {
+    const files = ['scripts/edd.ts', 'bunfig.toml', 'cli/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'tsconfig.json', 'cli/tsconfig.build.json', 'cli/package.json', 'src/app.ts'];
+    expect(runnerFilesChanged(files)).toEqual(files.filter(f => f !== 'cli/package.json' && f !== 'src/app.ts'));
+  });
+});
+
+describe('the plan and the judge agree on a {changed} check with no changed test file', () => {
+  const CHANGED = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  agentic:
+    - { id: specs, kind: test-run, tool: bun, envs: [local], min_depth: standard, cmd: 'bun test {changed} --reporter=junit --reporter-outfile={out}/junit.xml' }
+  depth:
+    default: none
+    rules:
+      - { paths: ['tests/**'], depth: standard }
+  human:
+    paths: ['.github/workflows/**']
+    keys: [evidence]
+`;
+
+  test('the plan skips it with the reason the judge records, and the judge requires nothing for it', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(CHANGED), 'tests/a.test.ts': '1\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('test: helper only, and a deleted spec', { 'tests/helper.ts': 'x\n' });
+    r.git('rm', '-q', 'tests/a.test.ts');
+    r.git('commit', '-q', '-m', 'test: drop a spec');
+    const top = r.git('rev-parse', 'HEAD').trim();
+    const res = run(r.dir, ['plan', '--json', '--base', base, '--out', join(r.dir, '..', 'run', 'checks')]);
+    expect(res.code).toBe(0);
+    const plan = JSON.parse(res.out.trim()) as { checks: { id: string, runnable: boolean, why: string | null }[] };
+    expect(plan.checks).toEqual([expect.objectContaining({ id: 'specs', runnable: false, why: NO_CHANGED_TESTS })]);
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const v = verifyRunEvidence({ cwd: r.dir, base, head: top, loaded, dir: null, run: meta(top) });
+    expect(v.problems).toEqual([]);
+    expect(v.ok).toBe(true);
+    expect(v.skipped).toEqual([expect.stringContaining(`specs/local: ${NO_CHANGED_TESTS}`)]);
+    expect(head).not.toBe(top);
+  });
+
+  test('with a changed test file at the head the check is required and runs', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(CHANGED) });
+    const head = r.commit('test: a spec', { 'tests/a.test.ts': '1\n' });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
+    expect(v.ok).toBe(false);
+    expect(v.skipped).toEqual([]);
+    expect(v.problems.join('\n')).toContain('left no artifact');
+  });
+});
+
+describe('size caps on the run artifact', () => {
+  test('a file over the per-file cap, too many files or too many bytes fail closed before any read', () => {
+    const { r, base, head, loaded } = change();
+    const dir = artifact(r, { head, base, digest: loaded.digest });
+    expect(artifactLimitProblem(dir)).toBeNull();
+    expect(artifactLimitProblem(dir, { fileBytes: 10, totalBytes: 1e9, files: 100 })).toContain('cap per file');
+    expect(artifactLimitProblem(dir, { fileBytes: 1e9, totalBytes: 1e9, files: 1 })).toContain('over 1 files');
+    expect(artifactLimitProblem(dir, { fileBytes: 1e9, totalBytes: 100, files: 100 })).toContain('in all');
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir, run: meta(head), limits: { artifact: { fileBytes: 10, totalBytes: 1e9, files: 100 } } });
+    expect(v.ok).toBe(false);
+    expect(v.checks).toEqual([]);
+    expect(v.problems.join('\n')).toContain('refused');
+  });
+});
+
+describe('pagedList', () => {
+  test('reads every page of the fork pull request lookup until a short page', () => {
+    const pages: number[] = [];
+    const all = pagedList((page) => {
+      pages.push(page);
+      return page < 3 ? Array.from({ length: 100 }, (_, i) => page * 1000 + i) : [7];
+    });
+    expect(pages).toEqual([1, 2, 3]);
+    expect(all).toHaveLength(201);
+  });
+
+  test('an unreadable page or a list longer than the cap is unknown, never a partial answer', () => {
+    expect(pagedList(page => (page === 2 ? null : Array.from({ length: 100 }, () => 1)))).toBeNull();
+    expect(pagedList(() => Array.from({ length: 2 }, () => 1), 2, 3)).toBeNull();
+  });
+});
+
+describe('everyJobSkipped', () => {
+  test('a run whose jobs were all skipped (a title edit) is not judged', () => {
+    expect(everyJobSkipped([{ conclusion: 'skipped' }])).toBe(true);
+    expect(everyJobSkipped([{ conclusion: 'success' }, { conclusion: 'skipped' }])).toBe(false);
+    expect(everyJobSkipped([])).toBe(false);
+    expect(everyJobSkipped(null)).toBe(false);
   });
 });
 
@@ -412,6 +548,14 @@ describe('the run and judge workflows', () => {
       if (s.uses?.startsWith('actions/checkout@')) { expect(s.with?.ref).toBeUndefined(); }
       expect(s.run ?? '').not.toContain('${{');
     }
+  });
+
+  test('a base retarget re-runs: edited is a trigger, and an edit that keeps the base skips the job without cancelling a real run', () => {
+    expect((run.on?.pull_request as { types?: string[] }).types).toContain('edited');
+    const job = jobs(run)[0] as Job & { if?: string };
+    expect(job.if).toContain('github.event.changes.base.sha.from');
+    const text = readFileSync(join(WORKFLOWS, 'edd-run.yml'), 'utf8');
+    expect(text).toContain('-edit');
   });
 
   test('the run job holds a read-only token and no secret', () => {

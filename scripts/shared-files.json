@@ -64,7 +64,7 @@
     "cli/lib/user-skills-update.ts": "e72010130b75cee9b23d79526e169089e37e827850599e0456f2a1a84f1baf67",
     "cli/preflight.test.ts": "cc8465e1c2e312b08ce6d00deeb8dd7bd3ff8b5b8030c110594ea6b6c1739092",
     "cli/preflight.ts": "c12cb3e46864aa100e8dc3be13221d34600a6b5ebfc87502918cdcb988a877be",
-    "scripts/edd.ts": "7cce273f2dfabf334168e414a42fc7dc8431a8e4928b2ee8f80c0623ece054be",
+    "scripts/edd.ts": "5bdf7e03099e5e5792b22946ada44b20991c6ce44ad21da1b0812a2e3227363d",
     "scripts/git-policy-plan.test.ts": "3a14a4bb839a846d40963935d427cc8abc1b6d2586288353d77ba8e49855e274",
     "scripts/git-policy.test.ts": "9951a26cc93bef1417a9c4eb1b7aba2357190d2ee0dce39ceb9f054d19290fc0",
     "scripts/git-policy.ts": "300507b4fea841ad9b941e4fb62a23eacefee43b74b6c6c80071e8fce164d1fe",
