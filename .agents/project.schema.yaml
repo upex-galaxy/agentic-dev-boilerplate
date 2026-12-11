@@ -360,7 +360,7 @@ evidence:
       tool: bun
       envs: [local]
       min_depth: standard
-      cmd: bun test --pass-with-no-tests ./scripts ./cli --reporter=junit --reporter-outfile={out}/junit.xml
+      cmd: bun test --parallel --pass-with-no-tests ./scripts ./cli --reporter=junit --reporter-outfile={out}/junit.xml
       paths:
         [
           '.github/workflows/**',
