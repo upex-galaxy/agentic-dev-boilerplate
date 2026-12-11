@@ -6,7 +6,7 @@ import type { Signature } from './verify.ts';
 import { resolveBranchPolicy } from './branch-policy.ts';
 import { ContractError, loadContract, pushPolicyOf, refReader } from './contract.ts';
 import { git, gitOk, parentsOf, rangeCount, resolveCommit, treeOf } from './git.ts';
-import { CI_CHECK, JUDGE_APP_ENV } from './run-evidence.ts';
+import { CI_CHECK, JUDGE_APP_ENV, judgedRef } from './run-evidence.ts';
 import { signersAt } from './signers.ts';
 import { isEvidenceCommit, MAX_COMMITS, verifyAgentic } from './verify.ts';
 
@@ -34,7 +34,7 @@ export interface PromoteInput {
 
 export type JudgedHop = { checkRun: number } | { problem: string };
 
-export function judgedHop(runs: ListedCheckRun[] | null, judgeApp: number | null, head: string, patch: string, digest: string): JudgedHop {
+export function judgedHop(runs: ListedCheckRun[] | null, judgeApp: number | null, head: string, baseRef: string, patch: string, digest: string): JudgedHop {
   const at = short(head);
   if (judgeApp === null) { return { problem: `the app that posts ${CI_CHECK} is unknown (${JUDGE_APP_ENV} is not set and no rule binds it), so no check run on ${at} can stand in for an evidence commit` }; }
   if (runs === null) { return { problem: `the ${CI_CHECK} check runs of ${at} could not be read` }; }
@@ -47,6 +47,8 @@ export function judgedHop(runs: ListedCheckRun[] | null, judgeApp: number | null
   const summary = latest.output?.summary ?? '';
   const judgedPatch = /^- patch id: (\S+)$/m.exec(summary)?.[1] ?? null;
   const judgedDigest = /^- contract: (\S+) read from /m.exec(summary)?.[1] ?? null;
+  const judgedBaseRef = judgedRef(latest);
+  if (judgedBaseRef !== baseRef) { return { problem: `the ${CI_CHECK} check run ${id} on ${at} was judged for the base ${judgedBaseRef ?? 'none'}, the hop merges into ${baseRef}` }; }
   if (judgedPatch !== patch) { return { problem: `the ${CI_CHECK} check run ${id} on ${at} judged patch id ${judgedPatch ?? 'none'}, the hop's diff is ${patch}` }; }
   if (judgedDigest !== digest) { return { problem: `the ${CI_CHECK} check run ${id} on ${at} judged contract ${judgedDigest ?? 'none'}, the hop's base contract is ${digest}` }; }
   return { checkRun: id };
@@ -243,7 +245,7 @@ export function verifyPromotion(input: PromoteInput): PromoteVerdict {
       }
       const ctx = hopContext(p1);
       const app = input.judgeApp ?? null;
-      const judged = 'error' in ctx ? { problem: ctx.error } : judgedHop(app === null ? [] : input.judgeChecks(p2), app, p2, v.patchId, ctx.loaded.digest);
+      const judged = 'error' in ctx ? { problem: ctx.error } : judgedHop(app === null ? [] : input.judgeChecks(p2), app, p2, branch, v.patchId, ctx.loaded.digest);
       if ('checkRun' in judged) {
         add({ ...base, kind: 'pr', evidenceCommit: null, checkRun: judged.checkRun, problems: [] });
         continue;

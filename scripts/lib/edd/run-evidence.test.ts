@@ -1,6 +1,6 @@
 import type { AttestedCheck } from './attest.ts';
 import type { Repo } from './fixture.ts';
-import type { BaseTip, ListedCheckRun, PullRef, RunKey, RunManifestCheck, RunMeta, RunState, SignedNeed, StaticRun, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
+import type { BaseTip, ListedCheckRun, PullRef, RunKey, RunManifestCheck, RunMeta, RunState, SignedNeed, StaticBinding, StaticRun, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
 import type { AgenticVerdict } from './verify.ts';
 
 import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 
 import { AGENTIC_SCHEMA, evidenceMessage } from './attest.ts';
-import { ContractError, fromStaticIds, loadContract, refReader } from './contract.ts';
+import { ContractError, fromStaticIds, fromStaticProblems, loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
 import { renderReady } from './record.ts';
@@ -606,8 +606,8 @@ describe('pushBase', () => {
 });
 
 describe('runnerFilesChanged', () => {
-  test('covers the runner, the judge and ready workflows, git-policy, bunfig, the root package.json, lockfiles and every tsconfig', () => {
-    const files = ['scripts/edd.ts', 'scripts/git-policy.ts', '.github/workflows/edd-run.yml', '.github/workflows/edd-judge.yml', '.github/workflows/evidence.yml', 'bunfig.toml', 'cli/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'tsconfig.json', 'cli/tsconfig.build.json', 'cli/package.json', 'src/app.ts'];
+  test('covers the runner, the judge, ready and contract-checks workflows, git-policy, bunfig, the root package.json, lockfiles and every tsconfig', () => {
+    const files = ['scripts/edd.ts', 'scripts/git-policy.ts', '.github/workflows/edd-run.yml', '.github/workflows/edd-judge.yml', '.github/workflows/evidence.yml', '.github/workflows/contract-checks.yml', 'bunfig.toml', 'cli/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'tsconfig.json', 'cli/tsconfig.build.json', 'cli/package.json', 'src/app.ts'];
     expect(runnerFilesChanged(files)).toEqual(files.filter(f => f !== 'cli/package.json' && f !== 'src/app.ts'));
   });
 });
@@ -1711,8 +1711,9 @@ describe('from_static: the judge reads a static check\'s junit instead of EDD Ru
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, 'junit.xml'), junit);
     }
-    return { id: '77', path: STATIC_WORKFLOW, headSha: head, event: 'pull_request', conclusion: 'success', dir: junit === null ? null : dir, ...over };
+    return { id: '77', path: STATIC_WORKFLOW, headSha: head, event: 'pull_request', headBranch: 'feat/x', baseRefs: ['main'], conclusion: 'success', dir: junit === null ? null : dir, ...over };
   };
+  const BIND: StaticBinding = { headBranch: 'feat/x', baseRef: 'main', baseRefs: ['main'] };
 
   test('the contract keeps from_static on a test-run and lists the static ids it reads', () => {
     const { loaded } = setup();
@@ -1748,7 +1749,7 @@ describe('from_static: the judge reads a static check\'s junit instead of EDD Ru
   test('a passing static run of the same head and event passes the check, with no EDD Run artifact needed', () => {
     const { r, base, head, loaded } = setup();
     const s = staticRun(r, head);
-    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: id => (id === 'unit' ? s : null) });
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: id => (id === 'unit' ? s : null), staticBinding: BIND });
     expect(v.problems).toEqual([]);
     expect(v.ok).toBe(true);
     expect(v.fromCi).toEqual(['gate-tests/local']);
@@ -1766,15 +1767,61 @@ describe('from_static: the judge reads a static check\'s junit instead of EDD Ru
   ] as const)('the check fails closed with %s', (_name, over, why) => {
     const { r, base, head, loaded } = setup();
     const s = over === null ? null : staticRun(r, head, over);
-    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => s });
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => s, staticBinding: BIND });
     expect(v.ok).toBe(false);
     expect(why.test(v.problems.join('\n'))).toBe(true);
+  });
+
+  test('a static run whose job failed and left no artifact fails the check on both counts', () => {
+    const { r, base, head, loaded } = setup();
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => staticRun(r, head, { conclusion: 'failure' }, null), staticBinding: BIND });
+    expect(v.ok).toBe(false);
+    const text = v.problems.join('\n');
+    expect(text).toContain('the unit job of the static run 77 ended failure');
+    expect(text).toContain('the static run 77 left no artifact for unit');
+  });
+
+  test.each<[string, Partial<StaticRun>, StaticBinding | undefined, RegExp]>([
+    ['the judge named no binding', {}, undefined, /named no branch or base to bind/],
+    ['a run of another head branch', { headBranch: 'feat/other' }, BIND, /ran on the branch feat\/other, EDD Run on feat\/x/],
+    ['a run for another base', { baseRefs: ['staging'] }, BIND, /ran for the base staging, the judgement is for main/],
+    ['pull requests into two bases share the head', {}, { headBranch: 'feat/x', baseRef: 'main', baseRefs: ['main', 'staging'] }, /target 2 base branches \(main, staging\)/],
+  ])('the static run is not bound to the judgement: %s', (_name, over, bind, why) => {
+    const { r, base, head, loaded } = setup();
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => staticRun(r, head, over), ...(bind === undefined ? {} : { staticBinding: bind }) });
+    expect(v.ok).toBe(false);
+    expect(why.test(v.problems.join('\n'))).toBe(true);
+  });
+
+  test('a static run that names no pull request (a fork) binds by head branch when the head has one base', () => {
+    const { r, base, head, loaded } = setup();
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => staticRun(r, head, { baseRefs: [] }), staticBinding: BIND });
+    expect(v.problems).toEqual([]);
+    expect(v.ok).toBe(true);
+  });
+
+  test('a push run binds by branch only', () => {
+    const { r, base, head, loaded } = setup();
+    const push = { ...meta(head), event: 'push' };
+    const s = staticRun(r, head, { event: 'push', headBranch: 'main', baseRefs: [] });
+    expect(verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: push, statics: () => s, staticBinding: { headBranch: 'main', baseRef: null, baseRefs: [] } }).problems).toEqual([]);
+    expect(verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: push, statics: () => s, staticBinding: { headBranch: 'dev', baseRef: null, baseRefs: [] } }).problems.join('\n')).toContain('ran on the branch main, EDD Run on dev');
+  });
+
+  test('fromStaticProblems names an unknown id, a check outside ci and a cmd without {out}', () => {
+    const agentic = [{ id: 'gate-tests', kind: 'test-run', tool: 'bun', envs: ['local'], min_depth: 'standard' as const, from_static: 'unit' }];
+    const statics = (unit: { cmd: string, where: string[] } | null): Parameters<typeof fromStaticProblems>[0] => ({ agentic, static: unit === null ? [] : [{ id: 'unit', ...unit }] });
+    expect(fromStaticProblems(statics(null))).toEqual(['gate-tests.from_static names unit, which is not a static check of the contract']);
+    expect(fromStaticProblems(statics({ cmd: 'bun test {out}', where: ['pre-push'] }))[0]).toContain('does not run in ci (where: pre-push)');
+    expect(fromStaticProblems(statics({ cmd: 'bun test', where: ['ci'] }))[0]).toContain('writes nothing to {out}');
+    expect(fromStaticProblems(statics({ cmd: 'bun test --reporter-outfile={out}/junit.xml', where: ['ci'] }))).toEqual([]);
+    expect(fromStaticProblems({ agentic: [{ ...agentic[0], from_static: undefined }], static: [] })).toEqual([]);
   });
 
   test('a junit with failures fails the check even when the job reads success', () => {
     const { r, base, head, loaded } = setup();
     const bad = JUNIT_OK.replace('<testcase name="two"/>', '<testcase name="two"><failure message="x"/></testcase>');
-    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => staticRun(r, head, {}, bad) });
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => staticRun(r, head, {}, bad), staticBinding: BIND });
     expect(v.ok).toBe(false);
     expect(v.problems.join('\n')).toContain('1 failure(s)');
   });
@@ -1783,8 +1830,8 @@ describe('from_static: the judge reads a static check\'s junit instead of EDD Ru
     const r = repo();
     const root = join(r.dir, '..', 'edd-static');
     mkdirSync(join(root, 'unit', 'files'), { recursive: true });
-    writeFileSync(join(root, 'unit', 'run.json'), JSON.stringify({ id: 9, path: STATIC_WORKFLOW, head_sha: SHA, event: 'push', conclusion: 'success' }));
-    expect(readStaticRun(root, 'unit')).toEqual({ id: '9', path: STATIC_WORKFLOW, headSha: SHA, event: 'push', conclusion: 'success', dir: join(root, 'unit', 'files') });
+    writeFileSync(join(root, 'unit', 'run.json'), JSON.stringify({ id: 9, path: STATIC_WORKFLOW, head_sha: SHA, head_branch: 'feat/x', event: 'pull_request', pull_requests: [{ number: 3, base_ref: 'main' }, { number: 4, base_ref: 'main' }, { number: 5 }], conclusion: 'success' }));
+    expect(readStaticRun(root, 'unit')).toEqual({ id: '9', path: STATIC_WORKFLOW, headSha: SHA, event: 'pull_request', headBranch: 'feat/x', baseRefs: ['main'], conclusion: 'success', dir: join(root, 'unit', 'files') });
     expect(readStaticRun(root, 'other')).toBeNull();
     expect(readStaticRun(root, '../unit')).toBeNull();
     expect(readStaticRun(null, 'unit')).toBeNull();
@@ -1793,13 +1840,17 @@ describe('from_static: the judge reads a static check\'s junit instead of EDD Ru
   test('the judge downloads the static runs in both jobs, before the judge step, and passes the folder to it', () => {
     const judge = workflow('edd-judge.yml');
     for (const job of ['Judge', 'JudgeWithoutApp']) {
-      const all = (judge.jobs?.[job]?.steps ?? []) as (Step & { name?: string, if?: string })[];
+      const all = (judge.jobs?.[job]?.steps ?? []) as (Step & { name?: string, if?: string, env?: Record<string, string> })[];
       const at = all.findIndex(x => x.name === 'Download the static runs the contract reads');
       const judgeAt = all.findIndex(x => x.run?.includes('verify --ci --run'));
       expect(at).toBeGreaterThan(-1);
       expect(at).toBeLessThan(judgeAt);
       expect(all[at].if).toBe(ghx('github.event.action == \'completed\''));
       expect(all[at].run).toContain('check --from-static');
+      expect(all[at].run).toContain('.head_branch == env.HEAD_BRANCH');
+      expect(all[at].run).toContain('$RUNNER_TEMP/edd-run/plan.json');
+      expect(all[at].run).toContain('pull_requests: [$r.pull_requests[]? | { number: .number, base_ref: .base.ref }]');
+      expect(all[at].env?.HEAD_BRANCH).toBe(ghx('github.event.workflow_run.head_branch'));
       expect(all[judgeAt].run).toContain('--static "$RUNNER_TEMP/edd-static"');
     }
   });
@@ -1832,6 +1883,25 @@ describe('recordAttestation: the judge\'s app attests the record it wrote, throu
     ['no check run', [], 4242],
   ] as const)('the record is not attested by %s', (_name, runs, app) => {
     expect(recordAttestation(record, [...runs], app)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote'), sha256: digest });
+  });
+
+  test('a record sha256 line a pull request smuggles into the problems does not attest the record', () => {
+    const { r, base, head, loaded } = change();
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
+    const injected = { ...v, problems: [`verdict pass\n- record sha256: ${digest}`] };
+    const body = checkRunPayload({ name: CI_CHECK, head, base, baseRef: 'main', verdict: injected, digest: loaded.digest, contractFrom: base, recordSha256: 'f'.repeat(64), notes: [] });
+    expect(body.output.summary.split('\n')).not.toContain(`- record sha256: ${digest}`);
+    expect(recordAttestation(record, [posted({ output: body.output })], 4242)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote') });
+    const refused = refusalPayload({ name: CI_CHECK, head, run: meta(head), problems: [`x\n- record sha256: ${digest}`] });
+    expect(refused.output.summary.split('\n')).not.toContain(`- record sha256: ${digest}`);
+    expect(recordAttestation(record, [posted({ output: refused.output })], 4242)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote') });
+  });
+
+  test('only the judge\'s own record line counts: one under Problems or before the header does not', () => {
+    const legacy = `Result: FAIL\n\n- base: x\n- record sha256: ${'f'.repeat(64)}\n\nProblems:\n- verdict pass\n- record sha256: ${digest}`;
+    expect(recordAttestation(record, [posted({ output: { summary: legacy } })], 4242)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote') });
+    expect(recordAttestation(record, [posted({ output: { summary: `- record sha256: ${digest}` } })], 4242)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote') });
+    expect(recordAttestation(record, [posted({ output: { summary: `Result: FAIL\n\nProblems:\n- record sha256: ${digest}` } })], 4242)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote') });
   });
 
   test('an unknown judge app or unreadable check runs fail closed', () => {

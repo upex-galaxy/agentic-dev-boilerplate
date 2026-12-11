@@ -591,11 +591,11 @@ describe('edd verify --ci on a promotion (verified per hop)', () => {
 
 const JUDGE_APP = 4242;
 
-interface Judged { app?: number, conclusion?: string, status?: string, patch?: string, digest?: string, id?: number, name?: string }
+interface Judged { app?: number, conclusion?: string, status?: string, patch?: string, digest?: string, id?: number, name?: string, baseRef?: string }
 
 function judgeRun(w: World, merge: string, over: Judged = {}): ListedCheckRun {
   const [p1, p2] = w.r.git('rev-list', '--parents', '-n', '1', merge).split(/\s+/).slice(1);
-  const summary = [`Result: PASS for ${p2}`, '', `- base: ${p1}`, `- patch id: ${over.patch ?? patchId(w.r.dir, p1, p2)}`, `- contract: ${over.digest ?? w.loaded.digest} read from main tip ${p1}`].join('\n');
+  const summary = [`Result: PASS for ${p2}`, '', `- base: ${p1}`, `- base ref: ${over.baseRef ?? 'staging'}`, `- patch id: ${over.patch ?? patchId(w.r.dir, p1, p2)}`, `- contract: ${over.digest ?? w.loaded.digest} read from main tip ${p1}`].join('\n');
   return { id: over.id ?? 10, name: over.name ?? 'edd/evidence', app: { id: over.app ?? JUDGE_APP, slug: 'upex-edd-judge' }, status: over.status ?? 'completed', conclusion: over.conclusion ?? 'success', output: { title: 'PASS', summary, text: '' } };
 }
 
@@ -625,6 +625,7 @@ describe('verify --promote: a hop judged in CI counts through the judge app\'s c
     ['a failed verdict', { conclusion: 'failure' }, /is failure, not success/],
     ['a check still in progress', { status: 'in_progress', conclusion: '' }, /is in_progress, not success/],
     ['a check of another name', { name: 'edd/evidence (push)' }, /no edd\/evidence check run/],
+    ['judged for another base branch', { baseRef: 'main' }, /was judged for the base main, the hop merges into staging/],
   ] as const)('a hop with no evidence commit is refused when its check run is %s', (_name, over, why) => {
     const w = world();
     const merges = threePrs(w, null, false);
@@ -661,7 +662,17 @@ describe('verify --promote: a hop judged in CI counts through the judge app\'s c
     expect(verifyPromotion(input(w, judged(w, merges[1], [...runs].reverse().map((r, i) => ({ ...r, id: i === 0 ? 5 : 9 }))))).ok).toBe(true);
   });
 
+  test('judgedHop refuses a check run that names no base ref', () => {
+    const w = world();
+    const merges = threePrs(w, null, false);
+    const run = judgeRun(w, merges[1]);
+    const bare = { ...run, output: { ...run.output, summary: (run.output?.summary ?? '').replace(/^- base ref: .*\n/m, '') } };
+    const v = verifyPromotion(input(w, judged(w, merges[1], [bare])));
+    expect(v.ok).toBe(false);
+    expect(v.problems.join('\n')).toContain('was judged for the base none');
+  });
+
   test('judgedHop refuses a hop whose patch id is not a sha', () => {
-    expect(judgedHop([], JUDGE_APP, 'a'.repeat(40), 'unknown', 'sha256:x')).toEqual({ problem: expect.stringContaining('patch id of the hop is unknown') });
+    expect(judgedHop([], JUDGE_APP, 'a'.repeat(40), 'staging', 'unknown', 'sha256:x')).toEqual({ problem: expect.stringContaining('patch id of the hop is unknown') });
   });
 });

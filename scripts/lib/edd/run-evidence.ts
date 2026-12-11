@@ -10,6 +10,7 @@ import { sha256 } from './contract.ts';
 import { fileDepth, globMatch } from './depth.ts';
 import { changedFiles, git, isCommit, isZeroOid, mergeBase, rangeCount } from './git.ts';
 import { DiffTooLarge, MAX_DIFF_BYTES, patchId } from './patch-id.ts';
+import { scrubLine } from './record.ts';
 import { isTestFile } from './test-discovery.ts';
 import { changeDepthWithKeys, findEvidenceCommit, MAX_COMMITS, pairCoverage, pairKey } from './verify.ts';
 
@@ -21,7 +22,8 @@ export const RUN_CHECKS_DIR = 'checks';
 export const STATIC_WORKFLOW = '.github/workflows/contract-checks.yml';
 export const STATIC_RUN_FILE = 'run.json';
 export const STATIC_FILES_DIR = 'files';
-export const RUNNER_FILES = [RUN_WORKFLOW, '.github/workflows/edd-judge.yml', '.github/workflows/evidence.yml', 'scripts/edd.ts', 'scripts/git-policy.ts', 'scripts/lib/edd/**', '**/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', '**/tsconfig*.json'];
+const RECORD_LINE = '- record sha256: ';
+export const RUNNER_FILES = [RUN_WORKFLOW, '.github/workflows/edd-judge.yml', '.github/workflows/evidence.yml', STATIC_WORKFLOW, 'scripts/edd.ts', 'scripts/git-policy.ts', 'scripts/lib/edd/**', '**/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', '**/tsconfig*.json'];
 export const JUDGE = 'edd-judge';
 export const CI_CHECK = 'edd/evidence';
 export const CI_PUSH_CHECK = 'edd/evidence (push)';
@@ -206,7 +208,18 @@ export function readStaticRun(root: string | null, id: string): StaticRun | null
   catch { return null; }
   if (o === null || typeof o !== 'object' || !str(o.path) || !str(o.head_sha) || !str(o.event) || (typeof o.id !== 'string' && typeof o.id !== 'number')) { return null; }
   const files = join(root, id, STATIC_FILES_DIR);
-  return { id: String(o.id), path: o.path, headSha: o.head_sha, event: o.event, conclusion: typeof o.conclusion === 'string' && o.conclusion !== '' ? String(o.conclusion) : null, dir: existsSync(files) ? files : null };
+  const prs = Array.isArray(o.pull_requests) ? o.pull_requests as unknown[] : [];
+  const baseRefs = [...new Set(prs.map(p => (p !== null && typeof p === 'object' ? (p as Record<string, unknown>).base_ref : null)).filter(str))];
+  return { id: String(o.id), path: o.path, headSha: o.head_sha, event: o.event, headBranch: str(o.head_branch) ? o.head_branch : null, baseRefs, conclusion: typeof o.conclusion === 'string' && o.conclusion !== '' ? String(o.conclusion) : null, dir: existsSync(files) ? files : null };
+}
+
+function bindingProblem(s: StaticRun, b: StaticBinding | undefined, event: string): string | null {
+  if (b === undefined) { return `the judge named no branch or base to bind the static run ${s.id} to: refused`; }
+  if (b.headBranch === null || s.headBranch !== b.headBranch) { return `the static run ${s.id} ran on the branch ${s.headBranch ?? 'none'}, EDD Run on ${b.headBranch ?? 'none'}`; }
+  if (event !== 'pull_request') { return null; }
+  if (b.baseRefs.length !== 1) { return `the open pull requests with this head target ${b.baseRefs.length} base branches (${b.baseRefs.join(', ') || 'none'}), and a run of ${STATIC_WORKFLOW} does not name the pull request that started it, so it cannot be bound to the base ${b.baseRef ?? 'none'}: refused, keep one base per head`; }
+  if (s.baseRefs.length > 0 && (b.baseRef === null || !s.baseRefs.includes(b.baseRef))) { return `the static run ${s.id} ran for the base ${s.baseRefs.join(', ')}, the judgement is for ${b.baseRef ?? 'no base'}`; }
+  return null;
 }
 
 function isStaticWorkflow(path: string): boolean {
@@ -224,6 +237,8 @@ function staticProblems(input: RunEvidenceInput, v: RunVerdict, pairs: CheckEnv[
     if (!isStaticWorkflow(s.path)) { out.push(`${at}: the static run ${s.id} came from ${s.path || 'an unnamed workflow'}, not ${STATIC_WORKFLOW}`); continue; }
     if (s.headSha !== head) { out.push(`${at}: the static run ${s.id} is of ${s.headSha.slice(0, 12)}, the judged head is ${head.slice(0, 12)}`); continue; }
     if (s.event !== run.event) { out.push(`${at}: the static run ${s.id} ran on ${s.event}, EDD Run on ${run.event}`); continue; }
+    const unbound = bindingProblem(s, input.staticBinding, run.event);
+    if (unbound !== null) { out.push(`${at}: ${unbound}`); continue; }
     if (s.conclusion !== 'success') { out.push(`${at}: the ${sid} job of the static run ${s.id} ended ${s.conclusion ?? 'without a conclusion'}`); }
     if (s.dir === null || !existsSync(s.dir)) { out.push(`${at}: the static run ${s.id} left no artifact for ${sid}`); continue; }
     const links = linksIn(s.dir);
@@ -251,7 +266,8 @@ export function runnerFilesChanged(files: string[]): string[] {
 }
 
 export interface RunMeta { id: string, attempt: number, path: string, event: string, headSha: string }
-export interface StaticRun { id: string, path: string, headSha: string, event: string, conclusion: string | null, dir: string | null }
+export interface StaticRun { id: string, path: string, headSha: string, event: string, headBranch: string | null, baseRefs: string[], conclusion: string | null, dir: string | null }
+export interface StaticBinding { headBranch: string | null, baseRef: string | null, baseRefs: string[] }
 export interface RunEvidenceInput {
   cwd: string
   base: string
@@ -260,6 +276,7 @@ export interface RunEvidenceInput {
   dir: string | null
   run: RunMeta
   statics?: (id: string) => StaticRun | null
+  staticBinding?: StaticBinding
   exists?: (file: string) => boolean
   limits?: { commits?: number, diffBytes?: number, artifact?: ArtifactLimits }
 }
@@ -617,15 +634,23 @@ export function judgedRef(c: ListedCheckRun): string | null {
   return m ? m[1] : null;
 }
 
+export function judgedRecord(summary: string): string | null {
+  const lines = summary.split('\n');
+  if (!lines[0]?.startsWith('Result: ') || lines[1] !== '') { return null; }
+  for (let i = 2; i < lines.length && lines[i].startsWith('- '); i++) {
+    if (lines[i].startsWith(RECORD_LINE)) { return lines[i].slice(RECORD_LINE.length); }
+  }
+  return null;
+}
+
 export type RecordAttestation = { checkRun: number, name: string, sha256: string } | { problem: string, sha256: string };
 
 export function recordAttestation(bytes: Uint8Array | string, runs: ListedCheckRun[] | null, judgeApp: number | null): RecordAttestation {
   const digest = sha256(bytes);
   if (judgeApp === null) { return { problem: `the judge's app id is unknown (${JUDGE_APP_ENV} is not set and no rule binds ${CI_CHECK}), so no check run can attest the record: a check of any other app proves nothing`, sha256: digest }; }
   if (runs === null) { return { problem: 'the check runs of the record\'s subject could not be read', sha256: digest }; }
-  const line = `- record sha256: ${digest}`;
   const match = runs
-    .filter(r => (r?.name === CI_CHECK || r?.name === CI_PUSH_CHECK) && r.app?.id === judgeApp && typeof r.id === 'number' && r.status === 'completed' && (r.output?.summary ?? '').split('\n').includes(line))
+    .filter(r => (r?.name === CI_CHECK || r?.name === CI_PUSH_CHECK) && r.app?.id === judgeApp && typeof r.id === 'number' && r.status === 'completed' && judgedRecord(r.output?.summary ?? '') === digest)
     .sort((a, b) => (b.id ?? 0) - (a.id ?? 0))[0];
   if (match === undefined) { return { problem: `no completed ${CI_CHECK} or ${CI_PUSH_CHECK} check run of the judge's app ${judgeApp} on the record's subject names record sha256 ${digest}: the record is not the one the judge wrote`, sha256: digest }; }
   return { checkRun: match.id as number, name: match.name as string, sha256: digest };
@@ -736,7 +761,7 @@ export function refusalPayload(input: { name: string, head: string, run: RunMeta
     `Result: FAIL for ${input.head}: the default branch's ${JUDGE} refused to judge EDD Run ${input.run.id} attempt ${input.run.attempt}, so no earlier result stands.`,
     '',
     'Problems:',
-    ...input.problems.map(p => `- ${p}`),
+    ...input.problems.map(p => `- ${scrubLine(p)}`),
   ];
   return {
     name: input.name,
@@ -764,14 +789,14 @@ export function checkRunPayload(input: { name: string, head: string, base: strin
     `- source: ${v.source}`,
     `- from CI: ${v.fromCi.length > 0 ? v.fromCi.join(', ') : 'none'}`,
     `- from the signed evidence commit: ${v.fromSigned.length > 0 ? `${v.fromSigned.join(', ')} (checks CI cannot run yet)` : 'none'}`,
-    `- record sha256: ${input.recordSha256}`,
+    `${RECORD_LINE}${input.recordSha256}`,
     `- identity: ${input.identity === 'actions' ? NOT_FORGERY_PROOF : 'posted by the judge\'s GitHub App, which a pull request cannot act as'}`,
     `- runner files changed: ${v.runnerFiles.length > 0 ? v.runnerFiles.join(', ') : 'none'}`,
     `- review: ${v.review ?? 'not required by the delivery skill at this depth'}`,
     ...v.skipped.map(x => `- skipped: ${x}`),
     ...v.fullRuns.map(x => `- full run: ${x}`),
   ];
-  if (v.problems.length > 0) { lines.push('', 'Problems:', ...v.problems.map(p => `- ${p}`)); }
+  if (v.problems.length > 0) { lines.push('', 'Problems:', ...v.problems.map(p => `- ${scrubLine(p)}`)); }
   const checks = v.checks.map(c => `- ${c.id}/${c.env}: ${c.verdict}${c.claim ? `, ${c.claim}` : ''}`);
   const text = [...(checks.length > 0 ? ['Checks:', ...checks, ''] : []), ...(input.notes.length > 0 ? ['Notes:', ...input.notes.map(n => `- ${n}`), ''] : []), 'What this proves: CI ran the checks the base contract requires on this head and the default branch\'s code judged their output. PR code can forge its own junit; it cannot choose the verdict, the required list or the run they came from.', ...(input.identity === 'actions' ? [`Not forgery-proof: ${NOT_FORGERY_PROOF}. Set up the judge's GitHub App to make it so.`] : [])];
   return {

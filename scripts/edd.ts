@@ -1235,6 +1235,7 @@ function judgeCiRun(): number {
         dir,
         run: ctx.run,
         statics: id => readStaticRun(flag('--static'), id),
+        staticBinding: { headBranch: wr?.head_branch ?? null, baseRef: ctx.event === 'pull_request' ? j.branch : null, baseRefs: ctx.event === 'pull_request' ? [...new Set(ctx.prs.map(p => p.base.ref))] : [] },
         signed: cover => verifyAgentic({ cwd: CWD, base: j.base, head, loaded: j.loaded, allowedSigners: signersAt(CWD, j.source), untouchedCopy: copy, cover }),
       });
       const rec = record({ sha: head, base: j.base, branch: ctx.event === 'pull_request' ? null : j.branch, repo, remoteRef: `refs/heads/${j.branch}`, flow: j.flow, where: 'ci', loaded: j.loaded, read: refReader(CWD, trusted), agentic: verdict, statics: [], ready: null, touches: touches(changedFiles(CWD, j.base, head), j.loaded, j.base, head), problems: [] });
