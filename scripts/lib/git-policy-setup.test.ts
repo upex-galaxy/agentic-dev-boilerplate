@@ -1066,7 +1066,7 @@ describe('new projects get the core contract; a chosen contract is kept', () => 
     const h = harness({ text: FRESH.replace(/\nevidence:\n[\s\S]*$/, '\n'), slug: null, files: { 'package.json': PKG } });
     expect(await runSetup(h.deps, PRESET)).toBe(0);
     expect(h.written[0]).toContain('      paths:\n        - \'app/**\'\n        - \'components/**\'\n        - \'lib/**\'\n        - \'pages/**\'\n        - \'server/**\'\n        - \'src/**\'\n        - \'tests/**\'\n        - middleware.ts\n        - \'supabase/migrations/**\'\n');
-    expect(h.written[0]).toContain('    - { id: format, cmd: bun run format:check, where: [pre-push, ci] }\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }\n    - { id: unit, cmd: bun run test, where: [pre-push, ci] }\n');
+    expect(h.written[0]).toContain('    - { id: format, cmd: bun run format:check, where: [pre-push, ci] }\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n    - { id: types, cmd: bun run types:check, where: [ci] }\n    - { id: unit, cmd: bun run test, where: [ci] }\n');
     expect(loadContract(reader(h.written[0]), 'test').shape).toBe('core');
   });
 
@@ -1131,8 +1131,8 @@ describe('defaultStatic: projects without a template block', () => {
   const read = (scripts: Record<string, string>) => (p: string): string | null => (p === 'package.json' ? JSON.stringify({ scripts }) : null);
 
   test('a test script maps to unit; test:unit and unit win over it', () => {
-    expect(defaultStatic(read({ test: 'bun test' }))).toEqual([{ id: 'unit', cmd: 'bun run test', where: ['pre-push', 'ci'] }]);
-    expect(defaultStatic(read({ 'test': 'bun test', 'test:unit': 'bun test src' }))).toEqual([{ id: 'unit', cmd: 'bun run test:unit', where: ['pre-push', 'ci'] }]);
+    expect(defaultStatic(read({ test: 'bun test' }))).toEqual([{ id: 'unit', cmd: 'bun run test', where: ['ci'] }]);
+    expect(defaultStatic(read({ 'test': 'bun test', 'test:unit': 'bun test src' }))).toEqual([{ id: 'unit', cmd: 'bun run test:unit', where: ['ci'] }]);
   });
 
   test('a test script that runs playwright is not taken as unit', () => {

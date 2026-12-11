@@ -44,7 +44,7 @@ Never rewrite pushed history (rebase or amend on pushed commits), never force-pu
 
 ## 6. Quality verification
 
-After code changes, verify in this order: tests, then types, then lint. Run all three; skip none. The evidence gate is where verification is enforced: `bun run edd gate` re-runs the contract's pre-push checks before a push under policy `evidence`, and CI re-checks every PR (the `edd/evidence` check) and, when the base policy is `evidence`, every push to a protected branch (`edd/evidence (push)`, which detects after the push and blocks nothing). A green local run is not a delivery: the gate's verdict is (`bun run edd gate`, the `edd/evidence` check).
+After code changes, verify in this order: tests, then types, then lint. Run all three; skip none. The evidence gate is where verification is enforced: `bun run edd gate` re-runs the contract's pre-push checks before a push under policy `evidence`, and CI re-checks every PR (the `edd/evidence` check) and, when the base policy is `evidence` or `allowed`, every push to a protected branch (`edd/evidence (push)`, which detects after the push and blocks nothing). A green local run is not a delivery: the gate's verdict is (`bun run edd gate`, the `edd/evidence` check).
 
 ## 7. File operations
 
