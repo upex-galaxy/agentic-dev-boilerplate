@@ -27,6 +27,7 @@ import { parseEnvFile } from './install';
 import { reincludeAgenticStore } from './lib/adopt-gitignore.ts';
 import { checkAgentCompatibility, repairAgentSurfaces, SHADOWING_COMMANDS_BACKUP_DIR, SKILLS_ALIAS_DEFERRED_MARKER } from './lib/agent-compatibility.ts';
 import { applyInsertions, changedDefaults, describeChangedDefault, isMaintainerCopy, isSchemaOwner, planInsertions, projectDelta, SCHEMA_FILE, SCHEMA_SOURCE } from './lib/agents-schema.ts';
+import { applyEddWorkflowPlan, EDD_WORKFLOW_FILES, eddWorkflowFindings, planEddWorkflowRefresh, readEddWorkflowVersions } from './lib/edd-workflow-versions.ts';
 import { declaredHarnesses, isUnderAny, unusedHarnessPaths } from './lib/harness-selection.ts';
 import { collectUpstreamOwned, writeUpstreamOwned } from './lib/tooling-scope.ts';
 import * as tui from './lib/tui';
@@ -152,7 +153,7 @@ const AGENTS_ROOT_FILES = [...AGENTS_FRAMEWORK_FILES, ...AGENTS_BOOTSTRAP_FILES]
 const CODEX_FRAMEWORK_FILES = ['hooks.json'];
 const PI_ADAPTER_FILES = ['agentic-dev.js'];
 const PI_CONFIG_FILES = ['mcp.json'];
-export const EDD_WORKFLOW_FILES = ['edd-run.yml', 'edd-judge.yml', 'evidence.yml', 'contract-checks.yml', 'edd-promotion.yml'];
+export { EDD_WORKFLOW_FILES };
 const CLAUDE_ROOT_CONFIG_FILES = ['settings.json'];
 // The gitignored files a Claude Code or Codex-managed worktree copies in.
 const WORKTREE_INCLUDE_FILES = ['.worktreeinclude'];
@@ -499,6 +500,13 @@ REPORTE DE PARIDAD (al final de cada corrida, incluido --dry-run):
   se comparan solo por estructura: fila "informational" cuando upstream agrego
   claves, ninguna fila por valores distintos. Las claves de package.json que
   se mantienen locales ganan una fila cada una.
+  Los workflows de EDD (.github/workflows: ${EDD_WORKFLOW_FILES.join(', ')})
+  se actualizan solos cuando la copia del proyecto es una version upstream sin
+  editar (lista en cli/lib/edd-workflow-versions.json); uno que falta se
+  entrega; uno editado se conserva con una fila que dice como tomar upstream;
+  una ruta en updater.protected_paths nunca se toca. El environment
+  edd-judge, las variables y el secreto de la GitHub App del juez son del
+  proyecto: bun sync no toca la configuracion de GitHub (ver INSTALLER.md).
   Una corrida que no aplica nada deja el arbol byte-identico (el lock no se
   reescribe solo para cambiar la fecha). Un abort (arbol sucio, lock corrupto,
   clone fallido, migracion o self-update rechazados, o un worktree enlazado en
@@ -760,8 +768,9 @@ interface RunFacts {
   /** `--adopt` only: the app's `.gitignore` hid the agentic store; what this run appended to re-include it. */
   reinclude: ReincludeOutcome | null
   parity: { findings: ParityFinding[], report: ParityReport } | null
+  eddWorkflows: Omit<ParityFinding, 'id'>[]
 }
-const runFacts: RunFacts = { compat: null, envNewKeys: [], migration: null, migrationPlanned: false, aliasDeferred: false, shadowingCommandsMoved: [], gates: [], gatesSkippedReason: null, promptKept: false, pbiCache: null, allowListAdded: [], denyListAdded: [], denyListDeclined: [], hooksAdded: [], hooksDeclined: [], hooksSkipped: [], settingsDuplicatesFolded: [], doctrineDebt: null, adopt: null, reinclude: null, parity: null };
+const runFacts: RunFacts = { compat: null, envNewKeys: [], migration: null, migrationPlanned: false, aliasDeferred: false, shadowingCommandsMoved: [], gates: [], gatesSkippedReason: null, promptKept: false, pbiCache: null, allowListAdded: [], denyListAdded: [], denyListDeclined: [], hooksAdded: [], hooksDeclined: [], hooksSkipped: [], settingsDuplicatesFolded: [], doctrineDebt: null, adopt: null, reinclude: null, parity: null, eddWorkflows: [] };
 
 // --- ENV-VAR DRIFT DETECTION (afterApply hook) ---
 /**
@@ -1146,11 +1155,29 @@ export function eddWorkflowsDelivered(summary: Pick<RunSummary, 'applied'>): str
   return summary.applied.map(a => a.entry.path).filter(p => wanted.has(p));
 }
 
-function makeEddWorkflowsHook(sink: ReportSink): (summary: RunSummary) => Promise<void> {
+function makeEddWorkflowsHook(sink: ReportSink, dryRun: boolean, watchlist: readonly ProtectedWatchEntry[]): (summary: RunSummary) => Promise<void> {
   return async (summary: RunSummary): Promise<void> => {
-    for (const p of eddWorkflowsDelivered(summary)) {
-      sink.step(`EDD: delivered ${p} because it was missing; bun sync never overwrites it once it exists.`);
+    const root = process.cwd();
+    const plan = planEddWorkflowRefresh({
+      root,
+      upstreamDir: UPSTREAM_DIR,
+      files: EDD_WORKFLOW_FILES,
+      protectedPaths: watchlist.map(e => e.path),
+      versions: readEddWorkflowVersions(UPSTREAM_DIR),
+    });
+    if (!dryRun) { applyEddWorkflowPlan(plan, root, UPSTREAM_DIR); }
+    const prefix = dryRun ? '[dry-run] ' : '';
+    const delivered = [...new Set([...eddWorkflowsDelivered(summary), ...plan.filter(e => e.action === 'missing').map(e => e.path)])];
+    for (const p of delivered) {
+      sink.step(`${prefix}EDD: ${p} ${dryRun ? 'se entregaría' : 'entregado'} porque faltaba.`);
     }
+    for (const e of plan.filter(entry => entry.action === 'refresh')) {
+      sink.step(`${prefix}EDD: ${e.path} ${dryRun ? 'se actualizaría' : 'actualizado'} a upstream (la copia era una versión upstream sin editar).`);
+    }
+    for (const e of plan.filter(entry => entry.action === 'edited')) {
+      sink.warn(`EDD: ${e.path} tiene ediciones locales: se conserva; fila en el reporte de paridad.`);
+    }
+    runFacts.eddWorkflows = eddWorkflowFindings(plan, delivered, root, UPSTREAM_DIR);
   };
 }
 
@@ -1699,6 +1726,7 @@ function makeParityHook(sink: ReportSink, priorLockSha: string, dryRun: boolean,
       doctrineDebt: runFacts.doctrineDebt,
       doctrineFile: DOCTRINE_FILE,
       ruleLines: ruleLinesFinding(cwd, UPSTREAM_DIR),
+      eddWorkflows: runFacts.eddWorkflows,
     });
     const report = renderParityReport(findings, {
       templateRepo: TEMPLATE_REPO,
@@ -2381,6 +2409,7 @@ async function main(): Promise<void> {
             async () => { runFacts.doctrineDebt = runDoctrineLedger(process.cwd(), UPSTREAM_DIR, { dryRun: true }); },
             // Read-only detection so the preview's table matches the real run's.
             makePbiCacheMigrationHook({ promptOutPath: path.join(process.cwd(), PBI_MIGRATION_PROMPT_PATH), dryRun: true }, sink, (fact) => { runFacts.pbiCache = fact; }),
+            makeEddWorkflowsHook(sink, true, watchlist),
             makeParityHook(sink, priorLockSha, true, watchlist, adoptedRepo),
           )
         : composeHooks(
@@ -2397,7 +2426,7 @@ async function main(): Promise<void> {
             // Alias next: a Claude Code session opened right after
             // the sync must already resolve skills through `.claude/skills`.
             makeAgentCompatibilityHook(sink),
-            makeEddWorkflowsHook(sink),
+            makeEddWorkflowsHook(sink, false, watchlist),
             // Before the gates: `instructions:check` reads `agent-project.md`'s frontmatter.
             makeProjectInstructionsHook(sink, false),
             makeGatesHook(sink, !parsed.noGates, adoptedRepo, parsed.adopt),

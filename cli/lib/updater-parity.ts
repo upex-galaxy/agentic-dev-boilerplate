@@ -224,6 +224,7 @@ export interface ParityInput {
   contextMaps?: MapStatus[]
   /** Disk-profile lines in the project's skills and instructions; defaults to scanning `root` (`browserProfileDrift`). */
   browserProfileSites?: BrowserProfileSite[]
+  eddWorkflows?: Omit<ParityFinding, 'id'>[]
   /** `bun sync --adopt` only: the rows `runAdopt` built (`./updater-adopt.ts`), listed before the git-strategy row. */
   adoptFindings?: Omit<ParityFinding, 'id'>[]
   /**
@@ -1722,6 +1723,8 @@ export function collectParityFindings(input: ParityInput): ParityFinding[] {
       blocking: false,
     });
   }
+
+  findings.push(...(input.eddWorkflows ?? []));
 
   // 6. Env keys upstream documents and the project lacks.
   if (input.envNewKeys.length > 0) {
