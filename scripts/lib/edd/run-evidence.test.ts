@@ -1010,7 +1010,13 @@ describe('a run that ends without a verdict never leaves a stale pass', () => {
       { id: 2, external_id: 'edd-run:45:1', app: APP, status: 'in_progress' },
       { id: 3, external_id: 'edd-run:50:1', app: APP, status: 'in_progress' },
     ];
-    const editRun = (k: RunKey): boolean => k.id === 50;
+    const runs: Record<string, { state: RunState, jobs: { conclusion: string | null }[] }> = {
+      45: { state: { status: 'in_progress', conclusion: null }, jobs: [{ conclusion: 'success' }, { conclusion: null }] },
+      50: { state: { status: 'completed', conclusion: 'skipped' }, jobs: [{ conclusion: 'skipped' }, { conclusion: 'skipped' }] },
+    };
+    const editRun = judgesNothingVia(id => runs[id]?.state ?? null, id => runs[id]?.jobs ?? null);
+    const cancelledEdit = judgesNothingVia(id => (id === '50' ? { status: 'completed', conclusion: 'cancelled' } : runs[id]?.state ?? null), id => runs[id]?.jobs ?? null);
+    const timedOutEdit = judgesNothingVia(id => (id === '50' ? { status: 'completed', conclusion: 'timed_out' } : runs[id]?.state ?? null), id => runs[id]?.jobs ?? null);
     const verdict45: ListedCheckRun = { ...judged(45, 'success', TIP), id: 4 };
 
     test('the completed judge of 45 posts its verdict: the mark of a newer run that judges nothing does not make it stale', () => {
@@ -1018,6 +1024,13 @@ describe('a run that ends without a verdict never leaves a stale pass', () => {
       expect(newerJudgement(marks, RUN45, 'app', 99, editRun)).toBeNull();
       expect(newerJudgement([...marks, { id: 5, external_id: 'edd-run:50:1', app: APP, status: 'completed', conclusion: 'failure' }], RUN45, 'app', 99, editRun)).toBeNull();
       expect(newerJudgement([...marks, { id: 5, external_id: 'edd-run:60:1', app: APP, status: 'in_progress' }], RUN45, 'app', 99, editRun)).toBe('EDD Run 60 attempt 1 marked this head in progress after this run');
+    });
+
+    test('a newer run cancelled or timed out with every job skipped is not edit-only: its mark still makes the older verdict stale', () => {
+      expect(editRun({ id: 50, attempt: 1 })).toBe(true);
+      expect(editRun({ id: 45, attempt: 1 })).toBe(false);
+      expect(newerJudgement(marks, RUN45, 'app', 99, cancelledEdit)).toBe('EDD Run 50 attempt 1 marked this head in progress after this run');
+      expect(newerJudgement(marks, RUN45, 'app', 99, timedOutEdit)).toBe('EDD Run 50 attempt 1 marked this head in progress after this run');
     });
 
     test('after 45 posted, the judge of 50 restores the verdict of 45', () => {
