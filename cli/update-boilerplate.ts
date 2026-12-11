@@ -152,7 +152,7 @@ const AGENTS_ROOT_FILES = [...AGENTS_FRAMEWORK_FILES, ...AGENTS_BOOTSTRAP_FILES]
 const CODEX_FRAMEWORK_FILES = ['hooks.json'];
 const PI_ADAPTER_FILES = ['agentic-dev.js'];
 const PI_CONFIG_FILES = ['mcp.json'];
-export const EDD_WORKFLOW_FILES = ['evidence.yml', 'evidence-push.yml', 'contract-checks.yml', 'edd-promotion.yml'];
+export const EDD_WORKFLOW_FILES = ['edd-run.yml', 'edd-judge.yml', 'evidence.yml', 'contract-checks.yml', 'edd-promotion.yml'];
 const CLAUDE_ROOT_CONFIG_FILES = ['settings.json'];
 // The gitignored files a Claude Code or Codex-managed worktree copies in.
 const WORKTREE_INCLUDE_FILES = ['.worktreeinclude'];

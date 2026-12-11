@@ -1,6 +1,10 @@
-# Tester recipe
+# Review recipe
 
-CI evidence posted by the judge's GitHub App is the default. On every pull request and push, EDD Run executes on the head the agentic checks the base contract requires (`bun run edd plan` lists them), and the judge, running the default branch's code, posts `edd/evidence` from that run. A delivery needs no local tester run and no signed commit. Contract and gate changes take the same path. Two jobs are left for a session other than the author: the review, which the delivery skill requires, and the signed evidence commit for the required checks CI cannot run yet. Delivery presets place the human (`continuous`: evidence only, agent merges; `semi-continuous`: stop before production for the owner's OK, then the agent merges; `team-review`: other humans approve each pull request on GitHub).
+CI evidence posted by the judge's GitHub App is the default. On every pull request and push, EDD Run executes on the head the agentic checks the base contract requires (`bun run edd plan` lists them), and the judge, running the default branch's code, posts `edd/evidence` from that run. A delivery needs no local tester run and no signed commit, and no heavy check runs on a person's machine: the pre-push gate runs only the static checks the contract marks `pre-push`. Contract and gate changes take the same path. Two jobs are left for a session other than the author: the review, which the delivery skill requires, and, rarely, the signed evidence commit for the required checks CI cannot run yet. Delivery presets place the human (`continuous`: evidence only, agent merges; `semi-continuous`: stop before production for the owner's OK, then the agent merges; `team-review`: other humans approve each pull request on GitHub).
+
+## Wait for `edd/evidence`
+
+The author pushes the branch and opens the PR; that is the whole agentic run on its side. Then it waits for `edd/evidence` on the PR head through the watcher (`waiting.md`): in progress while EDD Run runs, then the judge's verdict. A failure lists its problems in the check output: fix forward and push, and the next run is judged. A run that ends without a verdict (cancelled, timed out) leaves a failure too: re-run EDD Run. Under `direct_push_to_protected: evidence` a direct push goes through only when the base contract requires no agentic check for the range (`flows.md`, Flow 1); anything else takes this PR route and merges on green.
 
 ## Review (required by the skill, not by a status)
 
@@ -17,8 +21,8 @@ Only when the judge's output lists required checks under `from the signed eviden
 1. Run `bun run edd plan` and copy the command of each check CI cannot run exactly as it prints. Run it unchanged, so the runner writes the report into the check's artifact folder. Done when every required check has a folder with its artifacts.
 2. A check that fails on a lone timeout (a 5 s limit under machine load) is rerun once, as the whole check. A second failure is a result: report it.
 3. Attest with `bun run edd attest --tester <label> --verdict pass`, where `<label>` is `<author label>/tester`. For a `test-run` check the script writes `verdict.json` from the check's `junit.xml` (zero tests pass only where the check sets `allow_empty`). For a `screenshots` check it writes `verdict.json` with a manifest of the images the tool produced and their hashes. For any other kind (exploratory, api-calls), keep the real artifacts the tool produced, write no `verdict.json`, and report the check to the launcher as one the tool cannot attest yet, which decides. Done when attest creates the evidence commit, or the launcher has the report.
-4. Run `bun run edd verify`, then `bun run edd gate`. Done when the gate exits 0.
-5. Push or open the PR as `git_strategy.policy` says (`references/flows.md`).
+4. Run `bun run edd verify`. Done when it names only the checks CI cannot run as covered.
+5. Push the branch and open the PR (`flows.md`, Flow 2): the judge reads the signed commit for those checks and CI for the rest.
 6. On a fresh clone, run `bun run edd doctor --fix` before the push. It checks EDD readiness and creates the `.claude/skills` alias and `.session/evidence/artifacts/` folder.
 
 ## Never
