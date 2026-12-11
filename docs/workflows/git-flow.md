@@ -26,6 +26,8 @@ La AI genera código y lo commitea inteligentemente, pero **tú mantienes el con
 
 `meta.strategy_source` en el mismo bloque dice si alguien eligió la estrategia (`chosen`) o si es la heredada del template (`inherited`). Con `inherited`, `git-flow-master` ofrece correr **Strategy Setup** en el primer pedido de git: elige el flujo, crea las branches que necesita y escribe el bloque. Pedilo cuando quieras con "configura el flujo de git".
 
+En ese mismo paso, si nadie eligió el bloque `evidence` (falta, o sigue igual al del template), Strategy Setup lo reemplaza por el contrato core; un contrato que alguien eligió no se toca. El preset `continuous` suma los extras `delivery` y, solo con rama de integración, `branch-policy`. `promote-tiers` y `deployments` se piden aparte con `bun run git:policy setup --extras`. La tabla de extras está en `.agents/skills/edd/references/contract.md`.
+
 La política de protección declarada (`git_strategy.policy`) es una intención. Lo que el host realmente exige se verifica con `bun run git:policy verify`, que consulta las branch protections clásicas y los rulesets de GitHub.
 
 ---
