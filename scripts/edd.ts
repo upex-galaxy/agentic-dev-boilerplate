@@ -21,7 +21,7 @@ import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOi
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promoteJudgeApp, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
-import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
+import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, renderReady, scrubLine, writeRecord } from './lib/edd/record.ts';
 import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
@@ -88,15 +88,21 @@ const USAGE = `Usage: bun run edd <command>
            The contract comes from the default branch. Exit 0 verified or nothing to
            promote, 1 refused, 2 no branch_policy map (no promotion chain).
   verify --ci
-           CI verifier: reads the GitHub event as data, writes the record, the job
+           Legacy CI verifier of a signed evidence commit, which no shipped workflow
+           runs any more: reads the GitHub event as data, writes the record, the job
            summary and the PR comment.
+  verify --ci --ready
+           For evidence.yml (pull_request_target): refresh the pull request's ready
+           snapshot (threads, bot review, assignee, tracker link, title) in the
+           sticky comment. Judges nothing and posts no check. Exit 0.
   verify --ci --run <dir>
            CI judge (edd-judge.yml, workflow_run of EDD Run): reads the run named by
            the event and its downloaded artifact <dir> as data, judges it against
            the base contract (verifyRunEvidence; a signed evidence commit in the
            range is judged the legacy way), writes the record and the job summary,
-           and posts the shadow check through the Checks API on the head. Exit 0
-           pass, 1 fail or refused.
+           and posts edd/evidence (or edd/evidence (push)) through the Checks API on
+           the head. On the requested event it only marks edd/evidence in progress.
+           Exit 0 pass, 1 fail or refused.
   render [--pr] [<sha>]
            Print the record of <sha> (default HEAD) as the PR's ## Evidence block.
   prune [--days <n>] [--dry-run]
@@ -982,6 +988,23 @@ function verifyCi(): number {
   return rec.result === 'pass' ? 0 : 1;
 }
 
+function readyCi(): number {
+  const eventPath = process.env.GITHUB_EVENT_PATH;
+  if (!eventPath || process.env.GITHUB_EVENT_NAME !== 'pull_request_target') { return die('verify --ci --ready refreshes the ready snapshot of a pull_request_target event (run it in evidence.yml)'); }
+  const ev = JSON.parse(readFileSync(eventPath, 'utf8')) as { pull_request?: PullRequestEvent, repository?: { full_name?: string } };
+  const pr = ev.pull_request;
+  const repo = ev.repository?.full_name ?? null;
+  if (!pr || repo === null) { return die('the event carries no pull request or repository'); }
+  const trusted = resolveCommit(CWD, process.env.GITHUB_SHA ?? 'HEAD');
+  if (!trusted) { return die('the default branch commit of the checkout cannot be resolved'); }
+  const loaded = load(refReader(CWD, trusted), `default branch ${trusted}`);
+  const md = renderReady(readyState(pr, repo, loaded), CI_CHECK);
+  say(`edd ready: pull request #${pr.number}: ${md.split('\n').find(l => l.startsWith('Ready:')) ?? ''}`);
+  if (process.env.GITHUB_STEP_SUMMARY) { appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`); }
+  if (process.env.GH_TOKEN) { upsertComment(repo, pr.number, md); }
+  return 0;
+}
+
 function ghSend(args: string[], body: string, token?: string): unknown {
   const p = Bun.spawnSync(['gh', 'api', ...args, '--input', '-'], { cwd: CWD, stdin: Buffer.from(body), stdout: 'pipe', stderr: 'pipe', env: token === undefined ? process.env : { ...process.env, GH_TOKEN: token }, timeout: 60_000 });
   if (p.exitCode !== 0) {
@@ -1366,7 +1389,7 @@ async function main(): Promise<number> {
     case 'attest': return attest();
     case 'gate': return gate();
     case 'plan': return has('--promote') ? planPromote() : has('--json') ? planJson() : plan();
-    case 'verify': return has('--ci') ? (has('--run') ? judgeCi() : verifyCi()) : has('--promote') ? verifyPromote() : verifyLocal();
+    case 'verify': return has('--ci') ? (has('--run') ? judgeCi() : has('--ready') ? readyCi() : verifyCi()) : has('--promote') ? verifyPromote() : verifyLocal();
     case 'promote': return promote();
     case 'render': return render();
     case 'prune': return prune();

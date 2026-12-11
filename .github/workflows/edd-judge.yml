@@ -5,8 +5,8 @@
 # the result as a check run on the run's head commit: `edd/evidence` for a
 # pull request (the required check), `edd/evidence (push)` for a push to a
 # protected branch (detection after the push, never a gate). This judge is the
-# only producer of both names; evidence.yml and evidence-push.yml post theirs
-# as `edd/evidence (legacy)` and `edd/evidence (legacy push)`.
+# only producer of both names; no other workflow posts a check whose name
+# starts with `edd/evidence`.
 #
 # IDENTITY. Two jobs, exactly one runs, chosen by the repository variable
 # EDD_APP_CLIENT_ID. When it is set, `Judge` posts with a token of the judge's

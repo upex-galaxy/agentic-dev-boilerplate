@@ -12,6 +12,7 @@ import { AGENTIC_SCHEMA, evidenceMessage } from './attest.ts';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
+import { renderReady } from './record.ts';
 import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgeIdentity, judgeRange, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, LEGACY_PUSH_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
@@ -383,8 +384,24 @@ describe('the legacy sticky comment', () => {
     expect(out).toContain('**Result: FAIL** for x');
   });
 
-  test('the legacy workflow keeps its (legacy) check name', () => {
-    expect(readFileSync(join(WORKFLOWS, 'evidence.yml'), 'utf8')).toContain(`name: ${LEGACY_CHECK}`);
+  test('the ready refresh keeps the marker, so it replaces the old sticky comment in place, and points to the judge', () => {
+    const md = renderReady({ threads_open: 0, bot_review: 'n/a', assignee: true, tracker_link: true, title_ok: true }, CI_CHECK);
+    expect(md.startsWith('<!-- edd-evidence -->\n## Ready\n')).toBe(true);
+    expect(md).toContain('Ready: threads open 0, bot review n/a, assignee yes, tracker link yes, title ok.');
+    expect(md).toContain(`The required \`${CI_CHECK}\` comes from the judge`);
+    expect(readFileSync(join(WORKFLOWS, 'evidence.yml'), 'utf8')).not.toContain(LEGACY_CHECK);
+  });
+
+  test('edd verify --ci --ready judges nothing: it prints the ready snapshot and exits 0', () => {
+    const { r, base, head } = change();
+    const path = join(r.dir, '..', 'pr-event.json');
+    writeFileSync(path, JSON.stringify({ pull_request: { number: 7, title: 'feat: x', body: '', assignees: [], base: { sha: base, ref: 'main' }, head: { sha: head, ref: 'feat/x' } }, repository: { full_name: 'o/r' } }));
+    const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci', '--ready'], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_EVENT_PATH: path, GITHUB_SHA: base, GH_TOKEN: '', GITHUB_STEP_SUMMARY: '' } });
+    const out = `${p.stdout.toString()}${p.stderr.toString()}`;
+    expect(p.exitCode).toBe(0);
+    expect(out).toContain('edd ready: pull request #7: Ready: threads open');
+    expect(out).not.toContain('PASS');
+    expect(out).not.toContain('FAIL');
   });
 });
 
@@ -1110,13 +1127,26 @@ describe('the run and judge workflows', () => {
   const jobs = (w: Workflow): Job[] => Object.values(w.jobs ?? {});
   const steps = (w: Workflow): Step[] => jobs(w).flatMap(j => j.steps ?? []);
 
-  test('no job of any workflow takes a name the judge posts, and the old verifiers carry the legacy names', () => {
+  test('no job of any workflow takes a name that starts with edd/evidence: the judge alone posts those checks', () => {
     const all = readdirSync(WORKFLOWS).filter(f => /\.ya?ml$/.test(f));
     for (const f of all) {
-      for (const j of jobs(workflow(f))) { expect([CI_CHECK, CI_PUSH_CHECK]).not.toContain(j.name); }
+      for (const j of jobs(workflow(f))) { expect(j.name ?? '', f).not.toMatch(/^edd\/evidence/); }
     }
-    expect(jobs(workflow('evidence.yml')).map(j => j.name)).toEqual([LEGACY_CHECK]);
-    expect(jobs(workflow('evidence-push.yml')).map(j => j.name)).toEqual([LEGACY_PUSH_CHECK]);
+    expect(all).not.toContain('evidence-push.yml');
+    expect(jobs(workflow('evidence.yml')).map(j => j.name)).toEqual(['edd/ready']);
+  });
+
+  test('evidence.yml only refreshes the ready snapshot: it fetches nothing of the pull request and runs no verifier', () => {
+    const ready = workflow('evidence.yml');
+    expect(Object.keys(ready.on ?? {})).toEqual(['pull_request_target']);
+    expect(ready.permissions).toEqual({});
+    expect(jobs(ready).map(j => j.permissions)).toEqual([{ 'contents': 'read', 'pull-requests': 'write' }]);
+    const runs = steps(ready).map(x => x.run ?? '').filter(Boolean);
+    expect(runs).toEqual(['bun install --frozen-lockfile --ignore-scripts --production', 'bun scripts/edd.ts verify --ci --ready']);
+    for (const x of steps(ready)) {
+      if (x.uses?.startsWith('actions/checkout@')) { expect(x.with?.ref).toBeUndefined(); }
+      if (x.uses) { expect(x.uses).toMatch(/@[0-9a-f]{40}$/); }
+    }
   });
 
   test('the judge wakes when EDD Run is requested and when it completes, and only the completed judge reads the head or the artifact', () => {
