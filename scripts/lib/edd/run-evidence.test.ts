@@ -1773,7 +1773,7 @@ describe('from_static: the judge reads a static check\'s junit instead of EDD Ru
 
   test('a junit with failures fails the check even when the job reads success', () => {
     const { r, base, head, loaded } = setup();
-    const bad = JUNIT_OK.replace('failures="0"', 'failures="1"');
+    const bad = JUNIT_OK.replace('<testcase name="two"/>', '<testcase name="two"><failure message="x"/></testcase>');
     const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => staticRun(r, head, {}, bad) });
     expect(v.ok).toBe(false);
     expect(v.problems.join('\n')).toContain('1 failure(s)');
