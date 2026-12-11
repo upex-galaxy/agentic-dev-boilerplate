@@ -13,7 +13,7 @@ import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
 import { renderReady } from './record.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -768,6 +768,16 @@ describe('everyJobSkipped', () => {
     expect(everyJobSkipped([])).toBe(false);
     expect(everyJobSkipped(null)).toBe(false);
   });
+
+  test('a run is edit-only only when it was not cancelled or timed out, even with every job skipped', () => {
+    const skipped = [{ conclusion: 'skipped' }];
+    expect(editOnlyRun('cancelled', skipped)).toBe(false);
+    expect(editOnlyRun('timed_out', skipped)).toBe(false);
+    expect(editOnlyRun('success', skipped)).toBe(true);
+    expect(editOnlyRun(null, skipped)).toBe(true);
+    expect(editOnlyRun('success', [{ conclusion: 'success' }, { conclusion: 'skipped' }])).toBe(false);
+    expect(editOnlyRun('success', null)).toBe(false);
+  });
 });
 
 describe('checkRunPayload', () => {
@@ -1095,6 +1105,21 @@ describe('a run that ends without a verdict never leaves a stale pass', () => {
       expect(a.body.output.text).toContain('Restored by the judge of EDD Run 50 attempt 1');
       expect(a.why).toContain('restored the verdict of EDD Run 40 attempt 1');
     }
+  });
+
+  test('without the app, a check of the GitHub Actions app named edd-run:N:1 with base ref main is restored, marked not forgery-proof, and a check of any other app never is', () => {
+    const ACTIONS = { id: 15368, slug: 'github-actions' };
+    const forged: ListedCheckRun = { ...judged(40, 'success', TIP), app: ACTIONS };
+    const without = (listed: ListedCheckRun[]): ReturnType<typeof noVerdictAction> => noVerdictAction({ name: CI_CHECK, head: SHA, run: RUN, reason: 'an edit', listed, identity: 'actions', appId: null, bases: [{ ref: 'main', tip: TIP }], editOnly: true });
+    const a = without([forged]);
+    expect(a.kind === 'post' ? a.body : null).toMatchObject({ status: 'completed', conclusion: 'success', external_id: 'edd-run:40:1' });
+    expect(a.kind === 'post' ? a.body.output.text : '').toContain(NOT_FORGERY_PROOF);
+    const other = without([{ ...forged, app: { id: 7, slug: 'other-app' } }]);
+    expect(other.kind === 'post' ? other.body : null).toMatchObject({ conclusion: 'failure', external_id: 'edd-run:50:1' });
+    const withApp = action([forged], [{ ref: 'main', tip: TIP }], { editOnly: true });
+    expect(withApp.kind === 'post' ? withApp.body : null).toMatchObject({ conclusion: 'failure', external_id: 'edd-run:50:1' });
+    const restoredByApp = action([judged(40, 'success', TIP)], [{ ref: 'main', tip: TIP }], { editOnly: true });
+    expect(restoredByApp.kind === 'post' ? restoredByApp.body.output.text : NOT_FORGERY_PROOF).not.toContain(NOT_FORGERY_PROOF);
   });
 
   test('another app\'s or the Actions app\'s success is never restored', () => {

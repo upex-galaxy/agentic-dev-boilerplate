@@ -15,7 +15,11 @@
 # post a check the ruleset accepts from that app; the workflow's GITHUB_TOKEN
 # only reads. When it is not set (a project without the app), `Judge without
 # app` posts the same names with the workflow's GITHUB_TOKEN (the GitHub
-# Actions app), and the check output says that this is not forgery-proof. Only
+# Actions app), and the check output says that this is not forgery-proof. In
+# that mode a restore may re-post an earlier check of the GitHub Actions app,
+# which a same-repository pull request's workflow could have forged; that adds
+# nothing, since such a workflow can post the check directly as the latest,
+# and the restored output says it is not forgery-proof. Only
 # the app job names the environment, so a project without the app never gets
 # an unprotected `edd-judge` environment created by a run.
 #

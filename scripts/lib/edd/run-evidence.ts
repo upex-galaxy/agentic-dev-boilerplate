@@ -574,7 +574,7 @@ export function noVerdictAction(input: { name: string, head: string, run: RunMet
   const why = editOnly
     ? `restored the verdict of EDD Run ${prior.k.id} attempt ${prior.k.attempt}, judged for ${b.ref}: this run was a pull request edit that kept the base, so it judges nothing and the verdict stands as it would on a pull request nobody edited`
     : `restored the verdict of EDD Run ${prior.k.id} attempt ${prior.k.attempt}, judged against ${(b.tip ?? '').slice(0, 12)}, still the tip of ${b.ref}`;
-  const note = `Restored by the judge of EDD Run ${run.id} attempt ${run.attempt}: ${reason}. ${why}, for this same head.`;
+  const note = `Restored by the judge of EDD Run ${run.id} attempt ${run.attempt}: ${reason}. ${why}, for this same head.${identity === 'actions' ? ` Not forgery-proof: ${NOT_FORGERY_PROOF}; the restored verdict is a check of the GitHub Actions app, no more trustworthy than any check of this name.` : ''}`;
   return {
     kind: 'post',
     why,
