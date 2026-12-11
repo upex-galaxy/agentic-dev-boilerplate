@@ -1031,8 +1031,11 @@ function judgeHost(repo: string | null): JudgeHost | null {
       return res !== null && typeof res === 'object' ? res : null;
     },
     judgeRuns: (runId) => {
-      const res = ghJson([`repos/${repo}/actions/workflows/edd-judge.yml/runs?event=workflow_run&per_page=100`]) as { workflow_runs?: (JudgeRun & { display_title?: string })[] } | null;
-      return res !== null && Array.isArray(res.workflow_runs) ? res.workflow_runs.filter(r => r.display_title === `EDD Judge of run ${runId}`) : null;
+      const all = pagedList((page) => {
+        const res = ghJson([`repos/${repo}/actions/workflows/edd-judge.yml/runs?event=workflow_run&per_page=100&page=${page}`]) as { workflow_runs?: (JudgeRun & { display_title?: string })[] } | null;
+        return res !== null && Array.isArray(res.workflow_runs) ? res.workflow_runs : null;
+      });
+      return all === null ? null : all.filter(r => r.display_title === `EDD Judge of run ${runId}`);
     },
     pushActivity: (branch) => {
       const list = ghJson([`repos/${repo}/activity?ref=${encodeURIComponent(`refs/heads/${branch}`)}&per_page=100`]);
