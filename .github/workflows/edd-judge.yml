@@ -42,7 +42,8 @@
 # head has completed its check or is the latest to mark it in progress,
 # unless that newer run is a pull request edit that judges nothing. A run
 # that ends without a verdict posts an older run's in-progress mark again
-# only while that older run or its judge is still running.
+# only while that older run or its judge is still running, and only while
+# its own mark or that older mark is still the latest on the head.
 #
 # SECURITY. `workflow_run` runs this file and every checkout without a `ref`
 # from the DEFAULT branch, with the app token above. No step here may

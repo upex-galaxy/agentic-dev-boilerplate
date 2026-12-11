@@ -526,6 +526,13 @@ export function newerJudgement(runs: ListedCheckRun[], run: RunMeta, identity: J
   return newer.done ? `EDD Run ${newer.k.id} attempt ${newer.k.attempt} already judged this head` : `EDD Run ${newer.k.id} attempt ${newer.k.attempt} marked this head in progress after this run`;
 }
 
+export function repostProblem(runs: ListedCheckRun[], self: RunKey, of: RunKey, identity: JudgeIdentity, appId: number | null): string | null {
+  const latest = latestMark(mineOf(runs, identity, appId));
+  if (latest !== undefined && !completed(latest.c) && (same(latest.k, self) || same(latest.k, of))) { return null; }
+  const now = latest === undefined ? 'none of the judge\'s' : `EDD Run ${latest.k.id} attempt ${latest.k.attempt} (${completed(latest.c) ? latest.c.conclusion ?? 'completed' : 'in progress'})`;
+  return `the latest mark on this head is ${now}, no longer the in-progress mark of EDD Run ${self.id} attempt ${self.attempt} or of EDD Run ${of.id} attempt ${of.attempt}, so the mark of EDD Run ${of.id} attempt ${of.attempt} is not posted again`;
+}
+
 export function judgedBase(c: ListedCheckRun): string | null {
   const m = /^- base: ([0-9a-f]{40})$/m.exec(c.output?.summary ?? '');
   return m ? m[1] : null;

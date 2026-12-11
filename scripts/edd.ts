@@ -22,7 +22,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promoteJudgeApp, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, renderReady, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, editOnlyRun, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runAndJudgeFinished, runContext } from './lib/edd/run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, editOnlyRun, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, RUN_WORKFLOW, runAndJudgeFinished, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -1074,7 +1074,7 @@ function judgeCiRun(): number {
   };
   const ownJudge = Number(process.env.GITHUB_RUN_ID);
   const finished = (k: RunKey): boolean | null => (host === null ? null : runAndJudgeFinished(host.runAttempt(String(k.id), k.attempt), host.judgeRuns(String(k.id)), Number.isInteger(ownJudge) && ownJudge > 0 ? ownJudge : null));
-  const deliver = (body: CheckRunPost, run: RunMeta, what: string): 'posted' | 'stale' | 'failed' | 'offline' => {
+  const deliver = (body: CheckRunPost, run: RunMeta, what: string, guard?: (listed: ListedCheckRun[]) => string | null): 'posted' | 'stale' | 'failed' | 'offline' => {
     const state = body.conclusion ?? body.status;
     if (host === null) {
       say(`edd judge: no GH_TOKEN or repository, so ${body.name} (${state}) was not posted.`);
@@ -1084,6 +1084,11 @@ function judgeCiRun(): number {
     const newer = listed === null ? null : newerJudgement(listed, run, identity, appId, judgesNothing);
     if (newer !== null) {
       say(`edd judge: ${newer} (${body.head_sha.slice(0, 12)}, ${body.name}), so this older run ${run.id} attempt ${run.attempt} posts nothing (${state} not posted)`);
+      return 'stale';
+    }
+    const blocked = guard === undefined ? null : listed === null ? `the ${body.name} checks on this head could not be read again` : guard(listed);
+    if (blocked !== null) {
+      say(`edd judge: ${blocked}, so ${body.name} (${state}) was not posted`);
       return 'stale';
     }
     const t1 = Date.now();
@@ -1130,7 +1135,9 @@ function judgeCiRun(): number {
     const action = noVerdictAction({ name: CI_CHECK, head, run: ctx.run, reason, listed: host ? host.checkRuns(head, CI_CHECK) : null, identity, appId, bases, editOnly: edit, finished, judgesNothing });
     say(`edd judge: ${reason}; ${action.why}`);
     if (action.kind === 'none') { return 0; }
-    deliver(action.body, ctx.run, 'a run that ended without a verdict');
+    const repost = action.repost;
+    const self: RunKey = { id: Number(ctx.run.id), attempt: ctx.run.attempt };
+    deliver(action.body, ctx.run, 'a run that ended without a verdict', repost === undefined ? undefined : listed => repostProblem(listed, self, repost, identity, appId));
     return action.body.conclusion === 'failure' ? 1 : 0;
   };
   try {

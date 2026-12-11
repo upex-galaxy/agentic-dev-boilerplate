@@ -13,7 +13,7 @@ import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
 import { renderReady } from './record.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -1020,6 +1020,19 @@ describe('a run that ends without a verdict never leaves a stale pass', () => {
       expect(failed.kind === 'post' ? failed.body : null).toMatchObject({ status: 'completed', conclusion: 'failure', external_id: 'edd-run:50:1' });
       const unknown = action(marks, [{ ref: 'main', tip: TIP }], { editOnly: true, judgesNothing: editRun, finished: () => null });
       expect(unknown.kind === 'post' ? unknown.body : null).toMatchObject({ status: 'completed', conclusion: 'failure', external_id: 'edd-run:50:1' });
+    });
+
+    test('re-post race: the mark of 45 is posted again only while the mark of 50 or of 45 is still the latest', () => {
+      const self: RunKey = { id: 50, attempt: 1 };
+      const of: RunKey = { id: 45, attempt: 1 };
+      expect(repostProblem(marks, self, of, 'app', 99)).toBeNull();
+      expect(repostProblem(marks.slice(0, 2), self, of, 'app', 99)).toBeNull();
+      const newer = repostProblem([...marks, { id: 5, external_id: 'edd-run:60:1', app: APP, status: 'in_progress' }], self, of, 'app', 99);
+      expect(newer).toContain('EDD Run 60 attempt 1 (in progress)');
+      expect(newer).toContain('is not posted again');
+      expect(repostProblem([...marks, verdict45], self, of, 'app', 99)).toContain('EDD Run 45 attempt 1 (success)');
+      expect(repostProblem([...marks, { id: 5, external_id: 'edd-run:60:1', app: { id: 7, slug: 'other' }, status: 'in_progress' }], self, of, 'app', 99)).toBeNull();
+      expect(repostProblem([], self, of, 'app', 99)).toContain('none of the judge\'s');
     });
 
     test('a run and its judge finished only when the run attempt completed and no other judge of it is still queued or running', () => {
