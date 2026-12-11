@@ -30,7 +30,7 @@ Detection signals:
 - `git log --format='%ae' | sort -u` shows a single contributor.
 - No `staging`, `dev` or `develop` branch upstream.
 
-New work branches from `main`. PRs target `main` when they are used at all, and solo-main often skips them. `main` is the only protected branch. The release model is continuous: every push is a release.
+New work branches from `main`. PRs target `main` when they are used at all, and solo-main often skips them. `main` is the only protected branch. The release model is continuous: every push is a release. Under `direct_push_to_protected: evidence`, a direct push carries only changes the base contract asks no agentic check for (docs, skills, depth `none`); a change that needs one goes through a PR that auto-merges once CI posts a green `edd/evidence`.
 
 Trade-offs: there is no branching overhead and feedback is fast, but there is no review gate, `main` can break between commits, and risky work has no isolation.
 
