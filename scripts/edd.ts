@@ -11,7 +11,6 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import { judgeAppId } from './git-policy.ts';
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, plannedVerdicts } from './lib/edd/attest.ts';
 import { BranchPolicyError, resolveBranchPolicy } from './lib/edd/branch-policy.ts';
 import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
@@ -20,7 +19,7 @@ import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { applyFixes, doctorExitCode, doctorReport, formatDoctor, runDoctor } from './lib/edd/doctor.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
-import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
+import { fileState, ghHost, gitDeps, incidentPause, promoteJudgeApp, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
 import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, noVerdictAction, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
@@ -740,6 +739,12 @@ function promote(): number {
   const host = ghHost(originSlug(), CWD, labeledPrs);
   const tier = (): TierResult | null => (loaded.contract.promote ? promotionTier({ cwd: CWD, targetTip, candidate, loaded, labeledPrs: host.labeledPrs }) : null);
   say(`edd promote: ${source} -> ${target}, candidate ${candidate.slice(0, 12)} over ${targetTip.slice(0, 12)}; contract from ${def.label}`);
+  const app = promoteJudgeApp(path => ghJson([path]), originSlug(), target, process.env);
+  if ('problem' in app) {
+    say(`edd promote: REFUSED: ${app.problem}`);
+    return 1;
+  }
+  say(`edd promote: ${CI_CHECK} counts only from ${app.id === null ? 'the GitHub Actions app' : `app ${app.id}`}, read from ${app.from}`);
   return runPromotion({
     source,
     target,
@@ -748,7 +753,7 @@ function promote(): number {
     mergeMode,
     method,
     requiredChecks: promotionChecks(loaded.contract.static, null),
-    judgeApp: judgeAppId(path => ghJson([path]), originSlug()),
+    judgeApp: app.id,
     verify: () => verifyPromotion({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip, allowedSigners: signersAt(CWD, def.tip), untouchedCopy: untouchedCopy(CWD, def.tip, originSlug()) }),
     tier,
     host,
