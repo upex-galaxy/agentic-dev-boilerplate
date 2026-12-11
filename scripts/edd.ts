@@ -1068,7 +1068,7 @@ function judgeCiRun(): number {
     const listed = host.checkRuns(body.head_sha, body.name);
     const newer = listed === null ? null : newerJudgement(listed, run, identity, appId);
     if (newer !== null) {
-      say(`edd judge: ${newer} already judged ${body.head_sha.slice(0, 12)} for ${body.name}, so this older run ${run.id} attempt ${run.attempt} posts nothing (${state} not posted)`);
+      say(`edd judge: ${newer} (${body.head_sha.slice(0, 12)}, ${body.name}), so this older run ${run.id} attempt ${run.attempt} posts nothing (${state} not posted)`);
       return 'stale';
     }
     const t1 = Date.now();
@@ -1102,6 +1102,7 @@ function judgeCiRun(): number {
   if (ctx.note) { say(`edd judge: ${ctx.note}`); }
   const head = ctx.head;
   const checkName = ctx.event === 'pull_request' ? CI_CHECK : CI_PUSH_CHECK;
+  const editOnly = ctx.ended === null && allSkipped;
   const ended = ctx.ended ?? (allSkipped ? `every job of EDD Run ${ctx.run.id} attempt ${ctx.run.attempt} was skipped (a pull request edit that did not change the base), so it ended without a verdict` : null);
   const refuse = (name: string, problems: string[]): number => {
     for (const p of problems) { say(`edd judge: REFUSED: ${p}`); }
@@ -1109,12 +1110,12 @@ function judgeCiRun(): number {
     return 1;
   };
   const tipOf = (ref: string): string | null => resolveCommit(CWD, `refs/remotes/origin/${ref}`);
-  const noVerdict = (bases: BaseTip[], reason: string): number => {
-    const action = noVerdictAction({ name: CI_CHECK, head, run: ctx.run, reason, listed: host ? host.checkRuns(head, CI_CHECK) : null, identity, appId, bases });
+  const noVerdict = (bases: BaseTip[], reason: string, edit = false): number => {
+    const action = noVerdictAction({ name: CI_CHECK, head, run: ctx.run, reason, listed: host ? host.checkRuns(head, CI_CHECK) : null, identity, appId, bases, editOnly: edit });
     say(`edd judge: ${reason}; ${action.why}`);
     if (action.kind === 'none') { return 0; }
     deliver(action.body, ctx.run, 'a run that ended without a verdict');
-    return action.body.conclusion === 'success' ? 0 : 1;
+    return action.body.conclusion === 'failure' ? 1 : 0;
   };
   try {
     const trusted = resolveCommit(CWD, process.env.GITHUB_SHA ?? 'HEAD') ?? resolveCommit(CWD, 'HEAD');
@@ -1138,7 +1139,7 @@ function judgeCiRun(): number {
         deliver(inProgressPayload({ name: CI_CHECK, head, run: ctx.run }), ctx.run, `pull request(s) ${ctx.prs.map(p => `#${p.number}`).join(', ')}, as soon as EDD Run was requested`);
         return 0;
       }
-      return noVerdict(bases, ended ?? 'the run ended without a verdict');
+      return noVerdict(bases, ended ?? 'the run ended without a verdict', editOnly);
     }
     if (!isCommit(CWD, head)) { return refuse(checkName, [`the head ${head} is not fetched: fetch it as data first`]); }
     const dir = existsSync(dirArg) ? dirArg : null;
@@ -1161,13 +1162,13 @@ function judgeCiRun(): number {
       for (const p of rec.problems) { say(`  - ${p}`); }
       for (const n of notes) { say(`  ${n}`); }
       if (process.env.GITHUB_STEP_SUMMARY) { appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${renderMarkdown(rec)}\n`); }
-      return { base: j.base, loaded: j.loaded, verdict: { ...verdict, ok: rec.result === 'pass', problems: rec.problems }, recordSha256: sha256(readFileSync(path)), notes };
+      return { base: j.base, branch: j.branch, loaded: j.loaded, verdict: { ...verdict, ok: rec.result === 'pass', problems: rec.problems }, recordSha256: sha256(readFileSync(path)), notes };
     };
     const post = (name: string, judged: Judged[], extra: string[], extraProblems: string[], what: string): boolean => {
       const lead = judged.find(x => !x.verdict.ok) ?? judged[0];
       if (!lead && extraProblems.length === 0) { return true; }
       const body = lead
-        ? checkRunPayload({ name, head, base: lead.base, verdict: { ...lead.verdict, ok: lead.verdict.ok && extraProblems.length === 0 && judged.every(x => x.verdict.ok), problems: [...extraProblems, ...lead.verdict.problems] }, digest: lead.loaded.digest, contractFrom: lead.loaded.source, recordSha256: lead.recordSha256, notes: [...extra, ...(mismatch === null ? [] : [`warning: ${mismatch}`]), ...lead.notes], identity })
+        ? checkRunPayload({ name, head, base: lead.base, baseRef: lead.branch, verdict: { ...lead.verdict, ok: lead.verdict.ok && extraProblems.length === 0 && judged.every(x => x.verdict.ok), problems: [...extraProblems, ...lead.verdict.problems] }, digest: lead.loaded.digest, contractFrom: lead.loaded.source, recordSha256: lead.recordSha256, notes: [...extra, ...(mismatch === null ? [] : [`warning: ${mismatch}`]), ...lead.notes], identity })
         : refusalPayload({ name, head, run: ctx.run, problems: extraProblems, identity });
       const ok = body.conclusion === 'success';
       const sent = deliver(body, ctx.run, what);
@@ -1241,7 +1242,7 @@ function judgeCiRun(): number {
   }
 }
 
-interface Judged { base: string, loaded: LoadedContract, verdict: RunVerdict, recordSha256: string, notes: string[] }
+interface Judged { base: string, branch: string, loaded: LoadedContract, verdict: RunVerdict, recordSha256: string, notes: string[] }
 
 function render(): number {
   const ref = positional()[0] ?? 'HEAD';
