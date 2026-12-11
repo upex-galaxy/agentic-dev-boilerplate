@@ -66,7 +66,7 @@ export const PROJECT_YAML = '.agents/project.yaml';
 export const ALLOWED_SIGNERS = '.agents/edd/allowed_signers';
 
 export const DEFAULT_GATE_PATHS = ['.github/workflows/**', '.husky/**', 'scripts/edd.ts', 'scripts/lib/edd/**', 'scripts/git-policy.ts', '.agents/edd/**', 'CODEOWNERS', '.agents/skills/*/evidence.yaml', '**/eslint.config*', 'kata-eslint-plugin.js', 'guard-eslint-plugin.js', '**/tsconfig*.json', '**/.prettierrc*', '**/prettier.config.*', '**/.prettierignore', '**/.editorconfig', '**/bunfig.toml', '**/.oxlintrc*.json'];
-export const DEPENDENCY_GATE_PATHS = ['**/package.json', '**/bun.lock', '**/bun.lockb', '**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml'];
+export const DEPENDENCY_GATE_PATHS = ['**/package.json', '**/package.yaml', '**/bun.lock', '**/bun.lockb', '**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml', 'pnpm-workspace.yaml', '**/.npmrc', '**/.yarnrc.yml'];
 export const CORE_GATE_PATHS = [...DEFAULT_GATE_PATHS, ...DEPENDENCY_GATE_PATHS];
 export const DEFAULT_GATE_KEYS = ['evidence', 'git_strategy.strategy', 'git_strategy.branches', 'git_strategy.protected', 'git_strategy.policy'];
 export const ALWAYS_GATE_KEYS = [...DEFAULT_GATE_KEYS, 'git_strategy.branch_policy', 'git_strategy.delivery', 'git_strategy.decisions.promote_method'];
@@ -231,6 +231,16 @@ function byId<T extends { id: string }>(lists: T[][]): T[] {
   return [...m.values()];
 }
 
+const NOT_UNIT = /no test specified|playwright|cypress|\be2e\b/;
+
+function runsUnitTests(scripts: Record<string, unknown>, key: string, seen: Set<string> = new Set()): boolean {
+  const cmd = scripts[key];
+  if (typeof cmd !== 'string' || seen.has(key)) { return true; }
+  seen.add(key);
+  if (NOT_UNIT.test(cmd)) { return false; }
+  return [...cmd.matchAll(/\b(?:npm|bun|pnpm|yarn)\s+run\s+([\w:.-]+)/g)].every(m => runsUnitTests(scripts, m[1] ?? '', seen));
+}
+
 export function defaultStatic(read: Reader): StaticCheck[] {
   const raw = read('package.json');
   let scripts: Record<string, unknown> = {};
@@ -240,7 +250,7 @@ export function defaultStatic(read: Reader): StaticCheck[] {
   }
   catch { scripts = {}; }
   return DEFAULT_STATIC.flatMap(({ id, keys, where }) => {
-    const key = keys.find(k => typeof scripts[k] === 'string' && !(k === 'test' && /playwright/.test(String(scripts[k]))));
+    const key = keys.find(k => typeof scripts[k] === 'string' && (k !== 'test' || runsUnitTests(scripts, k)));
     return key ? [{ id, cmd: `bun run ${key}`, where }] : [];
   });
 }

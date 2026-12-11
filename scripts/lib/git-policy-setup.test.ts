@@ -7,9 +7,10 @@ import { describe, expect, test } from 'bun:test';
 import { format, resolveConfig } from 'prettier';
 import { parse as parseYaml } from 'yaml';
 
-import { parseGitPolicyQuestions } from '../../cli/install.ts';
+import { INSTALL_EXTRA_VALUES, parseGitPolicyQuestions } from '../../cli/install.ts';
 import { validateBranchPolicy } from './edd/branch-policy.ts';
 import { CORE_GATE_PATHS, defaultStatic, EXTRAS, loadContract } from './edd/contract.ts';
+import { globMatch } from './edd/depth.ts';
 
 import {
   assessPreflight,
@@ -27,6 +28,7 @@ import {
   readHostState,
   renderHandoff,
   renderPlan,
+  ROOT_SOURCE_GLOB,
   runSetup,
   SETUP_EXTRAS,
   setupDefaults,
@@ -37,6 +39,8 @@ import {
 } from './git-policy-setup.ts';
 
 const SLUG = 'acme/widgets';
+const ROOT = ROOT_SOURCE_GLOB;
+const USUAL = [ROOT, 'app/**', 'components/**', 'lib/**', 'pages/**', 'server/**', 'src/**', 'tests/**', 'supabase/migrations/**'];
 
 function projectYaml(policy: { push?: string, merge?: string, source?: string, strategy?: string, featureMerge?: string, production?: string } = {}): string {
   return [
@@ -1014,6 +1018,10 @@ describe('--extras asks setup for an opt-in extra', () => {
     expect(h.written[0]).not.toContain('promote:');
   });
 
+  test('the installer accepts as INSTALL_EXTRAS exactly the extras setup writes', () => {
+    expect(INSTALL_EXTRA_VALUES).toEqual(SETUP_EXTRAS);
+  });
+
   test('deployments prints how to map GitHub environments and writes no mapping', async () => {
     const h = harness({ text: TWO, slug: null });
     expect(await runSetup(h.deps, { ...CUSTOM, extras: ['deployments'] })).toBe(0);
@@ -1036,7 +1044,7 @@ describe('new projects get the core contract; a chosen contract is kept', () => 
     const h = harness({ text: FRESH, slug: null, files: FILES });
     expect(await runSetup(h.deps, PRESET)).toBe(0);
     const text = h.written[0];
-    expect(text).toContain('evidence:\n  static:\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n  tests:\n    - id: app-tests\n      tool: bun\n      cmd: bun test --reporter=junit --reporter-outfile={out}/junit.xml\n      paths:\n        - \'src/**\'\n        - \'tests/**\'\n        - middleware.ts\n        - \'supabase/migrations/**\'\n\nchecks:\n  hooks: {}\n');
+    expect(text).toContain('evidence:\n  static:\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n  tests:\n    - id: app-tests\n      tool: bun\n      cmd: bun test --reporter=junit --reporter-outfile={out}/junit.xml\n      paths:\n        - \'*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}\'\n        - \'app/**\'\n        - \'components/**\'\n        - \'lib/**\'\n        - \'pages/**\'\n        - \'server/**\'\n        - \'src/**\'\n        - \'tests/**\'\n        - \'supabase/migrations/**\'\n\nchecks:\n  hooks: {}\n');
     const loaded = loadContract(reader(text), 'test');
     expect(loaded.shape).toBe('core');
     expect(loaded.extras).toEqual(['delivery']);
@@ -1062,10 +1070,10 @@ describe('new projects get the core contract; a chosen contract is kept', () => 
     expect(loaded.extras).toEqual([]);
   });
 
-  test('no source file yet: the test covers every usual app dir; no evidence block at all gets core with the package.json statics', async () => {
+  test('no source file yet: the test covers the root source files and every usual app dir; no evidence block at all gets core with the package.json statics', async () => {
     const h = harness({ text: FRESH.replace(/\nevidence:\n[\s\S]*$/, '\n'), slug: null, files: { 'package.json': PKG } });
     expect(await runSetup(h.deps, PRESET)).toBe(0);
-    expect(h.written[0]).toContain('      paths:\n        - \'app/**\'\n        - \'components/**\'\n        - \'lib/**\'\n        - \'pages/**\'\n        - \'server/**\'\n        - \'src/**\'\n        - \'tests/**\'\n        - middleware.ts\n        - \'supabase/migrations/**\'\n');
+    expect(h.written[0]).toContain('      paths:\n        - \'*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}\'\n        - \'app/**\'\n        - \'components/**\'\n        - \'lib/**\'\n        - \'pages/**\'\n        - \'server/**\'\n        - \'src/**\'\n        - \'tests/**\'\n        - \'supabase/migrations/**\'\n');
     expect(h.written[0]).toContain('    - { id: format, cmd: bun run format:check, where: [pre-push, ci] }\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n    - { id: types, cmd: bun run types:check, where: [ci] }\n    - { id: unit, cmd: bun run test, where: [ci] }\n');
     expect(loadContract(reader(h.written[0]), 'test').shape).toBe('core');
   });
@@ -1105,25 +1113,42 @@ describe('new projects get the core contract; a chosen contract is kept', () => 
     expect(await runSetup(h.deps, PRESET)).toBe(0);
     const tests = loadContract(reader(h.written[0]), 'test').contract.agentic;
     expect(tests.map(t => [t.id, t.tool, t.cmd, t.paths])).toEqual([
-      ['app-tests', 'bun', 'bun test --reporter=junit --reporter-outfile={out}/junit.xml', ['src/**', 'tests/**', 'middleware.ts', 'supabase/migrations/**']],
+      ['app-tests', 'bun', 'bun test --reporter=junit --reporter-outfile={out}/junit.xml', USUAL],
       ['e2e', 'playwright', 'bunx playwright test {changed}', ['tests/**']],
     ]);
     const bunOnly = harness({ text: FRESH, slug: null, files: FILES });
     expect(await runSetup(bunOnly.deps, PRESET)).toBe(0);
     expect(loadContract(reader(bunOnly.written[0]), 'test').contract.agentic.map(t => t.id)).toEqual(['app-tests']);
   });
+
+  test('a template playwright check keeps its ci_env and allow_empty in the core test', async () => {
+    const pw = `${SCHEMA_EVIDENCE}  depth:\n    default: none\n  agentic:\n    - { id: e2e, kind: test-run, tool: playwright, envs: [local, staging], ci_env: staging, allow_empty: true, min_depth: standard, cmd: 'bunx playwright test {changed}', paths: ['tests/**'] }\n`;
+    const h = harness({ text: FRESH.replace(SCHEMA_EVIDENCE, pw), slug: null, files: { ...FILES, '.agents/project.schema.yaml': SCHEMA.replace(SCHEMA_EVIDENCE, pw) } });
+    expect(await runSetup(h.deps, PRESET)).toBe(0);
+    const e2e = loadContract(reader(h.written[0]), 'test').contract.agentic.find(t => t.id === 'e2e');
+    expect(e2e?.envs).toEqual(['local', 'staging']);
+    expect(e2e?.ci_env).toBe('staging');
+    expect(e2e?.allow_empty).toBe(true);
+  });
 });
 
 describe('coreTestPaths: the core test covers every tracked source directory', () => {
-  test('derives the paths from existing dirs and root files, leaves gate-only dirs out, and always names middleware.ts and supabase/migrations', () => {
+  test('adds the existing source dirs to the root source files and the usual app dirs, leaves gate-only dirs out, and always covers middleware.ts and supabase/migrations', () => {
     const files = ['cli/install.ts', 'scripts/lib/edd/contract.ts', 'scripts/agents-setup.ts', 'kata-eslint-plugin.js', 'packages/ui/src/a.tsx', '.agents/hooks/route.ts', '.agents/skills/acli/scripts/x.test.ts', '.agents/project.yaml', '.husky/pre-push', '.github/workflows/ci.yml', 'eslint.config.js', 'docs/a.md', 'README.md', 'middleware.ts', 'guard-eslint-plugin.js'];
-    expect(coreTestPaths(files)).toEqual(['.agents/hooks/**', '.agents/skills/**', 'cli/**', 'middleware.ts', 'packages/**', 'scripts/**', 'supabase/migrations/**']);
-    expect(coreTestPaths(['src/a.ts', 'supabase/migrations/1_init.sql', 'supabase/seed.sql'])).toEqual(['src/**', 'supabase/**', 'middleware.ts']);
+    expect(coreTestPaths(files)).toEqual([ROOT, '.agents/hooks/**', '.agents/skills/**', 'app/**', 'cli/**', 'components/**', 'lib/**', 'packages/**', 'pages/**', 'scripts/**', 'server/**', 'src/**', 'tests/**', 'supabase/migrations/**']);
+    expect(coreTestPaths(['src/a.ts', 'supabase/migrations/1_init.sql', 'supabase/seed.sql'])).toEqual([ROOT, 'app/**', 'components/**', 'lib/**', 'pages/**', 'server/**', 'src/**', 'supabase/**', 'tests/**']);
   });
 
-  test('no source file at all falls back to the usual app dirs that exist, else all of them', () => {
-    expect(coreTestPaths(['README.md'], d => d === 'app')).toEqual(['app/**', 'middleware.ts', 'supabase/migrations/**']);
-    expect(coreTestPaths(null)).toEqual(['app/**', 'components/**', 'lib/**', 'pages/**', 'server/**', 'src/**', 'tests/**', 'middleware.ts', 'supabase/migrations/**']);
+  test('no source file at all still gets the root source files and every usual app dir', () => {
+    expect(coreTestPaths(['README.md'])).toEqual(USUAL);
+    expect(coreTestPaths(null)).toEqual(USUAL);
+  });
+
+  test('an app dir or root file created after setup on a copy without one is covered', () => {
+    const paths = coreTestPaths(['cli/install.ts', 'scripts/a.ts', 'packages/ui/src/a.tsx']);
+    for (const later of ['src/app/page.tsx', 'app/layout.tsx', 'components/button.tsx', 'lib/db.ts', 'pages/index.tsx', 'server/api.ts', 'tests/a.test.ts', 'next.config.ts', 'middleware.ts', 'supabase/migrations/2_x.sql']) {
+      expect(paths.some(p => globMatch(p, later))).toBe(true);
+    }
   });
 });
 
@@ -1137,5 +1162,17 @@ describe('defaultStatic: projects without a template block', () => {
 
   test('a test script that runs playwright is not taken as unit', () => {
     expect(defaultStatic(read({ test: 'bunx playwright test' }))).toEqual([]);
+  });
+
+  test('npm\'s placeholder test script is not taken as unit', () => {
+    expect(defaultStatic(read({ test: 'echo "Error: no test specified" && exit 1' }))).toEqual([]);
+  });
+
+  test('a test script that runs e2e or cypress, itself or through another script, is not taken as unit', () => {
+    expect(defaultStatic(read({ test: 'cypress run' }))).toEqual([]);
+    expect(defaultStatic(read({ 'test': 'bun run test:e2e', 'test:e2e': 'bunx playwright test' }))).toEqual([]);
+    expect(defaultStatic(read({ test: 'npm run e2e', e2e: 'start-server-and-test' }))).toEqual([]);
+    expect(defaultStatic(read({ test: 'npm run spec', spec: 'bunx playwright test' }))).toEqual([]);
+    expect(defaultStatic(read({ test: 'bun run spec', spec: 'vitest run' }))).toEqual([{ id: 'unit', cmd: 'bun run test', where: ['ci'] }]);
   });
 });

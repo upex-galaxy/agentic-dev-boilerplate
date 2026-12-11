@@ -347,18 +347,16 @@ export function evidenceUnchosen(doc: Record<string, unknown> | null, schemaText
 
 export const CORE_ALWAYS_PATHS = ['middleware.ts', 'supabase/migrations/**'];
 
-export function coreTestPaths(files: string[] | null, exists: (path: string) => boolean = () => false): string[] {
-  const keys = new Set<string>();
+export const ROOT_SOURCE_GLOB = '*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}';
+
+export function coreTestPaths(files: string[] | null): string[] {
+  const keys = new Set<string>([ROOT_SOURCE_GLOB, ...APP_DIRS.map(d => `${d}/**`)]);
   for (const f of files ?? []) {
-    if (!SOURCE_FILE.test(f) || CORE_GATE_PATHS.some(g => globMatch(g, f))) { continue; }
+    if (!SOURCE_FILE.test(f) || CORE_GATE_PATHS.some(g => globMatch(g, f)) || globMatch(ROOT_SOURCE_GLOB, f)) { continue; }
     const parts = f.split('/');
     if (parts.length === 1) { keys.add(f); }
     else if (parts[0]?.startsWith('.') && parts.length > 2) { keys.add(`${parts[0]}/${parts[1]}/**`); }
     else { keys.add(`${parts[0]}/**`); }
-  }
-  if (keys.size === 0) {
-    const found = APP_DIRS.filter(d => exists(d));
-    for (const d of found.length > 0 ? found : APP_DIRS) { keys.add(`${d}/**`); }
   }
   const derived = [...keys].sort();
   const probe = (p: string): string => p.replace(/\*\*$/, 'x.sql');
@@ -382,13 +380,13 @@ function declaredStatic(text: string | null): StaticCheck[] | null {
   });
 }
 
-export function coreEvidenceBlock(deps: Pick<SetupDeps, 'readFile' | 'exists' | 'listFiles'>, text: string | null = null): string {
+export function coreEvidenceBlock(deps: Pick<SetupDeps, 'readFile' | 'listFiles'>, text: string | null = null): string {
   const read = (path: string): string | null => (path === PROJECT_YAML && text !== null ? text : deps.readFile?.(path) ?? null);
   let current: { static: StaticCheck[], agentic: AgenticCheck[] } | null = null;
   try { current = loadContract(read, PROJECT_YAML).contract; }
   catch { current = null; }
   const statics = (current?.static ?? declaredStatic(text) ?? defaultStatic(read)).map(c => `    - { id: ${yamlScalar(c.id)}, cmd: ${yamlScalar(c.cmd)}, where: [${c.where.join(', ')}] }`);
-  const paths = coreTestPaths(deps.listFiles?.() ?? null, p => deps.exists?.(p) === true);
+  const paths = coreTestPaths(deps.listFiles?.() ?? null);
   const pathLines = (list: string[]): string[] => ['      paths:', ...list.map(p => `        - ${yamlScalar(p)}`)];
   const playwright = (current?.agentic ?? []).filter(c => c.kind === 'test-run' && c.tool === 'playwright' && typeof c.cmd === 'string' && c.id !== 'app-tests');
   return [
@@ -404,6 +402,8 @@ export function coreEvidenceBlock(deps: Pick<SetupDeps, 'readFile' | 'exists' | 
       '      tool: playwright',
       `      cmd: ${yamlScalar(c.cmd ?? '')}`,
       `      envs: [${c.envs.join(', ')}]`,
+      ...(c.ci_env !== undefined ? [`      ci_env: ${yamlScalar(c.ci_env)}`] : []),
+      ...(c.allow_empty === true ? ['      allow_empty: true'] : []),
       ...pathLines(c.paths !== undefined && c.paths.length > 0 ? c.paths : paths),
     ]),
   ].join('\n');

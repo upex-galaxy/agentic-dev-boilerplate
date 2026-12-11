@@ -182,6 +182,10 @@ describe('core semantics', () => {
     ['bun.lock', 'lock 2\n'],
     ['packages/ui/package.json', '{"name":"ui","dependencies":{"a":"2"}}\n'],
     ['pnpm-lock.yaml', 'lockfileVersion: 9\n'],
+    ['packages/ui/package.yaml', 'name: ui\n'],
+    ['pnpm-workspace.yaml', 'packages: [packages/*]\n'],
+    ['.npmrc', 'registry=https://registry.example.test/\n'],
+    ['.yarnrc.yml', 'nodeLinker: node-modules\n'],
   ])('a dependency change to %s asks every test', (file, body) => {
     const r = makeRepo();
     repos.push(r);

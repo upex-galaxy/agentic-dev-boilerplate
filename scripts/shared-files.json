@@ -3,7 +3,7 @@
   "files": {
     ".agents/skills/edd/SKILL.md": "9a51e9db3b069cee1526dc8dd60c382135dc712b44f13c00b1cae918c866c664",
     ".agents/skills/edd/evals/evals.json": "2cd6867dc1ec2703d8dbdf20dbd4b01773a19e56da415b6aa970f264200dc2b1",
-    ".agents/skills/edd/references/contract.md": "68bbb14ef3768fe5b8404538aca06e7f4d885fabb2bc5b894e2372e2046f4d61",
+    ".agents/skills/edd/references/contract.md": "d3ecef17e0a6f37139339a8ff5facbf6d71892447a6d98ca55775b962b7eeeed",
     ".agents/skills/edd/references/flows.md": "17d80dfc2c020ed211cdd49f740644f48ad0ee985fd6c8fdd778265a5d515b06",
     ".agents/skills/edd/references/gotchas.md": "95e50482731ef5704c1ad56efc725b919ce85751dd0d741b5c1c7c4609da8e25",
     ".agents/skills/edd/references/human-gates.md": "71325e2be47c5ee7354b7249767a14b6faa2c907ed4238218cb9bcc94ba0fbeb",
@@ -72,8 +72,8 @@
     "scripts/lib/edd/branch-policy.ts": "322b0a681f5186657b0cffda84f411713235fb10f352613149cffeab75fd209c",
     "scripts/lib/edd/cli.test.ts": "b10df52b38cdd0e083b7f6c87e08dc5497c5e63bbaea3b099dce96b8ebd564b9",
     "scripts/lib/edd/configs.ts": "6a6383276944ade2eda21f31d9387a546aa99d00fa6b869c88faba5d45670382",
-    "scripts/lib/edd/contract.ts": "c85af677706186e52bebffa006c5c9666fa0a98694ec4b80d502a92d777180c4",
-    "scripts/lib/edd/core-contract.test.ts": "c2dbc0ad1f9723d18e9fd10a6c6d64c7610eeef916d88363c56d09ac24a7c75b",
+    "scripts/lib/edd/contract.ts": "c46e7a17553f411d3304a4041ce39eba1ef73d12e92506f90bd8f8d6f5df9ddc",
+    "scripts/lib/edd/core-contract.test.ts": "cda82d3a77177e07fc52706da5719f486279be9f931d72ae24c7ed3968d40a15",
     "scripts/lib/edd/deployment.test.ts": "d5718199fdd5e92d95acae048f10776161e1ebacee677e5edc7a1ce073b9f3de",
     "scripts/lib/edd/deployment.ts": "647131c3aec8d6ef70aaab3d7f211e6b26ea8bfa6c2e74241e1bff4ac4f64036",
     "scripts/lib/edd/depth.ts": "0c55cee68ed9638af6825f0c7b86c66e8cc23d3b0ef599503b6e3ff168b33e88",
@@ -110,8 +110,8 @@
     "scripts/lib/fixtures/git-policy-plan/s1-two-groups.project.yaml": "6f6f62f34c4757d9bdc7faac0155e7f175d64be183a4d11bbd7efdbe076c6340",
     "scripts/lib/fixtures/git-policy-plan/s2-one-group-three-refs.plan.txt": "8bfdabe674b4186bdd5e0f79ecc500cd0fb3ed336a6dd35d420d5dfb9a0ff097",
     "scripts/lib/fixtures/git-policy-plan/s2-one-group-three-refs.project.yaml": "e9561e679122eccfc1021199d937586a39c964d95abe6af0ad9dd47761cb7132",
-    "scripts/lib/git-policy-setup.test.ts": "db4073c83574fe24426b0d582b702d6675c844914f0284fa284683834b48d752",
-    "scripts/lib/git-policy-setup.ts": "f8bee372253f9c68078a59fc0cadce37eecec841e15447d3e5169070769b400f",
+    "scripts/lib/git-policy-setup.test.ts": "6dbe40ea925c759e248a2e96c863799d686ea81dba7f7a67157adc93b5b9a020",
+    "scripts/lib/git-policy-setup.ts": "c34bb056fc89be6893da3158f3be3d279fffc8427d663fae313bf883d4382ba2",
     "scripts/lib/heavy-e2e.ts": "7bfe7f767ecac4d8ad61a3790cae7c9165521b50362d014ae0e41cee4a5fa589",
     "scripts/shared-check.ts": "a4863d03b318177a8c82b2e69b4dab2e5d4b4a3d6df7d9de94ef9a0b28e823a5"
   }

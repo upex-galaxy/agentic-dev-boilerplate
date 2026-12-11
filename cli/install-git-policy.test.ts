@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { gitPolicySetupArgs, installExtras, parseGitPolicyQuestions } from './install.ts';
+import { gitPolicySetupArgs, installExtras, installExtrasError, parseGitPolicyQuestions } from './install.ts';
 
 describe('installer git policy step: plan and preflight only', () => {
   test('a non-interactive run asks nothing and passes no answer', () => {
@@ -58,5 +58,11 @@ describe('installer git policy step: opt-in extras', () => {
   test('no INSTALL_EXTRAS passes no --extras', () => {
     expect(installExtras({})).toEqual([]);
     expect(gitPolicySetupArgs({ preset: 'continuous', strategy: 'solo-main' }, installExtras({}))).not.toContain('--extras');
+  });
+
+  test('an invalid INSTALL_EXTRAS value names the variable and the valid values', () => {
+    expect(installExtrasError(installExtras({ INSTALL_EXTRAS: 'deployments,promote-tier' }))).toBe('INSTALL_EXTRAS: promote-tier is not a valid value; valid values: promote-tiers, deployments');
+    expect(installExtrasError(installExtras({ INSTALL_EXTRAS: 'promote-tiers,deployments' }))).toBeNull();
+    expect(installExtrasError([])).toBeNull();
   });
 });

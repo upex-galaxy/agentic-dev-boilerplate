@@ -2025,6 +2025,13 @@ export function installExtras(env: Record<string, string | undefined>): string[]
   return [...new Set((env.INSTALL_EXTRAS ?? '').split(',').map(e => e.trim()).filter(e => e.length > 0))];
 }
 
+export const INSTALL_EXTRA_VALUES = ['promote-tiers', 'deployments'];
+
+export function installExtrasError(extras: string[]): string | null {
+  const bad = extras.filter(e => !INSTALL_EXTRA_VALUES.includes(e));
+  return bad.length === 0 ? null : `INSTALL_EXTRAS: ${bad.join(', ')} is not a valid value; valid values: ${INSTALL_EXTRA_VALUES.join(', ')}`;
+}
+
 export function gitPolicySetupArgs(answers: GitPolicyAnswers | null, extras: string[] = []): string[] {
   const base = ['scripts/git-policy.ts', 'setup', '--plan-only'];
   if (answers === null) { return base; }
@@ -2065,7 +2072,13 @@ async function gitPolicyStep(state: InstallState): Promise<void> {
       : { strategy: picked.strategy!, push: picked.push!, merge: picked.merge! };
   }
   const step = UI!.step({ phase: 'github', why: 'gh', title, detail: tr('plan y comprobación de permisos: el instalador nunca escribe en GitHub', 'plan and permission check: the installer never writes to GitHub') });
-  const res = await runStreamed('bun', gitPolicySetupArgs(answers, installExtras(process.env)), { step, timeoutMs: 120_000 });
+  const extras = installExtras(process.env);
+  const invalid = installExtrasError(extras);
+  if (invalid !== null) {
+    step.end('failed', invalid);
+    return;
+  }
+  const res = await runStreamed('bun', gitPolicySetupArgs(answers, extras), { step, timeoutMs: 120_000 });
   if (res.code !== 0) {
     step.end('failed', tr('No se pudo preparar el plan. Corre <code>bun run git:policy setup</code> para ver el motivo.', 'The plan could not be prepared. Run <code>bun run git:policy setup</code> to see why.'));
     return;
