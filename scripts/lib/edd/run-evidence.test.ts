@@ -1026,6 +1026,19 @@ describe('a run that ends without a verdict never leaves a stale pass', () => {
       expect(newerJudgement([...marks, { id: 5, external_id: 'edd-run:60:1', app: APP, status: 'in_progress' }], RUN45, 'app', 99, editRun)).toBe('EDD Run 60 attempt 1 marked this head in progress after this run');
     });
 
+    test('50 concluded skipped before the judge of 45 posts: 45 still posts its verdict, whatever 50 left on the head', () => {
+      expect(runs[50].state.conclusion).toBe('skipped');
+      const reposted: ListedCheckRun = { id: 5, external_id: 'edd-run:45:1', app: APP, status: 'in_progress' };
+      const failed50: ListedCheckRun = { id: 5, external_id: 'edd-run:50:1', app: APP, status: 'completed', conclusion: 'failure', output: { title: 'FAIL', summary: 'ended without a verdict', text: '' } };
+      const restored40: ListedCheckRun = { ...judged(40, 'success', 'd'.repeat(40)), id: 5 };
+      for (const left of [[], [reposted], [failed50], [restored40], [reposted, { ...failed50, id: 6 }]]) {
+        expect(newerJudgement([...marks, ...left], RUN45, 'app', 99, editRun)).toBeNull();
+      }
+      expect(newerJudgement(marks, RUN45, 'app', 99, cancelledEdit)).toBe('EDD Run 50 attempt 1 marked this head in progress after this run');
+      expect(newerJudgement([...marks, failed50], RUN45, 'app', 99, cancelledEdit)).toBe('EDD Run 50 attempt 1 already judged this head');
+      expect(newerJudgement([...marks, reposted, { id: 6, external_id: 'edd-run:60:1', app: APP, status: 'in_progress' }], RUN45, 'app', 99, editRun)).toBe('EDD Run 60 attempt 1 marked this head in progress after this run');
+    });
+
     test('a newer run cancelled or timed out with every job skipped is not edit-only: its mark still makes the older verdict stale', () => {
       expect(editRun({ id: 50, attempt: 1 })).toBe(true);
       expect(editRun({ id: 45, attempt: 1 })).toBe(false);
