@@ -1,6 +1,6 @@
 import type { AttestedCheck } from './attest.ts';
 import type { Repo } from './fixture.ts';
-import type { BaseTip, ListedCheckRun, PullRef, RunKey, RunManifestCheck, RunMeta, SignedNeed, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
+import type { BaseTip, ListedCheckRun, PullRef, RunKey, RunManifestCheck, RunMeta, RunState, SignedNeed, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
 import type { AgenticVerdict } from './verify.ts';
 
 import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
 import { renderReady } from './record.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -773,10 +773,22 @@ describe('everyJobSkipped', () => {
     const skipped = [{ conclusion: 'skipped' }];
     expect(editOnlyRun('cancelled', skipped)).toBe(false);
     expect(editOnlyRun('timed_out', skipped)).toBe(false);
-    expect(editOnlyRun('success', skipped)).toBe(true);
+    expect(editOnlyRun('skipped', skipped)).toBe(true);
     expect(editOnlyRun(null, skipped)).toBe(true);
-    expect(editOnlyRun('success', [{ conclusion: 'success' }, { conclusion: 'skipped' }])).toBe(false);
-    expect(editOnlyRun('success', null)).toBe(false);
+    expect(editOnlyRun('skipped', [{ conclusion: 'success' }, { conclusion: 'skipped' }])).toBe(false);
+    expect(editOnlyRun('skipped', null)).toBe(false);
+  });
+
+  test('the judge reads edit-only from the run attempt GitHub reports: skipped with every job skipped, never cancelled or timed out', () => {
+    const skipped = [{ conclusion: 'skipped' }];
+    const states: Record<string, RunState> = { 50: { status: 'completed', conclusion: 'skipped' }, 51: { status: 'in_progress', conclusion: null }, 52: { status: 'completed', conclusion: 'cancelled' }, 53: { status: 'completed', conclusion: 'timed_out' } };
+    const nothing = judgesNothingVia(id => states[id] ?? null, () => skipped);
+    expect(nothing({ id: 50, attempt: 1 })).toBe(true);
+    expect(nothing({ id: 51, attempt: 1 })).toBe(true);
+    expect(nothing({ id: 52, attempt: 1 })).toBe(false);
+    expect(nothing({ id: 53, attempt: 1 })).toBe(false);
+    expect(nothing({ id: 54, attempt: 1 })).toBe(false);
+    expect(judgesNothingVia(id => states[id] ?? null, () => null)({ id: 50, attempt: 1 })).toBe(false);
   });
 });
 

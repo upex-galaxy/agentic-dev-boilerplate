@@ -440,12 +440,21 @@ export function everyJobSkipped(jobs: { conclusion?: string | null }[] | null): 
   return Array.isArray(jobs) && jobs.length > 0 && jobs.every(j => j?.conclusion === 'skipped');
 }
 
+export const INTERRUPTED_CONCLUSIONS = ['cancelled', 'timed_out'];
+
 export function editOnlyRun(conclusion: string | null | undefined, jobs: { conclusion?: string | null }[] | null): boolean {
-  return !(typeof conclusion === 'string' && NO_VERDICT_CONCLUSIONS.includes(conclusion)) && everyJobSkipped(jobs);
+  return !(typeof conclusion === 'string' && INTERRUPTED_CONCLUSIONS.includes(conclusion)) && everyJobSkipped(jobs);
 }
 
 export interface RunState { status?: string | null, conclusion?: string | null }
 export interface JudgeRun { id?: number, status?: string | null }
+
+export function judgesNothingVia(runAttempt: (runId: string, attempt: number) => RunState | null, runJobs: (runId: string, attempt: number) => { conclusion?: string | null }[] | null): (k: RunKey) => boolean {
+  return (k) => {
+    const state = runAttempt(String(k.id), k.attempt);
+    return state !== null && editOnlyRun(state.conclusion, runJobs(String(k.id), k.attempt));
+  };
+}
 
 export function runAndJudgeFinished(attempt: RunState | null, judges: JudgeRun[] | null, ownJudge: number | null): boolean | null {
   if (attempt === null || judges === null) { return null; }

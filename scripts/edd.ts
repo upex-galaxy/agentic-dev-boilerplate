@@ -22,7 +22,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promoteJudgeApp, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, renderReady, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, editOnlyRun, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, RUN_WORKFLOW, runAndJudgeFinished, runContext } from './lib/edd/run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, editOnlyRun, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, RUN_WORKFLOW, runAndJudgeFinished, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -1067,11 +1067,7 @@ function judgeCiRun(): number {
   const appId = expectedJudgeApp(process.env);
   const mismatch = judgeVariablesFromEnv(process.env);
   if (mismatch !== null) { say(`edd judge: warning: ${mismatch}`); }
-  const judgesNothing = (k: RunKey): boolean => {
-    if (host === null) { return false; }
-    const state = host.runAttempt(String(k.id), k.attempt);
-    return state !== null && editOnlyRun(state.conclusion, host.runJobs(String(k.id), k.attempt));
-  };
+  const judgesNothing = host === null ? (): boolean => false : judgesNothingVia(host.runAttempt, host.runJobs);
   const ownJudge = Number(process.env.GITHUB_RUN_ID);
   const finished = (k: RunKey): boolean | null => (host === null ? null : runAndJudgeFinished(host.runAttempt(String(k.id), k.attempt), host.judgeRuns(String(k.id)), Number.isInteger(ownJudge) && ownJudge > 0 ? ownJudge : null));
   const deliver = (body: CheckRunPost, run: RunMeta, what: string, guard?: (listed: ListedCheckRun[]) => string | null): 'posted' | 'stale' | 'failed' | 'offline' => {
