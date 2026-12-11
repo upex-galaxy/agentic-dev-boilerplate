@@ -628,7 +628,7 @@ describe('verify --promote: a hop judged in CI counts through the judge app\'s c
   ] as const)('a hop with no evidence commit is refused when its check run is %s', (_name, over, why) => {
     const w = world();
     const merges = threePrs(w, null, false);
-    const v = verifyPromotion(input(w, judged(w, merges[1], [judgeRun(w, merges[1], over as Judged)])));
+    const v = verifyPromotion(input(w, judged(w, merges[1], [judgeRun(w, merges[1], over)])));
     expect(v.ok).toBe(false);
     expect(v.hops.filter(h => !h.ok).map(h => h.sha)).toEqual([merges[1]]);
     const text = v.problems.join('\n');

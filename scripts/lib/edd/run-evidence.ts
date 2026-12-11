@@ -206,7 +206,7 @@ export function readStaticRun(root: string | null, id: string): StaticRun | null
   catch { return null; }
   if (o === null || typeof o !== 'object' || !str(o.path) || !str(o.head_sha) || !str(o.event) || (typeof o.id !== 'string' && typeof o.id !== 'number')) { return null; }
   const files = join(root, id, STATIC_FILES_DIR);
-  return { id: String(o.id), path: o.path as string, headSha: o.head_sha as string, event: o.event as string, conclusion: typeof o.conclusion === 'string' && o.conclusion !== '' ? String(o.conclusion) : null, dir: existsSync(files) ? files : null };
+  return { id: String(o.id), path: o.path, headSha: o.head_sha, event: o.event, conclusion: typeof o.conclusion === 'string' && o.conclusion !== '' ? String(o.conclusion) : null, dir: existsSync(files) ? files : null };
 }
 
 function isStaticWorkflow(path: string): boolean {

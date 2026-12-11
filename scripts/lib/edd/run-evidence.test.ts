@@ -13,7 +13,7 @@ import { ContractError, fromStaticIds, loadContract, refReader } from './contrac
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
 import { renderReady } from './record.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_DEPLOYED_ENVS, CI_PUSH_CHECK, ciEnvs, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, readStaticRun, recordAttestation, STATIC_WORKFLOW, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, pushJudged, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_DEPLOYED_ENVS, CI_PUSH_CHECK, ciEnvs, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, pushJudged, readStaticRun, recordAttestation, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, STATIC_WORKFLOW, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -1723,10 +1723,10 @@ describe('from_static: the judge reads a static check\'s junit instead of EDD Ru
   test.each([
     ['a static id the contract lacks', STATIC_CONTRACT.replace('from_static: unit', 'from_static: nope'), /not a static check/],
     ['a static check that does not run in ci', STATIC_CONTRACT.replace('where: [ci] }', 'where: [pre-push] }'), /does not run in ci/],
-    ['a static cmd that writes nothing to {out}', STATIC_CONTRACT.replace("'bun test --reporter=junit --reporter-outfile={out}/junit.xml'", "'bun test'"), /writes nothing to \{out\}/],
+    ['a static cmd that writes nothing to {out}', STATIC_CONTRACT.replace('\'bun test --reporter=junit --reporter-outfile={out}/junit.xml\'', '\'bun test\''), /writes nothing to \{out\}/],
     ['a kind other than test-run', STATIC_CONTRACT.replace('kind: test-run', 'kind: screenshots'), /test-run checks only/],
     ['an env other than local', STATIC_CONTRACT.replace('envs: [local], min_depth: standard, from_static', 'envs: [staging], min_depth: standard, from_static'), /envs \[local\]/],
-    ['a cmd that takes {changed}', STATIC_CONTRACT.replace('from_static: unit }', "from_static: unit, cmd: 'bun test {changed}' }"), /cannot take \{changed\}/],
+    ['a cmd that takes {changed}', STATIC_CONTRACT.replace('from_static: unit }', 'from_static: unit, cmd: \'bun test {changed}\' }'), /cannot take \{changed\}/],
   ] as const)('the contract refuses from_static with %s', (_name, contract, why) => {
     const r = repo();
     const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(contract) });
@@ -1765,7 +1765,7 @@ describe('from_static: the judge reads a static check\'s junit instead of EDD Ru
     ['no artifact', { dir: null }, /left no artifact/],
   ] as const)('the check fails closed with %s', (_name, over, why) => {
     const { r, base, head, loaded } = setup();
-    const s = over === null ? null : staticRun(r, head, over as Partial<StaticRun>);
+    const s = over === null ? null : staticRun(r, head, over);
     const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => s });
     expect(v.ok).toBe(false);
     expect(why.test(v.problems.join('\n'))).toBe(true);
