@@ -1,6 +1,6 @@
 import type { AttestedCheck } from './attest.ts';
 import type { Repo } from './fixture.ts';
-import type { ListedCheckRun, PullRef, RunManifestCheck, RunMeta, SignedNeed, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
+import type { BaseTip, ListedCheckRun, PullRef, RunManifestCheck, RunMeta, SignedNeed, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
 import type { AgenticVerdict } from './verify.ts';
 
 import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -923,7 +923,7 @@ describe('a run that ends without a verdict never leaves a stale pass', () => {
   const TIP = 'c'.repeat(40);
   const summary = (base: string): string => `Result: PASS for ${SHA}\n\n- base: ${base}\n- depth: standard`;
   const judged = (id: number, conclusion: 'success' | 'failure', base: string): ListedCheckRun => ({ external_id: `edd-run:${id}:1`, app: APP, status: 'completed', conclusion, output: { title: `${conclusion === 'success' ? 'PASS' : 'FAIL'}: depth standard`, summary: summary(base), text: 'Checks:' } });
-  const action = (listed: ListedCheckRun[] | null, bases = [{ ref: 'main', tip: TIP }]): ReturnType<typeof noVerdictAction> => noVerdictAction({ name: CI_CHECK, head: SHA, run: RUN, reason: 'EDD Run 50 attempt 1 ended cancelled without a verdict', listed, identity: 'app', appId: 99, bases });
+  const action = (listed: ListedCheckRun[] | null, bases: BaseTip[] = [{ ref: 'main', tip: TIP }]): ReturnType<typeof noVerdictAction> => noVerdictAction({ name: CI_CHECK, head: SHA, run: RUN, reason: 'EDD Run 50 attempt 1 ended cancelled without a verdict', listed, identity: 'app', appId: 99, bases });
 
   test('a cancelled run with an old success judged against another base posts failure: the pass does not stand for the new base', () => {
     const a = action([judged(40, 'success', 'd'.repeat(40))]);

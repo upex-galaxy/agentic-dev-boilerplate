@@ -39,6 +39,7 @@ export const NO_CHANGED_TESTS = 'its cmd takes {changed} and nothing under its p
 export const FULL_RUN = 'its cmd runs in full, without {changed}';
 const ATTESTABLE = new Set(['test-run', 'screenshots']);
 const MAX_MANIFEST_BYTES = 1024 * 1024;
+const MAX_OUTPUT = 60_000;
 export interface ArtifactLimits { fileBytes: number, totalBytes: number, files: number }
 export const ARTIFACT_LIMITS: ArtifactLimits = { fileBytes: 25 * 1024 * 1024, totalBytes: 250 * 1024 * 1024, files: 2000 };
 
@@ -587,8 +588,6 @@ export interface CheckRunPost {
   external_id: string
   output: { title: string, summary: string, text: string }
 }
-
-const MAX_OUTPUT = 60_000;
 
 export function inProgressPayload(input: { name: string, head: string, run: RunMeta }): CheckRunPost {
   const summary = `The default branch's ${JUDGE} is judging EDD Run ${input.run.id} attempt ${input.run.attempt} of ${input.head}. Any earlier result on this head no longer stands: this check ends as success or failure, or the judge job's last step marks it failed.`;
