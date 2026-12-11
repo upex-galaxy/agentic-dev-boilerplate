@@ -1,6 +1,6 @@
 import type { AttestedCheck } from './attest.ts';
 import type { Repo } from './fixture.ts';
-import type { BaseTip, ListedCheckRun, PullRef, RunManifestCheck, RunMeta, SignedNeed, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
+import type { BaseTip, ListedCheckRun, PullRef, RunKey, RunManifestCheck, RunMeta, SignedNeed, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
 import type { AgenticVerdict } from './verify.ts';
 
 import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
 import { renderReady } from './record.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -948,7 +948,7 @@ describe('a run that ends without a verdict never leaves a stale pass', () => {
   const TIP = 'c'.repeat(40);
   const summary = (base: string, ref = 'main'): string => `Result: PASS for ${SHA}\n\n- base: ${base}\n- base ref: ${ref}\n- depth: standard`;
   const judged = (id: number, conclusion: 'success' | 'failure', base: string, ref = 'main'): ListedCheckRun => ({ id, external_id: `edd-run:${id}:1`, app: APP, status: 'completed', conclusion, output: { title: `${conclusion === 'success' ? 'PASS' : 'FAIL'}: depth standard`, summary: summary(base, ref), text: 'Checks:' } });
-  const action = (listed: ListedCheckRun[] | null, bases: BaseTip[] = [{ ref: 'main', tip: TIP }], extra: { editOnly?: boolean, appId?: number | null } = {}): ReturnType<typeof noVerdictAction> => noVerdictAction({ name: CI_CHECK, head: SHA, run: RUN, reason: 'EDD Run 50 attempt 1 ended cancelled without a verdict', listed, identity: 'app', appId: extra.appId === undefined ? 99 : extra.appId, bases, editOnly: extra.editOnly });
+  const action = (listed: ListedCheckRun[] | null, bases: BaseTip[] = [{ ref: 'main', tip: TIP }], extra: { editOnly?: boolean, appId?: number | null, finished?: (k: RunKey) => boolean | null, judgesNothing?: (k: RunKey) => boolean } = {}): ReturnType<typeof noVerdictAction> => noVerdictAction({ name: CI_CHECK, head: SHA, run: RUN, reason: 'EDD Run 50 attempt 1 ended cancelled without a verdict', listed, identity: 'app', appId: extra.appId === undefined ? 99 : extra.appId, bases, editOnly: extra.editOnly, finished: extra.finished, judgesNothing: extra.judgesNothing });
 
   test('a cancelled run with an old success judged against another base posts failure: the pass does not stand for the new base', () => {
     const a = action([judged(40, 'success', 'd'.repeat(40))]);
@@ -979,6 +979,57 @@ describe('a run that ends without a verdict never leaves a stale pass', () => {
       expect(newerJudgement(after, { ...RUN, id: '45' }, 'app', 99)).toBeNull();
     }
     expect(action([{ external_id: 'edd-run:45:1', app: APP, status: 'in_progress' }, judged(45, 'success', 'd'.repeat(40))]).kind).toBe('post');
+  });
+
+  describe('pending deadlock: push run 45 is judging, then the edit-only run 50 marks the head in progress', () => {
+    const RUN45: RunMeta = { ...RUN, id: '45' };
+    const marks: ListedCheckRun[] = [
+      { id: 1, external_id: 'edd-run:45:1', app: APP, status: 'in_progress' },
+      { id: 2, external_id: 'edd-run:45:1', app: APP, status: 'in_progress' },
+      { id: 3, external_id: 'edd-run:50:1', app: APP, status: 'in_progress' },
+    ];
+    const editRun = (k: RunKey): boolean => k.id === 50;
+    const verdict45: ListedCheckRun = { ...judged(45, 'success', TIP), id: 4 };
+
+    test('the completed judge of 45 posts its verdict: the mark of a newer run that judges nothing does not make it stale', () => {
+      expect(newerJudgement(marks, RUN45, 'app', 99)).toBe('EDD Run 50 attempt 1 marked this head in progress after this run');
+      expect(newerJudgement(marks, RUN45, 'app', 99, editRun)).toBeNull();
+      expect(newerJudgement([...marks, { id: 5, external_id: 'edd-run:50:1', app: APP, status: 'completed', conclusion: 'failure' }], RUN45, 'app', 99, editRun)).toBeNull();
+      expect(newerJudgement([...marks, { id: 5, external_id: 'edd-run:60:1', app: APP, status: 'in_progress' }], RUN45, 'app', 99, editRun)).toBe('EDD Run 60 attempt 1 marked this head in progress after this run');
+    });
+
+    test('after 45 posted, the judge of 50 restores the verdict of 45', () => {
+      const a = action([...marks, verdict45], [{ ref: 'main', tip: TIP }], { editOnly: true, judgesNothing: editRun, finished: () => true });
+      expect(a.kind === 'post' ? a.body : null).toMatchObject({ status: 'completed', conclusion: 'success', external_id: 'edd-run:45:1' });
+    });
+
+    test('while the judge of 45 still runs, 50 re-posts the mark of 45, and 45 then posts over it', () => {
+      const a = action(marks, [{ ref: 'main', tip: TIP }], { editOnly: true, judgesNothing: editRun, finished: () => false });
+      expect(a).toMatchObject({ kind: 'post', repost: { id: 45, attempt: 1 } });
+      if (a.kind === 'post') {
+        expect(a.body).toMatchObject({ status: 'in_progress', external_id: 'edd-run:45:1' });
+        expect(newerJudgement([...marks, { id: 5, ...a.body, app: APP }], RUN45, 'app', 99)).toBeNull();
+      }
+    });
+
+    test('when run 45 and its judge already finished without a verdict, 50 never re-posts its mark: it restores or fails instead', () => {
+      const restored = action([...marks, judged(40, 'success', 'd'.repeat(40))], [{ ref: 'main', tip: TIP }], { editOnly: true, judgesNothing: editRun, finished: k => k.id === 45 });
+      expect(restored.kind === 'post' ? restored : null).toMatchObject({ body: { status: 'completed', conclusion: 'success', external_id: 'edd-run:40:1' } });
+      expect(restored.kind === 'post' ? restored.repost : 'none').toBeUndefined();
+      const failed = action(marks, [{ ref: 'main', tip: TIP }], { editOnly: true, judgesNothing: editRun, finished: k => k.id === 45 });
+      expect(failed.kind === 'post' ? failed.body : null).toMatchObject({ status: 'completed', conclusion: 'failure', external_id: 'edd-run:50:1' });
+      const unknown = action(marks, [{ ref: 'main', tip: TIP }], { editOnly: true, judgesNothing: editRun, finished: () => null });
+      expect(unknown.kind === 'post' ? unknown.body : null).toMatchObject({ status: 'completed', conclusion: 'failure', external_id: 'edd-run:50:1' });
+    });
+
+    test('a run and its judge finished only when the run attempt completed and no other judge of it is still queued or running', () => {
+      expect(runAndJudgeFinished(null, [], null)).toBeNull();
+      expect(runAndJudgeFinished({ status: 'completed' }, null, null)).toBeNull();
+      expect(runAndJudgeFinished({ status: 'in_progress' }, [], null)).toBe(false);
+      expect(runAndJudgeFinished({ status: 'completed' }, [{ id: 1, status: 'completed' }], null)).toBe(true);
+      expect(runAndJudgeFinished({ status: 'completed' }, [{ id: 1, status: 'completed' }, { id: 2, status: 'queued' }], null)).toBe(false);
+      expect(runAndJudgeFinished({ status: 'completed' }, [{ id: 2, status: 'in_progress' }], 2)).toBe(true);
+    });
   });
 
   test('a newer run\'s in-progress mark, the latest on the head, means this run posts nothing', () => {

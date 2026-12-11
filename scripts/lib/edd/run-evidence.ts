@@ -440,6 +440,18 @@ export function everyJobSkipped(jobs: { conclusion?: string | null }[] | null): 
   return Array.isArray(jobs) && jobs.length > 0 && jobs.every(j => j?.conclusion === 'skipped');
 }
 
+export function editOnlyRun(conclusion: string | null | undefined, jobs: { conclusion?: string | null }[] | null): boolean {
+  return !(typeof conclusion === 'string' && NO_VERDICT_CONCLUSIONS.includes(conclusion)) && everyJobSkipped(jobs);
+}
+
+export interface RunState { status?: string | null, conclusion?: string | null }
+export interface JudgeRun { id?: number, status?: string | null }
+
+export function runAndJudgeFinished(attempt: RunState | null, judges: JudgeRun[] | null, ownJudge: number | null): boolean | null {
+  if (attempt === null || judges === null) { return null; }
+  return attempt.status === 'completed' && judges.every(j => (ownJudge !== null && j.id === ownJudge) || j.status === 'completed');
+}
+
 export interface PushActivity { before?: string, after?: string, ref?: string, activity_type?: string }
 
 export function pushBase(cwd: string, head: string, branch: string, activity: PushActivity[] | null, defaultTip: string): { base: string, why: string } | { problem: string } {
@@ -464,12 +476,14 @@ export interface ListedCheckRun { id?: number | null, external_id?: string | nul
 export interface JudgeHost {
   pullsForHead: (sha: string) => PullRef[] | null
   pushActivity: (branch: string) => PushActivity[] | null
-  runJobs: (runId: string) => { conclusion?: string | null }[] | null
+  runJobs: (runId: string, attempt: number) => { conclusion?: string | null }[] | null
+  runAttempt: (runId: string, attempt: number) => RunState | null
+  judgeRuns: (runId: string) => JudgeRun[] | null
   checkRuns: (sha: string, name: string) => ListedCheckRun[] | null
   postCheck: (check: CheckRunPost) => PostResult
 }
 
-interface RunKey { id: number, attempt: number }
+export interface RunKey { id: number, attempt: number }
 
 function runKey(c: ListedCheckRun): RunKey | null {
   const m = /^edd-run:(\d+):(\d+)$/.exec(c?.external_id ?? '');
@@ -482,6 +496,7 @@ function isMine(c: ListedCheckRun, identity: JudgeIdentity, appId: number | null
 }
 
 const later = (a: RunKey, b: RunKey): boolean => a.id > b.id || (a.id === b.id && a.attempt > b.attempt);
+const same = (a: RunKey, b: RunKey): boolean => a.id === b.id && a.attempt === b.attempt;
 const completed = (c: ListedCheckRun): boolean => c.status === undefined || c.status === null || c.status === 'completed';
 
 interface MineCheck { c: ListedCheckRun, k: RunKey }
@@ -493,15 +508,20 @@ function mineOf(runs: ListedCheckRun[], identity: JudgeIdentity, appId: number |
   });
 }
 
-function newerMark(mine: MineCheck[], self: RunKey): { k: RunKey, done: boolean } | null {
-  const done = mine.find(x => completed(x.c) && later(x.k, self));
-  if (done) { return { k: done.k, done: true }; }
-  const latest = mine.filter(x => typeof x.c.id === 'number').sort((x, y) => (y.c.id ?? 0) - (x.c.id ?? 0))[0];
-  return latest && !completed(latest.c) && later(latest.k, self) ? { k: latest.k, done: false } : null;
+function latestMark(mine: MineCheck[]): MineCheck | undefined {
+  return mine.filter(x => typeof x.c.id === 'number').sort((x, y) => (y.c.id ?? 0) - (x.c.id ?? 0))[0];
 }
 
-export function newerJudgement(runs: ListedCheckRun[], run: RunMeta, identity: JudgeIdentity, appId: number | null): string | null {
-  const newer = newerMark(mineOf(runs, identity, appId), { id: Number(run.id), attempt: run.attempt });
+function newerMark(mine: MineCheck[], self: RunKey, judgesNothing: (k: RunKey) => boolean = () => false): { k: RunKey, done: boolean } | null {
+  const done = mine.find(x => completed(x.c) && later(x.k, self));
+  const latest = latestMark(mine);
+  const found = done ? { k: done.k, done: true } : latest && !completed(latest.c) && later(latest.k, self) ? { k: latest.k, done: false } : null;
+  if (found === null || !judgesNothing(found.k)) { return found; }
+  return newerMark(mine.filter(x => !same(x.k, found.k)), self, judgesNothing);
+}
+
+export function newerJudgement(runs: ListedCheckRun[], run: RunMeta, identity: JudgeIdentity, appId: number | null, judgesNothing?: (k: RunKey) => boolean): string | null {
+  const newer = newerMark(mineOf(runs, identity, appId), { id: Number(run.id), attempt: run.attempt }, judgesNothing);
   if (newer === null) { return null; }
   return newer.done ? `EDD Run ${newer.k.id} attempt ${newer.k.attempt} already judged this head` : `EDD Run ${newer.k.id} attempt ${newer.k.attempt} marked this head in progress after this run`;
 }
@@ -516,20 +536,20 @@ export function judgedRef(c: ListedCheckRun): string | null {
   return m ? m[1] : null;
 }
 
-export type NoVerdictAction = { kind: 'none', why: string } | { kind: 'post', body: CheckRunPost, why: string };
+export type NoVerdictAction = { kind: 'none', why: string } | { kind: 'post', body: CheckRunPost, why: string, repost?: RunKey };
 
-export function noVerdictAction(input: { name: string, head: string, run: RunMeta, reason: string, listed: ListedCheckRun[] | null, identity: JudgeIdentity, appId: number | null, bases: BaseTip[], editOnly?: boolean }): NoVerdictAction {
+export function noVerdictAction(input: { name: string, head: string, run: RunMeta, reason: string, listed: ListedCheckRun[] | null, identity: JudgeIdentity, appId: number | null, bases: BaseTip[], editOnly?: boolean, finished?: (k: RunKey) => boolean | null, judgesNothing?: (k: RunKey) => boolean }): NoVerdictAction {
   const { name, head, run, reason, identity } = input;
   const fail = (why: string): NoVerdictAction => ({ kind: 'post', why, body: refusalPayload({ name, head, run, problems: [reason, why], identity }) });
   if (input.listed === null) { return fail(`the earlier ${name} checks on this head could not be read, so no earlier verdict can be restored: re-run EDD Run`); }
   const self = { id: Number(run.id), attempt: run.attempt };
   const mine = mineOf(input.listed, identity, input.appId);
-  const newer = newerMark(mine, self);
+  const newer = newerMark(mine, self, input.judgesNothing);
   if (newer) { return { kind: 'none', why: `EDD Run ${newer.k.id} attempt ${newer.k.attempt} ${newer.done ? 'already judged this head' : 'is judging this head after this run'}, so this run posts nothing` }; }
-  const pending = mine.find(x => !completed(x.c) && later(self, x.k) && !mine.some(y => completed(y.c) && y.k.id === x.k.id && y.k.attempt === x.k.attempt));
+  const pending = mine.find(x => !completed(x.c) && later(self, x.k) && !mine.some(y => completed(y.c) && same(y.k, x.k)) && (input.finished === undefined || input.finished(x.k) === false));
   if (pending) {
     const why = `EDD Run ${pending.k.id} attempt ${pending.k.attempt} is still being judged on this head, and its judge posts the verdict; its in-progress mark is posted again so that the mark of this run does not hold that verdict back`;
-    return { kind: 'post', why, body: inProgressPayload({ name, head, run: { ...run, id: String(pending.k.id), attempt: pending.k.attempt } }) };
+    return { kind: 'post', why, repost: pending.k, body: inProgressPayload({ name, head, run: { ...run, id: String(pending.k.id), attempt: pending.k.attempt } }) };
   }
   if (input.bases.length !== 1) { return fail(`${input.bases.length === 0 ? 'no pull request with this head targets a protected branch' : `pull requests with this head target ${input.bases.length} protected branches (${input.bases.map(b => b.ref).join(', ')})`}, so no earlier verdict can be restored: re-run EDD Run`); }
   if (identity === 'app' && input.appId === null) { return fail(`the variable ${JUDGE_APP_ENV} is empty, so an earlier verdict of the judge's GitHub App cannot be told apart from another app's check and none is restored: set ${JUDGE_APP_ENV} and re-run EDD Run`); }
