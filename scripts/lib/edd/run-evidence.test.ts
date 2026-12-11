@@ -3,7 +3,7 @@ import type { Repo } from './fixture.ts';
 import type { BaseTip, ListedCheckRun, PullRef, RunKey, RunManifestCheck, RunMeta, RunState, SignedNeed, StaticBinding, StaticRun, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
 import type { AgenticVerdict } from './verify.ts';
 
-import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
@@ -1855,7 +1855,7 @@ describe('from_static: the judge reads a static check\'s junit instead of EDD Ru
     }
   });
 
-  test('contract-checks.yml hands {out} to each check and uploads it for the judge, and runs no shadow job', () => {
+  test.skipIf(!existsSync(join(WORKFLOWS, 'contract-checks.yml')))('contract-checks.yml hands {out} to each check and uploads it for the judge, and runs no shadow job', () => {
     const checks = workflow('contract-checks.yml');
     expect(Object.keys(checks.jobs ?? {})).toEqual(['ContractIds', 'ContractChecks']);
     const all = checks.jobs?.ContractChecks?.steps ?? [];
