@@ -22,7 +22,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promoteJudgeApp, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, noVerdictAction, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -216,6 +216,14 @@ function touches(files: string[], loaded: LoadedContract, base: string, head: st
   const paths = gatePathsTouched(files, loaded.contract.human.paths);
   const keys = gateKeysChanged(CWD, base, head, loaded);
   return { touched: paths.length > 0 || keys.length > 0, paths, keys };
+}
+
+function directPushVerdict(v: AgenticVerdict, branch: string): AgenticVerdict {
+  const kept = v.evidenceCommit === null ? v.problems : [];
+  const problems = v.required.length === 0
+    ? kept
+    : [...kept, `depth ${v.depth} requires agentic evidence (${v.required.join(', ')}), which CI produces on a pull request: git_strategy.policy.direct_push_to_protected evidence lets a direct push to ${branch} through only when the base contract requires no agentic check, so push a branch and open a pull request into ${branch} that auto-merges once edd/evidence is green`];
+  return { ...v, ok: problems.length === 0, evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems };
 }
 
 function emptyAgentic(depth: Depth, reasons: string[], pid: string): AgenticVerdict {
@@ -431,10 +439,12 @@ async function gate(): Promise<number> {
       }
     }
     const files = changedFiles(CWD, base, r.localSha);
+    let ciRequired: string[] = [];
     const agentic = isProtected
-      ? verifyAgentic({ cwd: CWD, base, head: r.localSha, loaded, allowedSigners: base === EMPTY_TREE ? null : signersAt(CWD, trustedAt), untouchedCopy: base !== EMPTY_TREE && untouchedCopy(CWD, trustedAt, originSlug()) })
+      ? directPushVerdict(verifyAgentic({ cwd: CWD, base, head: r.localSha, loaded, allowedSigners: base === EMPTY_TREE ? null : signersAt(CWD, trustedAt), untouchedCopy: base !== EMPTY_TREE && untouchedCopy(CWD, trustedAt, originSlug()), cover: [] }), branch)
       : (() => {
           const d = changeDepthWithKeys(CWD, base, files, r.localSha, loaded);
+          ciRequired = d.required.map(c => c.id);
           try { return emptyAgentic(d.depth, d.reasons, patchId(CWD, base, r.localSha)); }
           catch (e) {
             if (!(e instanceof DiffTooLarge)) { throw e; }
@@ -445,9 +455,13 @@ async function gate(): Promise<number> {
     const path = writeRecord(PRIMARY, rec);
     say(`edd gate: ${rec.result.toUpperCase()} ${r.localSha.slice(0, 12)} -> ${r.remoteRef} (depth ${rec.contract.depth}). Record: ${path}`);
     for (const p of rec.problems) { say(`  - ${p}`); }
+    const forCi = isProtected ? rec.agentic.required : ciRequired;
+    say(forCi.length > 0
+      ? `  CI runs ${forCi.join(', ')} (the agentic checks the base contract requires) in EDD Run on the pull request, and the judge posts edd/evidence; the gate runs none of them here`
+      : '  the base contract requires no agentic check for this range: CI runs only its static checks');
     for (const s of rec.static.filter(x => x.exit !== 0 && !x.skipped)) { say(`  - ${s.id} exited ${s.exit}: ${s.cmd}`); }
     if (rec.touches_gate.touched) { say(`  touches gate files (informational): ${[...rec.touches_gate.paths, ...rec.touches_gate.keys].join(', ')}`); }
-    if (rec.result === 'fail' && !loaded.declared) { say('  .agents/project.yaml declares no evidence: block, so the gate ran the shipped default (format:check, lint:check, types:check, test:unit or unit where package.json has them). Declare evidence.static (and depth, agentic) to choose the checks.'); }
+    if (rec.result === 'fail' && !loaded.declared) { say('  .agents/project.yaml declares no evidence: block, so the gate ran the shipped default (format:check and lint:check where package.json has them; types:check and test:unit or unit run in CI only). Declare evidence.static (and depth, agentic) to choose the checks.'); }
     if (rec.result === 'fail') { failed = true; }
   }
   if (process.env.EDD_PASSED) { writeFileSync(process.env.EDD_PASSED, passed.join('')); }
@@ -547,21 +561,22 @@ function plan(): number {
   const first = pending.length > 0 ? 'commit, then ' : '';
   const into = baseRef.startsWith('origin/') ? baseRef.slice('origin/'.length) : loaded.facts.production;
   const policy = pushPolicyOf(wt.facts, into) === 'evidence' || pushPolicyOf(loaded.facts, into) === 'evidence' ? 'evidence' : pushPolicyOf(loaded.facts, into);
+  const ciCannot = required.flatMap(c => ciEnvs(c, depth === 'deep').filter(env => notRunnable(c, env) !== null).map(env => `${c.id}/${env}`));
+  const signedPart = ciCannot.length > 0 ? ` CI cannot run ${ciCannot.join(', ')} yet: a tester other than this session covers only those with a signed evidence commit (bun run edd attest --tester <label>).` : '';
   if (policy !== 'evidence') {
     const pr = required.length === 0
       ? 'no tester and no attest'
-      : `a pull request into ${into} still needs ${depth === 'light' ? 'each check above run' : 'a tester other than this session to run each check above'} and bun run edd attest${depth === 'light' ? '' : ' --tester <label>'}, verified by the edd/evidence check`;
+      : `a pull request into ${into} gets edd/evidence from CI: EDD Run runs each check above and the judge posts it`;
     const direct = policy === 'forbidden'
       ? `push a branch and open a pull request into ${into}, never a direct push`
       : `git push${policy === 'confirm' ? ' once the person confirms it' : ''}`;
-    say(`  next: ${first}${direct}. Policy ${policy}: no evidence gate runs on a direct push, so it needs no tester and no attest; ${pr}.`);
+    say(`  next: ${first}${direct}. Policy ${policy}: no evidence gate runs on a direct push, so it needs no tester and no attest; ${pr}.${required.length > 0 ? signedPart : ''}`);
   }
   else if (required.length === 0) {
     say(`  next: ${first}git push. The pre-push gate runs ${statics.join(', ') || 'no static check'}; no tester and no attest at depth ${depth}.`);
   }
   else {
-    const who = depth === 'light' ? 'run each check above' : 'a tester other than this session (a subagent under its own label) runs each check above';
-    say(`  next: ${pending.length > 0 ? 'commit; ' : ''}${who} and leaves its report and verdict.json in the check's folder; then bun run edd attest${depth === 'light' ? '' : ' --tester <label>'}; then git push. The pre-push gate runs ${statics.join(', ') || 'no static check'}.`);
+    say(`  next: ${first}push a branch and open a pull request into ${into} that auto-merges on green: EDD Run runs each check above in CI and the judge posts edd/evidence. Policy evidence lets a direct push through only when the base contract requires no agentic check, so the pre-push gate refuses one at depth ${depth}.${signedPart}`);
   }
   if (pending.some(f => f === '.agents/project.yaml' || /(?:^|\/)package\.(?:json|yaml)$/.test(f))) {
     say('  note: a gate key or a package.json script counts only once committed: run edd plan again after the commit.');
