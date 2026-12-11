@@ -3,7 +3,7 @@ import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticC
 import type { DoctorHost } from './lib/edd/doctor.ts';
 import type { PromoteVerdict } from './lib/edd/promote.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
-import type { CheckRunPost, JudgeHost, ListedCheckRun, PlanEntry, PullGroup, PullRef, PushActivity, RunMeta, RunVerdict, WorkflowRunEvent } from './lib/edd/run-evidence.ts';
+import type { BaseTip, CheckRunPost, JudgeHost, ListedCheckRun, PlanEntry, PullGroup, PullRef, PushActivity, RunMeta, RunVerdict, WorkflowRunEvent } from './lib/edd/run-evidence.ts';
 import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
 
@@ -23,7 +23,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, noVerdictAction, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -1039,11 +1039,9 @@ function judgeCiRun(): number {
     if (identity === 'actions') { say(`edd judge: warning: ${NOT_FORGERY_PROOF}`); }
     return 'posted';
   };
-  say(`edd judge: workflow_run ${wr?.id ?? '?'} attempt ${wr?.run_attempt ?? '?'} of ${wr?.path ?? '?'} on ${wr?.event ?? '?'}, head ${wr?.head_sha ?? '?'}, conclusion ${wr?.conclusion ?? '?'}; run created ${wr?.created_at ?? '?'}, started ${wr?.run_started_at ?? '?'}, updated ${wr?.updated_at ?? '?'}; judge started ${new Date(t0).toISOString()}`);
-  if (host && typeof wr?.id === 'number' && everyJobSkipped(host.runJobs(String(wr.id)))) {
-    say(`edd judge: nothing to judge: every job of run ${wr.id} was skipped (a pull request edit that did not change the base)`);
-    return 0;
-  }
+  const requested = ev.action === 'requested';
+  say(`edd judge: workflow_run ${ev.action ?? 'completed'} ${wr?.id ?? '?'} attempt ${wr?.run_attempt ?? '?'} of ${wr?.path ?? '?'} on ${wr?.event ?? '?'}, head ${wr?.head_sha ?? '?'}, conclusion ${wr?.conclusion ?? '?'}; run created ${wr?.created_at ?? '?'}, started ${wr?.run_started_at ?? '?'}, updated ${wr?.updated_at ?? '?'}; judge started ${new Date(t0).toISOString()}`);
+  const allSkipped = !requested && host !== null && typeof wr?.id === 'number' && everyJobSkipped(host.runJobs(String(wr.id)));
   const ctx = runContext(ev, host ? host.pullsForHead : null);
   if (ctx.kind === 'skip') {
     say(`edd judge: nothing to judge: ${ctx.reason}`);
@@ -1061,17 +1059,46 @@ function judgeCiRun(): number {
   if (ctx.note) { say(`edd judge: ${ctx.note}`); }
   const head = ctx.head;
   const checkName = ctx.event === 'pull_request' ? CI_CHECK : CI_PUSH_CHECK;
+  const ended = ctx.ended ?? (allSkipped ? `every job of EDD Run ${ctx.run.id} attempt ${ctx.run.attempt} was skipped (a pull request edit that did not change the base), so it ended without a verdict` : null);
   const refuse = (name: string, problems: string[]): number => {
     for (const p of problems) { say(`edd judge: REFUSED: ${p}`); }
     deliver(refusalPayload({ name, head, run: ctx.run, problems, identity }), ctx.run, 'a refused judgement');
     return 1;
   };
+  const tipOf = (ref: string): string | null => resolveCommit(CWD, `refs/remotes/origin/${ref}`);
+  const noVerdict = (bases: BaseTip[], reason: string): number => {
+    const action = noVerdictAction({ name: CI_CHECK, head, run: ctx.run, reason, listed: host ? host.checkRuns(head, CI_CHECK) : null, identity, appId, bases });
+    say(`edd judge: ${reason}; ${action.why}`);
+    if (action.kind === 'none') { return 0; }
+    deliver(action.body, ctx.run, 'a run that ended without a verdict');
+    return action.body.conclusion === 'success' ? 0 : 1;
+  };
   try {
-    if (!isCommit(CWD, head)) { return refuse(checkName, [`the head ${head} is not fetched: fetch it as data first`]); }
-    const dir = existsSync(dirArg) ? dirArg : null;
     const trusted = resolveCommit(CWD, process.env.GITHUB_SHA ?? 'HEAD') ?? resolveCommit(CWD, 'HEAD');
     if (!trusted) { return refuse(checkName, ['the default branch commit of the checkout cannot be resolved']); }
     const defaultLoaded = load(refReader(CWD, trusted), `default branch ${trusted}`);
+    if (requested || ended !== null) {
+      if (ctx.event === 'push') {
+        const branch = ctx.branch;
+        if (requested || branch === null || !defaultLoaded.facts.protected.includes(branch) || pushPolicyOf(defaultLoaded.facts, branch) !== 'evidence') {
+          say(`edd judge: ${requested ? 'a push run is marked when it completes' : `${branch ?? 'the pushed ref'} is not a protected branch under direct_push_to_protected: evidence in the default-branch contract`}; nothing posted.`);
+          return 0;
+        }
+        return refuse(CI_PUSH_CHECK, [ended ?? 'the run ended without a verdict']);
+      }
+      const bases = protectedBaseTips(ctx.prs, defaultLoaded.facts.protected, tipOf);
+      if (bases.length === 0) {
+        say(`edd judge: no open pull request with this head targets a protected branch, so ${CI_CHECK} is not ${requested ? 'marked' : 'posted'}.`);
+        return 0;
+      }
+      if (requested) {
+        deliver(inProgressPayload({ name: CI_CHECK, head, run: ctx.run }), ctx.run, `pull request(s) ${ctx.prs.map(p => `#${p.number}`).join(', ')}, as soon as EDD Run was requested`);
+        return 0;
+      }
+      return noVerdict(bases, ended ?? 'the run ended without a verdict');
+    }
+    if (!isCommit(CWD, head)) { return refuse(checkName, [`the head ${head} is not fetched: fetch it as data first`]); }
+    const dir = existsSync(dirArg) ? dirArg : null;
     const judgeOne = (j: { base: string, branch: string, source: string, loaded: LoadedContract, flow: EvidenceRecord['push']['flow'], notes: string[] }): Judged => {
       const notes = [...j.notes, ...j.loaded.warnings.map(w => `warning: ${w}`)];
       const copy = repo !== null && untouchedCopy(CWD, j.source, repo, typeof ev.repository?.id === 'number' ? ev.repository.id : null);
@@ -1109,7 +1136,6 @@ function judgeCiRun(): number {
       deliver(inProgressPayload({ name, head, run: ctx.run }), ctx.run, what);
     };
     if (ctx.event === 'pull_request') {
-      const tipOf = (ref: string): string | null => resolveCommit(CWD, `refs/remotes/origin/${ref}`);
       const pulls = pullsToJudge(ctx.prs, defaultLoaded.facts.protected, plannedBase(dir), tipOf);
       for (const n of pulls.notes) { say(`edd judge: ${n}`); }
       for (const p of pulls.problems) { say(`edd judge: problem: ${p}`); }
@@ -1136,12 +1162,14 @@ function judgeCiRun(): number {
         ok = post(CI_CHECK, judged, extra, pulls.problems, `pull request(s) ${required.map(p => `#${p.number}`).join(', ') || 'into protected branches'}`);
       }
       else {
-        say(`edd judge: no open pull request with this head into a protected branch is judged by this run, so ${CI_CHECK} is not posted.`);
+        const bases = protectedBaseTips(ctx.prs, defaultLoaded.facts.protected, tipOf);
+        if (bases.length > 0) { ok = noVerdict(bases, `EDD Run ${ctx.run.id} attempt ${ctx.run.attempt} planned against the base of ${pulls.advisory.map(p => `#${p.number}`).join(', ') || 'a pull request'}, which the default-branch contract does not protect, so it judges no pull request into a protected branch`) === 0; }
+        else { say(`edd judge: no open pull request with this head into a protected branch is judged by this run, so ${CI_CHECK} is not posted.`); }
       }
       if (pulls.advisory.length > 0) {
         const done = pulls.advisory.map(judgeAdvisory).filter((x): x is Judged => x !== null);
         const advisoryOk = post(ADVISORY_CHECK, done, [`advisory only: these pull requests target branches the default-branch contract does not protect, so this result never counts as ${CI_CHECK}`], [], `pull request(s) ${pulls.advisory.map(p => `#${p.number}`).join(', ')}`);
-        if (pulls.groups.length === 0 && pulls.problems.length === 0) { ok = advisoryOk; }
+        if (pulls.groups.length === 0 && pulls.problems.length === 0) { ok = ok && advisoryOk; }
       }
       return ok ? 0 : 1;
     }
