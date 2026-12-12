@@ -12,7 +12,7 @@ import { unusedHarnessPaths } from './lib/harness-selection.ts';
 import { BOILERPLATE_TEST_PATHS, BOILERPLATE_TEST_PATTERNS } from './lib/updater-adopt.ts';
 import { cleanupDeprecated, isRepoOnlyForRun, isRepoOnlyPath, validateComponentRegistry } from './lib/updater-core.ts';
 import { RETIRED_HARNESS_LAUNCHER, RETIRED_HARNESS_SCRIPTS } from './lib/updater-parity.ts';
-import { backfillProjectYamlFromSchema, COMPONENTS, DEPRECATED_FILES, EDD_WORKFLOW_FILES, eddWorkflowsDelivered, GATE_SCRIPTS, gateScriptsFor, gatesSummaryLine, MCP_TEMPLATE_AGENTS, MCP_TEMPLATE_FILE, parseArgs, resolveProtectedWatchlist, RETIRED_COMMAND_WRAPPERS, RETIRED_DOCS_FILES, RETIRED_ORCHESTRATION_FILES, RETIRED_SECTION_FILES, RETIRED_SKILL_FILES, runGate, summarizeGates, worktreeRefusal } from './update-boilerplate.ts';
+import { backfillProjectYamlFromSchema, COMPONENTS, DEPRECATED_FILES, EDD_WORKFLOW_FILES, eddWorkflowsDelivered, GATE_SCRIPTS, gateScriptsFor, gatesSummaryLine, MCP_TEMPLATE_AGENTS, MCP_TEMPLATE_FILE, parseArgs, reportEddContract, resolveProtectedWatchlist, RETIRED_COMMAND_WRAPPERS, RETIRED_DOCS_FILES, RETIRED_ORCHESTRATION_FILES, RETIRED_SECTION_FILES, RETIRED_SKILL_FILES, runEddContract, runGate, summarizeGates, worktreeRefusal } from './update-boilerplate.ts';
 
 const temporaryRoots: string[] = [];
 
@@ -587,5 +587,69 @@ describe('EDD workflows refresh when untouched', () => {
   test('this checkout lists the current version of every EDD workflow it ships', () => {
     const root = join(import.meta.dir, '..');
     expect(checkEddWorkflowVersions(root, EDD_WORKFLOW_FILES, readEddWorkflowVersions(root))).toEqual([]);
+  });
+});
+
+describe('reportEddContract (the post-sync EDD loader check)', () => {
+  function fixture(withEdd: boolean): string {
+    const root = temporaryRoot();
+    mkdirSync(join(root, '.agents'), { recursive: true });
+    writeFileSync(join(root, '.agents/project.yaml'), 'evidence: {}\n');
+    if (withEdd) {
+      mkdirSync(join(root, 'scripts'), { recursive: true });
+      writeFileSync(join(root, 'scripts/edd.ts'), '');
+    }
+    return root;
+  }
+
+  function sink(lines: string[]): ReportSink {
+    return { step: (m: string) => lines.push(m), warn: (m: string) => lines.push(m), error: (m: string) => lines.push(m) } as unknown as ReportSink;
+  }
+
+  test('a rejected contract warns with the first rule and says how to fix it', () => {
+    const lines: string[] = [];
+    reportEddContract(fixture(true), sink(lines), () => ({ status: 1, output: 'edd contract: contract at working tree: a depth above none must ask for at least one agentic check\nmore' }));
+    expect(lines[0]).toContain('rejects your `.agents/project.yaml`');
+    expect(lines[1]).toContain('a depth above none must ask for at least one agentic check');
+    expect(lines[1]).not.toContain('more');
+    expect(lines[2]).toContain('bun run edd contract');
+  });
+
+  test('a valid contract, or a project with no EDD script, prints nothing', () => {
+    const lines: string[] = [];
+    reportEddContract(fixture(true), sink(lines), () => ({ status: 0, output: 'ok' }));
+    reportEddContract(fixture(false), sink(lines), () => { throw new Error('must not run'); });
+    expect(lines).toEqual([]);
+  });
+
+  test('a check that cannot run says so with the cause, never that the loader rejects the project', () => {
+    for (const run of [{ status: null, output: '', error: 'timed out after 60s' }, { status: null, output: '' }, { status: 1, output: '', error: 'spawn bun ENOENT' }]) {
+      const lines: string[] = [];
+      reportEddContract(fixture(true), sink(lines), () => run);
+      expect(lines[0]).toContain('Could not run the EDD contract check');
+      expect(lines[0]).toContain(run.error ?? 'no exit status');
+      expect(lines.join('\n')).not.toContain('rejects your');
+      expect(lines.join('\n')).not.toContain('exited null');
+    }
+  });
+
+  test('runEddContract reports a contract script killed by a signal as an error, not an exit code', () => {
+    const root = fixture(true);
+    writeFileSync(join(root, 'scripts/edd.ts'), 'process.kill(process.pid, \'SIGKILL\');\n');
+    const result = runEddContract(root);
+    expect(result.status).toBeNull();
+    expect(result.error).toContain('SIGKILL');
+  });
+
+  test('main() runs the contract check after a real sync and not on a dry run', () => {
+    const src = readFileSync(join(import.meta.dir, 'update-boilerplate.ts'), 'utf8');
+    const main = src.slice(src.indexOf('async function main(): Promise<void> {'));
+    const dry = main.indexOf('? composeHooks(');
+    const real = main.indexOf(': composeHooks(');
+    expect(dry).toBeGreaterThan(-1);
+    expect(real).toBeGreaterThan(dry);
+    const call = main.indexOf('reportEddContract(process.cwd(), sink)');
+    expect(call).toBeGreaterThan(real);
+    expect(main.slice(dry, real)).not.toContain('reportEddContract');
   });
 });
