@@ -11,6 +11,7 @@
 | ------------------------------------------------ | ------------------------------------------------------------- |
 | [environments.md](./environments.md)             | Ambientes de desarrollo (local, staging, producción)          |
 | [git-flow.md](./git-flow.md)                     | Flujo de trabajo Git para desarrollo AI-driven                |
+| [edd-github-app-hardening.md](./edd-github-app-hardening.md) | Guía opcional opt-in de hardening enterprise para EDD Judge con GitHub App |
 | [sync-openapi-guide.md](./sync-openapi-guide.md) | `bun run api:sync`: sincronizar el spec OpenAPI y sus tipos   |
 
 ---
