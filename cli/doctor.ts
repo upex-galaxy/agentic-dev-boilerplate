@@ -41,6 +41,7 @@ import type { Harness } from './lib/harness-selection.ts';
 import type { IssueTracker } from './lib/issue-tracker.ts';
 import type { TrailDiagnostic } from './lib/trail.ts';
 import type { BunxRunner, DeclaredSkill, SkillScope } from './lib/user-skills-update.ts';
+import type { OptIn } from './lib/variables-manifest.ts';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -66,13 +67,14 @@ import {
 } from './lib/atlassian-instance.ts';
 import { contextMapAdvice, contextMapStatuses } from './lib/context-maps.ts';
 import { CORE_SCHEMA_FILE, deprecatedEnvKeysIn, neutralizeDeprecatedKeys, PROJECT_SCHEMA_FILE, varlockInstalled } from './lib/env-schema.ts';
-import { harnessLevelMcpReport } from './lib/harness-level-mcps.ts';
+import { harnessLevelMcpReport, OPT_IN_REMOTE_MCPS } from './lib/harness-level-mcps.ts';
 import { declaredHarnesses, HARNESS_LABEL } from './lib/harness-selection.ts';
 import { detectHookManager } from './lib/hook-manager.ts';
 import { GH_PROJECT_SCOPE_FIX, ISSUE_TRACKERS, issueTrackerOf, parseGhAuthStatus } from './lib/issue-tracker.ts';
+import { chosenOptIns } from './lib/mcp-optin.ts';
 import { trailDiagnostic } from './lib/trail.ts';
 import { defaultRunner, devLinkedDestinations, normalizeSource, parseListJson, skillsDirs } from './lib/user-skills-update.ts';
-import { appliesToTracker, DEPRECATED_VARS, VAR_MANIFEST, varsFor } from './lib/variables-manifest.ts';
+import { appliesToOptIns, appliesToTracker, DEPRECATED_VARS, VAR_MANIFEST, varsFor } from './lib/variables-manifest.ts';
 import { checkoutRoots } from './lib/worktree.ts';
 
 // `tui` pulls third-party deps (boxen/cli-table3/figures/picocolors). It is
@@ -103,7 +105,8 @@ const NODE_MODULES_VARLOCK = join(REPO_ROOT, 'node_modules', 'varlock', 'package
 //   - DAY_ZERO_VARS — collectable on a fresh clone. Installer also prompts.
 //   - PROJECT_BOUND_VARS — require an existing Supabase project / n8n
 //     instance / Postgres connection. Deferred by the installer; doctor
-//     reports them as pending.
+//     reports them as pending, and only for a project that chose Supabase
+//     or n8n (`VarSpec.optIn`, `chosenOptIns`).
 //
 // Legacy Supabase keys (SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY) are
 // intentionally NOT listed — `.mcp.json` / `opencode.jsonc` map the new-style
@@ -118,7 +121,6 @@ const DAY_ZERO_VARS = [
   'RESEND_API_KEY',
   'ATLASSIAN_EMAIL',
   'ATLASSIAN_API_TOKEN',
-  'SUPABASE_ACCESS_TOKEN',
 ] as const;
 
 // Project-bound vars are derived from the canonical VAR_MANIFEST (single source
@@ -127,7 +129,8 @@ const DAY_ZERO_VARS = [
 // Postgres / app-runtime / n8n). The CRITICAL tool credentials (ATLASSIAN_*,
 // RESEND_API_KEY) also live in the manifest now but are day-zero
 // (prompted at install), so they are excluded here to avoid double-listing with
-// DAY_ZERO_VARS. SUPABASE_ACCESS_TOKEN stays day-zero (not in the manifest).
+// DAY_ZERO_VARS. SUPABASE_ACCESS_TOKEN is not asked at all: the Supabase MCP is
+// remote with OAuth and the CLI uses `supabase login` (docs/setup/mcp/README.md).
 const PROJECT_BOUND_VARS: readonly string[] = varsFor('local')
   .filter(spec => !spec.critical)
   .map(spec => spec.name);
@@ -157,10 +160,6 @@ const VAR_HINTS: Record<string, { hint: string, where: string }> = {
   ATLASSIAN_API_TOKEN: {
     hint: 'Atlassian credentials (canonical) — see .env.example',
     where: 'https://id.atlassian.com/manage-profile/security/api-tokens',
-  },
-  SUPABASE_ACCESS_TOKEN: {
-    hint: 'Supabase personal access token (PAT) for the Supabase MCP server',
-    where: 'https://supabase.com/dashboard/account/tokens',
   },
   NEXT_PUBLIC_SUPABASE_URL: {
     hint: 'Supabase project URL (project-bound — Vercel integration generates only this var, no server-only counterpart)',
@@ -898,9 +897,9 @@ function githubProjectNumber(yamlText: string): string | null {
   return null;
 }
 
-export function envVarApplies(name: string, tracker: IssueTracker): boolean {
+export function envVarApplies(name: string, tracker: IssueTracker, chosen?: ReadonlySet<OptIn>): boolean {
   const spec = VAR_MANIFEST.find(s => s.name === name);
-  return spec === undefined || appliesToTracker(spec, tracker);
+  return spec === undefined || (appliesToTracker(spec, tracker) && (chosen === undefined || appliesToOptIns(spec, chosen)));
 }
 
 /** `skills add -g` writes ~/.agents/skills, but with `-a claude-code` it copies straight into ~/.claude/skills. */
@@ -1135,7 +1134,7 @@ async function runDoctor(): Promise<DoctorReport> {
       const roots = checkoutRoots(REPO_ROOT);
       return roots !== null && roots.linked ? roots.primaryRoot : null;
     })(),
-    harness_level_mcps: harnessLevelMcpReport(),
+    harness_level_mcps: harnessLevelMcpReport(undefined, undefined, OPT_IN_REMOTE_MCPS.filter(m => chosenOptIns(REPO_ROOT).has(m.optIn))),
     context_maps: contextMapStatuses(REPO_ROOT).map(contextMapAdvice).filter((line): line is string => line !== null),
     harness_env: await harnessEnvDiagnostic(),
     secrets_provider: await secretsProviderDiagnostic(),
@@ -1193,7 +1192,8 @@ async function runDoctor(): Promise<DoctorReport> {
   const envValues = report.env_file_exists
     ? parseEnvFile(await readFile(ENV_PATH, 'utf8'))
     : {};
-  for (const v of REQUIRED_VARS.filter(name => envVarApplies(name, tracker.report.tracker))) {
+  const chosenOpt = chosenOptIns(REPO_ROOT);
+  for (const v of REQUIRED_VARS.filter(name => envVarApplies(name, tracker.report.tracker, chosenOpt))) {
     const value = envValues[v];
     const isSet = value !== undefined && value.trim().length > 0;
     report.env_vars[v] = isSet ? 'set' : 'missing';

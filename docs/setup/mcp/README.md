@@ -258,8 +258,8 @@ Las skills no nombran servidores: piden una **capacidad** y el agente la resuelv
 | ------------------ | ----------------------------------------------- | ----------------------------------------------------------------------- |
 | `library-docs`     | documentación oficial de librerías, SDKs y CLIs | servidor commiteado (`.mcp.json` y sus pares)                           |
 | `web-search`       | búsqueda web, fixes de la comunidad             | nivel harness, una vez por máquina (Exa primero, Tavily segundo); nunca en un archivo del proyecto |
-| `db`               | schema, ledger de migraciones, lecturas         | servidor commiteado                                                     |
-| `automation-flows` | workflows de n8n                                | servidor commiteado                                                     |
+| `db`               | schema, ledger de migraciones, lecturas         | MCP remoto del proveedor que elige el proyecto (Supabase: `https://mcp.supabase.com/mcp`, OAuth), a nivel harness, una vez por máquina |
+| `automation-flows` | workflows de n8n                                | solo si el proyecto lo eligió: el MCP del propio n8n (`https://<tu-instancia>/mcp-server/http`, OAuth) a nivel harness |
 
 Qué servidor da cada capacidad, los sufijos y cómo habilitar una que falta: `.agents/skills/agentic-dev-core/references/mcp-capabilities.md`. La automatización de browser no es un MCP: es `playwright-cli` (`.agents/instructions/agent-tool-resolution.md` §6). Jira y Confluence van por `acli`; el MCP de Atlassian es opt-in ([`docs/mcp/README.md`](../../mcp/README.md)).
 

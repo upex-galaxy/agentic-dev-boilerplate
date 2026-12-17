@@ -59,6 +59,69 @@ export const HARNESS_LEVEL_MCPS: readonly HarnessLevelMcp[] = [
 ];
 
 /**
+ * Remote MCP servers a project opts into with a choice, never a boilerplate
+ * default (owner decision D1 and D4, 2026-12-17): remote with OAuth first,
+ * a local stdio server only when there is no other way. Nothing is written to
+ * the project MCP files: the developer connects the server once per machine
+ * with `remoteMcpCommands`, and signs in through the browser. No token is
+ * asked at install and no `.env` value is involved.
+ *
+ *   - `supabase`: applies when `stack.database.provider` is `supabase`.
+ *   - `n8n`: the built-in MCP of the user's own n8n instance (Settings, MCP
+ *     access), so there is no fixed host. A project still running the
+ *     community `n8n-mcp` stdio server declares it itself.
+ */
+export interface OptInRemoteMcp extends HarnessLevelMcp {
+  optIn: 'supabase' | 'n8n'
+  /** Endpoint to register; null when it is the user's own instance. */
+  url: string | null
+  /** Where the endpoint shape comes from, for a reviewer. */
+  source: string
+  /** One line of what signing in looks like. */
+  auth: string
+}
+
+export const OPT_IN_REMOTE_MCPS: readonly OptInRemoteMcp[] = [
+  {
+    id: 'supabase',
+    capability: 'db',
+    formerEnvVar: 'SUPABASE_ACCESS_TOKEN',
+    urlHost: 'mcp.supabase.com',
+    purpose: 'database MCP for a Supabase project: schema, SQL, migrations, logs, advisors ([DB_TOOL])',
+    optIn: 'supabase',
+    url: 'https://mcp.supabase.com/mcp',
+    source: 'https://supabase.com/docs/guides/ai-tools/mcp',
+    auth: 'OAuth in the browser on first use; no personal access token',
+  },
+  {
+    id: 'n8n',
+    capability: 'automation-flows',
+    formerEnvVar: 'N8N_API_KEY',
+    urlHost: '',
+    purpose: 'workflow automation through the MCP built into your own n8n instance ([AUTOMATION_FLOWS_TOOL])',
+    optIn: 'n8n',
+    url: null,
+    source: 'https://docs.n8n.io/advanced-ai/mcp/accessing-n8n-mcp-server/',
+    auth: 'OAuth2 in the browser, or an access token from the instance settings; the endpoint is <your-instance>/mcp-server/http',
+  },
+];
+
+function isOptIn(entry: HarnessLevelMcp): entry is OptInRemoteMcp {
+  return 'optIn' in entry;
+}
+
+/** The command that connects `entry` once per machine, per host. `url` falls back to the placeholder for a self-hosted instance. */
+export function remoteMcpCommands(entry: OptInRemoteMcp): Record<HarnessId, string> {
+  const url = entry.url ?? 'https://<your-n8n-instance>/mcp-server/http';
+  return {
+    claude: `claude mcp add --scope user --transport http ${entry.id} ${url}   (then /mcp inside a session to sign in)`,
+    opencode: `opencode mcp add ${entry.id} --global --url ${url}`,
+    codex: `codex mcp add ${entry.id} --url ${url}   (then codex mcp login ${entry.id})`,
+    pi: `pi mcp add ${entry.id} --url ${url}`,
+  };
+}
+
+/**
  * How to connect one at harness level, per host.
  *
  * Two host-specific traps the strings carry:
@@ -220,9 +283,20 @@ export interface HarnessLevelVerdict {
  */
 export function classifyHarnessLevelMcp(entry: HarnessLevelMcp, servers: Pick<UserLevelMcpServers, HarnessId>): HarnessLevelVerdict {
   const hosts = (['claude', 'opencode', 'codex', 'pi'] as const).filter(h =>
-    servers[h].includes(entry.id.toLowerCase()) || servers[h].includes(entry.urlHost.toLowerCase()));
+    servers[h].includes(entry.id.toLowerCase()) || (entry.urlHost !== '' && servers[h].includes(entry.urlHost.toLowerCase())));
   if (hosts.length > 0) {
     return { id: entry.id, capability: entry.capability, state: 'provided elsewhere', hosts, detail: `declared in the user-level config of: ${hosts.join(', ')}` };
+  }
+  if (isOptIn(entry)) {
+    const commands = remoteMcpCommands(entry);
+    return {
+      id: entry.id,
+      capability: entry.capability,
+      state: 'not detectable',
+      hosts: [],
+      detail: `this project chose ${entry.optIn}; connect the remote MCP once per machine and sign in through the browser (${entry.auth}). `
+        + `${(['claude', 'opencode', 'codex', 'pi'] as const).map(h => `${h}: ${commands[h]}`).join('; ')}`,
+    };
   }
   return {
     id: entry.id,
@@ -235,7 +309,7 @@ export function classifyHarnessLevelMcp(entry: HarnessLevelMcp, servers: Pick<Us
 }
 
 /** Every harness-level server, classified against this machine's user-level configs. */
-export function harnessLevelMcpReport(home = homedir(), env: NodeJS.ProcessEnv = process.env): { verdicts: HarnessLevelVerdict[], sources: string[] } {
+export function harnessLevelMcpReport(home = homedir(), env: NodeJS.ProcessEnv = process.env, chosen: readonly OptInRemoteMcp[] = []): { verdicts: HarnessLevelVerdict[], sources: string[] } {
   const servers = readUserLevelMcpServers(home, env);
-  return { verdicts: HARNESS_LEVEL_MCPS.map(m => classifyHarnessLevelMcp(m, servers)), sources: servers.sources };
+  return { verdicts: [...HARNESS_LEVEL_MCPS, ...chosen].map(m => classifyHarnessLevelMcp(m, servers)), sources: servers.sources };
 }

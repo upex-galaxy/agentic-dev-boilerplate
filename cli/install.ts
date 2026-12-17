@@ -80,7 +80,7 @@ import {
   toSiteSlug,
   writeAtlassianUrlToYaml,
 } from './lib/atlassian-instance.ts';
-import { HARNESS_LEVEL_MCPS } from './lib/harness-level-mcps.ts';
+import { HARNESS_LEVEL_MCPS, OPT_IN_REMOTE_MCPS, remoteMcpCommands } from './lib/harness-level-mcps.ts';
 import {
   declaredHarnesses,
   explicitHarnesses,
@@ -92,6 +92,7 @@ import {
 } from './lib/harness-selection.ts';
 import { createInstallerTerminal, PromptCancelled } from './lib/install-terminal.ts';
 import { GH_PROJECT_SCOPE_FIX, issueTrackerOf, parseGhAuthStatus, readIssueTrackerValue } from './lib/issue-tracker.ts';
+import { chosenOptIns, databaseProvider } from './lib/mcp-optin.ts';
 import { offerRtk, rtkState } from './lib/rtk-setup.ts';
 import {
   ADAPTERS,
@@ -101,12 +102,13 @@ import {
   readSecretsConfig,
   SECRET_PROVIDERS,
 } from './lib/secret-providers.ts';
+import { writeStack } from './lib/stack-descriptor.ts';
 import { missingClisFor, skipJiraPhase } from './lib/tracker-gating.ts';
 import * as tui from './lib/tui.ts';
 import { startInstallerUi } from './lib/ui/installer-run.ts';
 import { pickLang } from './lib/ui/strings.ts';
 import { devLinkedDestinations } from './lib/user-skills-update.ts';
-import { nextStepsVars, VAR_MANIFEST, varsFor } from './lib/variables-manifest.ts';
+import { nextStepsVars, VAR_MANIFEST, varsFor, whyWeAsk } from './lib/variables-manifest.ts';
 import { runSetupPreflight } from './preflight.ts';
 
 // ============================================================================
@@ -221,7 +223,7 @@ const ENGRAM_COMPONENT = 'engram';
  * nothing from gentle-ai's workflow layer is needed.
  */
 
-const CANONICAL_MCPS = ['context7', 'supabase', 'n8n'] as const;
+const CANONICAL_MCPS = ['context7'] as const;
 
 interface CommunitySkill {
   package: string
@@ -448,19 +450,18 @@ const SECRET_NAME_HINTS = ['TOKEN', 'KEY', 'SECRET', 'PASSWORD'];
 // Map MCP server → env vars its secrets depend on. Servers with empty arrays
 // have no secrets (so they're always "configured-no-key").
 //
-// The supabase MCP server is admin-scoped via SUPABASE_ACCESS_TOKEN (PAT), the
-// only variable it reads (measured on @supabase/mcp-server-supabase 0.13.0), so
-// it is the whole of its `.env` loader filter. The app's own Supabase vars (URL +
-// publishable/secret keys) are project-bound and reported by doctor.
+// Only what the boilerplate ships is listed. Supabase and n8n are not shipped:
+// a project that picks them adds a remote MCP with OAuth (`cli/lib/mcp-optin.ts`),
+// so the installer never asks for `SUPABASE_ACCESS_TOKEN`. A project that still
+// declares a stdio server with its own `--filter` names is asked for exactly
+// those names, discovered from its configs (`discoverRequiredEnvVars`).
 export const MCP_SERVER_SECRETS: Record<string, readonly string[]> = {
   context7: [],
-  supabase: ['SUPABASE_ACCESS_TOKEN'],
-  n8n: ['N8N_API_URL', 'N8N_API_KEY'],
 };
 
-// Vars discovered from committed MCP configs that the installer should NOT
-// prompt for at install time — they require an existing Supabase project /
-// n8n instance / backend. Surfaced later by `bun run doctor`.
+// Vars discovered from a project's MCP configs that the installer should NOT
+// prompt for at install time: they require an existing Supabase project / n8n
+// instance / backend the project opted into. Surfaced later by `bun run doctor`.
 const INSTALLER_DEFERRED_VARS = new Set<string>([
   'NEXT_PUBLIC_SUPABASE_URL',
   'SUPABASE_PUBLISHABLE_KEY',
@@ -1680,7 +1681,7 @@ async function configureMcps(agents: AgentId[], state: InstallState): Promise<vo
     toAsk.push(name);
   }
   for (const name of toAsk) {
-    const value = NON_INTERACTIVE ? '' : await askVar(name, { kicker: 'MCP' });
+    const value = NON_INTERACTIVE ? '' : await askVar(name, { kicker: 'MCP', why: whyWeAsk(name) });
     if (value.length === 0) { stillPending.push(name); }
     else { newValues[name] = value; }
   }
@@ -2526,6 +2527,61 @@ async function projectPhase(state: InstallState): Promise<void> {
   }
 }
 
+/**
+ * The database is a choice the project makes, not a default (owner decision
+ * D4, 2026-12-17). The answer goes to `stack.database` in
+ * `.agents/project.yaml`; Supabase variables, the Supabase remote MCP guidance
+ * and the Supabase paths of the delivery contract follow that one value. A
+ * non-interactive run keeps what the file declares.
+ */
+export const DATABASE_CHOICES = {
+  supabase: { 'database.provider': 'supabase', 'database.engine': 'postgres', 'database.migrations_tool': 'supabase-mcp' },
+  other: { 'database.provider': 'other', 'database.engine': 'postgres', 'database.migrations_tool': 'none', 'database.types_path': null },
+  none: { 'database.provider': 'none', 'database.engine': 'none', 'database.migrations_tool': 'none', 'database.types_path': null },
+} as const satisfies Record<string, Record<string, string | null>>;
+
+async function databaseChoiceStep(state: InstallState): Promise<void> {
+  const key = 'databaseChoiceAt';
+  const title = tr('Base de datos del proyecto', 'Project database');
+  if (!existsSync(PROJECT_YAML_FILE)) {
+    UI!.step({ phase: 'project', title }).end('skipped', tr('.agents/project.yaml no existe', '.agents/project.yaml does not exist'));
+    return;
+  }
+  if (NON_INTERACTIVE || state.steps?.[key]) {
+    UI!.step({ phase: 'project', title }).end('skipped', NON_INTERACTIVE
+      ? tr('modo no interactivo: queda lo que dice <code>stack.database</code>. Cambiarlo: <code>bun run agents:setup --stack</code>', 'non-interactive mode: <code>stack.database</code> stays as declared. Change it: <code>bun run agents:setup --stack</code>')
+      : tr('elegida antes', 'chosen earlier'));
+    return;
+  }
+  const current = databaseProvider(REPO_ROOT);
+  const choice = await ask<keyof typeof DATABASE_CHOICES>({
+    id: 'project-database',
+    kind: 'select',
+    kicker: tr('Base de datos', 'Database'),
+    title: tr('Qué base de datos usa este proyecto?', 'Which database does this project use?'),
+    why: tr('Con Supabase se piden sus variables y se te explica su MCP remoto (sin token). Con otra o ninguna, nada de Supabase. Queda en <code>stack.database</code>.', 'With Supabase its variables are asked and its remote MCP is explained (no token). With another one or none, nothing from Supabase. It goes to <code>stack.database</code>.'),
+    spec: {
+      options: [
+        { value: 'supabase', label: 'Supabase', desc: tr('Postgres de Supabase, con su MCP remoto y su CLI.', 'Supabase Postgres, with its remote MCP and its CLI.'), ...(current === 'supabase' ? { rec: true } : {}) },
+        { value: 'other', label: tr('Otro Postgres', 'Another Postgres'), desc: tr('Prisma, Drizzle u otro: el proyecto declara su propio servidor MCP.', 'Prisma, Drizzle or another: the project declares its own MCP server.') },
+        { value: 'none', label: tr('Ninguna', 'None'), desc: tr('Sin base de datos todavía.', 'No database yet.') },
+      ],
+      cta: tr('Elegir', 'Choose'),
+    },
+    default: current === 'supabase' || current === 'other' ? current : 'none',
+  });
+  const step = UI!.step({ phase: 'project', title });
+  const schemaPath = join(REPO_ROOT, SCHEMA_FILE);
+  const write = writeStack(readFileSync(PROJECT_YAML_FILE, 'utf8'), existsSync(schemaPath) ? readFileSync(schemaPath, 'utf8') : null, { ...DATABASE_CHOICES[choice] });
+  if (write.error !== null) {
+    step.end('warn', `${write.error}. ${tr('Corre <code>bun run agents:setup --stack</code>.', 'Run <code>bun run agents:setup --stack</code>.')}`);
+    return;
+  }
+  writeFileSync(PROJECT_YAML_FILE, write.text, 'utf8');
+  markStepDone(state, key);
+  step.end('ok', `stack.database.provider: ${choice}`);
+}
+
 // ============================================================================
 // Jira: acli session, catalogs, manifest check
 // ============================================================================
@@ -3071,9 +3127,14 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   if (missingClis.length > 0) {
     next.push({ title: tr('Herramientas que faltan', 'Missing tools'), text: missingClis.map(n => `<code>${n}</code>: ${EXTERNAL_CLIS.find(c => c.name === n)?.docs ?? ''}`).join('<br>') });
   }
-  const later = nextStepsVars().map(s => s.name);
+  const chosenOpt = chosenOptIns(REPO_ROOT);
+  const later = nextStepsVars(chosenOpt).map(s => s.name);
   if (later.length > 0) {
     next.push({ title: tr('Variables opcionales, cuando las necesites', 'Optional variables, when you need them'), text: tr(`${later.join(', ')}. Las de Supabase, Postgres y la URL de la app las aprovisiona la integración Supabase-Vercel: <code>bun setup --variables</code> y "Pull from Vercel".`, `${later.join(', ')}. The Supabase, Postgres and app URL ones are provisioned by the Supabase-Vercel integration: <code>bun setup --variables</code> and "Pull from Vercel".`) });
+  }
+  for (const mcp of OPT_IN_REMOTE_MCPS.filter(m => chosenOpt.has(m.optIn))) {
+    const cmds = remoteMcpCommands(mcp);
+    next.push({ title: tr(`MCP de ${mcp.id} (remoto, sin token)`, `${mcp.id} MCP (remote, no token)`), text: tr(`Una vez por máquina, con tu navegador: <code>${cmds.claude}</code>. Los otros agentes están en <code>docs/setup/mcp/README.md</code>.`, `Once per machine, signing in with your browser: <code>${cmds.claude}</code>. The other agents are in <code>docs/setup/mcp/README.md</code>.`) });
   }
   next.push({ title: tr('Búsqueda web a nivel del agente', 'Web search at agent level'), text: tr(`Una vez por máquina, no en .mcp.json: ${HARNESS_LEVEL_MCPS.map(m => m.id).join(', ')}. <code>bun run setup:doctor</code> dice cuáles ya declaraste.`, `Once per machine, not in .mcp.json: ${HARNESS_LEVEL_MCPS.map(m => m.id).join(', ')}. <code>bun run setup:doctor</code> says which you already declared.`) });
   next.push({ title: tr('Tu flujo de git', 'Your git flow'), text: tr('El proyecto heredó la estrategia de git del boilerplate. Dile a tu agente "set up our git strategy" para definir la tuya.', 'The project inherited the boilerplate\'s git strategy. Tell your agent "set up our git strategy" to define your own.') });
@@ -3399,6 +3460,7 @@ async function main(): Promise<void> {
   // ── project ────────────────────────────────────────────────────────────
   ui.phase('project', tr('Los datos que las skills usan para no preguntarte cada vez: cómo se llama el proyecto, dónde corre y en qué entorno se trabaja. Quedan en <code>.agents/project.yaml</code> y los cambias cuando quieras.', 'The data the skills use so they do not ask you every time: what the project is called, where it runs and which environment you work in. It lives in <code>.agents/project.yaml</code> and you can change it whenever you like.'));
   await projectPhase(state);
+  await databaseChoiceStep(state);
   applyTracker();
   ui.phaseEnd('project');
 

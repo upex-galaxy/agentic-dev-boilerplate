@@ -99,8 +99,8 @@ export interface UnroutedVar {
 }
 
 export const UNROUTED_VARS: readonly UnroutedVar[] = [
-  // --- MCP control plane (local only, never pushed anywhere) ---
-  { name: 'SUPABASE_ACCESS_TOKEN', sensitive: true, docs: 'Supabase personal access token for the Supabase MCP server (.mcp.json, opencode.jsonc, .codex/config.toml). Dashboard, Account, Access Tokens.' },
+  // --- CI and headless sessions only (local only, never pushed anywhere, never asked at install) ---
+  { name: 'SUPABASE_ACCESS_TOKEN', sensitive: true, docs: 'Optional, for a Supabase project only. A CI job or a session with no browser that runs the Supabase CLI needs a scoped personal access token; a developer uses `supabase login`, and the Supabase MCP is remote with OAuth. Never asked at install.' },
   // --- Jira sync operational params, NOT credentials ---
   { name: 'JIRA_PROJECT_KEY', docs: 'Default project key for bun run jira:sync-issues; falls back to .agents/project.yaml.' },
   { name: 'JIRA_SYNC_OUTPUT', docs: 'Output directory for synced issues (default .context/PBI).' },

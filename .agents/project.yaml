@@ -31,12 +31,12 @@ stack:
     test: test
     db_types: db:types
   database:
-    engine: postgres
-    provider: supabase
+    engine: none
+    provider: none
     schema_source: live
     migrations_dir: null
-    migrations_tool: supabase-mcp
-    types_path: src/types/supabase.ts
+    migrations_tool: none
+    types_path: null
   ui:
     css: tailwind-v3
     kit: shadcn

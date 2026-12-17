@@ -1386,7 +1386,7 @@ describe('one-harness projects (ADR-0013)', () => {
   });
 
   test.skipIf(!HAS_PI_MCP)('Pi own keys do not count as drift, and the real registry defers every server', () => {
-    const root = contractFixture();
+    const root = contractFixture(undefined, ['context7']);
     copyFromRepo(root, '.pi/mcp.json');
     expect(validateMcpParity(root)).toEqual([]);
     const real = JSON.parse(readFileSync(join(REPO_ROOT, '.pi/mcp.json'), 'utf8')) as { mcpServers: Record<string, { exposure?: string, description?: string }> };

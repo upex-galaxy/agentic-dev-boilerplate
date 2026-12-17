@@ -134,19 +134,39 @@ Each entry is required by one or more skills; install them as you need them.
 | `resend`         | `/resend-cli`                                                                                                        | <https://resend.com/docs/cli>                                            |
 | `jq`             | `/acli` JSON pipelines (`acli ... --json \| jq ...`)                                                                 | <https://jqlang.org/>                                                    |
 
+### Remote MCPs a project opts into (OAuth, no token)
+
+Supabase and n8n are not part of the boilerplate defaults. A project that chooses one connects its **remote** MCP once per machine and signs in with the browser: no `.env` value, no installer question. The installer asks which database the project uses (`stack.database.provider` in `.agents/project.yaml`) and its closing report prints the command for what you chose; `bun run setup:doctor` says whether your user-level configs already declare it.
+
+| Server | Endpoint | Sign-in | Claude Code | Codex |
+|---|---|---|---|---|
+| Supabase (`db`) | `https://mcp.supabase.com/mcp` | OAuth in the browser | `claude mcp add --scope user --transport http supabase https://mcp.supabase.com/mcp`, then `/mcp` | `codex mcp add supabase --url https://mcp.supabase.com/mcp`, then `codex mcp login supabase` |
+| n8n (`automation-flows`) | `https://<your-instance>/mcp-server/http`, the MCP built into your own n8n | OAuth2, or an access token from the instance settings | `claude mcp add --scope user --transport http n8n https://<your-instance>/mcp-server/http`, then `/mcp` | `codex mcp add n8n --url https://<your-instance>/mcp-server/http`, then `codex mcp login n8n` |
+
+Sources: <https://supabase.com/docs/guides/ai-tools/mcp> and <https://docs.n8n.io/advanced-ai/mcp/accessing-n8n-mcp-server/>. OpenCode and Pi take the same URL (`opencode mcp add <name> --global --url <url>`, `pi mcp add <name> --url <url>`); the per-host details are in `cli/lib/harness-level-mcps.ts`. Codex Desktop has open reports of tools not appearing after OAuth, so smoke-test it before relying on it. The Supabase CLI needs no token on a laptop (`supabase login`); only a CI job or a headless session that runs it against a remote project sets a scoped `SUPABASE_ACCESS_TOKEN` as a CI secret, never in the installer. A project that still prefers the community `n8n-mcp` stdio server declares it itself in its MCP files and its `N8N_API_*` values stay in `.env`.
+
+### Why the installer asks for each value
+
+| Value | Why we ask |
+|---|---|
+| `ATLASSIAN_URL` (site, goes to `.agents/project.yaml`) | Tells the Jira tools which Atlassian site is yours. |
+| `ATLASSIAN_EMAIL` | Pairs with the token so the Jira scripts can sign in as you. |
+| `ATLASSIAN_API_TOKEN` | Lets the Jira scripts and CI sign in without a browser. |
+| `RESEND_API_KEY` | Lets the app and the resend tool send email. Optional. |
+
+Nothing else is asked at install. Supabase and n8n variables are listed by the doctor only for a project that chose them.
+
 ### MCP credentials filled into `.env`
 
 The MCP config of every selected harness names the variables, never their values: each server that needs `.env` values starts through the `.env` loader `bunx -p varlock@<pin> varlock run --no-redact-stdout --inject vars --filter <its vars> -- <server>`, the same on `.mcp.json` (Claude Code), `opencode.jsonc` (OpenCode), `.codex/config.toml` (Codex) and `.pi/mcp.json` (Pi), which reads `.env` at spawn time and hands the server only those names. The installer resolves required vars by reading each server's `--filter` in those committed configs (`discoverRequiredEnvVars()`) — the list backs the MCP servers those configs declare and the Atlassian CLI (context7 needs none). Web search is not in it: it runs at harness level and keeps its key outside `.env` (`.context/ADR/ADR-0005-harness-level-mcps-and-capabilities.md`); the installer's closing report names it as a next step, and `bun run setup:doctor` says which ones this machine declares. With the shipped configs the list reads:
 
 ```
 ATLASSIAN_EMAIL · ATLASSIAN_API_TOKEN
-SUPABASE_ACCESS_TOKEN
-N8N_API_URL · N8N_API_KEY
 ```
 
 The Atlassian **site host** is deliberately not in that list. The installer asks for it in the Credentials phase and writes it to `.agents/project.yaml` -> `issue_tracker.atlassian_url`, not to `.env` — a hostname is not a secret, it is project identity, and while it sat in `.env` a stale copy inherited from the parent shell shadowed the file in silence. Read it back with `bun run --silent jira:url`.
 
-Generation is interactive (web logins + 2FA), so the installer cannot do it for you. `.env.example` has the full template with per-var comments. Run `bun run setup:doctor` at any time to see which are still missing — every pending credential carries a `where` URL (Atlassian token page, Supabase project settings, n8n API panel).
+Generation is interactive (web logins + 2FA), so the installer cannot do it for you. `.env.example` has the full template with per-var comments. Run `bun run setup:doctor` at any time to see which are still missing — every pending credential carries a `where` URL (Atlassian token page; the Supabase project settings and the n8n instance only for a project that chose them).
 
 A value with a `#` must be quoted in `.env` (`PASSWORD="pass#word"`): varlock cuts an unquoted value at the first `#`, where dotenv kept it.
 
@@ -201,9 +221,9 @@ Exit code: `0` when everything is green, `1` when any pending action remains. JS
   "platform": "linux",
   "shell": "/usr/bin/bash",
   "is_tty": true,
-  "env_vars": { "ATLASSIAN_API_TOKEN": "set", "N8N_API_KEY": "missing", ... },
+  "env_vars": { "ATLASSIAN_API_TOKEN": "set", "ATLASSIAN_EMAIL": "missing", ... },
   "pending_actions": [
-    { "type": "credential", "target": "N8N_API_KEY", "hint": "n8n API key for the n8n MCP server", "where": "n8n instance → Settings → API" },
+    { "type": "credential", "target": "ATLASSIAN_EMAIL", "hint": "Your Atlassian account email", "where": "Your Atlassian account email" },
     { "type": "shell_command", "target": "bun install", "hint": "Install project dependencies including varlock ..." }
   ]
 }
@@ -219,8 +239,8 @@ Exit code: `0` when everything is green, `1` when any pending action remains. JS
 
 ### What an AI **cannot** do (hard limits)
 
-- **Generate API tokens** — Atlassian / Supabase / n8n keys all require an interactive web login + 2FA. The user creates and pastes them; the AI never sees the generation flow.
-- **Decide business config** — e.g. which Supabase project to target, which n8n instance to use, etc. The AI suggests; the user decides.
+- **Generate API tokens** — Atlassian and Resend keys require an interactive web login + 2FA. The user creates and pastes them; the AI never sees the generation flow.
+- **Decide business config** — e.g. which database the project uses, which Supabase project or n8n instance to target if it chose them, etc. The AI suggests; the user decides.
 - **Execute privileged installs cleanly** — `brew install`, `winget install`, `apt install` may show a sudo/admin prompt that lives outside the agent's terminal. The AI runs the command but the user clicks "allow".
 
 ### `bun setup --non-interactive` (or just `bun setup` without a TTY)
@@ -261,7 +281,7 @@ The header of `cli/install.ts` owns the full list.
 
 ## Launching the agent after setup
 
-`bun setup` finishes by telling you to open the agent with its own binary (`claude`, `opencode`, `codex` or `pi` in the project folder) or its desktop app. There is no wrapper: nothing loads `.env` into the agent's process, so no secret reaches the AI's shell (ADR-0016). Each process loads its own config: the MCP servers read their values (e.g. `ATLASSIAN_API_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `N8N_API_KEY`) through the `.env` loader.
+`bun setup` finishes by telling you to open the agent with its own binary (`claude`, `opencode`, `codex` or `pi` in the project folder) or its desktop app. There is no wrapper: nothing loads `.env` into the agent's process, so no secret reaches the AI's shell (ADR-0016). Each process loads its own config: the MCP servers read their values (e.g. `ATLASSIAN_API_TOKEN`) through the `.env` loader.
 
 | Method | Platform | One-time setup | Usage |
 | --- | --- | --- | --- |

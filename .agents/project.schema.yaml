@@ -53,12 +53,12 @@ stack:
     test: test
     db_types: db:types
   database:
-    engine: postgres # postgres | other | none
-    provider: supabase # supabase | other | none
+    engine: none # postgres | other | none. Not a default: the installer asks, `bun run agents:setup --stack` changes it
+    provider: none # supabase | other | none. Supabase is an opt-in the installer asks about, never a default
     schema_source: live # live | migrations. Which one project-context trusts: the database itself (through the db MCP) or the migration files in migrations_dir
     migrations_dir: null # directory of migration files, relative to app_root; null = none in the repo (the db MCP's migration list is the ledger)
-    migrations_tool: supabase-mcp # supabase-mcp | supabase-cli | prisma | drizzle | none. How a schema change is applied
-    types_path: src/types/supabase.ts # generated database types, relative to app_root; null = none
+    migrations_tool: none # supabase-mcp | supabase-cli | prisma | drizzle | none. How a schema change is applied
+    types_path: null # generated database types, relative to app_root; null = none
   ui:
     css: tailwind-v3 # tailwind-v3 | tailwind-v4 | css-modules | other
     kit: shadcn # shadcn | other | none

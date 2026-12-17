@@ -73,7 +73,7 @@
     {
       "name": "API keys (.env)",
       "required": false,
-      "purpose": "The project MCP servers that read keys (supabase, n8n) connect once their values are in .env; web search and similar servers run at harness level and keep their keys outside .env.",
+      "purpose": "The project MCP servers that read keys () connect once their values are in .env; web search and similar servers run at harness level and keep their keys outside .env.",
       "installHint": "See .env.example in the project root after scaffolding."
     }
   ],
@@ -295,16 +295,6 @@
         "name": "context7",
         "envVars": [],
         "purpose": "Library documentation MCP — fetches official current docs for any library."
-      },
-      {
-        "name": "supabase",
-        "envVars": ["SUPABASE_ACCESS_TOKEN"],
-        "purpose": "Supabase MCP — direct DB queries, schema introspection, project state."
-      },
-      {
-        "name": "n8n",
-        "envVars": ["N8N_API_URL", "N8N_API_KEY"],
-        "purpose": "n8n automation MCP — workflow and integration management."
       }
     ],
     "envFiles": [
@@ -471,6 +461,12 @@
           "what": "Project name, key, web domain, local and staging URLs and the default environment, written to .agents/project.yaml by agents-setup --non-interactive (bun run agents:setup changes them later).",
           "interactive": true,
           "prompts": ["project-identity", "project-envs", "project-default-env"]
+        },
+        {
+          "step": "Database choice",
+          "what": "Which database the project uses: Supabase, another Postgres or none, written to stack.database in .agents/project.yaml. Supabase and its remote MCP are an opt-in of this answer, never a default; a non-interactive run keeps what the file declares.",
+          "interactive": true,
+          "prompts": ["project-database"]
         }
       ]
     },
@@ -605,6 +601,7 @@
     "project-identity",
     "project-envs",
     "project-default-env",
+    "project-database",
     "token-retry-*",
     "wf-*",
     "jira-catalogs",

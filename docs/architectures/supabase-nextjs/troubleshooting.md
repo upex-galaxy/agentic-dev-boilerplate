@@ -6,11 +6,11 @@ Common issues when connecting to a Supabase database, from your own code or thro
 
 ## Supabase MCP Issues
 
-The AI reaches the database through the `supabase` server declared in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`. It reads one variable, `SUPABASE_ACCESS_TOKEN`, which the `.env` loader (`varlock run --filter SUPABASE_ACCESS_TOKEN`) takes from `.env` when the server spawns.
+The AI reaches the database through the remote Supabase MCP (`https://mcp.supabase.com/mcp`), connected once per machine at harness level and signed in with OAuth in the browser (commands: `INSTALLER.md`, "Remote MCPs a project opts into"). It is not declared in `.mcp.json` and needs no token in `.env`.
 
 ### A 401 / 403, or a tool call that fails for no visible reason
 
-**Cause:** a credential is missing or stale. The failure is silent at startup: the server starts without the variable (or with an empty one) and only dies on its first authenticated call (`AGENTS.md` Critical Rule #9). A value that fails the schema stops the server instead: `bunx varlock load --agent` shows which, redacted.
+**Cause:** the OAuth session expired or was never completed. Run `/mcp` inside the session (Claude Code) or `codex mcp login supabase` (Codex) and sign in again; `AGENTS.md` Critical Rule #9 applies (stop, do not work around it).
 
 **Solution:**
 

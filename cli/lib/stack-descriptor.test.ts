@@ -340,7 +340,7 @@ describe('identity leaves derived from the stack', () => {
     const root = repo({ 'src/app/page.tsx': '' });
     // The commented template stands in for a project yaml that still carries
     // its comments (one scaffolded before ADR-0021).
-    const filledSource = realSchema().replace(/^ {2}db_type: null.*$/m, '  db_type: MySQL # the app says so');
+    const filledSource = realSchema().replace(/^ {2}db_type: null.*$/m, '  db_type: MySQL # the app says so').replace(/^ {4}engine: none/m, '    engine: postgres').replace(/^ {4}provider: none/m, '    provider: supabase');
     expect(filledSource).toContain('  db_type: MySQL # the app says so');
     const result = writeDerivedIdentity(filledSource, root);
     expect(result.error).toBeNull();
@@ -380,8 +380,12 @@ describe('validation and drift', () => {
     expect(drift.map(x => x.path)).toEqual([
       'scripts.lint',
       'scripts.types',
+      'database.engine',
+      'database.provider',
       'database.schema_source',
       'database.migrations_dir',
+      'database.migrations_tool',
+      'database.types_path',
       'test_runner',
     ]);
   });

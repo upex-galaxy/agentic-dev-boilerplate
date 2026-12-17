@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "rule": "Remote MCP with OAuth by default; a local (stdio) server only when there is no other way (owner decisions D1 to D5, 2026-12-17).",
+  "shippedLocal": [
+    {
+      "id": "context7",
+      "transport": "stdio",
+      "command": "bunx",
+      "args": ["-y", "@upstash/context7-mcp"],
+      "envVars": [],
+      "why": "No key and no OAuth step; the remote endpoint (https://mcp.context7.com/mcp) is a later move, not a default today."
+    }
+  ],
+  "notShipped": ["supabase", "n8n"],
+  "optInRemote": [
+    {
+      "id": "supabase",
+      "optIn": "supabase",
+      "capability": "db",
+      "url": "https://mcp.supabase.com/mcp",
+      "auth": "oauth",
+      "formerEnvVar": "SUPABASE_ACCESS_TOKEN",
+      "source": "https://supabase.com/docs/guides/ai-tools/mcp"
+    },
+    {
+      "id": "n8n",
+      "optIn": "n8n",
+      "capability": "automation-flows",
+      "url": null,
+      "auth": "oauth",
+      "formerEnvVar": "N8N_API_KEY",
+      "source": "https://docs.n8n.io/advanced-ai/mcp/accessing-n8n-mcp-server/"
+    }
+  ],
+  "harnessLevel": [
+    { "id": "exa", "capability": "web-search", "urlHost": "mcp.exa.ai" },
+    { "id": "tavily", "capability": "web-search", "urlHost": "mcp.tavily.com" }
+  ],
+  "installerAsks": [
+    { "name": "ATLASSIAN_URL", "why": "Tells the Jira tools which Atlassian site is yours." },
+    {
+      "name": "ATLASSIAN_EMAIL",
+      "why": "Pairs with the token so the Jira scripts can sign in as you."
+    },
+    {
+      "name": "ATLASSIAN_API_TOKEN",
+      "why": "Lets the Jira scripts and CI sign in without a browser."
+    },
+    { "name": "RESEND_API_KEY", "why": "Lets the app and the resend tool send email." }
+  ],
+  "neverAsked": [
+    {
+      "name": "SUPABASE_ACCESS_TOKEN",
+      "reason": "The Supabase MCP is remote with OAuth and the CLI uses `supabase login`; a scoped token is an optional CI secret, documented in .env.example."
+    }
+  ]
+}
