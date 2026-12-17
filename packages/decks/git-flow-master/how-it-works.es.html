@@ -2172,6 +2172,11 @@
           font-size: 0.88rem;
         }
       }
+      .titlebar strong,
+      .titlebar small,
+      .chip {
+        white-space: nowrap;
+      }
     </style>
   </head>
   <body>
@@ -3260,7 +3265,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
     "kind": "chat",
     "title": "Pedido",
     "meta": [
-      "Agent · Chat",
+      "Agente · Chat",
       "/git-flow-master"
     ],
     "frames": [
@@ -3447,7 +3452,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "  strategy: main-integration",
         "  branches:",
         "    integration: staging",
-        "3"
+        "2"
       ],
       [
         "project.yaml",
@@ -3455,7 +3460,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "  strategy: solo-main",
         "  meta:",
         "    strategy_source: inherited",
-        "5"
+        "4"
       ],
       [
         "project.yaml",
@@ -3463,7 +3468,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "  strategy: main-integration",
         "  meta:",
         "    strategy_source: chosen",
-        "5"
+        "4"
       ]
     ],
     "words": [
@@ -3508,7 +3513,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
     "kind": "chat",
     "title": "Oferta",
     "meta": [
-      "Agent · Chat",
+      "Agente · Chat",
       "/git-flow-master"
     ],
     "frames": [
@@ -3551,7 +3556,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "  promote_method: ff-only",
         "  feature_merge: merge-commit",
         "  hotfix_policy: branch-off-prod-backmerge",
-        "3"
+        "2"
       ],
       [
         "project.yaml",
@@ -3559,7 +3564,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "  direct_push_to_protected: forbidden",
         "  merge_mode: auto",
         "  admin_bypass: false",
-        "3"
+        "2"
       ],
       [
         "project.yaml",
@@ -3833,7 +3838,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "DRAFT",
         "feat/DEMO-42-assign",
         "staging",
-        "unknown",
+        "ahead",
         "Un borrador no se mergea: antes corre gh pr ready."
       ]
     ],
@@ -4065,7 +4070,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
     "kind": "chat",
     "title": "Cambio grande",
     "meta": [
-      "Agent · Chat",
+      "Agente · Chat",
       "/git-flow-master"
     ],
     "frames": [
@@ -4127,7 +4132,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
     "kind": "chat",
     "title": "Informe",
     "meta": [
-      "Agent · Chat",
+      "Agente · Chat",
       "/git-flow-master"
     ],
     "frames": [
@@ -4160,7 +4165,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
     "kind": "chat",
     "title": "Combinaciones",
     "meta": [
-      "Agent · Chat",
+      "Agente · Chat",
       "/git-flow-master"
     ],
     "frames": [
@@ -4292,10 +4297,10 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         }
       }
       const prompts = {
-        'Claude Code': '/git-flow-master abre un PR para DEMO-42 contra staging',
-        Codex: '$git-flow-master abre un PR para DEMO-42 contra staging',
-        OpenCode: '/git-flow-master abre un PR para DEMO-42 contra staging',
-        Pi: '/skill:git-flow-master abre un PR para DEMO-42 contra staging',
+        'Claude Code': '/git-flow-master abre un PR para DEMO-42',
+        Codex: '$git-flow-master abre un PR para DEMO-42',
+        OpenCode: '/git-flow-master abre un PR para DEMO-42',
+        Pi: '/skill:git-flow-master abre un PR para DEMO-42',
       };
       const implicit = {
         sentence: "Terminé DEMO-42: commitea los cambios y abre un PR contra staging",

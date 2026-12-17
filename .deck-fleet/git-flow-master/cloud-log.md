@@ -1,6 +1,17 @@
 # Cloud log: git-flow-master
 
-| Step | Start (UTC) | End (UTC) | Notes |
+All times UTC, 2026-12-17.
+
+| Step | Start | End | Notes |
 | --- | --- | --- | --- |
-| 0 Install | 2026-12-17T22:24:55Z | 2026-12-17T22:25:15Z | `npm i playwright @playwright/cli` ok; `playwright install --with-deps chromium` ok (chromium-headless-shell 1259). No errors. |
-| 1 Read | 2026-12-17T22:25:20Z | 2026-12-17T22:48:00Z | Brief, standard, LESSONS (6), pilot player (sprint-testing), SKILL.md (605 lines), 9 references listed, evals.json, production deck pair (15 bands + hero). Callers verified: `/sprint-development` (Stage 2 chain gate, Stage 3 PR), `/autonomous-delivery` (line 665). No `disable-model-invocation` in the SKILL.md frontmatter, so Implicit is enabled. |
+| 0 Install | 22:24:55 | 22:25:15 | `npm i -s playwright @playwright/cli` and `npx playwright install --with-deps chromium` ok. No errors. |
+| 1 Read | 22:25:20 | 22:27:00 | Brief, standard, LESSONS (6 at that time), pilot player (sprint-testing), SKILL.md (605 lines), reference list, evals.json, the production deck pair (15 bands plus hero). Callers verified by grep: `/sprint-development` (chain gate in Stage 2, PR in Stage 3) and `/autonomous-delivery`. No `disable-model-invocation` in the frontmatter. |
+| 2 Plan | 22:27:00 | 22:27:53 | `plan.md` committed and pushed (7718e45). |
+| 3 Build | 22:28:00 | 22:33:30 | Build script (outside the repo) generates both files from the pilot player, the slide data and the production topics. First run needed one CSS fix for the fifth map station. |
+| 4 Checkpoint | 22:33:40 | 22:33:50 | Commit 7c5e664 pushed. |
+| 5 Verify | 22:33:50 | 22:44:00 | `review.cjs`, `hop.cjs`, `mid.cjs` (phone hops), contact sheets at three widths, cover click tests, reader screenshots, token test at 390 and 768. Fix round 1: nowrap on title bar and chips, edit line targets, localized chat app name. No second round needed. |
+| 6 LESSONS | 22:40:30 | 22:41:00 | `git -C /tmp/kit pull`: lessons 7 to 11 applied (prose invocation notes, highlighted token, tuteo, `bun install`, Pi button selector). |
+| 7 Checks | 22:38:06 | 22:38:57 | `bun install --frozen-lockfile` ok. `bun run format:check`, `lint:check`, `docs:check` pass (re-run after the final prettier pass at 22:42:48; the first re-run flagged only the unformatted `delivery.json`, fixed with prettier). |
+| 8 to 10 | 22:40:00 | 22:45:00 | Grids, notes, feedback, delivery marker, final push. |
+
+No literal errors.

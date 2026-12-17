@@ -2172,6 +2172,11 @@
           font-size: 0.88rem;
         }
       }
+      .titlebar strong,
+      .titlebar small,
+      .chip {
+        white-space: nowrap;
+      }
     </style>
   </head>
   <body>
@@ -3446,7 +3451,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "  strategy: main-integration",
         "  branches:",
         "    integration: staging",
-        "3"
+        "2"
       ],
       [
         "project.yaml",
@@ -3454,7 +3459,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "  strategy: solo-main",
         "  meta:",
         "    strategy_source: inherited",
-        "5"
+        "4"
       ],
       [
         "project.yaml",
@@ -3462,7 +3467,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "  strategy: main-integration",
         "  meta:",
         "    strategy_source: chosen",
-        "5"
+        "4"
       ]
     ],
     "words": [
@@ -3550,7 +3555,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "  promote_method: ff-only",
         "  feature_merge: merge-commit",
         "  hotfix_policy: branch-off-prod-backmerge",
-        "3"
+        "2"
       ],
       [
         "project.yaml",
@@ -3558,7 +3563,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "  direct_push_to_protected: forbidden",
         "  merge_mode: auto",
         "  admin_bypass: false",
-        "3"
+        "2"
       ],
       [
         "project.yaml",
@@ -3832,7 +3837,7 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         "DRAFT",
         "feat/DEMO-42-assign",
         "staging",
-        "unknown",
+        "ahead",
         "A draft never merges: gh pr ready runs first."
       ]
     ],
@@ -4291,10 +4296,10 @@ Decided by: /git-flow-master §Chained-PR decision tree (branching-strategies.md
         }
       }
       const prompts = {
-        'Claude Code': '/git-flow-master open a PR for DEMO-42 against staging',
-        Codex: '$git-flow-master open a PR for DEMO-42 against staging',
-        OpenCode: '/git-flow-master open a PR for DEMO-42 against staging',
-        Pi: '/skill:git-flow-master open a PR for DEMO-42 against staging',
+        'Claude Code': '/git-flow-master open a PR for DEMO-42',
+        Codex: '$git-flow-master open a PR for DEMO-42',
+        OpenCode: '/git-flow-master open a PR for DEMO-42',
+        Pi: '/skill:git-flow-master open a PR for DEMO-42',
       };
       const implicit = {
         sentence: "I finished DEMO-42: commit the changes and open a PR against staging",
