@@ -82,8 +82,9 @@ describe('the delivery skills read the stack', () => {
     expect(appCommands.filter(cmd => !before.has(cmd))).toEqual([]);
   });
 
-  test.skipIf(!MAINTAINER_CHECKOUT)('greenfield applies schema changes through the DB MCP with no migration files', () => {
-    expect(greenfield['database.migrations_tool']).toBe('supabase-mcp');
+  test.skipIf(!MAINTAINER_CHECKOUT)('greenfield seed is database-neutral: no provider, no migration tool, no migration files', () => {
+    expect(greenfield['database.provider']).toBe('none');
+    expect(greenfield['database.migrations_tool']).toBe('none');
     expect(greenfield['database.migrations_dir']).toBeNull();
     expect(greenfield.package_manager).toBe('bun');
     expect(greenfield.app_root).toBe('.');
