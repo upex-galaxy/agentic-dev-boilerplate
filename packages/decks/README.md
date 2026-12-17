@@ -5,10 +5,31 @@ lives here, grouped by the skill it teaches. `.github/workflows/pages.yml` copie
 this directory verbatim into the site's `/decks/` path on every push to `main`.
 
 Sibling system: `agentic-qa-boilerplate/packages/decks/` follows the exact same
-shape (same README structure, same publish mechanism). This repo's decks are a
-**separate visual identity** ("Planos" — see tokens below), not a reskin of the
-QA repo's dark GitHub theme. See `ROADMAP.md` in this same directory for the
-backlog of decks still to write.
+shape (same README structure, same publish mechanism). Two looks live here, and
+which one a file wears depends on what it is:
+
+| Kind of page | Look | Source of truth |
+|---|---|---|
+| Per-skill `<skill>/how-it-works.{es,en}.html` | The **presentation standard** and its pilot player | `packages/decks/presentation-standard.md` in `agentic-qa-boilerplate` (branch `skill-presentation-lead` until it merges), plus the pilot decks it names |
+| The docs home (`packages/pages-home/`), `harnesses.es.html`, the topic decks of `agentic-dev-core/` and any deck that is not one skill's `how-it-works` | **Planos** (tokens below), a separate identity, not a reskin of the QA repo's dark GitHub theme | this file |
+| `user-level-skills/` | A portal on the per-skill decks' slide shell | the section below |
+
+A deck that is still on Planos and teaches one skill is waiting for its rebuild: when you touch it, move it to the standard rather than extending Planos. `ROADMAP.md` in this same directory holds the backlog of decks still to write.
+
+## The per-skill deck shape
+
+Every per-skill `how-it-works` deck is a guided, self-contained slide player, built from the standard and never from an older deck of this repo. In order:
+
+- **Cover**: the literal `/skill-name`, its purpose, the host logos and an Explicit / Implicit toggle (Explicit shows the slash or `$` form per host; Implicit shows a plain sentence that matches the skill's `description`; a skill with `disable-model-invocation: true` disables Implicit).
+- **Origin**: where the task comes from, direct request first, then the callers and entry routes that were verified.
+- **Folder tree**: the real folder of the skill, one node per step.
+- **Phase map**: one node per phase, with the focus moving along the route.
+- **Tool walkthroughs**: each phase opens into the tool it touches (terminal, tracker, browser, editor and so on) with a visible handoff of the carried object between tools.
+- **Checkpoints**: a short question set at the end of each phase, with an explanation per answer, a score and a retry.
+- **Detail panel**: an optional Detalle / Details dialog with the reference depth (rules, tables, thresholds), closed by default, so the narrative works without it.
+- **Twins and verification**: `how-it-works.es.html` and `how-it-works.en.html` share slide order, phase IDs and correct answers, and are checked in light and dark at 1440, 768 and 390 pixels of width.
+
+The standard owns the details (player, themes, sizes, the checks). Do not copy its values here.
 
 ## Why here and not in `.agents/skills/`?
 
@@ -25,6 +46,8 @@ browse the published site instead.
 It is the one deck here built on the per-skill decks' slide shell (scale-to-fit, the same look as the decks it links to) instead of Planos, with its web-font imports removed so it still makes no external request.
 
 ## Adding a new deck
+
+A new per-skill `how-it-works` deck starts from the presentation standard, not from the steps below. Steps 3 to 6 (card, roadmap, nothing else to publish) and the Rule #17 and voice constraints of step 2 apply to every deck; the Planos-specific items (the token block, the scroll-page mobile mode) apply only to a Planos page.
 
 1. Create `packages/decks/<skill>/<slug>.<lang>.html` — self-contained: **all**
    CSS and JS inlined, zero external requests (not even a font `@import` — see
@@ -66,7 +89,7 @@ GitHub source instead:
 
 ## Design tokens — "Planos"
 
-Every deck and the homepage share this token block so the whole hub reads as
+Every Planos page (see the table at the top) and the homepage share this token block so the whole hub reads as
 one system even though there is no shared CSS file (each HTML is standalone by
 design — see `ROADMAP.md`'s "fuente de verdad" note on why: a deck must survive
 being opened as a lone file, emailed, or archived, with zero broken references).
