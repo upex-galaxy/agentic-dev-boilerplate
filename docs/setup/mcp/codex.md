@@ -110,9 +110,9 @@ El emisor es `.agents/hooks/personality-reinject.mjs`, el mismo que ejecuta Clau
 2. `bun run agents:compat:check` en verde: si falla, el TOML divergió del archivo MCP de otro harness en uso.
 3. Un server que tarda en arrancar en frío: confirmá que su bloque tiene `startup_timeout_sec`.
 
-### 401 / 403 en Supabase o n8n
+### 401 / 403 en un server con variables de `.env`
 
-La variable falta o está vacía en el `.env` del checkout (en un worktree, el del worktree). Revisá `.env` (`SUPABASE_ACCESS_TOKEN`, `N8N_API_KEY`, …) contra `.env.example` y **reiniciá la sesión**: las variables se leen una sola vez al arrancar el MCP. Ningún host avisa antes: el 401/403 es la señal (Critical Rule #9 aplica a todos los harnesses).
+La variable falta o está vacía en el `.env` del checkout (en un worktree, el del worktree). Revisá `.env` (por ejemplo `ATLASSIAN_API_TOKEN`, o `N8N_API_KEY` si el proyecto declara el server `n8n-mcp`) contra `.env.example` y **reiniciá la sesión**: las variables se leen una sola vez al arrancar el MCP. Ningún host avisa antes: el 401/403 es la señal (Critical Rule #9 aplica a todos los harnesses).
 
 ### Búsqueda web no disponible
 

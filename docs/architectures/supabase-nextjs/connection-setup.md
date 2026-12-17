@@ -113,7 +113,7 @@ const PROJECT_REF = SUPABASE_URL.split('//')[1].split('.')[0];
 
 ## Cómo llega la AI a la base de datos
 
-La AI no usa un connection string. Pide la capability `db` (`.agents/instructions/agent-skills-and-mcps.md` §5, "MCPs"), que en este repo la provee el servidor MCP `supabase` declarado en `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` y `.pi/mcp.json`. Lee una sola credencial, `SUPABASE_ACCESS_TOKEN`, que el loader de `.env` (`varlock run --filter SUPABASE_ACCESS_TOKEN`) toma de `.env` al arrancar el servidor; la URL y las keys del proyecto nunca le llegan. No hay archivo TOML ni rol de base de datos que crear.
+La AI no usa un connection string. Pide la capability `db` (`.agents/instructions/agent-skills-and-mcps.md` §5, "MCPs"), que en este repo la provee el MCP remoto de Supabase (`https://mcp.supabase.com/mcp`), conectado una vez por máquina a nivel harness con OAuth en el navegador (comandos: `INSTALLER.md`, "Remote MCPs a project opts into"). No usa token en `.env` ni está declarado en `.mcp.json`; la URL y las keys del proyecto nunca le llegan. No hay archivo TOML ni rol de base de datos que crear.
 
 Para verificar que está activo, dentro de la sesión:
 

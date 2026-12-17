@@ -82,6 +82,16 @@ jobs:
       - name: Scaffolder manifest check
         run: bun run --cwd packages/create-agentic-dev check:manifest
 
+      # Boilerplate maintenance only (owner decision D5): the MCP manifest, its
+      # check and this step never travel to a project (packages/ and this file
+      # are pruned by the scaffold; the boundary test in the scaffolder suite
+      # and the consumer fixture prove it).
+      - name: MCP manifest check
+        run: bun packages/mcp-manifest/check.ts
+
+      - name: MCP manifest tests
+        run: bun test packages/mcp-manifest
+
   consumer-matrix:
     name: consumer ${{ matrix.leg }}
     # A PR from this repository already got the push run on the same commit;

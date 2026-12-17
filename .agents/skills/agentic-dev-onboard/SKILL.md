@@ -173,7 +173,7 @@ Skills ask for a capability and resolve it by tool-name suffix, whatever the ser
 | `library-docs`     | Context7 (committed)                                     | Official library docs (Next.js, Supabase and others) |
 | `web-search`       | Exa or Tavily at harness level (`bun run setup:doctor`)  | Web search, troubleshooting community Q&A |
 | `db`               | the DB MCP for `stack.database.provider` (Supabase when the block says `supabase`) | DB queries, schema changes per `db-change-doctrine.md`, type generation |
-| `automation-flows` | n8n (committed)                                          | Workflow automation, scheduled jobs       |
+| `automation-flows` | n8n (opt-in: the project's own instance MCP)             | Workflow automation, scheduled jobs       |
 
 The Atlassian MCP is opt-in (`docs/mcp/`); Jira and Confluence go through `/acli`.
 
@@ -192,8 +192,7 @@ Put these in `.env` before running anything that talks to a real environment:
 | `STAGING_USER_EMAIL` / `STAGING_USER_PASSWORD` | Staging smoke tests, manual login      |
 | `ATLASSIAN_EMAIL` / `ATLASSIAN_API_TOKEN` | `acli` Jira CLI, scripts/sync-jira-* (the site host is not here: it lives in the key `issue_tracker.atlassian_url` of `.agents/project.yaml`; read it with `bun run --silent jira:url`) |
 | `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` | App runtime, when `stack.database.provider` is `supabase` (the full set is `.env.example`; an adopted app keeps its own variable names, inside or beside the sentinel block the adoption appended) |
-| `SUPABASE_ACCESS_TOKEN`                        | Supabase MCP (personal access token), same condition |
-| `N8N_API_URL` / `N8N_API_KEY`                  | n8n MCP (`automation-flows`)           |
+| `N8N_API_URL` / `N8N_API_KEY`                  | Only a project that picked the community `n8n-mcp` server; the instance's built-in MCP uses OAuth and no value |
 
 `.mcp.json` is committed, like `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`. On every host, each server that needs `.env` values starts through the `.env` loader (`bunx -p varlock@<pin> varlock run --no-redact-stdout --inject vars --filter <its vars> -- <server>`), which hands it only the variables it names. The secret values live in `.env` (gitignored), so keep real tokens out of `.mcp.json`.
 

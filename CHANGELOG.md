@@ -5,6 +5,46 @@ All notable changes to this boilerplate are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased: remote MCP with OAuth by default, Supabase and n8n become opt-in
+
+Owner decisions D1, D4 and D5 of the MCP auth audit (503).
+
+### Changed
+
+- **Supabase and n8n are no longer boilerplate defaults.** `.mcp.json`, `opencode.jsonc`,
+  `.codex/config.toml` and `.pi/mcp.json` ship only `context7`. A project that chooses Supabase or
+  n8n connects the provider's **remote MCP** once per machine and signs in with the browser
+  (`https://mcp.supabase.com/mcp`, and the MCP built into the project's own n8n instance); the
+  commands per harness are in `INSTALLER.md` ("Remote MCPs a project opts into") and
+  `cli/lib/harness-level-mcps.ts` (`OPT_IN_REMOTE_MCPS`). A project that already declares the old
+  stdio servers keeps them: the updater leaves its MCP files alone and says the servers moved.
+- **`SUPABASE_ACCESS_TOKEN` is never asked.** The installer and `setup:doctor` stop requesting it:
+  the MCP uses OAuth and the Supabase CLI uses `supabase login`. It stays in `.env.example`,
+  commented, as an optional scoped secret for a CI job or headless session that runs the CLI
+  against a remote project.
+- **The installer asks which database the project uses** (Supabase, another Postgres, none) and
+  writes `stack.database`. Supabase variables (`NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_*`), the Supabase
+  closing guidance and the doctor's pending credentials follow that answer; `N8N_*` follow a project
+  that declares an n8n server. A non-interactive run keeps what `project.yaml` declares (the shipped
+  seed still says `supabase`).
+- **`CORE_ALWAYS_PATHS` (`middleware.ts`, `supabase/migrations/**`) is opt-in with the Supabase
+  choice.** `git:policy setup` adds them to the starter test evidence only when
+  `stack.database.provider` is `supabase`; any other project gets the source-directory paths alone.
+
+### Added
+
+- **A "why we ask" line per variable.** `VarSpec.why` carries one short plain sentence for each
+  value the installer asks and each opt-in variable; the installer shows it under the question and
+  `INSTALLER.md` lists them.
+- **MCP manifest and drift check (boilerplate maintenance only).** `packages/mcp-manifest/` holds
+  one manifest of the shipped, opt-in and harness-level servers and the variables asked, and a check
+  (`bun packages/mcp-manifest/check.ts`, run in `.github/workflows/ci.yml`) that fails when the four
+  MCP files, `MCP_SERVER_SECRETS`, `CANONICAL_MCPS`, the harness-level lists, the variable manifest,
+  `.env.example`, the doctor or `INSTALLER.md` disagree with it. It never reaches a project: the
+  scaffold prunes `packages/` and `ci.yml`, no updater component delivers either, the installer does
+  not read it, and the boundary test (`packages/create-agentic-dev/tests/mcp-manifest-boundary.test.ts`,
+  an install dry run) and every consumer-fixture leg assert it.
+
 ## Unreleased: CI on `main` runs green again
 
 ### Fixed

@@ -181,6 +181,10 @@ export function runLeg(name: string, out: string): LegResult {
   const left = [...filesUnder(consumer, 'cli'), ...filesUnder(consumer, 'scripts'), ...filesUnder(consumer, '.agents/skills')].filter(f => isRepoOnlyForRun(lists, f) && !appOwned.has(f));
   check('no boilerplate-only file left in cli/, scripts/ or the skills', left.length === 0, left.slice(0, 10).join(', '));
 
+  // Owner decision D5: the MCP manifest and its check are boilerplate maintenance, never a project's.
+  const manifestLeaks = ['.github', 'cli', 'scripts', 'packages', '.agents', 'docs'].flatMap(d => filesUnder(consumer, d)).filter(f => f.includes('mcp-manifest') || (/\.(?:ts|ya?ml|json|md)$/.test(f) && readFileSync(join(consumer, f), 'utf8').includes('mcp-manifest')));
+  check('no MCP manifest file, check or workflow step reached the project', manifestLeaks.length === 0, manifestLeaks.slice(0, 10).join(', '));
+
   const undeclared = HARNESSES.filter(h => !leg.harnesses.includes(h)).flatMap(h => HARNESS_FILES[h].filter(f => existsSync(join(consumer, f))));
   check('no file of an undeclared harness delivered', undeclared.length === 0, undeclared.join(', '));
 

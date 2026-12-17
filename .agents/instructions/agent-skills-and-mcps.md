@@ -56,14 +56,14 @@ A multi-mode skill lists its modes in its own `## Mode routing` section, and tha
 
 ### MCPs (decision rules)
 
-Skills declare the capability they need (`metadata.requires_capabilities`) and the AI resolves it by tool-name suffix, whatever server prefix the host gave it. The vocabulary, the suffixes, the stop at the point of use and how to enable each capability per host are in `agentic-dev-core/references/mcp-capabilities.md`. The project MCP files declare local servers only (the set is whatever `.mcp.json` declares); web search runs at harness level (ADR-0005).
+Skills declare the capability they need (`metadata.requires_capabilities`) and the AI resolves it by tool-name suffix, whatever server prefix the host gave it. The vocabulary, the suffixes, the stop at the point of use and how to enable each capability per host are in `agentic-dev-core/references/mcp-capabilities.md`. The project MCP files declare local (stdio) servers only, and the boilerplate ships just `context7`; remote MCPs with OAuth (web search, and Supabase or n8n for a project that chose them) are connected once per machine at harness level (ADR-0005; `INSTALLER.md`, "Remote MCPs a project opts into").
 
 | Capability | Provided by | Rule |
 |---|---|---|
 | `library-docs` | committed `context7` (`resolve-library-id`, then `query-docs`) | `[DOCS_TOOL]`. Required for any library, framework, SDK, API or CLI doc lookup ("how to use X"), before writing code against it. |
 | `web-search` | harness level, never `.mcp.json`: Exa first (`web_search_exa`), Tavily second (`tavily_search`); connect once per machine (`bun run setup:doctor` shows what this machine declares) | `[WEB_SEARCH_TOOL]`. Required for community fixes, error-message lookups, "how to solve X" and other non-doc research. |
-| `db` | the DB MCP that `stack.database` names: committed `supabase` (`execute_sql`, `list_tables`) when `provider: supabase`, a Postgres-family server the project declares in `.mcp.json` otherwise, none when `engine: none` | `[DB_TOOL]`: schema, migration ledger, read-only data checks. How a change is applied follows `stack.database.migrations_tool` (`db-change-doctrine.md`). |
-| `automation-flows` | committed `n8n`, when the project's `.mcp.json` declares it | `[AUTOMATION_FLOWS_TOOL]`: workflow automation, integrations. |
+| `db` | the DB MCP that `stack.database` names: the remote Supabase MCP (`execute_sql`, `list_tables`; OAuth, connected once per machine, never committed) when `provider: supabase`, a Postgres-family server the project declares in `.mcp.json` otherwise, none when `engine: none` | `[DB_TOOL]`: schema, migration ledger, read-only data checks. How a change is applied follows `stack.database.migrations_tool` (`db-change-doctrine.md`). |
+| `automation-flows` | n8n, only for a project that chose it: the MCP built into its own n8n instance (OAuth, connected once per machine), or the community `n8n-mcp` server the project declares in `.mcp.json` | `[AUTOMATION_FLOWS_TOOL]`: workflow automation, integrations. |
 | `diagrams` | the `diagram-design` skill (T3, `cli/install.ts`), resolved by skill presence and not by a tool suffix | The figures inside the business maps (`business-context-maps.md` §7). |
 
 A missing capability stops the work at the point of use. Name the capability, the server that normally provides it and how to enable it, then wait. Built-in `WebSearch` and `WebFetch`, or any other substitute, are allowed only when the user chooses them after the stop, for that step.

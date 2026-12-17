@@ -98,9 +98,9 @@ The MCP configs, `.mcp.json` (Claude Code), `opencode.jsonc` (OpenCode), `.codex
 
 ```
 ATLASSIAN_EMAIL · ATLASSIAN_API_TOKEN
-SUPABASE_ACCESS_TOKEN
-N8N_API_URL · N8N_API_KEY
 ```
+
+Supabase and n8n are not defaults: a project that chooses one connects its remote MCP with OAuth once per machine, with no token (the commands are in `INSTALLER.md`, section "Remote MCPs a project opts into").
 
 **The Atlassian site host is not one of them.** It lives in `.agents/project.yaml` -> `issue_tracker.atlassian_url` and is read with `bun run --silent jira:url` (`--slug` for the bare host `acli --site` wants). It was pulled out of `.env` because a stale copy inherited from the parent shell silently shadowed the file — `jira:sync-issues` rebuilt the local PBI cache from a dead Jira site and exited 0. A hostname is not a secret, and it is project identity, so it belongs in a versioned file that shows up in a diff.
 

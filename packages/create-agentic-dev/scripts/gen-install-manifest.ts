@@ -74,8 +74,6 @@ export const MANIFEST_PATH = resolve(import.meta.dir, '../src/installer-manifest
 const MCP_PURPOSES: Record<string, string> = {
   context7: 'Library documentation MCP — fetches official current docs for any library.',
   atlassian: 'Jira / Confluence MCP — story and page operations from the agent.',
-  supabase: 'Supabase MCP — direct DB queries, schema introspection, project state.',
-  n8n: 'n8n automation MCP — workflow and integration management.',
 };
 
 // Skill purposes — keyed by skill slug. Covers Engram (persistent memory),
@@ -182,6 +180,7 @@ export const PHASE_STEPS: Record<string, StepSpec[]> = {
   project: [
     { step: 'Issue tracker', what: 'A project whose .agents/project.yaml has no tracker yet picks one: jira (default), github (issues and a GitHub Project) or none. With github or none no Atlassian credential is asked and the Jira phase is skipped.', probes: ['readIssueTrackerValue('], prompts: ['project-tracker'] },
     { step: 'Project identity', what: 'Project name, key, web domain, local and staging URLs and the default environment, written to .agents/project.yaml by agents-setup --non-interactive (bun run agents:setup changes them later).', probes: ['projectPhase(', 'agents-setup.ts'], prompts: ['project-identity', 'project-envs', 'project-default-env'] },
+    { step: 'Database choice', what: 'Which database the project uses: Supabase, another Postgres or none, written to stack.database in .agents/project.yaml. Supabase and its remote MCP are an opt-in of this answer, never a default; a non-interactive run keeps what the file declares.', probes: ['databaseChoiceStep('], prompts: ['project-database'] },
   ],
   creds: [
     { step: 'Secrets provider', what: 'Where secret values live: .env (default) or 1Password, which writes the committed .env.provider.schema with references only.', probes: ['secretsProviderStep('], prompts: ['secrets-provider', 'op-vault', 'op-auth'] },

@@ -96,6 +96,9 @@ export interface VarSchemaHints {
   docs?: string
 }
 
+/** The choices a project opts into; each one brings its own variables. */
+export type OptIn = 'supabase' | 'n8n';
+
 export interface VarSpec {
   /** UPPER_SNAKE_CASE env-var name, exactly as it appears in `.env.example`. */
   name: string
@@ -144,6 +147,19 @@ export interface VarSpec {
    * at install and NEVER listed individually in the closing next-steps.
    */
   pulledFromInfra?: true
+  /**
+   * One short, plain line: why the installer or doctor asks for this value.
+   * Shown under the question, so it says what the value is used for, not where
+   * to find it (that is `obtainHint`).
+   */
+  why?: string
+  /**
+   * Set = the variable belongs to a choice the project makes, not to the
+   * boilerplate defaults. `supabase` applies when `stack.database.provider` is
+   * `supabase`; `n8n` applies when the project declares an n8n MCP server.
+   * Doctor and the installer skip it otherwise.
+   */
+  optIn?: OptIn
   /** Human note (provenance / where to get the value / why it's tracked). */
   note: string
   /** Schema-only hints for `.env.core.schema`. See `VarSchemaHints`. */
@@ -188,6 +204,7 @@ export const VAR_MANIFEST: VarSpec[] = [
   // single origin for both the local tooling and the remote scope.
   {
     name: 'ATLASSIAN_URL',
+    why: 'Tells the Jira tools which Atlassian site is yours.',
     tracker: 'jira',
     destinations: ['vercel'],
     scopes: ALL_SCOPES,
@@ -199,6 +216,7 @@ export const VAR_MANIFEST: VarSpec[] = [
   },
   {
     name: 'ATLASSIAN_EMAIL',
+    why: 'Pairs with the token so the Jira scripts can sign in as you.',
     tracker: 'jira',
     destinations: ['local'],
     secret: false,
@@ -209,6 +227,7 @@ export const VAR_MANIFEST: VarSpec[] = [
   },
   {
     name: 'ATLASSIAN_API_TOKEN',
+    why: 'Lets the Jira scripts and CI sign in without a browser.',
     tracker: 'jira',
     destinations: ['local'],
     secret: true,
@@ -219,6 +238,7 @@ export const VAR_MANIFEST: VarSpec[] = [
   },
   {
     name: 'RESEND_API_KEY',
+    why: 'Lets the app and the resend tool send email.',
     destinations: ['local', 'vercel'],
     scopes: ALL_SCOPES,
     secret: true,
@@ -230,6 +250,8 @@ export const VAR_MANIFEST: VarSpec[] = [
   // --- Supabase project backend (auto-provisioned; pulled from Vercel) ---
   {
     name: 'NEXT_PUBLIC_SUPABASE_URL',
+    optIn: 'supabase',
+    why: 'Points the app at your Supabase project.',
     destinations: ['local', 'vercel'],
     scopes: ALL_SCOPES,
     secret: false,
@@ -242,6 +264,8 @@ export const VAR_MANIFEST: VarSpec[] = [
   },
   {
     name: 'SUPABASE_PUBLISHABLE_KEY',
+    optIn: 'supabase',
+    why: 'Lets the app talk to Supabase from the server and the browser.',
     destinations: ['local', 'vercel'],
     scopes: ALL_SCOPES,
     secret: false,
@@ -253,6 +277,8 @@ export const VAR_MANIFEST: VarSpec[] = [
   },
   {
     name: 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+    optIn: 'supabase',
+    why: 'Same publishable key, read by the browser client.',
     destinations: ['local', 'vercel'],
     scopes: ALL_SCOPES,
     secret: false,
@@ -263,6 +289,8 @@ export const VAR_MANIFEST: VarSpec[] = [
   },
   {
     name: 'SUPABASE_SECRET_KEY',
+    optIn: 'supabase',
+    why: 'Server-only key for admin database calls.',
     destinations: ['local', 'vercel'],
     scopes: ALL_SCOPES,
     secret: true,
@@ -274,6 +302,8 @@ export const VAR_MANIFEST: VarSpec[] = [
   },
   {
     name: 'SUPABASE_JWT_SECRET',
+    optIn: 'supabase',
+    why: 'Signs and checks custom login tokens.',
     destinations: ['local', 'vercel'],
     scopes: ALL_SCOPES,
     secret: true,
@@ -411,6 +441,8 @@ export const VAR_MANIFEST: VarSpec[] = [
   // --- n8n automation (non-critical, local only, set when you adopt n8n) ---
   {
     name: 'N8N_API_URL',
+    optIn: 'n8n',
+    why: 'Tells the n8n MCP server which instance to manage.',
     destinations: ['local'],
     secret: false,
     required: false,
@@ -421,6 +453,8 @@ export const VAR_MANIFEST: VarSpec[] = [
   },
   {
     name: 'N8N_API_KEY',
+    optIn: 'n8n',
+    why: 'Lets the n8n MCP server sign in to your instance.',
     destinations: ['local'],
     secret: true,
     required: false,
@@ -512,14 +546,24 @@ export function appliesToTracker(spec: VarSpec, tracker: IssueTracker): boolean 
   return spec.tracker === undefined || spec.tracker === tracker;
 }
 
+/** A var with no `optIn` always applies; one with it applies only when the project made that choice. */
+export function appliesToOptIns(spec: VarSpec, chosen: ReadonlySet<OptIn>): boolean {
+  return spec.optIn === undefined || chosen.has(spec.optIn);
+}
+
+/** The short "why we ask" line for a variable name, or a generic one for a name the manifest does not know. */
+export function whyWeAsk(name: string): string {
+  return VAR_MANIFEST.find(s => s.name === name)?.why ?? 'A server this project declares reads it from .env.';
+}
+
 /**
  * Non-critical vars surfaced in the installer's closing "Next steps — finish
  * later" section. EXCLUDES `pulledFromInfra` vars (auto-provisioned by the
  * Supabase↔Vercel infra and pulled via `bun setup --variables` — they are
  * covered by a single distinct next-steps line, never listed individually).
  */
-export function nextStepsVars(): VarSpec[] {
-  return VAR_MANIFEST.filter(spec => !spec.critical && spec.pulledFromInfra !== true);
+export function nextStepsVars(chosen?: ReadonlySet<OptIn>): VarSpec[] {
+  return VAR_MANIFEST.filter(spec => !spec.critical && spec.pulledFromInfra !== true && (chosen === undefined || appliesToOptIns(spec, chosen)));
 }
 
 /**
