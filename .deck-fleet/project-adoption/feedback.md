@@ -19,3 +19,4 @@
 ## DOUBT
 - DOUBT: the Implicit line names `/project-bootstrap` as the verified redirect (its brownfield guard routes existing apps here) because the skill has no real caller that invokes it. Confirm that "redirect" counts as the caller the standard asks for.
 - DOUBT: the fictional examples use `DEMO` and `demo-app`; no real project key appears.
+- LESSON: in a fresh cloud checkout of agentic-dev-boilerplate the pre-push hook fails with "Claude skills alias missing: .claude/skills". Detect: `husky - pre-push script failed` and `agents:compat:check exited with code 1`. Fix: run `bun run agents:compat` once (it creates the untracked symlink), then push again.

@@ -7,3 +7,4 @@ step5 verify: review.cjs, hop.cjs, mid.cjs, screenshots at 1440/768/390 light+da
 step6 LESSONS re-read 22:46Z (items 12 to 17 applied: JSON data, anchored 200, only styled ref classes, meta localized, no machine paths, Dev · Chat).
 step7 checks: bun install --frozen-lockfile ok; format:check exit 0 (1 s); lint:check exit 0 (47 s); docs:check exit 0 (12 warnings: unknown script build/lint/types, which are the adopted app's own scripts shown in the baseline frames).
 step8 grids 6 jpg saved; step9 delivery.json written 22:48Z
+step10 push: first push blocked by pre-push (missing .claude/skills alias), fixed with bun run agents:compat, pushed 7f058e3 at 22:51Z; feedback updated
