@@ -356,7 +356,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 12vw);
+        font-size: min(6.4rem, 12vw, calc((100vw - 2.4rem) / 8.1));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -2169,6 +2169,14 @@
           font-size: 0.88rem;
         }
       }
+      .titlebar strong,
+      .titlebar small {
+        white-space: nowrap;
+      }
+      .titlebar span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
     </style>
   </head>
   <body>
@@ -2646,9 +2654,9 @@ bunx create-agentic-dev@latest --adopt   # hands over to the updater with --adop
               files by name only, CI, branches), probes the tracker read-only and runs the app's scripts for the
               <b>baseline</b>. What the files do not answer
               goes into a single questionnaire.
-            </p></div><div class="ref-callout"><b>Detecting is not guessing</b>A value with no evidence in the app is a question or a gap, never a default from the
-              boilerplate.</div><div class="ref-callout"><b>A script that writes</b>If the baseline changes versioned files, the AI records it, reverts nothing on its
-              own and asks.</div><div class="ref-callout"><b>Several Next.js apps</b>In a monorepo it asks which one this adoption covers and pins it in
+            </p></div><div class="ref-callout"><b>Detecting is not guessing</b><br>A value with no evidence in the app is a question or a gap, never a default from the
+              boilerplate.</div><div class="ref-callout"><b>A script that writes</b><br>If the baseline changes versioned files, the AI records it, reverts nothing on its
+              own and asks.</div><div class="ref-callout"><b>Several Next.js apps</b><br>In a monorepo it asks which one this adoption covers and pins it in
               <span class="ref-mono">stack.app_root</span>. Never two in one run.</div></template>
     <template id="doc5" data-phase="0" data-doc="5" data-label="Modernization list"><p class="ref-kicker">04·b · phase 1.7: the modernization list</p><p>
             Still read-only. The AI runs <span class="ref-mono">npx modern-web-guidance@latest legacy-scan .</span> from
@@ -2667,7 +2675,7 @@ bunx create-agentic-dev@latest --adopt   # hands over to the updater with --adop
     <template id="doc7" data-phase="1" data-doc="7" data-label="Map and modes"><p class="ref-kicker">the map</p><h3 class="ref-h2">A sealed box and a writing box</h3><p>
             Between the two there is a single door: your explicit approval of the plan, within the same
             run. A plan from a previous run is resumed, never rewritten.
-          </p><div class="ref-card"><p class="ref-kicker">Sealed: no writes</p><a href="#sellado">0<b>Resume + entry gate</b>Adopted lock, clean tree, signals.</a><a href="#sellado">1<b>Analysis</b>Stack fingerprint, v1 gate, baseline, questionnaire.</a><a href="#sellado">2<b>The plan</b>One file in PENDING APPROVAL. Wait.</a></div><div class="ref-card"><p class="ref-kicker">Writing: agentic surfaces only</p><a href="#escritura">3-4<b>Identity, stack, environments, credentials</b>Yaml and <span class="ref-mono">.env</span>.</a><a href="#escritura">5-7<b>Tracker, instructions, API contract</b>Each one with its approved row.</a><a href="#verificar">8-9<b>Verify and close</b>Fail-fast, the app same as before, hand-off.</a></div><table><thead><tr><th>Mode</th><th>Phrases that trigger it</th><th>Writes</th></tr></thead><tbody><tr><th><span class="ref-mono">adopt</span></th><td>"adopta esta app" (adopt this app) · "adopción" (adoption) · "after --adopt" · "project adoption"</td><td>only after the plan is approved, agentic surfaces only</td></tr><tr><th><span class="ref-mono">check</span></th><td>"adoption drift check" · "is the adoption still accurate"</td><td>nothing: signals table plus the stack section of <span class="ref-mono">setup:doctor</span></td></tr></tbody></table><p>
+          </p><div class="ref-card"><p class="ref-kicker">Sealed: no writes</p><div class="ref-wrow"><span class="ref-num">0</span><div><b>Resume + entry gate</b><br>Adopted lock, clean tree, signals.</div></div><div class="ref-wrow"><span class="ref-num">1</span><div><b>Analysis</b><br>Stack fingerprint, v1 gate, baseline, questionnaire.</div></div><div class="ref-wrow"><span class="ref-num">2</span><div><b>The plan</b><br>One file in PENDING APPROVAL. Wait.</div></div></div><div class="ref-card"><p class="ref-kicker">Writing: agentic surfaces only</p><div class="ref-wrow"><span class="ref-num">3-4</span><div><b>Identity, stack, environments, credentials</b><br>Yaml and <span class="ref-mono">.env</span>.</div></div><div class="ref-wrow"><span class="ref-num">5-7</span><div><b>Tracker, instructions, API contract</b><br>Each one with its approved row.</div></div><div class="ref-wrow"><span class="ref-num">8-9</span><div><b>Verify and close</b><br>Fail-fast, the app same as before, hand-off.</div></div></div><table><thead><tr><th>Mode</th><th>Phrases that trigger it</th><th>Writes</th></tr></thead><tbody><tr><th><span class="ref-mono">adopt</span></th><td>"adopta esta app" (adopt this app) · "adopción" (adoption) · "after --adopt" · "project adoption"</td><td>only after the plan is approved, agentic surfaces only</td></tr><tr><th><span class="ref-mono">check</span></th><td>"adoption drift check" · "is the adoption still accurate"</td><td>nothing: signals table plus the stack section of <span class="ref-mono">setup:doctor</span></td></tr></tbody></table><p>
           one mode per run; <span class="ref-mono">check</span> with pending signals ends by naming
           <span class="ref-mono">adopt</span>, it never starts it
         </p></template>
@@ -2710,7 +2718,7 @@ bunx create-agentic-dev@latest --adopt   # hands over to the updater with --adop
               is never touched. The API contract is synced only if the app serves a spec and the routes
               of the output did not exist before.
             </p></div></template>
-    <template id="doc13" data-phase="2" data-doc="13" data-label="Who does what"><div class="ref-card"><p class="ref-kicker">The AI does</p><p>Rereads the approved plan before each phase and writes only its rows.</p><p>Rereads the yaml, reruns the signal, reparses the file: a "done" is not enough.</p></div><div class="ref-card"><p class="ref-kicker">You decide</p><p>The credential values, which you type only into <span class="ref-mono">.env</span>.</p><p>The instructions merge, with an approval separate from the plan's.</p></div><div class="ref-card"><p class="ref-kicker">Output</p><p><span class="ref-mono">.agents/project.yaml</span> with the app described, the <span class="ref-mono">.agents/jira-*.json</span> catalogs and the merged <span class="ref-mono">AGENTS.md</span>.</p></div><div class="ref-callout"><b>Gate</b> each phase verified at the destination before moving on to the next.</div><div class="ref-callout"><b>Phase 6 also writes the Baseline target.</b> If the questionnaire answered it and the plan's
+    <template id="doc13" data-phase="2" data-doc="13" data-label="Who does what"><h3 class="ref-h2">Who does what in Phases 3 to 7</h3><div class="ref-card"><p class="ref-kicker">The AI does</p><p>Rereads the approved plan before each phase and writes only its rows.</p><p>Rereads the yaml, reruns the signal, reparses the file: a "done" is not enough.</p></div><div class="ref-card"><p class="ref-kicker">You decide</p><p>The credential values, which you type only into <span class="ref-mono">.env</span>.</p><p>The instructions merge, with an approval separate from the plan's.</p></div><div class="ref-card"><p class="ref-kicker">Output</p><p><span class="ref-mono">.agents/project.yaml</span> with the app described, the <span class="ref-mono">.agents/jira-*.json</span> catalogs and the merged <span class="ref-mono">AGENTS.md</span>.</p></div><div class="ref-callout"><b>Gate</b> each phase verified at the destination before moving on to the next.</div><div class="ref-callout"><b>Phase 6 also writes the Baseline target.</b> If the questionnaire answered it and the plan's
           approval line allows it, one line goes under <span class="ref-mono">## Web platform</span> in
           <span class="ref-mono">.agents/instructions/agent-project.md</span>, for example <span class="ref-mono">This project's Baseline target is Baseline Widely available.</span>
           Volatile features stay gated; enabling them is the team's call.
@@ -2836,7 +2844,7 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
     "doc": 6,
     "cargo": "",
     "meta": [
-      "Chat · Next.js app",
+      "Dev · Chat",
       "/project-adoption"
     ],
     "frames": [
@@ -3062,7 +3070,7 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
     "doc": 4,
     "cargo": "questionnaire",
     "meta": [
-      "Chat · Next.js app",
+      "Dev · Chat",
       "/project-adoption"
     ],
     "frames": [
@@ -3232,7 +3240,7 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
     "doc": 8,
     "cargo": "APPROVED",
     "meta": [
-      "Chat · Next.js app",
+      "Dev · Chat",
       "/project-adoption"
     ],
     "frames": [
@@ -3456,7 +3464,6 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
         "## Web platform",
         "This project's Baseline target is",
         "Baseline Widely available.",
-        "",
         "3"
       ]
     ],
@@ -3644,7 +3651,7 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
     "doc": 16,
     "cargo": "hand-offs",
     "meta": [
-      "Chat · Next.js app",
+      "Dev · Chat",
       "/project-adoption"
     ],
     "frames": [
@@ -4034,7 +4041,7 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
           view = '';
         const sidebar = `<aside><strong><i class="diamond"></i> DEMO</strong><span>Roadmap</span><span>Backlog</span><span class="selected">Board</span><span>Reports</span><span>Issues</span></aside>`;
         const status = v =>
-          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|200|merged|Automated|ADOPTED|APPROVED|COMPLETED/.test(v) ? 'ok' : ''}">${v}</span>`;
+          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|\b200\b|merged|Automated|ADOPTED|APPROVED|COMPLETED/.test(v) ? 'ok' : ''}">${v}</span>`;
         switch (kind) {
           case 'jira':
             view =

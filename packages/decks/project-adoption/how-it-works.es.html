@@ -356,7 +356,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 12vw);
+        font-size: min(6.4rem, 12vw, calc((100vw - 2.4rem) / 8.1));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -2169,6 +2169,14 @@
           font-size: 0.88rem;
         }
       }
+      .titlebar strong,
+      .titlebar small {
+        white-space: nowrap;
+      }
+      .titlebar span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
     </style>
   </head>
   <body>
@@ -2646,9 +2654,9 @@ bunx create-agentic-dev@latest --adopt   # le pasa la posta al updater con --ado
               herramienta, archivos de entorno solo por nombre, CI, branches), prueba el tracker en
               solo lectura y corre los scripts de la app para la <b>línea de base</b>. Lo que los
               archivos no contestan va en un solo cuestionario.
-            </p></div><div class="ref-callout"><b>Detectar no es adivinar</b>Un valor sin evidencia en la app es una pregunta o una brecha, nunca un default del
-              boilerplate.</div><div class="ref-callout"><b>Un script que escribe</b>Si la línea de base cambia archivos versionados, la IA lo registra, no revierte nada por
-              su cuenta y pregunta.</div><div class="ref-callout"><b>Varias apps Next.js</b>En un monorepo pregunta cuál cubre esta adopción y la fija en
+            </p></div><div class="ref-callout"><b>Detectar no es adivinar</b><br>Un valor sin evidencia en la app es una pregunta o una brecha, nunca un default del
+              boilerplate.</div><div class="ref-callout"><b>Un script que escribe</b><br>Si la línea de base cambia archivos versionados, la IA lo registra, no revierte nada por
+              su cuenta y pregunta.</div><div class="ref-callout"><b>Varias apps Next.js</b><br>En un monorepo pregunta cuál cubre esta adopción y la fija en
               <span class="ref-mono">stack.app_root</span>. Nunca dos en una corrida.</div></template>
     <template id="doc5" data-phase="0" data-doc="5" data-label="Lista de modernización"><p class="ref-kicker">04·b · fase 1.7: la lista de modernización</p><p>
             Sigue siendo solo lectura. La IA corre <span class="ref-mono">npx modern-web-guidance@latest legacy-scan .</span>
@@ -2667,7 +2675,7 @@ bunx create-agentic-dev@latest --adopt   # le pasa la posta al updater con --ado
     <template id="doc7" data-phase="1" data-doc="7" data-label="Mapa y modos"><p class="ref-kicker">el mapa</p><h3 class="ref-h2">Una caja sellada y una caja de escritura</h3><p>
             Entre las dos hay una sola puerta: tu aprobación explícita del plan, dentro de la misma
             corrida. Un plan de una corrida anterior se retoma, nunca se reescribe.
-          </p><div class="ref-card"><p class="ref-kicker">Sellado: sin escrituras</p><a href="#sellado">0<b>Reanudar + puerta de entrada</b>Lock adoptado, árbol limpio, señales.</a><a href="#sellado">1<b>Análisis</b>Huella del stack, gate v1, línea de base, cuestionario.</a><a href="#sellado">2<b>El plan</b>Un archivo en PENDING APPROVAL. Esperar.</a></div><div class="ref-card"><p class="ref-kicker">Escritura: solo superficies agénticas</p><a href="#escritura">3-4<b>Identidad, stack, entornos, credenciales</b>Yaml y <span class="ref-mono">.env</span>.</a><a href="#escritura">5-7<b>Tracker, instrucciones, contrato de API</b>Cada uno con su fila aprobada.</a><a href="#verificar">8-9<b>Verificar y cerrar</b>Fail-fast, la app igual que antes, hand-off.</a></div><table><thead><tr><th>Modo</th><th>Frases que lo disparan</th><th>Escribe</th></tr></thead><tbody><tr><th><span class="ref-mono">adopt</span></th><td>"adopta esta app" · "adopción" · "after --adopt" · "project adoption"</td><td>solo después de aprobar el plan, solo superficies agénticas</td></tr><tr><th><span class="ref-mono">check</span></th><td>"adoption drift check" · "is the adoption still accurate"</td><td>nada: tabla de señales más la sección de stack de <span class="ref-mono">setup:doctor</span></td></tr></tbody></table><p>
+          </p><div class="ref-card"><p class="ref-kicker">Sellado: sin escrituras</p><div class="ref-wrow"><span class="ref-num">0</span><div><b>Reanudar + puerta de entrada</b><br>Lock adoptado, árbol limpio, señales.</div></div><div class="ref-wrow"><span class="ref-num">1</span><div><b>Análisis</b><br>Huella del stack, gate v1, línea de base, cuestionario.</div></div><div class="ref-wrow"><span class="ref-num">2</span><div><b>El plan</b><br>Un archivo en PENDING APPROVAL. Esperar.</div></div></div><div class="ref-card"><p class="ref-kicker">Escritura: solo superficies agénticas</p><div class="ref-wrow"><span class="ref-num">3-4</span><div><b>Identidad, stack, entornos, credenciales</b><br>Yaml y <span class="ref-mono">.env</span>.</div></div><div class="ref-wrow"><span class="ref-num">5-7</span><div><b>Tracker, instrucciones, contrato de API</b><br>Cada uno con su fila aprobada.</div></div><div class="ref-wrow"><span class="ref-num">8-9</span><div><b>Verificar y cerrar</b><br>Fail-fast, la app igual que antes, hand-off.</div></div></div><table><thead><tr><th>Modo</th><th>Frases que lo disparan</th><th>Escribe</th></tr></thead><tbody><tr><th><span class="ref-mono">adopt</span></th><td>"adopta esta app" · "adopción" · "after --adopt" · "project adoption"</td><td>solo después de aprobar el plan, solo superficies agénticas</td></tr><tr><th><span class="ref-mono">check</span></th><td>"adoption drift check" · "is the adoption still accurate"</td><td>nada: tabla de señales más la sección de stack de <span class="ref-mono">setup:doctor</span></td></tr></tbody></table><p>
           un modo por corrida; <span class="ref-mono">check</span> con señales pendientes termina nombrando
           <span class="ref-mono">adopt</span>, nunca lo arranca
         </p></template>
@@ -2710,7 +2718,7 @@ bunx create-agentic-dev@latest --adopt   # le pasa la posta al updater con --ado
               nunca se toca. El contrato de API se sincroniza solo si la app sirve una spec y las rutas
               de salida no existían antes.
             </p></div></template>
-    <template id="doc13" data-phase="2" data-doc="13" data-label="Quién hace qué"><div class="ref-card"><p class="ref-kicker">La IA hace</p><p>Relee el plan aprobado antes de cada fase y escribe solo sus filas.</p><p>Re-lee el yaml, re-corre la señal, re-parsea el archivo: un "listo" no alcanza.</p></div><div class="ref-card"><p class="ref-kicker">Tú decides</p><p>Los valores de credenciales, que se tipean solo en <span class="ref-mono">.env</span>.</p><p>La fusión de instrucciones, con una aprobación aparte de la del plan.</p></div><div class="ref-card"><p class="ref-kicker">Sale</p><p><span class="ref-mono">.agents/project.yaml</span> con la app descrita, los catálogos <span class="ref-mono">.agents/jira-*.json</span> y el <span class="ref-mono">AGENTS.md</span> fusionado.</p></div><div class="ref-callout"><b>Gate</b> cada fase verificada en el destino antes de pasar a la siguiente.</div><div class="ref-callout"><b>La fase 6 también escribe el objetivo Baseline.</b> Si el cuestionario lo respondió y la
+    <template id="doc13" data-phase="2" data-doc="13" data-label="Quién hace qué"><h3 class="ref-h2">Quién hace qué en las fases 3 a 7</h3><div class="ref-card"><p class="ref-kicker">La IA hace</p><p>Relee el plan aprobado antes de cada fase y escribe solo sus filas.</p><p>Re-lee el yaml, re-corre la señal, re-parsea el archivo: un "listo" no alcanza.</p></div><div class="ref-card"><p class="ref-kicker">Tú decides</p><p>Los valores de credenciales, que se tipean solo en <span class="ref-mono">.env</span>.</p><p>La fusión de instrucciones, con una aprobación aparte de la del plan.</p></div><div class="ref-card"><p class="ref-kicker">Sale</p><p><span class="ref-mono">.agents/project.yaml</span> con la app descrita, los catálogos <span class="ref-mono">.agents/jira-*.json</span> y el <span class="ref-mono">AGENTS.md</span> fusionado.</p></div><div class="ref-callout"><b>Gate</b> cada fase verificada en el destino antes de pasar a la siguiente.</div><div class="ref-callout"><b>La fase 6 también escribe el objetivo Baseline.</b> Si el cuestionario lo respondió y la
           línea de aprobación del plan lo permite, queda una línea bajo <span class="ref-mono">## Web platform</span> en
           <span class="ref-mono">.agents/instructions/agent-project.md</span>, por ejemplo <span class="ref-mono">This project's Baseline target is Baseline Widely available.</span>
           Las funciones volátiles siguen bloqueadas; activarlas es decisión del equipo.
@@ -2836,7 +2844,7 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
     "doc": 6,
     "cargo": "",
     "meta": [
-      "Chat · App Next.js",
+      "Dev · Chat",
       "/project-adoption"
     ],
     "frames": [
@@ -3062,7 +3070,7 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
     "doc": 4,
     "cargo": "cuestionario",
     "meta": [
-      "Chat · App Next.js",
+      "Dev · Chat",
       "/project-adoption"
     ],
     "frames": [
@@ -3232,7 +3240,7 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
     "doc": 8,
     "cargo": "APPROVED",
     "meta": [
-      "Chat · App Next.js",
+      "Dev · Chat",
       "/project-adoption"
     ],
     "frames": [
@@ -3456,7 +3464,6 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
         "## Web platform",
         "This project's Baseline target is",
         "Baseline Widely available.",
-        "",
         "3"
       ]
     ],
@@ -3644,7 +3651,7 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
     "doc": 16,
     "cargo": "hand-offs",
     "meta": [
-      "Chat · App Next.js",
+      "Dev · Chat",
       "/project-adoption"
     ],
     "frames": [
@@ -4034,7 +4041,7 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
           view = '';
         const sidebar = `<aside><strong><i class="diamond"></i> DEMO</strong><span>Roadmap</span><span>Backlog</span><span class="selected">Board</span><span>Reports</span><span>Issues</span></aside>`;
         const status = v =>
-          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|200|merged|Automated|ADOPTED|APPROVED|COMPLETED/.test(v) ? 'ok' : ''}">${v}</span>`;
+          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|\b200\b|merged|Automated|ADOPTED|APPROVED|COMPLETED/.test(v) ? 'ok' : ''}">${v}</span>`;
         switch (kind) {
           case 'jira':
             view =
