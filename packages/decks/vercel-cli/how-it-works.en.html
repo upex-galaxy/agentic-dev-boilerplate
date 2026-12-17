@@ -2271,10 +2271,20 @@
       .titlebar strong {
         white-space: nowrap;
       }
-      @media (min-width: 721px) {
+      .wire span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 46%;
+      }
+      @media (max-width: 960px) {
         .wire span {
-          max-width: 96%;
-          font-size: 1rem;
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
         }
       }
 
@@ -3260,7 +3270,7 @@ vercel inspect https://your-app.vercel.app --wait --timeout=2m   # the productio
   ],
   "phase": 1,
   "doc": 8,
-  "cargo": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+  "cargo": "public key"
  },
  {
   "kind": "dash",
@@ -3285,7 +3295,7 @@ vercel inspect https://your-app.vercel.app --wait --timeout=2m   # the productio
   ],
   "phase": 1,
   "doc": 5,
-  "cargo": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+  "cargo": "public key"
  },
  {
   "title": "Checkpoint · Env",
@@ -3633,7 +3643,7 @@ vercel inspect https://your-app.vercel.app --wait --timeout=2m   # the productio
   ],
   "phase": 3,
   "doc": 16,
-  "cargo": "demo-shop-9f8e7d"
+  "cargo": "prior deploy"
  },
  {
   "kind": "dash",
@@ -3664,7 +3674,7 @@ vercel inspect https://your-app.vercel.app --wait --timeout=2m   # the productio
   ],
   "phase": 3,
   "doc": 16,
-  "cargo": "demo-shop-9f8e7d"
+  "cargo": "prior deploy"
  },
  {
   "kind": "chat",
