@@ -2201,6 +2201,16 @@
           font-size: clamp(0.8rem, 3.2vw, 1.05rem);
         }
       }
+      .titlebar strong,
+      .titlebar small {
+        white-space: nowrap;
+        flex: none;
+      }
+      .titlebar span {
+        flex: 1 1 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
       @media (min-width: 961px) {
         h1 {
           font-size: min(6.4rem, 12vw);
@@ -3014,7 +3024,7 @@ bun run context:map business-data-context --section entities</pre>
   "frames": [
    [
     "bun run context:map business-data-context --list",
-    "orders · 2026-12-17 · schema   discovery-gaps · 2026-12-17"
+    "orders · 2026-12-17 · schema"
    ],
    [
     "bun run context:map business-data-context --section discovery-gaps",
