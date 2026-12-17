@@ -1,0 +1,11 @@
+{
+  "unit": "project-foundation",
+  "files": [
+    "packages/decks/project-foundation/how-it-works.es.html",
+    "packages/decks/project-foundation/how-it-works.en.html"
+  ],
+  "duration_min": 25,
+  "checks": "pass: format:check, lint:check, docs:check; review.cjs parity true, no errors; hop.cjs all tool changes from-cargo-to",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}
