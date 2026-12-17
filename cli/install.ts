@@ -2568,7 +2568,7 @@ async function databaseChoiceStep(state: InstallState): Promise<void> {
       ],
       cta: tr('Elegir', 'Choose'),
     },
-    default: current === 'other' || current === 'none' ? current : 'supabase',
+    default: current === 'supabase' || current === 'other' ? current : 'none',
   });
   const step = UI!.step({ phase: 'project', title });
   const schemaPath = join(REPO_ROOT, SCHEMA_FILE);

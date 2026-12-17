@@ -25,8 +25,9 @@ Owner decisions D1, D4 and D5 of the MCP auth audit (503).
 - **The installer asks which database the project uses** (Supabase, another Postgres, none) and
   writes `stack.database`. Supabase variables (`NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_*`), the Supabase
   closing guidance and the doctor's pending credentials follow that answer; `N8N_*` follow a project
-  that declares an n8n server. A non-interactive run keeps what `project.yaml` declares (the shipped
-  seed still says `supabase`).
+  that declares an n8n server. The shipped seed is now provider-neutral (`stack.database` says `none`), so
+  a non-interactive install has no Supabase: it is chosen in the installer or with
+  `bun run agents:setup --stack`.
 - **`CORE_ALWAYS_PATHS` (`middleware.ts`, `supabase/migrations/**`) is opt-in with the Supabase
   choice.** `git:policy setup` adds them to the starter test evidence only when
   `stack.database.provider` is `supabase`; any other project gets the source-directory paths alone.
