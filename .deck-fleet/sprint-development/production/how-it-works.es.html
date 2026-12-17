@@ -1294,7 +1294,6 @@
         color: var(--blue);
       }
 
-
       /* ============================================================
      Deck-local: sprint-development (Stages 1 a 5).
      ============================================================ */
@@ -1577,22 +1576,23 @@
         <div class="kicker eyebrow"><span class="num">00</span> · del ticket al deploy</div>
         <h1>Una historia, cinco etapas, <span class="sig">ninguna compuerta</span> salteada.</h1>
         <p class="lede">
-          <span class="mono">/sprint-development</span> lleva una historia del tracker (Jira o GitHub) hasta código
-          desplegado. Planea antes de escribir una línea, verifica lo que construye contra la
-          <b>app que corre</b>, pasa el diff por un revisor que no lo escribió, y recién ahí lo lleva
-          a staging. Cada merge ocurre cuando pasa la <b>evidencia</b>; producción es un evento aparte.
+          <span class="mono">/sprint-development</span> lleva una historia del tracker (Jira o
+          GitHub) hasta código desplegado. Planea antes de escribir una línea, verifica lo que
+          construye contra la <b>app que corre</b>, pasa el diff por un revisor que no lo escribió,
+          y recién ahí lo lleva a staging. Cada merge ocurre cuando pasa la <b>evidencia</b>;
+          producción es un evento aparte.
         </p>
 
         <div class="hero-meta">
           <span class="chip"
-            ><span class="dot"></span> para quien codea, quien lidera y quien
-            <b>prioriza</b></span
+            ><span class="dot"></span> para quien codea, quien lidera y quien <b>prioriza</b></span
           >
           <span class="chip"
             ><span class="dot"></span> una historia o un sprint entero, <b>en orden</b></span
           >
           <span class="chip agent"
-            ><span class="dot"></span> el plan vive en <b>Jira</b>, o en el trail versionado con GitHub</span
+            ><span class="dot"></span> el plan vive en <b>Jira</b>, o en el trail versionado con
+            GitHub</span
           >
         </div>
 
@@ -1638,8 +1638,8 @@
           <h2>Cada vez que una historia pasa a desarrollo</h2>
           <p class="sub">
             Es el loop de desarrollo del repo. El mismo pipeline corre para una historia nueva, un
-            bug o una implementación que quedó a mitad: solo cambian la entrada y lo que se le pasa a
-            cada etapa.
+            bug o una implementación que quedó a mitad: solo cambian la entrada y lo que se le pasa
+            a cada etapa.
           </p>
         </div>
 
@@ -1649,11 +1649,15 @@
             <h3>Hay código que llevar de Jira a un deploy</h3>
             <ul>
               <li>Tomas una <b>historia nueva</b> que está en Ready For Dev.</li>
-              <li>Arrancas una <b>feature de varias historias</b> y quieres un plan macro primero.</li>
+              <li>
+                Arrancas una <b>feature de varias historias</b> y quieres un plan macro primero.
+              </li>
               <li>Hay que <b>corregir un bug</b>: causa raíz primero, después el diff.</li>
               <li>Se cortó una sesión y quieres <b>retomar</b> donde quedó.</li>
               <li>Llegó <b>feedback de un PR</b> o el CI quedó en rojo.</li>
-              <li>Quieres procesar un <b>sprint entero</b>, o promover algo a <b>producción</b>.</li>
+              <li>
+                Quieres procesar un <b>sprint entero</b>, o promover algo a <b>producción</b>.
+              </li>
             </ul>
           </div>
           <div class="plane sig">
@@ -1685,21 +1689,21 @@
 
         <div class="callout blue r">
           <b>Antes de arrancar:</b> <span class="mono">.agents/project.yaml</span> completo,
-          documentos de producto (el PRD y el SRS, o los mapas de negocio de una app existente),
-          la historia en Jira con <b>criterios de aceptación refinados</b>, el CI configurado,
+          documentos de producto (el PRD y el SRS, o los mapas de negocio de una app existente), la
+          historia en Jira con <b>criterios de aceptación refinados</b>, el CI configurado,
           <span class="mono">.env</span> con las URLs y credenciales, y la terminal parada en el
           repo del proyecto. Si falta algo, la skill corta temprano y te deriva a la skill que lo
           prepara.
         </div>
         <div class="callout agent r">
-          <b>App existente y bloque <span class="mono">stack:</span>.</b> Los scripts y las rutas
-          de la app salen del bloque <span class="mono">stack:</span> de
+          <b>App existente y bloque <span class="mono">stack:</span>.</b> Los scripts y las rutas de
+          la app salen del bloque <span class="mono">stack:</span> de
           <span class="mono">.agents/project.yaml</span>: cada comando corre desde
           <span class="mono">stack.app_root</span> como
           <span class="mono">stack.package_manager run stack.scripts.&lt;rol&gt;</span>. Un script
-          en <span class="mono">null</span> significa que la app no lo tiene: ese chequeo se salta
-          y el reporte lo dice, sin inventarlo. Las convenciones propias de la app (alias de
-          imports, estructura, ids de test) ganan sobre los defaults de la skill.
+          en <span class="mono">null</span> significa que la app no lo tiene: ese chequeo se salta y
+          el reporte lo dice, sin inventarlo. Las convenciones propias de la app (alias de imports,
+          estructura, ids de test) ganan sobre los defaults de la skill.
         </div>
       </div>
     </section>
@@ -1711,9 +1715,9 @@
           <div class="eyebrow"><span class="num">02</span> · el mapa</div>
           <h2>Tres chequeos antes, cinco etapas después</h2>
           <p class="sub">
-            Las etapas van siempre en el mismo orden porque cada una alimenta a la siguiente: el plan
-            lo lee la implementación, el diff lo lee el revisor, la aprobación abre el deploy. El
-            paralelismo pasa adentro de una etapa, nunca entre etapas.
+            Las etapas van siempre en el mismo orden porque cada una alimenta a la siguiente: el
+            plan lo lee la implementación, el diff lo lee el revisor, la aprobación abre el deploy.
+            El paralelismo pasa adentro de una etapa, nunca entre etapas.
           </p>
         </div>
 
@@ -1724,7 +1728,9 @@
               ><span class="lt agent">0</span
               ><span
                 ><b>Hay sesión previa?</b
-                ><span>Retomar, reiniciar o abortar, según <span class="mono">progress.md</span>.</span></span
+                ><span
+                  >Retomar, reiniciar o abortar, según <span class="mono">progress.md</span>.</span
+                ></span
               ></a
             >
             <a class="wf" href="#arranque"
@@ -1800,19 +1806,30 @@
               </tr>
               <tr>
                 <th>Feature de 3 historias o más</th>
-                <td>Stage 1 macro (<span class="mono">feature-plan.md</span>), después Stage 1 + 2 por historia</td>
+                <td>
+                  Stage 1 macro (<span class="mono">feature-plan.md</span>), después Stage 1 + 2 por
+                  historia
+                </td>
               </tr>
               <tr>
                 <th>Bug</th>
-                <td>Stage 2 con <span class="mono">bug-fix-workflow.md</span>: causa raíz, reproducir, corregir</td>
+                <td>
+                  Stage 2 con <span class="mono">bug-fix-workflow.md</span>: causa raíz, reproducir,
+                  corregir
+                </td>
               </tr>
               <tr>
                 <th>Implementación interrumpida</th>
-                <td>Stage 2 con <span class="mono">continue-implementation.md</span>, reusa el plan</td>
+                <td>
+                  Stage 2 con <span class="mono">continue-implementation.md</span>, reusa el plan
+                </td>
               </tr>
               <tr>
                 <th>Feedback de PR o CI en rojo</th>
-                <td>Stage 3 → Stage 2 con <span class="mono">fix-issues.md</span>, sin reescribir historia</td>
+                <td>
+                  Stage 3 → Stage 2 con <span class="mono">fix-issues.md</span>, sin reescribir
+                  historia
+                </td>
               </tr>
               <tr>
                 <th>Promover a producción</th>
@@ -1831,9 +1848,8 @@
           <div class="eyebrow"><span class="num">03</span> · antes del Stage 1</div>
           <h2>Primero, dónde quedó y qué la bloquea</h2>
           <p class="sub">
-            Los tres chequeos corren en la conversación principal, sin subagentes, y corren
-            siempre: también la primera vez, para que retomar o arrancar de cero sea una decisión
-            explícita.
+            Los tres chequeos corren en la conversación principal, sin subagentes, y corren siempre:
+            también la primera vez, para que retomar o arrancar de cero sea una decisión explícita.
           </p>
         </div>
 
@@ -1843,9 +1859,11 @@
             <p>
               El scope es la key de Jira. Si existe
               <span class="mono">.session/sprint-development/&lt;KEY&gt;/progress.md</span>, la IA
-              lee el plan sincronizado, <b>retoma</b> desde la última etapa cerrada y cuenta en su reporte lo que
-              encontró. <b>Reiniciar</b> (archiva lo anterior) y <b>abortar</b> ocurren solo cuando lo dice quien
-              lanzó la sesión, y un proyecto que quiera la pregunta la declara en sus reglas de proyecto. Bajo <span class="mono">.session/</span> solo se escribe
+              lee el plan sincronizado, <b>retoma</b> desde la última etapa cerrada y cuenta en su
+              reporte lo que encontró. <b>Reiniciar</b> (archiva lo anterior) y
+              <b>abortar</b> ocurren solo cuando lo dice quien lanzó la sesión, y un proyecto que
+              quiera la pregunta la declara en sus reglas de proyecto. Bajo
+              <span class="mono">.session/</span> solo se escribe
               <span class="mono">progress.md</span>: el plan vive en Jira.
             </p>
           </div>
@@ -1865,17 +1883,19 @@
               Lee el comentario de handoff de shift-left y el ATP como la intención de prueba de QA;
               si el ATP falta, avisa a QA con un comentario y sigue. Lee también el
               <span class="mono">AI Effort</span>: si es High, anota en el plan y en el PR que la
-              historia puede ser grande y puede dividirse, y puedes partir tu trabajo en PRs apilados
-              pequeños (unas 200 líneas y de 2 a 5 archivos cada uno). Si no está definido, lo anota
-              y sigue. Una corrida autónoma o en flota nunca salta una historia por un High.
+              historia puede ser grande y puede dividirse, y puedes partir tu trabajo en PRs
+              apilados pequeños (unas 200 líneas y de 2 a 5 archivos cada uno). Si no está definido,
+              lo anota y sigue. Una corrida autónoma o en flota nunca salta una historia por un
+              High.
             </p>
           </div>
           <div class="step">
             <h3>Chequeo de la épica</h3>
             <p>
-              Confirma que la épica padre tenga sus dos planes macro
-              (<span class="mono">feature-test-plan.md</span> y
-              <span class="mono">feature-implementation-plan.md</span>). Si falta uno, te ofrece
+              Confirma que la épica padre tenga sus dos planes macro (<span class="mono"
+                >feature-test-plan.md</span
+              >
+              y <span class="mono">feature-implementation-plan.md</span>). Si falta uno, te ofrece
               generarlo o seguir sin él: eliges tú.
             </p>
           </div>
@@ -1921,7 +1941,10 @@
               </tr>
               <tr>
                 <th>Fila §8 marcada <span class="mono">🔒 mockup-gated</span></th>
-                <td>La fila ya dice qué falta: es la entrada de la compuerta, no un bloqueo. Una de las tres rutas.</td>
+                <td>
+                  La fila ya dice qué falta: es la entrada de la compuerta, no un bloqueo. Una de
+                  las tres rutas.
+                </td>
               </tr>
               <tr>
                 <th>No hay fila §8</th>
@@ -1929,7 +1952,10 @@
               </tr>
               <tr>
                 <th>El proyecto no tiene master design plan</th>
-                <td>Fidelidad solo con <span class="mono">DESIGN.md</span> (tokens, sin pantalla de referencia), y lo dice en el plan.</td>
+                <td>
+                  Fidelidad solo con <span class="mono">DESIGN.md</span> (tokens, sin pantalla de
+                  referencia), y lo dice en el plan.
+                </td>
               </tr>
             </tbody>
           </table>
@@ -1971,14 +1997,17 @@
             <h3>ADR antes que mockup</h3>
             <p>
               Si la pantalla encierra una decisión irreversible (una confirmación de borrado
-              <b>es</b> la política de borrado), primero se ratifica el ADR. Dibujar primero deja
-              la política en manos de quien compuso la pantalla.
+              <b>es</b> la política de borrado), primero se ratifica el ADR. Dibujar primero deja la
+              política en manos de quien compuso la pantalla.
             </p>
           </div>
         </div>
 
         <div class="callout agent r">
-          <b>La referencia de fidelidad es la UI viva + los tokens de <span class="mono">DESIGN.md</span>.</b>
+          <b
+            >La referencia de fidelidad es la UI viva + los tokens de
+            <span class="mono">DESIGN.md</span>.</b
+          >
           El mockup es inspiración. Un cambio de UI que se aparta de la UI viva o de los tokens sin
           ratificación en §5 es un defecto en la review; seguir la UI viva mejorada donde el mockup
           dice otra cosa no lo es (<span class="mono">AGENTS.md</span>, Critical Rule #14). Lo que
@@ -2006,10 +2035,11 @@
             <h3>Leer criterios y plan de pruebas</h3>
             <p>
               Cada caso del Acceptance Test Plan se mapea a un paso de implementación. El ATP se lee
-              siempre sincronizado con <span class="mono">bun run jira:sync-issues get &lt;KEY&gt; --include-comments</span>:
+              siempre sincronizado con
+              <span class="mono">bun run jira:sync-issues get &lt;KEY&gt; --include-comments</span>:
               del campo de la historia en <span class="mono">jira-native</span>, del issue Test Plan
-              en <span class="mono">jira-xray</span>. Nunca con un <span class="mono">view</span> del
-              campo.
+              en <span class="mono">jira-xray</span>. Nunca con un
+              <span class="mono">view</span> del campo.
             </p>
           </div>
           <div class="step">
@@ -2043,8 +2073,8 @@
         </div>
 
         <div class="gate r">
-          <b>Compuerta RPC</b> Si la historia escribe o cambia una función de Postgres que recibe una
-          identidad o un scope del que llama (<span class="mono">p_actor_user_id</span>, o
+          <b>Compuerta RPC</b> Si la historia escribe o cambia una función de Postgres que recibe
+          una identidad o un scope del que llama (<span class="mono">p_actor_user_id</span>, o
           similar), el plan responde las seis preguntas de
           <span class="mono">rpc-authorization.md</span> antes del Stage 2. Un
           <span class="mono">SECURITY DEFINER</span> saltea RLS: su <span class="mono">WHERE</span>
@@ -2058,13 +2088,15 @@
           </div>
           <div class="hum">
             <span class="k">Tú decides</span>
-            <p>La ruta de diseño, si se sigue sin un plan macro, y qué sale del plan si no entra.</p>
+            <p>
+              La ruta de diseño, si se sigue sin un plan macro, y qué sale del plan si no entra.
+            </p>
           </div>
           <div class="out">
             <span class="k">Sale</span>
             <p>
-              El plan en Jira, su copia en <span class="mono">.context/PBI/</span> y el ticket en
-              In Progress.
+              El plan en Jira, su copia en <span class="mono">.context/PBI/</span> y el ticket en In
+              Progress.
             </p>
           </div>
         </div>
@@ -2107,7 +2139,9 @@
               <tr>
                 <th>más de 400</th>
                 <td>High</td>
-                <td>Compuerta: hace falta una estrategia de cadena de PRs decidida y con su traza.</td>
+                <td>
+                  Compuerta: hace falta una estrategia de cadena de PRs decidida y con su traza.
+                </td>
               </tr>
             </tbody>
           </table>
@@ -2118,7 +2152,10 @@
             <div class="tag">El planner emite</div>
             <h3>Nunca elige la estrategia</h3>
             <ul>
-              <li>Con Review Size High escribe <span class="mono">Chain strategy: pending</span> y deja la traza vacía.</li>
+              <li>
+                Con Review Size High escribe <span class="mono">Chain strategy: pending</span> y
+                deja la traza vacía.
+              </li>
               <li>El bloque queda al pie del plan, así llega a Jira con él.</li>
             </ul>
           </div>
@@ -2172,8 +2209,8 @@
               <li>
                 Los comandos salen del bloque <span class="mono">stack:</span> (el rol
                 <span class="mono">lint</span>, <span class="mono">types</span> o
-                <span class="mono">test</span>, desde <span class="mono">stack.app_root</span>) y
-                de <span class="mono">package.json</span>, nunca de memoria. Un rol
+                <span class="mono">test</span>, desde <span class="mono">stack.app_root</span>) y de
+                <span class="mono">package.json</span>, nunca de memoria. Un rol
                 <span class="mono">null</span> se saltea y se informa.
               </li>
               <li>No se infla a cinco verificadores: son tres.</li>
@@ -2184,7 +2221,10 @@
             <h3>Uno por paso lógico</h3>
             <ul>
               <li>Prefijo semántico, sin líneas de autoría de IA, con los trailers forenses.</li>
-              <li>Nunca <span class="mono">--no-verify</span>; un hook roto se arregla en su propio commit.</li>
+              <li>
+                Nunca <span class="mono">--no-verify</span>; un hook roto se arregla en su propio
+                commit.
+              </li>
               <li>Nunca force-push ni reescribir lo que ya se pusheó.</li>
             </ul>
           </div>
@@ -2195,14 +2235,15 @@
             <b>Un bug con causa poco clara</b
             ><span
               >Llama a la skill <span class="mono">diagnosing-bugs</span> y la sigue por sus seis
-              fases; después arregla el bug, porque esa skill solo diagnostica. Si no está instalada,
-              escribe primero el comando que falla y lo dice una vez.</span
+              fases; después arregla el bug, porque esa skill solo diagnostica. Si no está
+              instalada, escribe primero el comando que falla y lo dice una vez.</span
             >
           </div>
           <div class="g">
             <b>Fuera de alcance: tests E2E y de integración</b
             ><span
-              >Son trabajo de QA y de automatización de tests. Aquí se escriben tests unitarios.</span
+              >Son trabajo de QA y de automatización de tests. Aquí se escriben tests
+              unitarios.</span
             >
           </div>
           <div class="g">
@@ -2216,9 +2257,9 @@
           <div class="g">
             <b>Los docs viajan con el cambio</b
             ><span
-              >Si la historia agrega, renombra o retira un modo de skill, un script, una ruta, un MCP
-              o una variable de entorno, o cambia un comportamiento que alguna página describe, el
-              mismo PR corrige cada doc que lo nombra o lo describe.
+              >Si la historia agrega, renombra o retira un modo de skill, un script, una ruta, un
+              MCP o una variable de entorno, o cambia un comportamiento que alguna página describe,
+              el mismo PR corrige cada doc que lo nombra o lo describe.
               <span class="mono">bun run docs:check</span> prueba la parte mecánica.</span
             >
           </div>
@@ -2243,10 +2284,13 @@
             <div class="tag">Stage 2 · mientras se construye</div>
             <h3>El dev server abierto</h3>
             <ul>
-              <li>Se re-renderiza después de cada cambio que importa: el bug se ve al codear, no después.</li>
               <li>
-                A veces achica el alcance: si la app viva ya tiene lo que la historia daba por nuevo,
-                la tarea pasa de <b>construir</b> a <b>endurecer</b>.
+                Se re-renderiza después de cada cambio que importa: el bug se ve al codear, no
+                después.
+              </li>
+              <li>
+                A veces achica el alcance: si la app viva ya tiene lo que la historia daba por
+                nuevo, la tarea pasa de <b>construir</b> a <b>endurecer</b>.
               </li>
             </ul>
           </div>
@@ -2254,7 +2298,10 @@
             <div class="tag">Stage 3 · antes de aprobar</div>
             <h3>Una pasada final, en navegador</h3>
             <ul>
-              <li>Cada pantalla de la historia: estados de carga, vacío y error, responsive, navegación.</li>
+              <li>
+                Cada pantalla de la historia: estados de carga, vacío y error, responsive,
+                navegación.
+              </li>
               <li>Cada criterio interactivo, de punta a punta: click, tipeo, envío.</li>
               <li>La evidencia (capturas) alimenta la matriz de cumplimiento.</li>
             </ul>
@@ -2277,11 +2324,17 @@
                   Rutas y status, redirecciones de auth, contenido que renderiza el servidor, datos
                   en el markup, re-chequeos rápidos.
                 </td>
-                <td>Layout, tokens computados, estados del cliente, breakpoints, flujos interactivos, capturas.</td>
+                <td>
+                  Layout, tokens computados, estados del cliente, breakpoints, flujos interactivos,
+                  capturas.
+                </td>
               </tr>
               <tr>
                 <th>Tier 1 · navegador (<span class="mono">/playwright-cli</span>)</th>
-                <td>Todo lo que se renderiza, se toca o se ve, y toda captura que se cita como evidencia.</td>
+                <td>
+                  Todo lo que se renderiza, se toca o se ve, y toda captura que se cita como
+                  evidencia.
+                </td>
                 <td>Nunca contra un build de producción: siempre el dev server.</td>
               </tr>
             </tbody>
@@ -2316,12 +2369,14 @@
             <ul>
               <li>
                 <span class="mono">.agents/project.yaml</span> →
-                <span class="mono">testing.automation_identity</span> guarda los
-                <b>nombres</b> de las variables; los valores viven en
-                <span class="mono">.env</span>.
+                <span class="mono">testing.automation_identity</span> guarda los <b>nombres</b> de
+                las variables; los valores viven en <span class="mono">.env</span>.
               </li>
               <li>Una cuenta dedicada, fuera de producción, que no es de ninguna persona real.</li>
-              <li>Slot vacío o variable faltante: STOP y reporte. Ni otra cuenta, ni crear una, ni tu navegador.</li>
+              <li>
+                Slot vacío o variable faltante: STOP y reporte. Ni otra cuenta, ni crear una, ni tu
+                navegador.
+              </li>
             </ul>
           </div>
           <div class="plane sig">
@@ -2336,14 +2391,26 @@
           </div>
         </div>
 
-        <div class="code pre r" style="margin-top: 22px"><span class="c"># sesión con nombre, en memoria; la credencial solo se tipea con --raw</span>
-playwright-cli -s=<span class="s">&lt;KEY&gt;</span> open <span class="s">&lt;web url&gt;</span>/login
-playwright-cli -s=<span class="s">&lt;KEY&gt;</span> snapshot
-playwright-cli -s=<span class="s">&lt;KEY&gt;</span> <span class="k">--raw</span> fill <span class="s">&lt;ref&gt;</span> "$&lt;EMAIL_VAR&gt;"
-playwright-cli -s=<span class="s">&lt;KEY&gt;</span> <span class="k">--raw</span> fill <span class="s">&lt;ref&gt;</span> "$&lt;PASSWORD_VAR&gt;"
-playwright-cli -s=<span class="s">&lt;KEY&gt;</span> click <span class="s">&lt;ref&gt;</span>
-playwright-cli -s=<span class="s">&lt;KEY&gt;</span> close
-playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span></div>
+        <div class="code pre r" style="margin-top: 22px">
+          <span class="c"
+            ># sesión con nombre, en memoria; la credencial solo se tipea con --raw</span
+          >
+          playwright-cli -s=<span class="s">&lt;KEY&gt;</span> open
+          <span class="s">&lt;web url&gt;</span>/login playwright-cli -s=<span class="s"
+            >&lt;KEY&gt;</span
+          >
+          snapshot playwright-cli -s=<span class="s">&lt;KEY&gt;</span>
+          <span class="k">--raw</span> fill <span class="s">&lt;ref&gt;</span> "$&lt;EMAIL_VAR&gt;"
+          playwright-cli -s=<span class="s">&lt;KEY&gt;</span> <span class="k">--raw</span> fill
+          <span class="s">&lt;ref&gt;</span> "$&lt;PASSWORD_VAR&gt;" playwright-cli -s=<span
+            class="s"
+            >&lt;KEY&gt;</span
+          >
+          click <span class="s">&lt;ref&gt;</span> playwright-cli -s=<span class="s"
+            >&lt;KEY&gt;</span
+          >
+          close playwright-cli list <span class="c"># la prueba: &lt;KEY&gt; ya no está</span>
+        </div>
 
         <div class="check r">
           <div class="it">
@@ -2357,8 +2424,8 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
           <div class="it">
             <span class="bx"></span
             ><span
-              ><b>Una identidad, un navegador vivo.</b> Dos subagentes con la misma cuenta corren uno
-              después del otro; el trabajo en paralelo necesita una segunda identidad
+              ><b>Una identidad, un navegador vivo.</b> Dos subagentes con la misma cuenta corren
+              uno después del otro; el trabajo en paralelo necesita una segunda identidad
               declarada.</span
             >
           </div>
@@ -2412,9 +2479,9 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
             <p>
               Un subagente nuevo, sin contexto de la implementación, recorre el checklist de
               <span class="mono">review-pr.md</span>: criterios cubiertos, lint y build, estándares,
-              seguridad, autorización de RPCs si hay migraciones, fidelidad de UI. Devuelve hallazgos
-              con severidad y evidencia <span class="mono">archivo:línea</span>. Sin evidencia no hay
-              hallazgo.
+              seguridad, autorización de RPCs si hay migraciones, fidelidad de UI. Devuelve
+              hallazgos con severidad y evidencia <span class="mono">archivo:línea</span>. Sin
+              evidencia no hay hallazgo.
             </p>
           </div>
           <div class="step">
@@ -2423,17 +2490,16 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
               Cada hallazgo se verifica contra el diff y los criterios:
               <span class="mono">legitimate</span> se corrige (vuelve al Stage 2 por
               <span class="mono">fix-issues.md</span>), <span class="mono">false-positive</span> se
-              descarta con una línea de motivo. Aplicar un falso positivo es tan defecto como ignorar
-              uno real. Un retrabajo arquitectónico vuelve al Stage 1.
+              descarta con una línea de motivo. Aplicar un falso positivo es tan defecto como
+              ignorar uno real. Un retrabajo arquitectónico vuelve al Stage 1.
             </p>
           </div>
           <div class="step">
             <h3>La matriz de cumplimiento</h3>
             <p>
-              Una fila por escenario de criterio, con qué lo prueba
-              (<span class="mono">test:</span>, <span class="mono">manual:</span>,
-              <span class="mono">exempt:</span> con motivo concreto,
-              <span class="mono">review-approved:</span>) y su evidencia. Una fila
+              Una fila por escenario de criterio, con qué lo prueba (<span class="mono">test:</span
+              >, <span class="mono">manual:</span>, <span class="mono">exempt:</span> con motivo
+              concreto, <span class="mono">review-approved:</span>) y su evidencia. Una fila
               <span class="mono">uncovered</span> sin justificación frena el merge.
             </p>
           </div>
@@ -2450,11 +2516,16 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
             <tbody>
               <tr>
                 <th><span class="mono">BLOCKER</span></th>
-                <td>Frena el merge: criterio que falla, hueco de seguridad, build roto, riesgo de pérdida de datos.</td>
+                <td>
+                  Frena el merge: criterio que falla, hueco de seguridad, build roto, riesgo de
+                  pérdida de datos.
+                </td>
               </tr>
               <tr>
                 <th><span class="mono">MAJOR</span></th>
-                <td>Se corrige antes del merge: defecto real, violación de estándares con impacto.</td>
+                <td>
+                  Se corrige antes del merge: defecto real, violación de estándares con impacto.
+                </td>
               </tr>
               <tr>
                 <th><span class="mono">MINOR</span></th>
@@ -2469,12 +2540,13 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
         </div>
 
         <div class="callout r">
-          <b>Dos ejes de revisión.</b> Con una spec detrás de la historia, revisan dos revisores
-          en contextos limpios, uno contra la spec y otro contra los estándares, y cada uno marca el
-          eje de sus hallazgos; en modo solo son dos pasadas seguidas (<span class="mono">review-pr.md</span>, <i>Two-axis review</i>). El PR
-          además declara su <i>Merge danger</i>: puerta de ida o de vuelta, y el radio de impacto;
-          para un diff que no se confía contenido llama a <span class="mono">blast-radius</span>,
-          o lo juzga a mano si no está instalada.
+          <b>Dos ejes de revisión.</b> Con una spec detrás de la historia, revisan dos revisores en
+          contextos limpios, uno contra la spec y otro contra los estándares, y cada uno marca el
+          eje de sus hallazgos; en modo solo son dos pasadas seguidas (<span class="mono"
+            >review-pr.md</span
+          >, <i>Two-axis review</i>). El PR además declara su <i>Merge danger</i>: puerta de ida o
+          de vuelta, y el radio de impacto; para un diff que no se confía contenido llama a
+          <span class="mono">blast-radius</span>, o lo juzga a mano si no está instalada.
         </div>
 
         <div class="callout r">
@@ -2493,9 +2565,13 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
           <div class="eyebrow"><span class="num">11</span> · Stage 4 · staging deploy</div>
           <h2>Mergeado no es desplegado: se verifica en el destino</h2>
           <p class="sub">
-            El merge del PR sigue la política de git: por defecto, <b>merge en verde cuando pasa la evidencia</b> (el auto-merge del host es del flujo por PR por defecto <span class="mono">forbidden</span>, donde el host los exige; con la excepción declarada <span class="mono">evidence</span> en solo-main el agente mergea su propio PR cuando <span class="mono">verify --merge</span> lee los checks en verde), sin tu OK. Después, el CI
-            corre y el deploy de staging se vigila hasta que el deployment de ese commit dice
-            <span class="mono">READY</span>.
+            El merge del PR sigue la política de git: por defecto,
+            <b>merge en verde cuando pasa la evidencia</b> (el auto-merge del host es del flujo por
+            PR por defecto <span class="mono">forbidden</span>, donde el host los exige; con la
+            excepción declarada <span class="mono">evidence</span> en solo-main el agente mergea su
+            propio PR cuando <span class="mono">verify --merge</span> lee los checks en verde), sin
+            tu OK. Después, el CI corre y el deploy de staging se vigila hasta que el deployment de
+            ese commit dice <span class="mono">READY</span>.
           </p>
         </div>
 
@@ -2504,17 +2580,31 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
             <div class="tag">Con rama de integración</div>
             <h3><span class="mono">git_strategy.branches.integration</span> tiene nombre</h3>
             <ul>
-              <li>El PR se mergea a esa rama, la que diga <span class="mono">.agents/project.yaml</span>; nunca un literal en un comando.</li>
-              <li>El CI despliega staging; la skill consulta el deployment por SHA hasta <span class="mono">READY</span>.</li>
+              <li>
+                El PR se mergea a esa rama, la que diga
+                <span class="mono">.agents/project.yaml</span>; nunca un literal en un comando.
+              </li>
+              <li>
+                El CI despliega staging; la skill consulta el deployment por SHA hasta
+                <span class="mono">READY</span>.
+              </li>
             </ul>
           </div>
           <div class="plane agent">
             <div class="tag">Sin rama de integración</div>
             <h3>El valor es <span class="mono">null</span></h3>
             <ul>
-              <li>Pasa con <span class="mono">solo-main</span>, <span class="mono">github-flow</span> y <span class="mono">trunk-based</span>.</li>
-              <li>No hay merge a staging: el Stage 4 verifica el Preview deployment de la rama del PR.</li>
-              <li>El PR a <span class="mono">git_strategy.branches.production</span> es la entrega a producción: primero el checklist, después el merge.</li>
+              <li>
+                Pasa con <span class="mono">solo-main</span>,
+                <span class="mono">github-flow</span> y <span class="mono">trunk-based</span>.
+              </li>
+              <li>
+                No hay merge a staging: el Stage 4 verifica el Preview deployment de la rama del PR.
+              </li>
+              <li>
+                El PR a <span class="mono">git_strategy.branches.production</span> es la entrega a
+                producción: primero el checklist, después el merge.
+              </li>
             </ul>
           </div>
         </div>
@@ -2524,19 +2614,20 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
             <h3>El ticket pasa a QA, verificado</h3>
             <p>
               La automatización debería mover In Review → Ready For QA; si no lo hace, la skill
-              dispara <span class="mono">deployed</span> (bugs: <span class="mono">fixed_and_deployed</span>;
-              tech items sin QA: <span class="mono">complete</span>) y relee el estado. Nunca marca
-              Ready For QA sin CI en verde y smoke test pasado.
+              dispara <span class="mono">deployed</span> (bugs:
+              <span class="mono">fixed_and_deployed</span>; tech items sin QA:
+              <span class="mono">complete</span>) y relee el estado. Nunca marca Ready For QA sin CI
+              en verde y smoke test pasado.
             </p>
           </div>
           <div class="step">
             <h3>El aviso y el assignee</h3>
             <p>
-              Mueve el assignee al QA que figura en <span class="mono">qa_assignee</span> (el registro
-              de quien siguió la historia desde shift-left), porque la automatización del merge suele
-              dejarla en el desarrollador. Si el campo está vacío, deja el assignee como está y lo dice
-              en el comentario. Comenta con la URL del PR, la rama y una mención al QA, y verifica que
-              el cambio haya quedado.
+              Mueve el assignee al QA que figura en <span class="mono">qa_assignee</span> (el
+              registro de quien siguió la historia desde shift-left), porque la automatización del
+              merge suele dejarla en el desarrollador. Si el campo está vacío, deja el assignee como
+              está y lo dice en el comentario. Comenta con la URL del PR, la rama y una mención al
+              QA, y verifica que el cambio haya quedado.
             </p>
           </div>
           <div class="step">
@@ -2545,16 +2636,16 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
               Con el estado Ready For QA verificado, y de nuevo después de cada ciclo de corrección,
               lee el valor actual de <span class="mono">development_token_usage</span>, le suma los
               tokens medidos de este ciclo (entrada más salida, sin caché) y publica
-              <span class="mono">DTU cycle N: +x K (total y K)</span>. Sin cifra disponible queda vacío
-              y el verificador dice N/A con el motivo. Nunca se estima.
+              <span class="mono">DTU cycle N: +x K (total y K)</span>. Sin cifra disponible queda
+              vacío y el verificador dice N/A con el motivo. Nunca se estima.
             </p>
           </div>
           <div class="step">
             <h3>Defecto de QA: la historia en blocked</h3>
             <p>
               Cuando QA reporta un defecto, la historia queda en <span class="mono">blocked</span>.
-              La skill dispara <span class="mono">fix_defect</span> sobre la historia, corrige por el
-              flujo de bugs y la vuelve a entregar a Ready For QA con su ciclo de tokens.
+              La skill dispara <span class="mono">fix_defect</span> sobre la historia, corrige por
+              el flujo de bugs y la vuelve a entregar a Ready For QA con su ciclo de tokens.
             </p>
           </div>
           <div class="step">
@@ -2581,10 +2672,10 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
           <div class="eyebrow"><span class="num">12</span> · Stage 5 · production</div>
           <h2>Producción es otro evento, con su propia evidencia</h2>
           <p class="sub">
-            Nunca se encadena desde el Stage 4. La promoción sigue la política de git, con el checklist
-            y el plan de rollback como su <b>evidencia</b>, más el veredicto de QA donde hay un flujo de
-            QA; espera a una persona solo si el proyecto se reserva ese OK final. Si la sesión ya se archivó, la Phase 0 la reabre y suma
-            las entradas del Stage 5.
+            Nunca se encadena desde el Stage 4. La promoción sigue la política de git, con el
+            checklist y el plan de rollback como su <b>evidencia</b>, más el veredicto de QA donde
+            hay un flujo de QA; espera a una persona solo si el proyecto se reserva ese OK final. Si
+            la sesión ya se archivó, la Phase 0 la reabre y suma las entradas del Stage 5.
           </p>
         </div>
 
@@ -2594,7 +2685,8 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
             <p>
               <span class="mono">pre-deploy-checklist.md</span>: tests, tipos, lint y build de
               producción; review aprobada; variables y secretos de producción; migraciones listas;
-              backup reciente; monitoreo y alertas; el go de QA, y el OK del PM solo si el proyecto lo reserva.
+              backup reciente; monitoreo y alertas; el go de QA, y el OK del PM solo si el proyecto
+              lo reserva.
             </p>
           </div>
           <div class="step">
@@ -2691,9 +2783,9 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
           <div class="eyebrow"><span class="num">14</span> · un sprint entero</div>
           <h2>Un sprint en una sesión, o una sesión por historia</h2>
           <p class="sub">
-            Hay dos ejes. El alcance: una historia o un sprint (batch). Los ejecutores: uno o varios.
-            Con un ejecutor, el loop recorre los tickets en esta sesión. Con varios, cada historia
-            tiene su propia sesión y la conversación que habla contigo es la conductora.
+            Hay dos ejes. El alcance: una historia o un sprint (batch). Los ejecutores: uno o
+            varios. Con un ejecutor, el loop recorre los tickets en esta sesión. Con varios, cada
+            historia tiene su propia sesión y la conversación que habla contigo es la conductora.
           </p>
         </div>
 
@@ -2704,12 +2796,18 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
             <ul>
               <li>
                 Antes del loop, existe o se genera
-                <span class="mono">.context/reports/SPRINT-{N}-DEVELOPMENT.md</span>; si tiene más de
-                24 horas, se regenera conservando su Session Log.
+                <span class="mono">.context/reports/SPRINT-{N}-DEVELOPMENT.md</span>; si tiene más
+                de 24 horas, se regenera conservando su Session Log.
               </li>
-              <li>El loop corre Stages 1 a 4 por ticket y toma el siguiente solo; un proyecto que quiera una pausa la declara en sus reglas de proyecto.</li>
+              <li>
+                El loop corre Stages 1 a 4 por ticket y toma el siguiente solo; un proyecto que
+                quiera una pausa la declara en sus reglas de proyecto.
+              </li>
               <li>Un ticket bloqueado no hace avanzar al próximo: se reporta y espera.</li>
-              <li>El Stage 5 nunca corre en batch: producción es su propio evento, por ticket o por release.</li>
+              <li>
+                El Stage 5 nunca corre en batch: producción es su propio evento, por ticket o por
+                release.
+              </li>
             </ul>
           </div>
           <div class="plane agent">
@@ -2723,10 +2821,12 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
               </li>
               <li>
                 Cada worker corre Stages 1 a 3 sobre un ticket, en su propio worktree, sin
-                checkpoints humanos, atesta su evidencia y se detiene en el PR abierto; el conductor habilita el merge.
+                checkpoints humanos, atesta su evidencia y se detiene en el PR abierto; el conductor
+                habilita el merge.
               </li>
               <li>
-                Un worker se reconoce por su prompt: <span class="mono">/sprint-development &lt;KEY&gt; fleet worker</span>
+                Un worker se reconoce por su prompt:
+                <span class="mono">/sprint-development &lt;KEY&gt; fleet worker</span>
                 y la ruta de su brief. Nunca por el entorno.
               </li>
             </ul>
@@ -2736,9 +2836,9 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
         <div class="states r" style="margin-top: 22px" aria-label="Estados de una fila del reporte">
           <span class="st">PENDING</span><span class="ar">→</span>
           <span class="st">IN_PROGRESS</span><span class="ar">→</span>
-          <span class="st">IN_REVIEW</span><span class="ar">→</span>
-          <span class="st">MERGED</span><span class="ar">→</span>
-          <span class="st">STAGING_DEPLOYED</span><span class="ar">→</span>
+          <span class="st">IN_REVIEW</span><span class="ar">→</span> <span class="st">MERGED</span
+          ><span class="ar">→</span> <span class="st">STAGING_DEPLOYED</span
+          ><span class="ar">→</span>
           <span class="st">PROD_DEPLOYED</span>
           <span class="st hum">BLOCKED</span>
           <span class="st hum">ABORTED</span>
@@ -2759,7 +2859,10 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
             <tbody>
               <tr>
                 <th>Merge + deploy de staging + su verificación</th>
-                <td>Un solo staging y un solo orden de merge correcto: por dependencias, de a uno, cada deploy en <span class="mono">READY</span> antes del siguiente.</td>
+                <td>
+                  Un solo staging y un solo orden de merge correcto: por dependencias, de a uno,
+                  cada deploy en <span class="mono">READY</span> antes del siguiente.
+                </td>
               </tr>
               <tr>
                 <th>Migraciones a la base compartida</th>
@@ -2767,7 +2870,10 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
               </tr>
               <tr>
                 <th>Regenerar desde la instancia viva</th>
-                <td>Tipos de Supabase o <span class="mono">bun run api:sync</span>: un worker absorbería el schema sin mergear de otro.</td>
+                <td>
+                  Tipos de Supabase o <span class="mono">bun run api:sync</span>: un worker
+                  absorbería el schema sin mergear de otro.
+                </td>
               </tr>
               <tr>
                 <th>Reporte del sprint, sync masivo, registros generados</th>
@@ -2780,10 +2886,10 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
         <div class="callout blue r">
           <b><span class="mono">launch.txt</span> se escribe siempre</b>, en
           <span class="mono">.session/sprint-development/sprint-&lt;N&gt;/</span> del checkout
-          principal: una línea autocontenida por ticket de la ronda. Si hay una capa de
-          orquestación disponible (<span class="mono">/agent-orchestration</span>), ella abre y
-          supervisa las sesiones. Si no, pegas cada línea en una terminal. El resto de las reglas no
-          cambia, y con un solo ejecutor nada de esto existe.
+          principal: una línea autocontenida por ticket de la ronda. Si hay una capa de orquestación
+          disponible (<span class="mono">/agent-orchestration</span>), ella abre y supervisa las
+          sesiones. Si no, pegas cada línea en una terminal. El resto de las reglas no cambia, y con
+          un solo ejecutor nada de esto existe.
         </div>
       </div>
     </section>
@@ -2813,7 +2919,8 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
             ><span
               ><b>No pushea a una rama protegida sin resolver la política.</b>
               <span class="mono">git_strategy.policy.direct_push_to_protected</span>:
-              <span class="mono">evidence</span> pushea si pasa la compuerta, <span class="mono">allowed</span> pushea, <span class="mono">confirm</span> pregunta,
+              <span class="mono">evidence</span> pushea si pasa la compuerta,
+              <span class="mono">allowed</span> pushea, <span class="mono">confirm</span> pregunta,
               <span class="mono">forbidden</span> manda por PR (Critical Rule #4, mecánica en
               <span class="mono">/git-flow-master</span>).</span
             >
@@ -2821,8 +2928,9 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
           <div class="it">
             <span class="bx"></span
             ><span
-              ><b>No mergea sin evidencia</b>: el merge sigue <span class="mono">merge_mode</span>. No encadena producción desde staging, y no saltea la review en
-              un PR que toca comportamiento de producción.</span
+              ><b>No mergea sin evidencia</b>: el merge sigue <span class="mono">merge_mode</span>.
+              No encadena producción desde staging, y no saltea la review en un PR que toca
+              comportamiento de producción.</span
             >
           </div>
           <div class="it">
@@ -2843,10 +2951,10 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
           <div class="it">
             <span class="bx"></span
             ><span
-              ><b>No hardcodea</b> credenciales, IDs de campos de Jira
-              (<span class="mono">customfield_NNNNN</span>) ni valores de configuración: lee
-              <span class="mono">.env</span>, el catálogo de slugs y
-              <span class="mono">.agents/project.yaml</span>, y cita el archivo.</span
+              ><b>No hardcodea</b> credenciales, IDs de campos de Jira (<span class="mono"
+                >customfield_NNNNN</span
+              >) ni valores de configuración: lee <span class="mono">.env</span>, el catálogo de
+              slugs y <span class="mono">.agents/project.yaml</span>, y cita el archivo.</span
             >
           </div>
           <div class="it">
@@ -2892,7 +3000,10 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
           <div class="host">
             <h3>Pi</h3>
             <span class="say">/skill:sprint-development PROJ-123</span>
-            <p>Barra con el prefijo <span class="mono">/skill:</span>. En una carpeta nueva, <span class="mono">/trust</span> una vez.</p>
+            <p>
+              Barra con el prefijo <span class="mono">/skill:</span>. En una carpeta nueva,
+              <span class="mono">/trust</span> una vez.
+            </p>
           </div>
         </div>
 
@@ -3012,7 +3123,10 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
           <div class="alt">
             <div class="kk">Después del Stage 4</div>
             <h3>QA</h3>
-            <p>Un flujo de QA separado toma la historia desde Ready For QA. Queda fuera de esta skill.</p>
+            <p>
+              Un flujo de QA separado toma la historia desde Ready For QA. Queda fuera de esta
+              skill.
+            </p>
           </div>
         </div>
 
@@ -3035,8 +3149,8 @@ playwright-cli list   <span class="c"># la prueba: &lt;KEY&gt; ya no está</span
           <p>
             <b style="color: var(--ink)">La idea de fondo.</b> Cada etapa deja algo que la siguiente
             puede leer, y cada compuerta se abre con evidencia, no con una etiqueta. La IA planea,
-            construye, revisa y verifica en el destino; tú eliges la ruta de diseño y decides cuándo algo llega a
-            producción; el merge sigue la política de git cuando pasa la evidencia.
+            construye, revisa y verifica en el destino; tú eliges la ruta de diseño y decides cuándo
+            algo llega a producción; el merge sigue la política de git cuando pasa la evidencia.
           </p>
         </div>
         <div class="sig">

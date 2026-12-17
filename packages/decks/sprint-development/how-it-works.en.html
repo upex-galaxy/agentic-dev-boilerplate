@@ -1254,6 +1254,7 @@
         font: 1.08rem/1.48 var(--mono);
       }
       .line > span {
+        flex: none;
         min-width: 2rem;
         text-align: right;
         color: var(--dim);
@@ -1529,6 +1530,16 @@
         }
         .titlebar small {
           font-size: 0.72rem;
+          white-space: nowrap;
+        }
+        .titlebar strong {
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
         .workspace {
           min-height: 23rem;
@@ -2572,15 +2583,17 @@
 <div class="ref-kicker"><span class="ref-tag">00</span> · from ticket to deploy</div>
 <h1>One story, five stages, <span>no gate skipped</span>.</h1>
 <p>
-<span class="ref-mono">/sprint-development</span> takes a tracker story (Jira or GitHub) all the way to deployed
-          code. It plans before writing a line, checks what it builds against the
-          <b>running app</b>, sends the diff to a reviewer who did not write it, and only then moves
-          it to staging. Each merge happens once the <b>evidence</b> passes; production is a separate event.
+<span class="ref-mono">/sprint-development</span> takes a tracker story (Jira or GitHub) all
+          the way to deployed code. It plans before writing a line, checks what it builds against
+          the <b>running app</b>, sends the diff to a reviewer who did not write it, and only then
+          moves it to staging. Each merge happens once the <b>evidence</b> passes; production is a
+          separate event.
         </p>
 <span class="ref-tag"><span></span> for whoever codes, whoever leads and whoever
             <b>prioritizes</b></span>
 <span class="ref-tag"><span></span> one story or a whole sprint, <b>in order</b></span>
-<span class="ref-tag"><span></span> the plan lives in <b>Jira</b>, or in the committed trail on GitHub</span>
+<span class="ref-tag"><span></span> the plan lives in <b>Jira</b>, or in the committed trail on
+            GitHub</span>
 <div class="ref-card">
 <div class="ref-tag">Stage 1</div>
 <h4>Planning</h4>
@@ -2616,19 +2629,23 @@
 
 <p class="ref-kicker">when to use it</p><h3 class="ref-h2 ref-md">Every time a story moves into development</h3><p>
             It is the repo's development loop. The same pipeline runs for a new story, a bug or an
-            implementation left half done: only the input and what each stage
-            receives change.
+            implementation left half done: only the input and what each stage receives change.
           </p>
 <div class="ref-card">
 <div class="ref-tag">Use it when</div>
 <h4>There is code to carry from Jira to a deploy</h4>
 <ul>
 <li>You pick up a <b>new story</b> that is in Ready For Dev.</li>
-<li>You start a <b>feature spanning several stories</b> and want a macro plan first.</li>
+<li>
+                You start a <b>feature spanning several stories</b> and want a macro plan first.
+              </li>
 <li>A <b>bug needs fixing</b>: root cause first, then the diff.</li>
 <li>A session was cut and you want to <b>resume</b> where it stopped.</li>
 <li><b>PR feedback</b> arrived or the CI went red.</li>
-<li>You want to process a <b>whole sprint</b>, or promote something to <b>production</b>.</li>
+<li>
+                You want to process a <b>whole sprint</b>, or promote something to
+                <b>production</b>.
+              </li>
 </ul>
 </div>
 <div class="ref-card">
@@ -2657,9 +2674,9 @@
 </ul>
 </div>
 <div class="ref-callout">
-<b>Before you start:</b> <span class="ref-mono">.agents/project.yaml</span> filled in,
-          product documents (the PRD and the SRS, or the business maps of an existing app),
-          the story in Jira with <b>refined acceptance criteria</b>, CI configured,
+<b>Before you start:</b> <span class="ref-mono">.agents/project.yaml</span> filled in, product
+          documents (the PRD and the SRS, or the business maps of an existing app), the story in
+          Jira with <b>refined acceptance criteria</b>, CI configured,
           <span class="ref-mono">.env</span> with the URLs and credentials, and the terminal sitting in
           the project repo. If something is missing, the skill stops early and points you to the
           skill that prepares it.
@@ -2670,8 +2687,8 @@
           <span class="ref-mono">.agents/project.yaml</span>: each command runs from
           <span class="ref-mono">stack.app_root</span> as
           <span class="ref-mono">stack.package_manager run stack.scripts.&lt;role&gt;</span>. A script
-          set to <span class="ref-mono">null</span> means the app does not have it: that check is skipped
-          and the report says so, without inventing one. The app's own conventions (import
+          set to <span class="ref-mono">null</span> means the app does not have it: that check is
+          skipped and the report says so, without inventing one. The app's own conventions (import
           aliases, structure, test ids) win over the skill's defaults.
         </div>
 
@@ -2714,19 +2731,30 @@
 </tr>
 <tr>
 <th>Feature of 3 stories or more</th>
-<td>Stage 1 macro (<span class="ref-mono">feature-plan.md</span>), then Stage 1 + 2 per story</td>
+<td>
+                  Stage 1 macro (<span class="ref-mono">feature-plan.md</span>), then Stage 1 + 2 per
+                  story
+                </td>
 </tr>
 <tr>
 <th>Bug</th>
-<td>Stage 2 with <span class="ref-mono">bug-fix-workflow.md</span>: root cause, reproduce, fix</td>
+<td>
+                  Stage 2 with <span class="ref-mono">bug-fix-workflow.md</span>: root cause, reproduce,
+                  fix
+                </td>
 </tr>
 <tr>
 <th>Interrupted implementation</th>
-<td>Stage 2 with <span class="ref-mono">continue-implementation.md</span>, reuses the plan</td>
+<td>
+                  Stage 2 with <span class="ref-mono">continue-implementation.md</span>, reuses the plan
+                </td>
 </tr>
 <tr>
 <th>PR feedback or CI red</th>
-<td>Stage 3 → Stage 2 with <span class="ref-mono">fix-issues.md</span>, without rewriting the story</td>
+<td>
+                  Stage 3 → Stage 2 with <span class="ref-mono">fix-issues.md</span>, without rewriting
+                  the story
+                </td>
 </tr>
 <tr>
 <th>Promote to production</th>
@@ -2740,55 +2768,55 @@
 
 <p class="ref-kicker">before Stage 1</p><h3 class="ref-h2 ref-md">First, where it stopped and what blocks it</h3><p>
             The three checks run in the main conversation, without subagents, and they always run:
-            the first time too, so that resuming or starting from scratch is an explicit
-            decision.
+            the first time too, so that resuming or starting from scratch is an explicit decision.
           </p>
 <div class="ref-step">
 <h4>Phase 0 · is there a previous session?</h4>
 <p>
               The scope is the Jira key. If
-              <span class="ref-mono">.session/sprint-development/&lt;KEY&gt;/progress.md</span> exists, the AI
-              reads the synced plan, <b>resumes</b> from the last closed stage and says in its report what it found.
-              <b>Restart</b> (archives the old one) and <b>abort</b> happen only when whoever launched the session says so,
-              and a project that wants the question asked declares it in its project rules. Under <span class="ref-mono">.session/</span> only
-              <span class="ref-mono">progress.md</span> is written: the plan lives in Jira.
+              <span class="ref-mono">.session/sprint-development/&lt;KEY&gt;/progress.md</span> exists,
+              the AI reads the synced plan, <b>resumes</b> from the last closed stage and says in
+              its report what it found. <b>Restart</b> (archives the old one) and
+              <b>abort</b> happen only when whoever launched the session says so, and a project that
+              wants the question asked declares it in its project rules. Under
+              <span class="ref-mono">.session/</span> only <span class="ref-mono">progress.md</span> is
+              written: the plan lives in Jira.
             </p>
 </div>
 <div class="ref-step">
 <h4>Phase 0b · the roadmap gives the order, Jira gives the status</h4>
 <p>
               Reads <span class="ref-mono">.context/dev-roadmap.md</span> (if it does not exist,
-              <span class="ref-mono">/project-context dev-roadmap</span> generates it) to take the dependencies,
-              the Execution Sprint and the ticket's mockup gates. Then it queries Jira live for
-              the ticket and its direct blockers. If a blocker is not finished, or
-              the ticket is already past development, it stops and asks you.
+              <span class="ref-mono">/project-context dev-roadmap</span> generates it) to take the
+              dependencies, the Execution Sprint and the ticket's mockup gates. Then it queries Jira
+              live for the ticket and its direct blockers. If a blocker is not finished, or the
+              ticket is already past development, it stops and asks you.
             </p>
 </div>
 <div class="ref-step">
 <h4>Startup read · warns, never blocks</h4>
 <p>
-              Reads the shift-left handoff comment and the ATP as QA's test intent;
-              if the ATP is missing, it warns QA with a comment and goes on. It also reads
-              <span class="ref-mono">AI Effort</span>: if it is High, it notes in the plan and in the PR that the
-              story may be large and may be split, and you can break your work into small stacked
-              PRs (about 200 lines and 2 to 5 files each). If it is not set, it notes it
-              and goes on. An autonomous or fleet run never skips a story because of a High.
+              Reads the shift-left handoff comment and the ATP as QA's test intent; if the ATP is
+              missing, it warns QA with a comment and goes on. It also reads
+              <span class="ref-mono">AI Effort</span>: if it is High, it notes in the plan and in the PR
+              that the story may be large and may be split, and you can break your work into small
+              stacked PRs (about 200 lines and 2 to 5 files each). If it is not set, it notes it and
+              goes on. An autonomous or fleet run never skips a story because of a High.
             </p>
 </div>
 <div class="ref-step">
 <h4>Epic check</h4>
 <p>
-              Confirms that the parent epic has its two macro plans
-              (<span class="ref-mono">feature-test-plan.md</span> and
-              <span class="ref-mono">feature-implementation-plan.md</span>). If one is missing, it offers to
-              generate it or to go on without it: you choose.
+              Confirms that the parent epic has its two macro plans (<span class="ref-mono">feature-test-plan.md</span>
+              and <span class="ref-mono">feature-implementation-plan.md</span>). If one is missing, it
+              offers to generate it or to go on without it: you choose.
             </p>
 </div>
 <div class="ref-callout">
-<b>Status is queried, never read from a document.</b> The roadmap is the authority
-          on what depends on what; never on whether a ticket is finished. A recent date in
-          that file says nothing about a ticket's status. When the query and the document do not
-          match, the query wins and the old line is marked for the next
+<b>Status is queried, never read from a document.</b> The roadmap is the authority on what
+          depends on what; never on whether a ticket is finished. A recent date in that file says
+          nothing about a ticket's status. When the query and the document do not match, the query
+          wins and the old line is marked for the next
           <span class="ref-mono">/project-context dev-roadmap</span>.
         </div>
 
@@ -2816,7 +2844,10 @@
 </tr>
 <tr>
 <th>§8 row marked <span class="ref-mono">🔒 mockup-gated</span></th>
-<td>The row already says what is missing: it is the gate's entry, not a block. One of the three routes.</td>
+<td>
+                  The row already says what is missing: it is the gate's entry, not a block. One of
+                  the three routes.
+                </td>
 </tr>
 <tr>
 <th>No §8 row</th>
@@ -2824,7 +2855,10 @@
 </tr>
 <tr>
 <th>The project has no master design plan</th>
-<td>Fidelity only with <span class="ref-mono">DESIGN.md</span> (tokens, no reference screen), and it says so in the plan.</td>
+<td>
+                  Fidelity only with <span class="ref-mono">DESIGN.md</span> (tokens, no reference
+                  screen), and it says so in the plan.
+                </td>
 </tr>
 </tbody>
 </table>
@@ -2863,35 +2897,37 @@
 <h4>ADR before mockup</h4>
 <p>
               If the screen holds an irreversible decision (a delete confirmation
-              <b>is</b> the deletion policy), the ADR is ratified first. Drawing first leaves
-              the policy in the hands of whoever composed the screen.
+              <b>is</b> the deletion policy), the ADR is ratified first. Drawing first leaves the
+              policy in the hands of whoever composed the screen.
             </p>
 </div>
 <div class="ref-callout">
-<b>The fidelity reference is the live UI + the tokens in <span class="ref-mono">DESIGN.md</span>.</b>
+<b>The fidelity reference is the live UI + the tokens in
+            <span class="ref-mono">DESIGN.md</span>.</b>
           The mockup is inspiration. A UI change that departs from the live UI or the tokens without
           ratification in §5 is a defect in review; following the improved live UI where the mockup
           says otherwise is not (<span class="ref-mono">AGENTS.md</span>, Critical Rule #14). Whatever
-          the mockup has that is good and the app lacks gets noted as a future tech story, not forced
-          into this story.
+          the mockup has that is good and the app lacks gets noted as a future tech story, not
+          forced into this story.
         </div>
 
     </template>
     <template id="doc6" data-phase="0" data-doc="6" data-label="Plan">
 
 <p class="ref-kicker">Stage 1 · planning</p><h3 class="ref-h2 ref-md">The plan is written in the session and lives in Jira</h3><p>
-            It is never skipped, not even for a bug: even if it is one paragraph of root cause before
-            the diff. A feature of three stories or more starts with a macro plan; otherwise, straight
-            to the story plan.
+            It is never skipped, not even for a bug: even if it is one paragraph of root cause
+            before the diff. A feature of three stories or more starts with a macro plan; otherwise,
+            straight to the story plan.
           </p>
 <div class="ref-step">
 <h4>Read the criteria and the test plan</h4>
 <p>
-              Each case of the Acceptance Test Plan maps to an implementation step. The ATP is always read
-              synced with <span class="ref-mono">bun run jira:sync-issues get &lt;KEY&gt; --include-comments</span>:
-              from the story's field in <span class="ref-mono">jira-native</span>, from the Test Plan issue
-              in <span class="ref-mono">jira-xray</span>. Never with a <span class="ref-mono">view</span> of the
-              field.
+              Each case of the Acceptance Test Plan maps to an implementation step. The ATP is
+              always read synced with
+              <span class="ref-mono">bun run jira:sync-issues get &lt;KEY&gt; --include-comments</span>:
+              from the story's field in <span class="ref-mono">jira-native</span>, from the Test Plan
+              issue in <span class="ref-mono">jira-xray</span>. Never with a
+              <span class="ref-mono">view</span> of the field.
             </p>
 </div>
 <div class="ref-step">
@@ -2899,18 +2935,18 @@
 <p>
               The ADRs in <span class="ref-mono">.context/ADR/</span> and the SRS are mandatory if the
               plan touches a migration or a path of auth, permissions, session or tenancy. A new
-              technical decision that is architectural <b>and</b> hard to reverse gets promoted to an ADR
-              before coding; the plan leaves the backlink.
+              technical decision that is architectural <b>and</b> hard to reverse gets promoted to
+              an ADR before coding; the plan leaves the backlink.
             </p>
 </div>
 <div class="ref-step">
 <h4>Publish, sync, read back</h4>
 <p>
-              The plan goes into the story's <span class="ref-mono">spec_implementation_plan</span> field
-              (or into a fallback comment if the field does not exist). Before publishing, it is converted
-              to ADF and measured: over 30,000 characters is a STOP with a proposal of what to cut, never
-              a trim. Then, sync and read the materialized
-              <span class="ref-mono">implementation-plan.md</span>.
+              The plan goes into the story's
+              <span class="ref-mono">spec_implementation_plan</span> field (or into a fallback comment
+              if the field does not exist). Before publishing, it is converted to ADF and measured:
+              over 30,000 characters is a STOP with a proposal of what to cut, never a trim. Then,
+              sync and read the materialized <span class="ref-mono">implementation-plan.md</span>.
             </p>
 </div>
 <div class="ref-step">
@@ -2918,8 +2954,8 @@
 <p>
               Ready For Dev → In Progress with the slug <span class="ref-mono">start_working</span>,
               reading the assignee before and after. A slug the catalog does not have follows the
-              fallback protocol in <span class="ref-mono">artifact-lifecycle.md</span>: never a remembered
-              id.
+              fallback protocol in <span class="ref-mono">artifact-lifecycle.md</span>: never a
+              remembered id.
             </p>
 </div>
 <div class="ref-callout">
@@ -2927,20 +2963,24 @@
           identity or a scope from the caller (<span class="ref-mono">p_actor_user_id</span>, or
           similar), the plan answers the six questions in
           <span class="ref-mono">rpc-authorization.md</span> before Stage 2. A
-          <span class="ref-mono">SECURITY DEFINER</span> bypasses RLS: its <span class="ref-mono">WHERE</span>
+          <span class="ref-mono">SECURITY DEFINER</span> bypasses RLS: its
+          <span class="ref-mono">WHERE</span>
           picks rows, it does not authorize whoever asks.
         </div>
 <span class="ref-lbl">The AI does</span>
 <p>Reads story, ATP, ADRs and glossary; breaks it into steps; publishes and syncs.</p>
 <div class="ref-card">
 <span class="ref-lbl">You decide</span>
-<p>The design route, whether to go on without a macro plan, and what leaves the plan if it does not fit.</p>
+<p>
+              The design route, whether to go on without a macro plan, and what leaves the plan if
+              it does not fit.
+            </p>
 </div>
 <div class="ref-card">
 <span class="ref-lbl">Output</span>
 <p>
-              The plan in Jira, its copy in <span class="ref-mono">.context/PBI/</span> and the ticket in
-              In Progress.
+              The plan in Jira, its copy in <span class="ref-mono">.context/PBI/</span> and the ticket
+              in In Progress.
             </p>
 </div>
 
@@ -2948,8 +2988,8 @@
     <template id="doc7" data-phase="0" data-doc="7" data-label="Review forecast">
 
 <p class="ref-kicker">Stage 1 → Stage 2</p><h3 class="ref-h2 ref-md">A PR nobody can review does not get started</h3><p>
-            At the end of the plan, the planner estimates how many lines the change will move. Past about
-            400 lines of diff, review stops finding defects. The decision to split is made
+            At the end of the plan, the planner estimates how many lines the change will move. Past
+            about 400 lines of diff, review stops finding defects. The decision to split is made
             before any code is written.
           </p>
 <table class="ref-tt ref-sm">
@@ -2982,7 +3022,10 @@
 <div class="ref-tag">The planner emits</div>
 <h4>It never picks the strategy</h4>
 <ul>
-<li>With Review Size High it writes <span class="ref-mono">Chain strategy: pending</span> and leaves the trace empty.</li>
+<li>
+                With Review Size High it writes
+                <span class="ref-mono">Chain strategy: pending</span> and leaves the trace empty.
+              </li>
 <li>The block stays at the foot of the plan, so it reaches Jira with it.</li>
 </ul>
 </div>
@@ -3001,18 +3044,18 @@
 </div>
 <div class="ref-callout">
 <b>The gate fails closed.</b> A label without a trace, or a trace that only repeats the
-          conclusion, counts as <span class="ref-mono">pending</span> and blocks Stage 2. If the
-          agent that writes the value could open its own gate with a plausible label,
-          the gate would not exist.
+          conclusion, counts as <span class="ref-mono">pending</span> and blocks Stage 2. If the agent
+          that writes the value could open its own gate with a plausible label, the gate would not
+          exist.
         </div>
 
     </template>
     <template id="doc8" data-phase="0" data-doc="8" data-label="Mode">
 
 <p class="ref-kicker">who does the heavy lifting</p><h3 class="ref-h2 ref-md">Orchestrated by default, all in one session if you ask</h3><p>
-            Both modes run the same stages, the same gates and the same verification,
-            in the same order. Only the delegation changes. The mode is resolved once and stays fixed
-            for the whole run.
+            Both modes run the same stages, the same gates and the same verification, in the same
+            order. Only the delegation changes. The mode is resolved once and stays fixed for the
+            whole run.
           </p>
 <table class="ref-tt ref-sm">
 <thead>
@@ -3071,12 +3114,19 @@
 <ul>
 <li>
                 Before the loop, it exists or is generated:
-                <span class="ref-mono">.context/reports/SPRINT-{N}-DEVELOPMENT.md</span>; if it is more than
-                24 hours old, it is regenerated keeping its Session Log.
+                <span class="ref-mono">.context/reports/SPRINT-{N}-DEVELOPMENT.md</span>; if it is more
+                than 24 hours old, it is regenerated keeping its Session Log.
               </li>
-<li>The loop runs Stages 1 to 4 per ticket and pulls the next one on its own; a project that wants a pause declares it in its project rules.</li>
-<li>A blocked ticket does not move the next one forward: it is reported and waits.</li>
-<li>Stage 5 never runs in batch: production is its own event, per ticket or per release.</li>
+<li>
+                The loop runs Stages 1 to 4 per ticket and pulls the next one on its own; a project
+                that wants a pause declares it in its project rules.
+              </li>
+<li>
+                A blocked ticket does not move the next one forward: it is reported and waits.
+              </li>
+<li>
+                Stage 5 never runs in batch: production is its own event, per ticket or per release.
+              </li>
 </ul>
 </div>
 <div class="ref-card">
@@ -3089,11 +3139,13 @@
                 <span class="ref-mono">.agents/project.yaml</span> is greater than 1.
               </li>
 <li>
-                Each worker runs Stages 1 to 3 on one ticket, in its own worktree, without
-                human checkpoints, attests its evidence and stops at the open PR; the conductor enables the merge.
+                Each worker runs Stages 1 to 3 on one ticket, in its own worktree, without human
+                checkpoints, attests its evidence and stops at the open PR; the conductor enables
+                the merge.
               </li>
 <li>
-                A worker is recognized by its prompt: <span class="ref-mono">/sprint-development &lt;KEY&gt; fleet worker</span>
+                A worker is recognized by its prompt:
+                <span class="ref-mono">/sprint-development &lt;KEY&gt; fleet worker</span>
                 and the path of its brief. Never by the environment.
               </li>
 </ul>
@@ -3101,16 +3153,14 @@
 <div aria-label="States of a report row">
 <span class="ref-card">PENDING</span><span>→</span>
 <span class="ref-card">IN_PROGRESS</span><span>→</span>
-<span class="ref-card">IN_REVIEW</span><span>→</span>
-<span class="ref-card">MERGED</span><span>→</span>
-<span class="ref-card">STAGING_DEPLOYED</span><span>→</span>
+<span class="ref-card">IN_REVIEW</span><span>→</span> <span class="ref-card">MERGED</span><span>→</span> <span class="ref-card">STAGING_DEPLOYED</span><span>→</span>
 <span class="ref-card">PROD_DEPLOYED</span>
 <span class="ref-card">BLOCKED</span>
 <span class="ref-card">ABORTED</span>
 </div>
 <p class="ref-small">
-          Each row of the report advances with each Jira transition; BLOCKED branches off sideways from
-          any active state. In a fleet, only the conductor writes the report.
+          Each row of the report advances with each Jira transition; BLOCKED branches off sideways
+          from any active state. In a fleet, only the conductor writes the report.
         </p>
 <table class="ref-tt ref-sm">
 <thead>
@@ -3122,15 +3172,23 @@
 <tbody>
 <tr>
 <th>Merge + staging deploy + its verification</th>
-<td>One staging and one correct merge order: by dependencies, one at a time, each deploy in <span class="ref-mono">READY</span> before the next.</td>
+<td>
+                  One staging and one correct merge order: by dependencies, one at a time, each
+                  deploy in <span class="ref-mono">READY</span> before the next.
+                </td>
 </tr>
 <tr>
 <th>Migrations to the shared database</th>
-<td>Irreversible and they hit everyone at once; the worker sends its SQL and waits.</td>
+<td>
+                  Irreversible and they hit everyone at once; the worker sends its SQL and waits.
+                </td>
 </tr>
 <tr>
 <th>Regenerating from the live instance</th>
-<td>Supabase types or <span class="ref-mono">bun run api:sync</span>: a worker would absorb another worker's unmerged schema.</td>
+<td>
+                  Supabase types or <span class="ref-mono">bun run api:sync</span>: a worker would
+                  absorb another worker's unmerged schema.
+                </td>
 </tr>
 <tr>
 <th>Sprint report, bulk sync, generated records</th>
@@ -3142,8 +3200,8 @@
 <b><span class="ref-mono">launch.txt</span> is always written</b>, in
           <span class="ref-mono">.session/sprint-development/sprint-&lt;N&gt;/</span> of the primary
           checkout: one self-contained line per ticket of the round. If an orchestration layer is
-          available (<span class="ref-mono">/agent-orchestration</span>), it opens and
-          supervises the sessions. If not, you paste each line into a terminal. The rest of the rules does not
+          available (<span class="ref-mono">/agent-orchestration</span>), it opens and supervises the
+          sessions. If not, you paste each line into a terminal. The rest of the rules does not
           change, and with a single executor none of this exists.
         </div>
 
@@ -3158,7 +3216,9 @@
 <h4>Claude Code</h4>
 <span class="ref-mono">/sprint-development PROJ-123</span>
 <span class="ref-mono">/sprint-development PROJ-123 solo</span>
-<p>The slash bar loads the skill; the rest of the phrase picks the entry and the mode.</p>
+<p>
+              The slash bar loads the skill; the rest of the phrase picks the entry and the mode.
+            </p>
 </div>
 <div class="ref-card">
 <h4>OpenCode</h4>
@@ -3173,7 +3233,10 @@
 <div class="ref-card">
 <h4>Pi</h4>
 <span class="ref-mono">/skill:sprint-development PROJ-123</span>
-<p>Slash bar with the <span class="ref-mono">/skill:</span> prefix. In a new folder, <span class="ref-mono">/trust</span> once.</p>
+<p>
+              Slash bar with the <span class="ref-mono">/skill:</span> prefix. In a new folder,
+              <span class="ref-mono">/trust</span> once.
+            </p>
 </div>
 <table class="ref-tt ref-sm">
 <thead>
@@ -3219,8 +3282,8 @@
     <template id="doc11" data-phase="1" data-doc="11" data-label="Code">
 
 <p class="ref-kicker">Stage 2 · implementation</p><h3 class="ref-h2 ref-md">Step by step, and green before every push</h3><p>
-            The implementation walks the plan one step at a time. It touches only what the story says:
-            no drive-by refactors. If a function calls for TDD, it is handed to
+            The implementation walks the plan one step at a time. It touches only what the story
+            says: no drive-by refactors. If a function calls for TDD, it is handed to
             <span class="ref-mono">/unit-testing</span> and you come back when the unit is green. The
             plan names the seams where to test, and hands them over.
           </p>
@@ -3247,14 +3310,17 @@
 <h4>One per logical step</h4>
 <ul>
 <li>Semantic prefix, no AI authorship lines, with the forensic trailers.</li>
-<li>Never <span class="ref-mono">--no-verify</span>; a broken hook is fixed in its own commit.</li>
+<li>
+                Never <span class="ref-mono">--no-verify</span>; a broken hook is fixed in its own
+                commit.
+              </li>
 <li>Never force-push or rewrite what was already pushed.</li>
 </ul>
 </div>
 <div class="ref-card">
-<b>A bug with an unclear cause</b><span>It calls the <span class="ref-mono">diagnosing-bugs</span> skill and follows it through its six
-              phases; then it fixes the bug, because that skill only diagnoses. If it is not installed,
-              it first writes the failing command and says so once.</span>
+<b>A bug with an unclear cause</b><span>It calls the <span class="ref-mono">diagnosing-bugs</span> skill and follows it through
+              its six phases; then it fixes the bug, because that skill only diagnoses. If it is not
+              installed, it first writes the failing command and says so once.</span>
 </div>
 <div class="ref-card">
 <b>Out of scope: E2E and integration tests</b><span>That is QA and test automation work. Here, unit tests are what gets written.</span>
@@ -3265,9 +3331,9 @@
               utilities) and <span class="ref-mono">data-testid-standards.md</span>.</span>
 </div>
 <div class="ref-card">
-<b>The docs travel with the change</b><span>If the story adds, renames or retires a skill mode, a script, a route, an MCP
-              or an environment variable, or changes a behavior that some page describes, the
-              same PR fixes every doc that names or describes it.
+<b>The docs travel with the change</b><span>If the story adds, renames or retires a skill mode, a script, a route, an MCP or an
+              environment variable, or changes a behavior that some page describes, the same PR
+              fixes every doc that names or describes it.
               <span class="ref-mono">bun run docs:check</span> tests the mechanical part.</span>
 </div>
 
@@ -3275,17 +3341,20 @@
     <template id="doc12" data-phase="1" data-doc="12" data-label="Live app">
 
 <p class="ref-kicker">Stage 2 and Stage 3 · live-UI</p><h3 class="ref-h2 ref-md">Tests pass with the screen broken: that is why you look at the app</h3><p>
-            A story with UI is validated against the <b>running app</b>, not against a reading of the
-            mockup plus green lint, types and tests. A story without UI skips all of this.
+            A story with UI is validated against the <b>running app</b>, not against a reading of
+            the mockup plus green lint, types and tests. A story without UI skips all of this.
           </p>
 <div class="ref-card">
 <div class="ref-tag">Stage 2 · while it is being built</div>
 <h4>The dev server open</h4>
 <ul>
-<li>It re-renders after every change that matters: the bug shows up while coding, not later.</li>
 <li>
-                Sometimes it shrinks the scope: if the live app already has what the story took as new,
-                the task goes from <b>building</b> to <b>hardening</b>.
+                It re-renders after every change that matters: the bug shows up while coding, not
+                later.
+              </li>
+<li>
+                Sometimes it shrinks the scope: if the live app already has what the story took as
+                new, the task goes from <b>building</b> to <b>hardening</b>.
               </li>
 </ul>
 </div>
@@ -3293,7 +3362,9 @@
 <div class="ref-tag">Stage 3 · before approving</div>
 <h4>One final pass, in the browser</h4>
 <ul>
-<li>Every screen of the story: loading, empty and error states, responsive, navigation.</li>
+<li>
+                Every screen of the story: loading, empty and error states, responsive, navigation.
+              </li>
 <li>Every interactive criterion, end to end: click, typing, submit.</li>
 <li>The evidence (screenshots) feeds the compliance matrix.</li>
 </ul>
@@ -3310,23 +3381,29 @@
 <tr>
 <th>Tier 0 · authenticated HTTP probe</th>
 <td>
-                  Routes and status, auth redirects, server-rendered content, data
-                  in the markup, quick re-checks.
+                  Routes and status, auth redirects, server-rendered content, data in the markup,
+                  quick re-checks.
                 </td>
-<td>Layout, computed tokens, client states, breakpoints, interactive flows, screenshots.</td>
+<td>
+                  Layout, computed tokens, client states, breakpoints, interactive flows,
+                  screenshots.
+                </td>
 </tr>
 <tr>
 <th>Tier 1 · browser (<span class="ref-mono">/playwright-cli</span>)</th>
-<td>Everything that renders, gets touched or gets seen, and every screenshot cited as evidence.</td>
+<td>
+                  Everything that renders, gets touched or gets seen, and every screenshot cited as
+                  evidence.
+                </td>
 <td>Never against a production build: always the dev server.</td>
 </tr>
 </tbody>
 </table>
 <div class="ref-callout">
 <b>Gate</b> A story with UI does not reach the merge with an open, unratified live-UI gap.
-          Each gap is fixed on the spot, validated again, or ratified as a §5
-          divergence if it is a deliberate deviation you approved. A UI story approved
-          with HTTP evidence alone breaks the rule.
+          Each gap is fixed on the spot, validated again, or ratified as a §5 divergence if it is a
+          deliberate deviation you approved. A UI story approved with HTTP evidence alone breaks the
+          rule.
         </div>
 
     </template>
@@ -3342,12 +3419,14 @@
 <ul>
 <li>
 <span class="ref-mono">.agents/project.yaml</span> →
-                <span class="ref-mono">testing.automation_identity</span> stores the
-                <b>names</b> of the variables; the values live in
-                <span class="ref-mono">.env</span>.
+                <span class="ref-mono">testing.automation_identity</span> stores the <b>names</b> of the
+                variables; the values live in <span class="ref-mono">.env</span>.
               </li>
 <li>A dedicated account, outside production, that belongs to no real person.</li>
-<li>Empty slot or missing variable: STOP and report. No other account, no creating one, not your browser.</li>
+<li>
+                Empty slot or missing variable: STOP and report. No other account, no creating one,
+                not your browser.
+              </li>
 </ul>
 </div>
 <div class="ref-card">
@@ -3361,23 +3440,23 @@
 </ul>
 </div>
 <span class="ref-card"># named session, in memory; the credential is only typed with --raw</span>
-playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span> open <span class="ref-card">&lt;web url&gt;</span>/login
-playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span> snapshot
-playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span> <span class="ref-lbl">--raw</span> fill <span class="ref-card">&lt;ref&gt;</span> "$<EMAIL_VAR>"
-playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span> <span class="ref-lbl">--raw</span> fill <span class="ref-card">&lt;ref&gt;</span> "$<PASSWORD_VAR>"
-playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span> click <span class="ref-card">&lt;ref&gt;</span>
-playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span> close
-playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</span>
+          playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span> open
+          <span class="ref-card">&lt;web url&gt;</span>/login playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span>
+          snapshot playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span>
+<span class="ref-lbl">--raw</span> fill <span class="ref-card">&lt;ref&gt;</span> "$<EMAIL_VAR>"
+          playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span> <span class="ref-lbl">--raw</span> fill
+          <span class="ref-card">&lt;ref&gt;</span> "$<PASSWORD_VAR>" playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span>
+          click <span class="ref-card">&lt;ref&gt;</span> playwright-cli -s=<span class="ref-card">&lt;KEY&gt;</span>
+          close playwright-cli list <span class="ref-card"># the proof: &lt;KEY&gt; is gone</span>
 <div class="ref-card">
 <div class="ref-card">
-<span class="ref-card"></span><span><b>Always a named session</b> (<span class="ref-mono">-s=&lt;KEY&gt;</span>), in
-              memory and headless per <span class="ref-mono">.playwright/cli.config.json</span>; never
+<span class="ref-card"></span><span><b>Always a named session</b> (<span class="ref-mono">-s=&lt;KEY&gt;</span>), in memory
+              and headless per <span class="ref-mono">.playwright/cli.config.json</span>; never
               <span class="ref-mono">--persistent</span> or <span class="ref-mono">--profile</span>.</span>
 </div>
 <div class="ref-card">
 <span class="ref-card"></span><span><b>One identity, one live browser.</b> Two subagents with the same account run one
-              after the other; parallel work needs a second declared
-              identity.</span>
+              after the other; parallel work needs a second declared identity.</span>
 </div>
 <div class="ref-card">
 <span class="ref-card"></span><span><b>You close your own, by name.</b> Never <span class="ref-mono">close-all</span>,
@@ -3395,9 +3474,8 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
 <div class="ref-callout">
 <b>The rules travel in the briefing.</b> A subagent does not read
           <span class="ref-mono">references/</span> on its own. Every dispatch that logs into the app
-          carries in its component 7 the identity by variable name, the list of prohibitions,
-          the hygiene contract and the browser session rules. An omitted rule is an
-          absent rule.
+          carries in its component 7 the identity by variable name, the list of prohibitions, the
+          hygiene contract and the browser session rules. An omitted rule is an absent rule.
         </div>
 
     </template>
@@ -3409,38 +3487,39 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
           </p>
 <div class="ref-card">
 <div class="ref-card">
-<span class="ref-card"></span><span><b>It does not code without a plan</b>, nor declare a story finished without tests, types and lint
-              green.</span>
+<span class="ref-card"></span><span><b>It does not code without a plan</b>, nor declare a story finished without tests,
+              types and lint green.</span>
 </div>
 <div class="ref-card">
 <span class="ref-card"></span><span><b>It does not push to a protected branch without resolving the policy.</b>
 <span class="ref-mono">git_strategy.policy.direct_push_to_protected</span>:
-              <span class="ref-mono">evidence</span> pushes when the gate passes, <span class="ref-mono">allowed</span> pushes, <span class="ref-mono">confirm</span> asks,
-              <span class="ref-mono">forbidden</span> sends it through a PR (Critical Rule #4, mechanics in
-              <span class="ref-mono">/git-flow-master</span>).</span>
+              <span class="ref-mono">evidence</span> pushes when the gate passes,
+              <span class="ref-mono">allowed</span> pushes, <span class="ref-mono">confirm</span> asks,
+              <span class="ref-mono">forbidden</span> sends it through a PR (Critical Rule #4, mechanics
+              in <span class="ref-mono">/git-flow-master</span>).</span>
 </div>
 <div class="ref-card">
-<span class="ref-card"></span><span><b>It does not merge without evidence</b>: the merge follows <span class="ref-mono">merge_mode</span>. It does not chain production from staging, and does not skip review on
-              a PR that touches production behavior.</span>
+<span class="ref-card"></span><span><b>It does not merge without evidence</b>: the merge follows
+              <span class="ref-mono">merge_mode</span>. It does not chain production from staging, and
+              does not skip review on a PR that touches production behavior.</span>
 </div>
 <div class="ref-card">
-<span class="ref-card"></span><span><b>It does not guess transitions.</b> It moves the ticket by slug, re-reads the status afterwards, and
-              on a missing slug it lists the live transitions and asks you one question.</span>
+<span class="ref-card"></span><span><b>It does not guess transitions.</b> It moves the ticket by slug, re-reads the
+              status afterwards, and on a missing slug it lists the live transitions and asks you
+              one question.</span>
 </div>
 <div class="ref-card">
-<span class="ref-card"></span><span><b>It does not re-decide what is decided.</b> Before a technical decision it searches the ADRs, the
-              decision record and sibling tickets. It escalates only product matters, a new security
-              posture or the irreversible.</span>
+<span class="ref-card"></span><span><b>It does not re-decide what is decided.</b> Before a technical decision it searches
+              the ADRs, the decision record and sibling tickets. It escalates only product matters,
+              a new security posture or the irreversible.</span>
 </div>
 <div class="ref-card">
-<span class="ref-card"></span><span><b>It does not hardcode</b> credentials, Jira field IDs
-              (<span class="ref-mono">customfield_NNNNN</span>) or configuration values: it reads
-              <span class="ref-mono">.env</span>, the slug catalog and
-              <span class="ref-mono">.agents/project.yaml</span>, and cites the file.</span>
+<span class="ref-card"></span><span><b>It does not hardcode</b> credentials, Jira field IDs (<span class="ref-mono">customfield_NNNNN</span>) or configuration values: it reads <span class="ref-mono">.env</span>, the slug catalog
+              and <span class="ref-mono">.agents/project.yaml</span>, and cites the file.</span>
 </div>
 <div class="ref-card">
-<span class="ref-card"></span><span><b>It does not rewrite an ADR</b> to change course: it replaces it with a new one that
-              links to the old one.</span>
+<span class="ref-card"></span><span><b>It does not rewrite an ADR</b> to change course: it replaces it with a new one
+              that links to the old one.</span>
 </div>
 </div>
 
@@ -3448,10 +3527,11 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
     <template id="doc15" data-phase="2" data-doc="15" data-label="Review">
 
 <p class="ref-kicker">Stage 3 · code review</p><h3 class="ref-h2 ref-md">A reviewer who did not write the code, and someone who judges it</h3><p>
-            The branch is pushed and the PR is opened with <span class="ref-mono">/git-flow-master</span>, which
-            picks the base according to the repo's strategy. The Jira automation should move the
-            ticket to In Review in about 30 seconds; if it does not, the skill fires
-            <span class="ref-mono">pull_request</span> and flags the gap.
+            The branch is pushed and the PR is opened with
+            <span class="ref-mono">/git-flow-master</span>, which picks the base according to the repo's
+            strategy. The Jira automation should move the ticket to In Review in about 30 seconds;
+            if it does not, the skill fires <span class="ref-mono">pull_request</span> and flags the
+            gap.
           </p>
 <div class="ref-step">
 <h4>The reviewer proposes</h4>
@@ -3469,17 +3549,16 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
               Each finding is checked against the diff and the criteria:
               <span class="ref-mono">legitimate</span> gets fixed (back to Stage 2 through
               <span class="ref-mono">fix-issues.md</span>), <span class="ref-mono">false-positive</span> is
-              dropped with a one-line reason. Applying a false positive is as much a defect as ignoring
-              a real one. An architectural rework goes back to Stage 1.
+              dropped with a one-line reason. Applying a false positive is as much a defect as
+              ignoring a real one. An architectural rework goes back to Stage 1.
             </p>
 </div>
 <div class="ref-step">
 <h4>The compliance matrix</h4>
 <p>
-              One row per criterion scenario, with what proves it
-              (<span class="ref-mono">test:</span>, <span class="ref-mono">manual:</span>,
-              <span class="ref-mono">exempt:</span> with a concrete reason,
-              <span class="ref-mono">review-approved:</span>) and its evidence. A row marked
+              One row per criterion scenario, with what proves it (<span class="ref-mono">test:</span>,
+              <span class="ref-mono">manual:</span>, <span class="ref-mono">exempt:</span> with a concrete
+              reason, <span class="ref-mono">review-approved:</span>) and its evidence. A row marked
               <span class="ref-mono">uncovered</span> without justification stops the merge.
             </p>
 </div>
@@ -3493,7 +3572,10 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
 <tbody>
 <tr>
 <th><span class="ref-mono">BLOCKER</span></th>
-<td>Stops the merge: a failing criterion, a security hole, a broken build, a risk of data loss.</td>
+<td>
+                  Stops the merge: a failing criterion, a security hole, a broken build, a risk of
+                  data loss.
+                </td>
 </tr>
 <tr>
 <th><span class="ref-mono">MAJOR</span></th>
@@ -3511,16 +3593,15 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
 </table>
 <div class="ref-callout">
 <b>Two review axes.</b> With a spec behind the story, two reviewers review in clean
-          contexts, one against the spec and one against the standards, and each marks the
-          axis of its findings; in solo mode they are two passes one after the other (<span class="ref-mono">review-pr.md</span>, <i>Two-axis review</i>). The PR
-          also declares its <i>Merge danger</i>: a one-way or two-way door, and the blast radius;
-          for a diff that cannot be trusted to be contained it calls <span class="ref-mono">blast-radius</span>,
-          or judges it by hand if it is not installed.
+          contexts, one against the spec and one against the standards, and each marks the axis of
+          its findings; in solo mode they are two passes one after the other (<span class="ref-mono">review-pr.md</span>, <i>Two-axis review</i>). The PR also declares its <i>Merge danger</i>: a one-way or
+          two-way door, and the blast radius; for a diff that cannot be trusted to be contained it
+          calls <span class="ref-mono">blast-radius</span>, or judges it by hand if it is not installed.
         </div>
 <div class="ref-callout">
-<b>Before the merge, too:</b> the docs changes the story asks for go in the same
-          PR branch, and if the story brought a new or ambiguous domain term, it is flagged so
-          the PM adds it to <span class="ref-mono">.context/business/domain-glossary.md</span>. The
+<b>Before the merge, too:</b> the docs changes the story asks for go in the same PR
+          branch, and if the story brought a new or ambiguous domain term, it is flagged so the PM
+          adds it to <span class="ref-mono">.context/business/domain-glossary.md</span>. The
           implementation does not edit the glossary.
         </div>
 
@@ -3528,61 +3609,81 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
     <template id="doc16" data-phase="3" data-doc="16" data-label="Staging">
 
 <p class="ref-kicker">Stage 4 · staging deploy</p><h3 class="ref-h2 ref-md">Merged is not deployed: it is verified at the destination</h3><p>
-            The PR merge follows the git policy: by default, <b>merge on green once the evidence passes</b> (host auto-merge belongs to the <span class="ref-mono">forbidden</span> PR-flow default, where the host requires them; under the declared <span class="ref-mono">evidence</span> solo-main exception the agent merges its own PR once <span class="ref-mono">verify --merge</span> reads the checks green), with no OK from you. After that, CI
-            runs and the staging deploy is watched until the deployment of that commit says
-            <span class="ref-mono">READY</span>.
+            The PR merge follows the git policy: by default,
+            <b>merge on green once the evidence passes</b> (host auto-merge belongs to the
+            <span class="ref-mono">forbidden</span> PR-flow default, where the host requires them; under
+            the declared <span class="ref-mono">evidence</span> solo-main exception the agent merges its
+            own PR once <span class="ref-mono">verify --merge</span> reads the checks green), with no OK
+            from you. After that, CI runs and the staging deploy is watched until the deployment of
+            that commit says <span class="ref-mono">READY</span>.
           </p>
 <div class="ref-card">
 <div class="ref-tag">With an integration branch</div>
 <h4><span class="ref-mono">git_strategy.branches.integration</span> has a name</h4>
 <ul>
-<li>The PR merges into that branch, whichever <span class="ref-mono">.agents/project.yaml</span> says; never a literal in a command.</li>
-<li>CI deploys staging; the skill queries the deployment by SHA until <span class="ref-mono">READY</span>.</li>
+<li>
+                The PR merges into that branch, whichever
+                <span class="ref-mono">.agents/project.yaml</span> says; never a literal in a command.
+              </li>
+<li>
+                CI deploys staging; the skill queries the deployment by SHA until
+                <span class="ref-mono">READY</span>.
+              </li>
 </ul>
 </div>
 <div class="ref-card">
 <div class="ref-tag">Without an integration branch</div>
 <h4>The value is <span class="ref-mono">null</span></h4>
 <ul>
-<li>It happens with <span class="ref-mono">solo-main</span>, <span class="ref-mono">github-flow</span> and <span class="ref-mono">trunk-based</span>.</li>
-<li>There is no merge to staging: Stage 4 verifies the Preview deployment of the PR's branch.</li>
-<li>The PR into <span class="ref-mono">git_strategy.branches.production</span> is the production delivery: the checklist first, then the merge.</li>
+<li>
+                It happens with <span class="ref-mono">solo-main</span>,
+                <span class="ref-mono">github-flow</span> and <span class="ref-mono">trunk-based</span>.
+              </li>
+<li>
+                There is no merge to staging: Stage 4 verifies the Preview deployment of the PR's
+                branch.
+              </li>
+<li>
+                The PR into <span class="ref-mono">git_strategy.branches.production</span> is the
+                production delivery: the checklist first, then the merge.
+              </li>
 </ul>
 </div>
 <div class="ref-step">
 <h4>The ticket moves to QA, verified</h4>
 <p>
-              The automation should move In Review → Ready For QA; if it does not, the skill
-              fires <span class="ref-mono">deployed</span> (bugs: <span class="ref-mono">fixed_and_deployed</span>;
-              tech items without QA: <span class="ref-mono">complete</span>) and re-reads the status. It never marks
-              Ready For QA without green CI and a passed smoke test.
+              The automation should move In Review → Ready For QA; if it does not, the skill fires
+              <span class="ref-mono">deployed</span> (bugs:
+              <span class="ref-mono">fixed_and_deployed</span>; tech items without QA:
+              <span class="ref-mono">complete</span>) and re-reads the status. It never marks Ready For
+              QA without green CI and a passed smoke test.
             </p>
 </div>
 <div class="ref-step">
 <h4>The notice and the assignee</h4>
 <p>
-              Moves the assignee to the QA named in <span class="ref-mono">qa_assignee</span> (the record
-              of who followed the story from shift-left), because the merge automation usually
-              leaves it on the developer. If the field is empty, it leaves the assignee as it is and says so
-              in the comment. It comments with the PR URL, the branch and a mention of QA, and verifies that
-              the change stuck.
+              Moves the assignee to the QA named in <span class="ref-mono">qa_assignee</span> (the
+              record of who followed the story from shift-left), because the merge automation
+              usually leaves it on the developer. If the field is empty, it leaves the assignee as
+              it is and says so in the comment. It comments with the PR URL, the branch and a
+              mention of QA, and verifies that the change stuck.
             </p>
 </div>
 <div class="ref-step">
 <h4>Tokens: optional and cumulative</h4>
 <p>
-              With the Ready For QA status verified, and again after every fix cycle,
-              it reads the current value of <span class="ref-mono">development_token_usage</span>, adds the
-              tokens measured for this cycle (input plus output, no cache) and publishes
-              <span class="ref-mono">DTU cycle N: +x K (total y K)</span>. With no figure available it stays empty
-              and the verifier says N/A with the reason. It is never estimated.
+              With the Ready For QA status verified, and again after every fix cycle, it reads the
+              current value of <span class="ref-mono">development_token_usage</span>, adds the tokens
+              measured for this cycle (input plus output, no cache) and publishes
+              <span class="ref-mono">DTU cycle N: +x K (total y K)</span>. With no figure available it
+              stays empty and the verifier says N/A with the reason. It is never estimated.
             </p>
 </div>
 <div class="ref-step">
 <h4>QA defect: the story goes to blocked</h4>
 <p>
-              When QA reports a defect, the story stays in <span class="ref-mono">blocked</span>.
-              The skill fires <span class="ref-mono">fix_defect</span> on the story, fixes it through the
+              When QA reports a defect, the story stays in <span class="ref-mono">blocked</span>. The
+              skill fires <span class="ref-mono">fix_defect</span> on the story, fixes it through the
               bug flow and hands it back to Ready For QA with its token cycle.
             </p>
 </div>
@@ -3595,25 +3696,26 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
             </p>
 </div>
 <div class="ref-callout">
-<b>QA's verification in staging stays out.</b> A separate QA flow takes the
-          story from Ready For QA. If the staging smoke comes back red, it goes back to Stage 2.
+<b>QA's verification in staging stays out.</b> A separate QA flow takes the story from
+          Ready For QA. If the staging smoke comes back red, it goes back to Stage 2.
         </div>
 
     </template>
     <template id="doc17" data-phase="4" data-doc="17" data-label="Production">
 
 <p class="ref-kicker">Stage 5 · production</p><h3 class="ref-h2 ref-md">Production is another event, with its own evidence</h3><p>
-            It is never chained from Stage 4. The promotion follows the git policy, with the checklist
-            and the rollback plan as its <b>evidence</b>, plus QA's verdict where a QA flow exists; it
-            waits for a person only where the project reserves that final OK. If the session was already archived, Phase 0 reopens it and adds
-            the Stage 5 entries.
+            It is never chained from Stage 4. The promotion follows the git policy, with the
+            checklist and the rollback plan as its <b>evidence</b>, plus QA's verdict where a QA
+            flow exists; it waits for a person only where the project reserves that final OK. If the
+            session was already archived, Phase 0 reopens it and adds the Stage 5 entries.
           </p>
 <div class="ref-step">
 <h4>Release checklist</h4>
 <p>
 <span class="ref-mono">pre-deploy-checklist.md</span>: tests, types, lint and production
-              build; review approved; production variables and secrets; migrations ready;
-              recent backup; monitoring and alerts; QA's go, and a PM OK only when the project reserves one.
+              build; review approved; production variables and secrets; migrations ready; recent
+              backup; monitoring and alerts; QA's go, and a PM OK only when the project reserves
+              one.
             </p>
 </div>
 <div class="ref-step">
@@ -3627,15 +3729,15 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
 <div class="ref-step">
 <h4>Rollback if the KPIs go red</h4>
 <p>
-<span class="ref-mono">rollback-plan.md</span>: go back to the last healthy deployment, validate
-              production, investigate the cause, fix and re-test in staging. No other
+<span class="ref-mono">rollback-plan.md</span>: go back to the last healthy deployment,
+              validate production, investigate the cause, fix and re-test in staging. No other
               feature starts until the rollback is finished.
             </p>
 </div>
 <div class="ref-callout">
-<b>On any subagent failure:</b> the skill stops and reports which stages
-          closed, which artifacts were left and which Jira transitions fired. It offers you
-          retry, skip the step or abort. It never fixes things on its own or rolls back on its own.
+<b>On any subagent failure:</b> the skill stops and reports which stages closed, which
+          artifacts were left and which Jira transitions fired. It offers you retry, skip the step
+          or abort. It never fixes things on its own or rolls back on its own.
         </div>
 
     </template>
@@ -3646,7 +3748,8 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
 <div class="ref-tag">Before, if the backlog is missing</div>
 <h4>/product-management</h4>
 <p>
-              If there is no story or the criteria are unclear, it is refined there first and you come back.
+              If there is no story or the criteria are unclear, it is refined there first and you
+              come back.
               <a href="../product-management/how-it-works.en.html">See the deck</a>.
             </p>
 </div>
@@ -3691,16 +3794,16 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
 <div class="ref-tag">The order of the tickets</div>
 <h4>/project-context dev-roadmap</h4>
 <p>
-              Generates and re-orders <span class="ref-mono">.context/dev-roadmap.md</span>; this skill only
-              makes targeted changes when a ticket finishes.
+              Generates and re-orders <span class="ref-mono">.context/dev-roadmap.md</span>; this skill
+              only makes targeted changes when a ticket finishes.
             </p>
 </div>
 <div class="ref-card">
 <div class="ref-tag">Reviewing a teammate's PR</div>
 <h4>/pr-review-lead</h4>
 <p>
-              Uses the same checklist and the same severity scale as Stage 3, with its own
-              level of rigor and a published comment.
+              Uses the same checklist and the same severity scale as Stage 3, with its own level of
+              rigor and a published comment.
             </p>
 </div>
 <div class="ref-card">
@@ -3711,8 +3814,8 @@ playwright-cli list   <span class="ref-card"># the proof: &lt;KEY&gt; is gone</s
 <div class="ref-callout">
 <b>To read more:</b>
 <a href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/.agents/skills/sprint-development/SKILL.md">.agents/skills/sprint-development/SKILL.md</a>
-          and its <span class="ref-mono">references/</span> folder, one reference per stage. How
-          the Jira cache that every stage reads works:
+          and its <span class="ref-mono">references/</span> folder, one reference per stage. How the
+          Jira cache that every stage reads works:
           <a href="../agentic-dev-core/pbi-jira-cache.en.html">the PBI cache deck</a>.
         </div>
 
