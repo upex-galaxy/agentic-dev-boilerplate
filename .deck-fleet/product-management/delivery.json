@@ -1,0 +1,11 @@
+{
+  "unit": "product-management",
+  "files": [
+    "packages/decks/product-management/how-it-works.es.html",
+    "packages/decks/product-management/how-it-works.en.html"
+  ],
+  "duration_min": 22,
+  "checks": "pass: format:check, docs:check, review.cjs (parity true, no errors); lint:check see notes",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}
