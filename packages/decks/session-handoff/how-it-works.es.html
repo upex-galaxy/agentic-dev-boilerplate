@@ -134,6 +134,10 @@
         font-size: 0.9rem;
         letter-spacing: 0.035em;
         font-weight: 500;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       #next {
         color: var(--ink);
@@ -356,7 +360,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 12vw);
+        font-size: min(6.4rem, calc(148vw / var(--len)));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -1529,6 +1533,16 @@
         .titlebar small {
           font-size: 0.72rem;
         }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
         .workspace {
           min-height: 23rem;
         }
@@ -2351,7 +2365,8 @@
             </g>
           </svg>
         </div>
-        \g<1>El agente traspasa una sesión entera a su sucesor mediante un archivo de handoff.\g<2>
+        <h1 style="--len: 16">/session-<span>handoff</span></h1>
+        <p>El agente traspasa una sesión entera a su sucesor mediante un archivo de handoff.</p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Forma de invocar">
             <button id="m-exp" aria-pressed="true">Explícita</button>
@@ -2525,9 +2540,12 @@
         <h3 id="filetitle">references/</h3>
         <button id="dismiss" aria-label="Cerrar">×</button>
       </div>
-      \g<1>\n        <li>auto-trigger.md<span>Si algún harness podría dispararla solo</span></li>
+      <p>El agente abre la guía que necesita en cada paso.</p>
+      <ul>
+        <li>auto-trigger.md<span>Si algún harness podría dispararla solo</span></li>
         <li>capture-contract.md<span>Las diez secciones obligatorias</span></li>
-        <li>successor-launch.md<span>Cómo se lanza al sucesor</span></li>\n      \g<2>
+        <li>successor-launch.md<span>Cómo se lanza al sucesor</span></li>
+      </ul>
     </dialog>
     <dialog id="reader" aria-labelledby="refTitle" closedby="any">
       <form method="dialog" class="refHead">
@@ -2565,7 +2583,7 @@
 <p class="ref-kicker">02 · cuándo escribir uno</p>
 <h3>El disparo es manual, y eso es a propósito</h3>
 <p>El humano ve que la ventana se llena, lo dice, y la skill corre. Sin polling, sin recordatorios, sin gastar tokens adivinando.</p>
-<div class="ref-card"><span class="ref-chip">Escribilo cuando</span><h4>Algo de esto es cierto</h4><ul><li><b>~500k tokens</b> de ventana usados: el umbral del dueño, salvo que nombre otro. Es su juicio sobre dónde este modelo empieza a degradarse, no configuración del proyecto: vive en la conversación, no en una clave de yaml.</li><li>La sesión está por terminar con trabajo en vuelo: un PR abierto, un deploy a staging sin verificar, una migración escrita pero no aplicada.</li><li>Lo próximo va a comerse una tajada grande de la ventana (un diff enorme, un archivo largo, el log de toda la suite) y lo que queda no alcanza para el trabajo de después.</li><li>Lo pide el dueño.</li></ul></div>
+<div class="ref-card"><span class="ref-chip">Escribilo cuando</span><h4>Algo de esto es cierto</h4><ul><li><b>~500k tokens</b><!-- volatile-ok: owner judgement --> de ventana usados: el umbral del dueño, salvo que nombre otro. Es su juicio sobre dónde este modelo empieza a degradarse, no configuración del proyecto: vive en la conversación, no en una clave de yaml.</li><li>La sesión está por terminar con trabajo en vuelo: un PR abierto, un deploy a staging sin verificar, una migración escrita pero no aplicada.</li><li>Lo próximo va a comerse una tajada grande de la ventana (un diff enorme, un archivo largo, el log de toda la suite) y lo que queda no alcanza para el trabajo de después.</li><li>Lo pide el dueño.</li></ul></div>
 <div class="ref-card"><span class="ref-chip">No lo escribas</span><h4>Si lo que falta entra cómodo</h4><ul><li>Producir un handoff cuesta una tajada real de contexto. Un sucesor lanzado antes de tiempo paga el costo de arranque por nada.</li></ul></div>
 <h4>Y un disparo automático?</h4>
 <p>La respuesta, con citas, está en <span class="ref-mono">references/auto-trigger.md</span>. Veredicto: <b>parcialmente factible</b>, y el manual sigue siendo el disparo principal.</p>
@@ -2607,13 +2625,13 @@ dirname "$(git rev-parse --path-format=absolute --git-common-dir)"
 <p class="ref-kicker">03 · el contrato de captura</p>
 <h3>Diez secciones, en este orden, ninguna omitida</h3>
 <p>Una sección sin nada que decir se escribe con una línea <span class="ref-mono">none</span> y su razón. Una omitida y una olvidada se ven idénticas, y el sucesor no puede preguntar cuál pasó. El orden no es decorativo: se lee de arriba abajo con apuro, así que abre con lo único que hay que hacer y cierra con lo que siempre es cierto.</p>
-<table><thead><tr><th>§</th><th>Sección</th><th>Qué guarda</th><th>Qué evita</th></tr></thead><tbody><tr><th>0</th><td><b>Tu PRIMERA tarea</b></td><td>Una tarea, no un menú. Los criterios del dueño citados, numerados, sin parafrasear. Los de una historia se citan por ruta del PBI sincronizado.</td><td>Un sucesor que redecide lo que ya estaba decidido, y elige distinto</td></tr><tr><th>1</th><td><b>Identidad y autoridad</b></td><td>Qué delegó el dueño y qué se reservó; harness, worktree, trailers; la estrategia de git y la política de push con sus <b>valores resueltos</b> de <span class="ref-mono">git_strategy:</span>, no el nombre de la clave</td><td>Volver a preguntar algo delegado, o asumir un permiso que no existe</td></tr><tr><th>2</th><td><b>Qué se construyó</b></td><td>Un párrafo por unidad de trabajo, con SHAs, PRs, deploys y rutas. Pusheado o local, mergeado o abierto, desplegado o solo compilado</td><td>Rehacer trabajo que ya estaba terminado</td></tr><tr><th>3</th><td><b>Decisiones, cada una con su porqué</b></td><td>Alternativas descartadas, la razón, y quién decidió. Lo arquitectónico cita su ADR</td><td>Revertir una elección deliberada creyendo que fue un descuido</td></tr><tr><th>4</th><td><b>Gotchas y observaciones</b></td><td>Lo aprendido a los golpes, cada uno marcado <span class="ref-mono">measured</span> o <span class="ref-mono">read</span>, con la versión para la que vale</td><td>Pagar dos veces el mismo costo. Es la sección más valiosa y la que más flaca sale</td></tr><tr><th>5</th><td><b>Skills, herramientas y MCPs</b></td><td>Una tabla con la columna <span class="ref-mono">Load next session?</span> respondida fila por fila con una razón</td><td>Recargar todo y quemar la ventana nueva, o no cargar nada y adivinar sintaxis</td></tr><tr><th>6</th><td><b>Archivos a leer, en orden</b></td><td>Lista numerada, rutas absolutas, para qué sirve cada uno. Los <span class="ref-mono">progress.md</span> de skills, antes que el código que describen</td><td>Que el sucesor tenga que buscar lo que el predecesor ya encontró</td></tr><tr><th>7</th><td><b>Estado vivo que heredas</b></td><td>La sección perecedera. Ver frescura</td><td>Actuar sobre un mundo que ya no existe. Aquí es donde los handoffs se rompen</td></tr><tr><th>8</th><td><b>Trabajo pendiente, por prioridad</b></td><td>Ítems con letra, en el orden del dueño, con el próximo paso exacto. Separa lo decidido de lo que espera una decisión</td><td>Empezar por el ítem interesante en vez del importante</td></tr><tr><th>9</th><td><b>Convenciones que le importan al dueño</b></td><td>Cómo se presentan decisiones, qué se anuncia, idioma, registro, memoria. Cierra con el umbral al que el sucesor escribe su propio handoff</td><td>Reaprender preferencias equivocándose primero. Y un linaje que muere</td></tr></tbody></table>
+<table><colgroup><col style="width:7%"><col style="width:21%"><col style="width:42%"><col style="width:30%"></colgroup><thead><tr><th>§</th><th>Sección</th><th>Qué guarda</th><th>Qué evita</th></tr></thead><tbody><tr><th>0</th><td><b>Tu PRIMERA tarea</b></td><td>Una tarea, no un menú. Los criterios del dueño citados, numerados, sin parafrasear. Los de una historia se citan por ruta del PBI sincronizado.</td><td>Un sucesor que redecide lo que ya estaba decidido, y elige distinto</td></tr><tr><th>1</th><td><b>Identidad y autoridad</b></td><td>Qué delegó el dueño y qué se reservó; harness, worktree, trailers; la estrategia de git y la política de push con sus <b>valores resueltos</b> de <span class="ref-mono">git_strategy:</span>, no el nombre de la clave</td><td>Volver a preguntar algo delegado, o asumir un permiso que no existe</td></tr><tr><th>2</th><td><b>Qué se construyó</b></td><td>Un párrafo por unidad de trabajo, con SHAs, PRs, deploys y rutas. Pusheado o local, mergeado o abierto, desplegado o solo compilado</td><td>Rehacer trabajo que ya estaba terminado</td></tr><tr><th>3</th><td><b>Decisiones, cada una con su porqué</b></td><td>Alternativas descartadas, la razón, y quién decidió. Lo arquitectónico cita su ADR</td><td>Revertir una elección deliberada creyendo que fue un descuido</td></tr><tr><th>4</th><td><b>Gotchas y observaciones</b></td><td>Lo aprendido a los golpes, cada uno marcado <span class="ref-mono">measured</span> o <span class="ref-mono">read</span>, con la versión para la que vale</td><td>Pagar dos veces el mismo costo. Es la sección más valiosa y la que más flaca sale</td></tr><tr><th>5</th><td><b>Skills, herramientas y MCPs</b></td><td>Una tabla con la columna <span class="ref-mono">Load next session?</span> respondida fila por fila con una razón</td><td>Recargar todo y quemar la ventana nueva, o no cargar nada y adivinar sintaxis</td></tr><tr><th>6</th><td><b>Archivos a leer, en orden</b></td><td>Lista numerada, rutas absolutas, para qué sirve cada uno. Los <span class="ref-mono">progress.md</span> de skills, antes que el código que describen</td><td>Que el sucesor tenga que buscar lo que el predecesor ya encontró</td></tr><tr><th>7</th><td><b>Estado vivo que heredas</b></td><td>La sección perecedera. Ver frescura</td><td>Actuar sobre un mundo que ya no existe. Aquí es donde los handoffs se rompen</td></tr><tr><th>8</th><td><b>Trabajo pendiente, por prioridad</b></td><td>Ítems con letra, en el orden del dueño, con el próximo paso exacto. Separa lo decidido de lo que espera una decisión</td><td>Empezar por el ítem interesante en vez del importante</td></tr><tr><th>9</th><td><b>Convenciones que le importan al dueño</b></td><td>Cómo se presentan decisiones, qué se anuncia, idioma, registro, memoria. Cierra con el umbral al que el sucesor escribe su propio handoff</td><td>Reaprender preferencias equivocándose primero. Y un linaje que muere</td></tr></tbody></table>
 <div class="ref-card"><span class="ref-chip">La IA hace</span><p>Recorre <span class="ref-mono">capture-contract.md</span> sección por sección y llena <span class="ref-mono">templates/handoff.md</span>.</p><p>Antes de escribir: lista el directorio de handoffs y re-verifica todo lo que va a §7.</p></div>
 <div class="ref-card"><span class="ref-chip">Tú decides</span><p><b>Cuándo</b>: el disparo es tuyo.</p><p>Un <b>nombre</b> para la sesión, si la identidad dice <span class="ref-mono">unknown</span>.</p></div>
 <div class="ref-card"><span class="ref-chip">Sale</span><p>Un markdown en inglés, gitignorado, desechable por diseño.</p><p>Lo durable no va aquí: va a Engram, al repo o al tracker, y el handoff lo cita.</p></div>
 <div class="ref-notes"><b>Gate</b> las diez secciones presentes, en orden; ninguna vacía sin su línea <span class="ref-mono">none</span>.</div>
     </template>
-    <template id="doc7" data-phase="2" data-doc="7" data-label="Reglas duras">
+    <template id="doc7" data-phase="1" data-doc="7" data-label="Reglas duras">
 <p class="ref-kicker">07 · reglas duras</p>
 <h3>Las barandas que no se negocian</h3>
 <p>Viven en el bloque <span class="ref-mono">## Compact Rules</span> y en "Hard rules" de la skill; las compactas son las que viajan a los subagentes por <span class="ref-mono">.agents/skills/REGISTRY.md</span>.</p>
@@ -2874,11 +2892,11 @@ Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own termi
     "kind": "edit",
     "title": "Tarea e identidad",
     "meta": [
-      ".session/handoffs",
+      ".session",
       "handoffs"
     ],
     "phase": 1,
-    "doc": 6,
+    "doc": 7,
     "cargo": "handoff-02.md",
     "frames": [
       [
@@ -2919,7 +2937,7 @@ Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own termi
     "kind": "edit",
     "title": "Decisiones y gotchas",
     "meta": [
-      ".session/handoffs",
+      ".session",
       "handoffs"
     ],
     "phase": 1,
@@ -2963,7 +2981,7 @@ Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own termi
     "kind": "edit",
     "title": "Herramientas y lectura",
     "meta": [
-      ".session/handoffs",
+      ".session",
       "handoffs"
     ],
     "phase": 1,
@@ -3006,7 +3024,7 @@ Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own termi
     "kind": "edit",
     "title": "Pendientes y convenciones",
     "meta": [
-      ".session/handoffs",
+      ".session",
       "handoffs"
     ],
     "phase": 1,
@@ -3156,7 +3174,7 @@ Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own termi
     "kind": "edit",
     "title": "Sección §7",
     "meta": [
-      ".session/handoffs",
+      ".session",
       "handoffs"
     ],
     "phase": 2,
@@ -3204,7 +3222,7 @@ Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own termi
       "dev / handoffs"
     ],
     "phase": 2,
-    "doc": 7,
+    "doc": 8,
     "cargo": "handoff-02.md",
     "frames": [
       [
@@ -3588,7 +3606,9 @@ Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own termi
         const ticket = document.createElement('bdi');
         ticket.textContent = mode ? implicit.mark : 'session-handoff';
         const cut = text.indexOf(ticket.textContent);
-        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -3903,7 +3923,7 @@ Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own termi
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |vercel |claude |dirname |grep |cat |orca |echo )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 |vercel |claude |dirname |grep |cat |orca |>> )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];
