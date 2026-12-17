@@ -42,7 +42,7 @@ Every production band is a topic of its phase. Word recall of the converted topi
 
 ## Verification
 - `review.cjs`: ES/EN parity true (35 slides, same kinds and phases), no errors, no external requests. 1440: pane area 0.55, minimum font 16.7 px. 768 and 390: minimum font 12.04 px. No `hscroll`. The only `clip` finding is the known false positive `clip station`.
-- `hop.cjs`: every change of app prints `From cargo To`; the token test (14 hops per run) passed in ES at 390 and 768 (token moves at least 40 px between 0.9 s and 2.0 s, no ellipsis); the EN run at 390 is recorded in `cloud-log.md`.
+- `hop.cjs`: every change of app prints `From cargo To`; the token test (14 hops per run) passed in ES at 390 and 768 (token moves at least 40 px between 0.9 s and 2.0 s, no ellipsis); EN at 390 passed too; EN at 768 was not run.
 - Screenshots read with the Read tool: cover (explicit and implicit, ES and EN), every map, every tool scene at 1440, 768 and 390, dark and light (390 light sample), four phone hops mid-flight, Detalle panel on the tablet and phone widths.
 - Checks: `bun run format:check`, `bun run lint:check`, `bun run docs:check` pass.
 

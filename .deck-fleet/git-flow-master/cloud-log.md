@@ -14,4 +14,6 @@ All times UTC, 2026-12-17.
 | 7 Checks | 22:38:06 | 22:38:57 | `bun install --frozen-lockfile` ok. `bun run format:check`, `lint:check`, `docs:check` pass (re-run after the final prettier pass at 22:42:48; the first re-run flagged only the unformatted `delivery.json`, fixed with prettier). |
 | 8 to 10 | 22:40:00 | 22:45:00 | Grids, notes, feedback, delivery marker, final push. |
 
-No literal errors.
+Token test (hops at 390 and 768): ES 390 14/14, ES 768 14/14, EN 390 14/14 hops move at least 40 px with no ellipsis. EN at 768 was not run (the first run hit its own timeout).
+
+Literal error at 22:43 (push of the last commit): `Claude skills alias missing: /home/user/agentic-dev-boilerplate/.claude/skills ... husky - pre-push script failed (code 1)`. Cause: `bun install` installed the husky hooks, and a fresh cloud checkout has no `.claude/skills` alias. Fix: `bun run agents:compat` (creates the untracked symlink), then the push passed.
