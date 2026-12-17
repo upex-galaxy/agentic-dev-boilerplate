@@ -2179,6 +2179,17 @@
       h1 {
         font-size: min(6.4rem, 9.2vw);
       }
+      .titlebar strong,
+      .titlebar small {
+        white-space: nowrap;
+        flex: none;
+      }
+      .titlebar span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       #sample {
         overflow: hidden;
         text-overflow: ellipsis;
