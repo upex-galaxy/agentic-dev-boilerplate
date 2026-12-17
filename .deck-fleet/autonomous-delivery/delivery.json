@@ -1,0 +1,11 @@
+{
+  "unit": "autonomous-delivery",
+  "files": [
+    "packages/decks/autonomous-delivery/how-it-works.es.html",
+    "packages/decks/autonomous-delivery/how-it-works.en.html"
+  ],
+  "duration_min": 18,
+  "checks": "pass: prettier, eslint, docs:check, review tool (parity, no errors, no hscroll)",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}

@@ -8,3 +8,6 @@ step0 end 2026-12-17T22:25:03Z
 - step2 plan: start 2026-12-17T22:29:01Z
 step3 build start 2026-12-17T22:31:57Z
 step3 build end 2026-12-17T22:32:36Z; step4 checkpoint
+step5 verify start 2026-12-17T22:32:38Z
+step5 verify end 2026-12-17T22:37:07Z; step7 checks start
+step7 checks end 2026-12-17T22:39:50Z: format ok, lint ok, docs:check ok; step8-10 evidence, commit, push
