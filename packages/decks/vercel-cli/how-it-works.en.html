@@ -1,0 +1,4453 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>/vercel-cli · How it works</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-size: clamp(14px, min(1.16vw, 1.88vh), 25px);
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+      }
+      body {
+        --sky: #11121d;
+        --text: #e1e6ff;
+        --body: #b5bfdc;
+        --dim: #939fc2;
+        --ink: #a5baff;
+        --violet: #c6aaff;
+        --aqua: #8fe1e6;
+        --good: #87e4c8;
+        --error: #ff98ac;
+        --sheet: #1b1e30;
+        --tint: #252a42;
+        --edge: #353a57;
+        --light: rgba(105, 97, 219, 0.12);
+        --shadow: #05061955;
+        --cut: #12121f;
+        color-scheme: dark;
+        background: var(--sky);
+        color: var(--text);
+        margin: 0;
+        font:
+          1.25rem/1.48 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: 5.25rem 1fr 5.25rem;
+        isolation: isolate;
+      }
+      body.light {
+        color-scheme: light;
+        --sky: #f7f8fe;
+        --text: #1a2140;
+        --body: #414f71;
+        --dim: #55638b;
+        --ink: #394fbc;
+        --violet: #7642bb;
+        --aqua: #186b97;
+        --good: #046656;
+        --error: #b01d45;
+        --sheet: white;
+        --edge: #d3d9ef;
+        --tint: #eef1ff;
+        --light: rgba(120, 124, 226, 0.13);
+        --shadow: #5368a721;
+        --cut: white;
+      }
+      body:before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: radial-gradient(ellipse 46% 58% at 50% 44%, var(--light), transparent);
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        padding: 0.35rem 0.65rem;
+        min-height: 44px;
+        border-radius: 0.65rem;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 4px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      button:hover:enabled {
+        color: var(--text);
+        background: var(--tint);
+      }
+      header,
+      footer {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 3rem;
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 550;
+      }
+      header svg {
+        width: 1.32rem;
+        height: 1.32rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-width: 1.75;
+      }
+      #contents,
+      #theme,
+      footer button {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        justify-self: start;
+      }
+      #theme,
+      #next {
+        justify-self: end;
+      }
+      #theme {
+        width: 3rem;
+        justify-content: center;
+        padding: 0.25rem;
+      }
+      #sample {
+        font-size: 0.9rem;
+        letter-spacing: 0.035em;
+        font-weight: 500;
+      }
+      #next {
+        color: var(--ink);
+        min-width: 7.8rem;
+        justify-content: flex-end;
+      }
+      footer button span,
+      #back {
+        font-size: 1.6rem;
+        font-weight: 400;
+        line-height: 1;
+      }
+      #meter {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+      }
+      section {
+        width: min(72rem, 92vw);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-weight: 780;
+        letter-spacing: -0.031em;
+        line-height: 1.1;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: 6.1rem;
+        margin: 0.65rem 0 1.05rem;
+        letter-spacing: -0.036em;
+      }
+      h2 {
+        font-size: 3.55rem;
+        margin: 0.95rem 0 2.3rem;
+      }
+      h1 span,
+      h2 span {
+        color: var(--violet);
+        background: linear-gradient(110deg, var(--ink), var(--violet) 54%, var(--aqua));
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .eyebrow {
+        font-size: 0.86rem;
+        line-height: 1.5;
+        font-weight: 650;
+        color: var(--ink);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      p {
+        color: var(--body);
+        font-size: 1.42rem;
+        line-height: 1.5;
+        text-wrap: balance;
+      }
+      b,
+      strong {
+        color: var(--text);
+      }
+      .caption {
+        margin: 2.1rem auto 0;
+        max-width: 47rem;
+        min-height: 4.5em;
+        font-size: 1.36rem;
+      }
+      .caption b {
+        font-weight: 650;
+      }
+      code {
+        font-family: var(--mono);
+        color: var(--ink);
+        font-size: 0.88em;
+      }
+      .quiz h2 {
+        outline: none;
+        font-size: 2.6rem;
+        max-width: 42rem;
+        min-height: 2.25em;
+        display: grid;
+        align-items: center;
+        margin-bottom: 1.45rem;
+      }
+      #choices {
+        width: min(38rem, 100%);
+        display: grid;
+        gap: 0.7rem;
+      }
+      #choices button {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 1rem;
+        padding: 0.9rem 1.1rem;
+        font-size: 1.17rem;
+      }
+      #choices button:hover {
+        border-color: var(--ink);
+      }
+      #choices button i {
+        font: 1rem var(--mono);
+        color: var(--dim);
+      }
+      #choices .right {
+        border-color: var(--good);
+        color: var(--good);
+      }
+      #choices .wrong {
+        border-color: var(--error);
+        color: var(--error);
+      }
+      #why {
+        margin-top: 1.5rem;
+        font-size: 1.22rem;
+        max-width: 40rem;
+      }
+      dialog {
+        color: var(--text);
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        border-radius: 1.25rem;
+        width: min(39rem, 92vw);
+        padding: 1.5rem 2rem;
+        max-height: 85svh;
+      }
+      dialog::backdrop {
+        background: #080919b8;
+      }
+      dialog p,
+      dt,
+      dd,
+      #links button {
+        font-size: 1.02rem;
+        text-align: left;
+      }
+      #links {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.3rem;
+        margin: 0.65rem 0 1.45rem;
+      }
+      #links button {
+        background: var(--tint);
+        color: var(--ink);
+      }
+      #links button:hover {
+        color: var(--text);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 4.3rem 1fr;
+        gap: 0.52rem;
+      }
+      dt {
+        color: var(--ink);
+        font-family: var(--mono);
+      }
+      dd {
+        margin: 0;
+      }
+      dialog p {
+        font-size: 0.96rem;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .hero {
+        position: relative;
+        width: min(60rem, 100%);
+        height: 11.5rem;
+        display: grid;
+        place-items: center;
+      }
+      .hero:before {
+        content: '';
+        position: absolute;
+        inset: -20% 0;
+        background: radial-gradient(ellipse 29% 58% at 50% 53%, #8073fa26, transparent);
+        z-index: -1;
+      }
+      .rings {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        color: var(--ink);
+      }
+      .key {
+        width: 11rem;
+        height: 11rem;
+        filter: drop-shadow(0 0.9rem 1.4rem #5141bc4d);
+      }
+      h1 {
+        margin: 0.65rem 0 0.85rem;
+        font-size: min(6.4rem, 12vw);
+        white-space: nowrap;
+        letter-spacing: -0.048em;
+      }
+      .opening p {
+        font-size: 1.3rem;
+      }
+      .chat {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        box-shadow: 0 1.4rem 3.4rem var(--shadow);
+        border-radius: 1.26rem;
+        width: min(41rem, 100%);
+        text-align: left;
+      }
+      .chat {
+        width: min(38rem, 100%);
+        margin: 2.05rem auto 0.85rem;
+        padding: 1.05rem 1.25rem 0.82rem;
+        border-color: color-mix(in srgb, var(--ink) 40%, var(--edge));
+      }
+      #demo {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        width: 44px;
+        margin: -0.35rem 0;
+        border-radius: 50%;
+      }
+      .chat svg {
+        width: 1.85rem;
+        height: 1.85rem;
+        color: var(--ink);
+      }
+      .chat .bar {
+        font-size: 0.92rem;
+        color: var(--dim);
+        margin-top: 0.85rem;
+      }
+      #typed {
+        font: 1.15rem/1.55 var(--mono);
+        letter-spacing: -0.028em;
+      }
+      #typed span {
+        display: inline-block;
+      }
+      #typed bdi {
+        white-space: nowrap;
+      }
+      #typed span:after {
+        content: '';
+        display: inline-block;
+        width: 2px;
+        height: 1.12em;
+        background: var(--ink);
+        vertical-align: -0.15em;
+        margin-left: 0.1em;
+      }
+      .logos {
+        display: flex;
+        gap: 0.55rem;
+        color: var(--body);
+        justify-content: center;
+        align-items: center;
+      }
+      .logos button {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.99rem;
+        padding: 0.35rem 0.65rem;
+      }
+      .logos button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      .logos svg {
+        width: 1.44rem;
+        height: 1.44rem;
+        border-radius: 0.26rem;
+      }
+      .routes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: min(42rem, 100%);
+        justify-items: center;
+        align-items: center;
+      }
+      .source {
+        display: grid;
+        justify-items: center;
+        gap: 0.8rem;
+        color: var(--dim);
+        font: 1.25rem var(--mono);
+      }
+      .source svg,
+      .tree svg {
+        width: 2.4rem;
+        height: 2.4rem;
+        stroke: currentColor;
+        stroke-width: 2.1;
+        fill: none;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      [data-step='0'] .source:first-child,
+      [data-step='1'] .source:nth-child(2) {
+        color: var(--ink);
+      }
+      .fork {
+        grid-column: 1/-1;
+        width: 100%;
+        height: 6.4rem;
+        margin: 0.85rem 0 0;
+        stroke-width: 2.5;
+        fill: none;
+        stroke: var(--edge);
+      }
+      .fork path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+      }
+      [data-step='0'] .fork path:first-child,
+      [data-step='1'] .fork path {
+        stroke-dashoffset: 0;
+        stroke: var(--violet);
+      }
+      [data-step='1'] .fork path:first-child {
+        stroke: var(--edge);
+      }
+      .routes strong {
+        grid-column: 1/-1;
+        font: 600 1.75rem var(--mono);
+        letter-spacing: -0.05em;
+        background: var(--tint);
+        color: var(--violet);
+        padding: 0.6rem 1rem;
+        border-radius: 0.75rem;
+      }
+      .path {
+        text-transform: none;
+        letter-spacing: 0.025em;
+        font: 1.03rem var(--mono);
+      }
+      .caption code {
+        white-space: nowrap;
+      }
+      .tree {
+        display: grid;
+        gap: 0;
+        width: min(26rem, 100%);
+        padding-left: 1rem;
+        color: var(--dim);
+        font: 1.38rem var(--mono);
+        letter-spacing: -0.025em;
+      }
+      .tree div {
+        display: flex;
+        align-items: center;
+        gap: 0.78rem;
+        position: relative;
+        height: 3.1rem;
+      }
+      .tree div:first-child {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tree div:not(:first-child) {
+        margin-left: 2.65rem;
+      }
+      .tree div:last-child {
+        margin-left: 5.3rem;
+      }
+      .tree div:not(:first-child):before {
+        content: '';
+        position: absolute;
+        width: 1.4rem;
+        bottom: 50%;
+        left: -1.96rem;
+        height: 50%;
+        border-left: 1.6px solid var(--edge);
+        border-bottom: 1.6px solid var(--edge);
+        border-bottom-left-radius: 0.45rem;
+      }
+      .tree div:nth-child(2):after,
+      .tree div:nth-child(3):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
+      .tree svg {
+        width: 1.55rem;
+        height: 1.55rem;
+        stroke-width: 1.7;
+        flex-shrink: 0;
+      }
+      .tree .focus {
+        color: var(--ink);
+      }
+      .tree .pending {
+        visibility: hidden;
+      }
+      #browse {
+        color: var(--ink);
+        font:
+          500 1rem -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        padding: 0.2rem 0.45rem;
+      }
+      #files ul {
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0 0;
+        font: 1.04rem var(--mono);
+        color: var(--ink);
+      }
+      #files li {
+        padding: 0.52rem 0;
+        border-top: 1px solid var(--edge);
+        overflow-wrap: anywhere;
+      }
+      #files li span {
+        display: block;
+        font:
+          1rem/1.4 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: var(--body);
+        margin-top: 0.2rem;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .fork path {
+          transition:
+            stroke-dashoffset 0.52s,
+            stroke 0.36s;
+        }
+        .source {
+          transition:
+            color 0.34s,
+            background-color 0.34s;
+        }
+      }
+      @media (max-width: 720px) {
+        body {
+          grid-template-rows: 4.5rem 1fr 4.5rem;
+        }
+        header,
+        footer {
+          padding: 0 0.55rem;
+        }
+        #contents span {
+          display: none;
+        }
+        #sample {
+          font-size: 0.77rem;
+        }
+        #meter {
+          gap: 0.22rem;
+        }
+        #next {
+          min-width: auto;
+          font-size: 0.95rem;
+          gap: 0.35rem;
+        }
+        h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.85rem;
+        }
+        .eyebrow {
+          font-size: 0.76rem;
+          letter-spacing: 0.09em;
+        }
+        p,
+        .caption,
+        .opening p {
+          font-size: 1.17rem;
+        }
+        .caption {
+          min-height: 6em;
+          margin-top: 1.8rem;
+        }
+        .hero {
+          height: 10rem;
+        }
+        .key {
+          width: 9rem;
+          height: 9rem;
+        }
+        .logos {
+          width: 100%;
+          gap: 0;
+          justify-content: space-evenly;
+        }
+        .logos button {
+          font-size: clamp(0.76rem, 3.2vw, 1rem);
+          padding: 0.5rem 0.35rem;
+          gap: 0.3rem;
+          flex-direction: column;
+          min-width: 44px;
+        }
+        .logos svg {
+          width: 1.55rem;
+          height: 1.55rem;
+        }
+        .chat {
+          padding: 1rem 0.9rem 0.7rem;
+          margin-top: 1.75rem;
+        }
+        #typed {
+          font-size: clamp(0.94rem, 3.55vw, 1.15rem);
+          min-height: 3.1em;
+        }
+        .source {
+          font-size: clamp(0.83rem, 3.45vw, 1.2rem);
+        }
+        .routes strong {
+          font-size: 1.45rem;
+        }
+        .path {
+          font-size: 0.93rem;
+        }
+        .tree {
+          font-size: clamp(1rem, 4.1vw, 1.32rem);
+          padding-left: 0.3rem;
+          width: min(23rem, 100%);
+        }
+        .tree div {
+          gap: 0.45rem;
+        }
+        #browse {
+          font-size: 0.88rem;
+          padding: 0.2rem;
+        }
+        .quiz h2 {
+          font-size: 1.81rem;
+        }
+        #choices button {
+          font-size: 1.03rem;
+          padding: 0.72rem;
+        }
+        #why {
+          font-size: 1.1rem;
+        }
+        dialog {
+          padding: 1rem;
+        }
+      }
+      @media (max-height: 650px) {
+        body {
+          grid-template-rows: 3.6rem 1fr 3.6rem;
+        }
+        .hero {
+          height: 7rem;
+        }
+        .key {
+          width: 7rem;
+          height: 7rem;
+        }
+        .caption {
+          min-height: 0;
+          margin-top: 1.2rem;
+        }
+      }
+      @media (forced-colors: active) {
+        h1 span,
+        h2 span {
+          -webkit-text-fill-color: currentColor;
+        }
+      }
+      #meter {
+        height: 0.28rem;
+        width: min(24vw, 16rem);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--edge);
+      }
+      #meter:after {
+        content: '';
+        height: 100%;
+        width: 100%;
+        background: var(--ink);
+        transform-origin: left;
+        transform: scaleX(var(--n));
+      }
+      #quizBody {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      }
+      #links {
+        grid-template-columns: 1fr;
+      }
+      #links button[aria-current='page'] {
+        color: var(--text);
+        box-shadow: inset 3px 0 var(--ink);
+      }
+      #links button {
+        padding: 0.65rem 1rem;
+        overflow-wrap: anywhere;
+      }
+      #links {
+        margin-bottom: 0.15rem;
+      }
+      #sample {
+        font-variant-numeric: tabular-nums;
+      }
+      #typed {
+        min-height: 1.55em;
+      }
+
+      .map h2 {
+        text-wrap: balance;
+      }
+      .map p {
+        max-width: 48rem;
+        min-height: 4.5em;
+      }
+      .route {
+        --size: clamp(5rem, 8vw, 7rem);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        width: 100%;
+        margin: 1.3rem 0 3.8rem;
+      }
+      .station {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.85rem;
+        position: relative;
+        padding: 0;
+        color: var(--body);
+        font-size: clamp(1rem, 1.3vw, 1.12rem);
+      }
+      .station:hover:enabled {
+        background: transparent;
+      }
+      .station.quiet {
+        opacity: 0.74;
+      }
+      .station strong {
+        display: block;
+        margin-bottom: 0.43rem;
+        font-size: clamp(1.22rem, 1.8vw, 1.55rem);
+        letter-spacing: -0.03em;
+      }
+      .station small {
+        font: 500 0.78em var(--mono);
+        color: var(--ink);
+      }
+      .station:after,
+      .station:before {
+        content: '';
+        position: absolute;
+        top: calc(var(--size) / 2);
+      }
+      .station:not(:last-child):after {
+        height: 2px;
+        background: linear-gradient(90deg, var(--edge), var(--ink));
+        left: calc(50% + var(--size) / 2 + 0.75rem);
+        width: calc(100% - var(--size) - 1.5rem);
+      }
+      .station:not(:first-child):before {
+        width: 0.6rem;
+        height: 0.6rem;
+        border: solid var(--ink);
+        border-width: 2px 2px 0 0;
+        transform: translateY(-40%) rotate(45deg);
+        right: calc(50% + var(--size) / 2 + 0.75rem);
+      }
+      .tile {
+        width: var(--size);
+        height: var(--size);
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+        --accent: var(--ink);
+        color: var(--accent);
+        background: linear-gradient(
+          155deg,
+          color-mix(in srgb, currentColor 20%, var(--sheet)),
+          var(--sheet) 90%
+        );
+        border: 1px solid color-mix(in srgb, currentColor 55%, var(--sheet));
+        border-radius: 28%;
+        box-shadow:
+          inset 0 2px 1px #ffffff24,
+          0 0.28rem var(--sheet),
+          0 0.34rem color-mix(in srgb, currentColor 40%, var(--sheet)),
+          0 0.65rem var(--tint),
+          0 0.72rem var(--edge),
+          0 1.5rem 2rem var(--shadow);
+      }
+      .station:nth-child(2) .tile {
+        --accent: var(--violet);
+      }
+      .station:nth-child(3) .tile {
+        --accent: var(--aqua);
+      }
+      .station:nth-child(4) .tile {
+        --accent: var(--good);
+      }
+      .here .tile {
+        outline: 2px solid;
+        outline-offset: 0.45rem;
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 40%, var(--sheet)),
+          var(--sheet)
+        );
+        box-shadow:
+          0 0.33rem var(--tint),
+          0 0 4rem color-mix(in srgb, var(--accent) 28%, transparent);
+      }
+      .tile svg {
+        width: 54%;
+      }
+      .pulse {
+        position: absolute;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 1.5rem currentColor;
+        opacity: 0;
+      }
+      .crumb,
+      .crumb button {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .crumb {
+        font-size: 1.08rem;
+        color: var(--body);
+        margin: 0 auto 1.25rem;
+        gap: 0.28rem;
+        text-align: left;
+      }
+      .crumb button {
+        color: var(--ink);
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      .crumb svg {
+        width: 1.35rem;
+      }
+      .crumb span {
+        color: var(--dim);
+        font-weight: 450;
+      }
+      .quiz h2 {
+        font-size: 1.76rem;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+      #why,
+      .drill .caption {
+        overflow-wrap: anywhere;
+      }
+      .drill .caption {
+        min-height: 4.5em;
+        max-width: 51rem;
+        margin-top: 1.8rem;
+        font-size: 1.32rem;
+      }
+      .pane {
+        width: min(60rem, 100%);
+        border: 1px solid color-mix(in srgb, var(--edge) 79%, var(--ink));
+        border-radius: 1.05rem;
+        background: var(--sheet);
+        box-shadow: 0 1.3rem 4rem var(--shadow);
+        text-align: left;
+        font-size: 1.12rem;
+        line-height: 1.38;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .titlebar,
+      .rowline,
+      .tabs,
+      .field,
+      .entry,
+      .line,
+      .compare,
+      .composer {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .titlebar {
+        padding: 0.85rem 1.5rem;
+        background: var(--tint);
+        border-bottom: 1px solid var(--edge);
+        font-size: 1rem;
+      }
+      .titlebar i {
+        display: block;
+        width: 0.68rem;
+        height: 0.68rem;
+        background: #f48486;
+        box-shadow:
+          1.08rem 0 #e8c468,
+          2.16rem 0 #69c8a2;
+        border-radius: 50%;
+        margin-right: 2.8rem;
+      }
+      .titlebar span {
+        flex: auto;
+        text-align: center;
+        color: var(--body);
+        font: 0.94rem var(--mono);
+      }
+      .titlebar small {
+        font-weight: 550;
+        color: var(--violet);
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        font-size: 0.79rem;
+      }
+      .workspace {
+        display: flex;
+        min-height: 21.5rem;
+      }
+      .workspace > * {
+        min-width: 0;
+      }
+      .workspace small {
+        font-size: 0.9rem;
+        color: var(--body);
+      }
+      .workspace h3 {
+        font-size: 1.5rem;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+      .workspace h3 span {
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .workspace aside {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        width: 21%;
+        background: color-mix(in srgb, var(--sky) 52%, var(--sheet));
+        border-right: 1px solid var(--edge);
+        font-size: 1rem;
+        color: var(--body);
+        padding: 1.6rem 0.85rem;
+        gap: 0.18rem;
+      }
+      .workspace aside > * {
+        padding: 0.58rem 0.8rem;
+      }
+      .workspace aside strong {
+        margin-bottom: 0.7rem;
+      }
+      .diamond {
+        display: inline-block;
+        background: linear-gradient(120deg, #3c6ce9 50%, #78bcff 50%);
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 2px;
+        transform: rotate(45deg);
+        margin-right: 0.5rem;
+      }
+      .selected,
+      .entry.target,
+      .line.target,
+      .testrow.target {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      .document,
+      .editor,
+      .browser,
+      .thread,
+      .shell {
+        flex: 1;
+      }
+      .document,
+      .shell,
+      .thread {
+        padding: 1.6rem 2.3rem;
+      }
+      .document {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .rowline,
+      .composer {
+        justify-content: space-between;
+        color: var(--body);
+      }
+      .rowline b,
+      .entry.target strong,
+      .testrow.target strong {
+        color: var(--ink);
+      }
+      .chip,
+      .action {
+        padding: 0.28rem 0.7rem;
+        color: var(--ink);
+        font-size: 0.96rem;
+        font-weight: 600;
+        background: var(--tint);
+        border-radius: 0.36rem;
+      }
+      .action,
+      .rowline .action {
+        color: var(--sheet);
+        background: var(--ink);
+        display: inline-block;
+        padding: 0.55rem 1.2rem;
+      }
+      .bad,
+      .warn {
+        color: var(--error);
+      }
+      .ok,
+      .literal {
+        color: var(--good);
+      }
+      .entry,
+      .field,
+      .testrow {
+        border-radius: 0.36rem;
+        padding: 0.83rem 1rem;
+      }
+      .entry {
+        border-top: 1px solid var(--edge);
+      }
+      .entry span {
+        flex: 0 0 32%;
+        font-size: 1rem;
+        color: var(--body);
+      }
+      .entry strong,
+      .testrow strong {
+        font-weight: 530;
+      }
+      .tabs {
+        border-bottom: 1px solid var(--edge);
+        font-size: 0.98rem;
+        color: var(--body);
+      }
+      .tabs b {
+        border-bottom: 2px solid var(--ink);
+        padding: 0.5rem 0.25rem;
+      }
+      .compare {
+        margin: auto 0;
+        gap: 0;
+      }
+      .compare span,
+      .compare b {
+        margin-top: 1.7rem;
+      }
+      .compare div {
+        text-align: center;
+      }
+      .compare small {
+        display: block;
+        margin-bottom: 0.45rem;
+      }
+      .compare code {
+        display: inline-block;
+      }
+      .compare span {
+        transform-origin: left;
+        flex: 1;
+        height: 2px;
+        background: var(--edge);
+      }
+      .compare b {
+        font-size: 1.5rem;
+        color: var(--violet);
+      }
+      .compare code,
+      .query {
+        padding: 0.8rem;
+        background: var(--tint);
+        border-radius: 0.5rem;
+        font-size: 1.08rem;
+      }
+      .diffbox,
+      .field,
+      .bubble,
+      .composer {
+        border: 1px solid var(--edge);
+        border-radius: 0.55rem;
+      }
+      .diffbox > strong {
+        display: block;
+        font: 1rem var(--mono);
+        padding: 0.75rem 1rem;
+      }
+      .comment b {
+        padding: 0.35rem 0.5rem;
+        background: var(--tint);
+        color: var(--violet);
+        border-radius: 50%;
+        font-size: 0.9rem;
+      }
+      .comment {
+        margin-top: 0.5rem;
+      }
+      .workspace .explorer {
+        width: 28%;
+        padding: 1rem 0.6rem;
+      }
+      .editor {
+        display: flex;
+        flex-direction: column;
+        padding-top: 0;
+        background: color-mix(in srgb, var(--sheet) 80%, var(--sky));
+      }
+      .filename {
+        background: var(--tint);
+        font-size: 1rem;
+        padding: 0.65rem 1.5rem;
+        border-top: 2px solid var(--ink);
+        align-self: flex-start;
+      }
+      .filename b,
+      .rowline code {
+        color: var(--aqua);
+      }
+      .filepath {
+        font-size: 0.94rem;
+        color: var(--body);
+        padding: 0.6rem 1.5rem;
+        margin-bottom: 0.9rem;
+        border-top: 1px solid var(--edge);
+      }
+      .statusbar {
+        margin-top: auto;
+        background: var(--tint);
+        color: var(--ink);
+        padding: 0.35rem 1rem;
+        text-align: right;
+        font-size: 0.9rem;
+      }
+      .line {
+        align-items: baseline;
+        padding: 0.4rem 0.85rem;
+        font: 1.08rem/1.48 var(--mono);
+      }
+      .line > span {
+        min-width: 2rem;
+        text-align: right;
+        color: var(--dim);
+        font-size: 0.93em;
+        white-space: nowrap;
+      }
+      .line code {
+        white-space: pre-wrap;
+        font-size: inherit;
+        color: var(--text);
+      }
+      .keyword {
+        color: var(--violet);
+      }
+      .line.plus {
+        background: color-mix(in srgb, var(--good) 11%, transparent);
+      }
+      .line.minus {
+        background: color-mix(in srgb, var(--error) 13%, transparent);
+      }
+      .shell {
+        background: color-mix(in srgb, var(--sky) 60%, var(--sheet));
+        font: 1.12rem/1.65 var(--mono);
+      }
+      .shell code {
+        display: block;
+        font: inherit;
+        color: var(--text);
+      }
+      .shell b {
+        color: var(--good);
+      }
+      .shell .output {
+        padding-left: 1.45rem;
+        margin-bottom: 1rem;
+        color: var(--aqua);
+      }
+      .shell .warn {
+        color: var(--error);
+      }
+      .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 1.6rem;
+      }
+      .bubble {
+        background: var(--tint);
+        padding: 1rem 1.35rem;
+        align-self: end;
+        color: var(--ink);
+        font: 1.1rem/1.5 var(--mono);
+      }
+      .reply {
+        max-width: 85%;
+      }
+      .reply b {
+        display: block;
+        color: var(--violet);
+        margin-bottom: 0.5rem;
+      }
+      .composer {
+        margin-top: auto;
+        padding: 0.75rem 1rem;
+        color: var(--dim);
+      }
+      .composer b {
+        color: var(--ink);
+      }
+      .kanban {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        flex: 1;
+      }
+      .kanban > div {
+        background: color-mix(in srgb, var(--sky) 60%, var(--tint));
+        border-radius: 0.65rem;
+        padding: 0.8rem;
+      }
+      .ticket {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        padding: 0.8rem;
+        border-radius: 0.52rem;
+        margin-top: 0.65rem;
+        box-shadow: 0 0.2rem 0.4rem var(--shadow);
+        font-size: 1.05rem;
+      }
+      .ticket .rowline {
+        font-size: 0.9rem;
+        gap: 0.5rem;
+        margin-top: 0.45rem;
+      }
+      .ticket.target,
+      .field.target {
+        border-color: var(--ink);
+      }
+      .ticket.target {
+        border-left-width: 4px;
+      }
+      .browser {
+        display: flex;
+        flex-direction: column;
+      }
+      .browser > .rowline,
+      .network {
+        padding: 0.8rem 1.8rem;
+        background: color-mix(in srgb, var(--tint) 42%, var(--sheet));
+      }
+      .formbody {
+        width: min(25rem, 88%);
+        margin: auto;
+        padding: 1rem 0;
+      }
+      .field {
+        background: var(--sky);
+        justify-content: space-between;
+      }
+      .formbody .field,
+      .network .rowline {
+        margin: 0.68rem 0;
+      }
+      .formbody > strong,
+      .formbody h3 {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.5rem;
+      }
+      .workspace table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .workspace td,
+      .workspace th {
+        border: 1px solid var(--edge);
+        padding: 0.8rem 1.3rem;
+      }
+      .workspace th {
+        background: var(--tint);
+      }
+      .workspace td:last-child {
+        color: var(--aqua);
+        font-family: var(--mono);
+      }
+      .target {
+        position: relative;
+      }
+      .pointer {
+        display: flex;
+        align-items: flex-start;
+        position: absolute;
+        left: 46%;
+        top: 48%;
+        opacity: 0;
+        pointer-events: none;
+        color: var(--violet);
+        z-index: 2;
+        transform-origin: top left;
+      }
+      .pointer svg {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      .pointer b {
+        font: 600 0.83rem/1.3 system-ui;
+        color: var(--sky);
+        background: var(--violet);
+        border-radius: 0.55rem;
+        padding: 0.2rem 0.55rem;
+        margin: 1.2rem 0 0 -0.65rem;
+      }
+      @media (max-width: 960px) {
+        .map h2 {
+          font-size: 3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.6rem;
+        }
+        .line {
+          font-size: 1.01rem;
+        }
+        .workspace .explorer {
+          width: 26%;
+          font-size: 0.92rem;
+        }
+        .workspace aside > * {
+          padding-inline: 0.5rem;
+        }
+      }
+      @media (max-width: 720px) {
+        #sample {
+          font-size: 0.85rem;
+        }
+        #typed {
+          min-height: 3.1em;
+        }
+        .map h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.2rem;
+        }
+        .route {
+          --size: 3.85rem;
+          grid-template-columns: 1fr;
+          width: fit-content;
+          margin: 0.3rem auto 1.25rem;
+        }
+        .station {
+          flex-direction: row;
+          text-align: left;
+          gap: 1.75rem;
+          padding: 1.32rem 0;
+        }
+        .station strong {
+          font-size: 1.25rem;
+          margin-bottom: 0.2rem;
+        }
+        .station:not(:last-child):after {
+          height: 1rem;
+          width: 2px;
+          left: calc(var(--size) / 2);
+          top: calc(100% - 0.4rem);
+          background: var(--ink);
+        }
+        .station:not(:first-child):before {
+          width: 0.44rem;
+          height: 0.44rem;
+          left: calc(var(--size) / 2 - 0.2rem);
+          top: 0.07rem;
+          transform: rotate(135deg);
+        }
+        .map p {
+          min-height: 6em;
+        }
+        .crumb,
+        .crumb button {
+          gap: 0.45rem;
+          font-size: 1rem;
+        }
+        .crumb {
+          margin-bottom: 1rem;
+        }
+        .crumb button {
+          padding-inline: 0.18rem;
+        }
+        .crumb span,
+        .titlebar i,
+        .workspace aside {
+          display: none;
+        }
+        .drill .caption {
+          font-size: 1.15rem;
+          margin-top: 1.5rem;
+          min-height: 7.5em;
+        }
+        .quiz h2 {
+          font-size: 1.45rem;
+        }
+        .pane {
+          font-size: 1.04rem;
+        }
+        .workspace .explorer {
+          display: none;
+        }
+        .titlebar {
+          font-size: 0.95rem;
+          padding: 0.85rem 0.8rem;
+          gap: 0.5rem;
+        }
+        .titlebar span {
+          font-size: 0.84rem;
+        }
+        .titlebar small {
+          font-size: 0.72rem;
+        }
+        .workspace {
+          min-height: 23rem;
+        }
+        .workspace h3 {
+          font-size: 1.24rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.2rem 0.95rem;
+          gap: 0.9rem;
+        }
+        .rowline,
+        .field,
+        .tabs {
+          gap: 0.65rem;
+        }
+        .entry {
+          display: block;
+          padding: 0.58rem 0.72rem;
+        }
+        .entry span {
+          display: block;
+          margin-bottom: 0.2rem;
+          font-size: 0.89rem;
+        }
+        .entry strong,
+        .testrow strong {
+          font-size: 0.99rem;
+        }
+        .chip,
+        .workspace small {
+          font-size: 0.82rem;
+        }
+        .compare code {
+          font-size: 0.98rem;
+          padding: 0.62rem 0.4rem;
+        }
+        .testrow {
+          padding: 0.6rem 0.45rem;
+        }
+        .kanban {
+          grid-template-columns: 1fr;
+          gap: 0.56rem;
+        }
+        .kanban > div,
+        .ticket {
+          padding: 0.5rem 0.66rem;
+        }
+        .ticket {
+          margin-top: 0.32rem;
+          font-size: 0.97rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .ticket .rowline {
+          margin-top: 0;
+        }
+        .line {
+          font-size: clamp(0.91rem, 3.5vw, 1rem);
+          gap: 0.66rem;
+          padding: 0.47rem 0.55rem;
+        }
+        .line > span {
+          min-width: 1.3rem;
+        }
+        .shell,
+        .bubble,
+        .query {
+          font-size: 1rem;
+        }
+        .browser > .rowline,
+        .network {
+          padding: 0.9rem 1.1rem;
+        }
+        .reply {
+          max-width: 100%;
+        }
+      }
+      @media (max-height: 760px) {
+        .route {
+          margin-block: 0.25rem 1.5rem;
+        }
+        .drill .caption {
+          min-height: 0;
+          margin-top: 1rem;
+        }
+        .crumb {
+          margin-bottom: 0.5rem;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .station {
+          transition: opacity 0.2s;
+        }
+      }
+
+      @media (min-width: 721px) and (max-width: 960px) and (min-height: 900px) {
+        .route {
+          --size: 6.25rem;
+          margin-block: 2.5rem 4rem;
+        }
+        .station {
+          gap: 2rem;
+          font-size: 1.1rem;
+        }
+        .station strong {
+          font-size: 1.34rem;
+        }
+        .pane {
+          font-size: 1.22rem;
+        }
+        .workspace {
+          min-height: 25.5rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2rem 1.65rem;
+          gap: 1.15rem;
+        }
+        .line {
+          padding-block: 0.67rem;
+        }
+        .drill .caption {
+          font-size: 1.44rem;
+          margin-top: 2.2rem;
+        }
+        .crumb,
+        .entry span {
+          font-size: 1.14rem;
+        }
+        .workspace h3 {
+          font-size: 1.66rem;
+        }
+      }
+      @media (max-width: 720px) {
+        .here .tile {
+          outline-offset: 0.24rem;
+        }
+        .tile {
+          box-shadow:
+            inset 0 2px 1px #ffffff24,
+            0 0.18rem var(--sheet),
+            0 0.23rem var(--edge),
+            0 0.4rem var(--tint),
+            0 0.46rem var(--edge);
+        }
+      }
+
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        justify-self: end;
+      }
+      #details {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--ink);
+      }
+      #details svg {
+        width: 1.18rem;
+      }
+      .station:hover strong {
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      dialog:modal,
+      dialog::backdrop,
+      #reading {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        overflow: hidden;
+      }
+      #reader {
+        width: min(51rem, 96vw);
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        inset: 0 0 0 auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-left: 1px solid var(--edge);
+        border-radius: 0;
+        box-shadow: -2rem 0 5rem var(--shadow);
+        font-size: clamp(16px, 1.1rem, 22px);
+      }
+      #reader[open] {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+      .refHead,
+      .refSelect {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.5rem 0;
+        gap: 0.65rem;
+      }
+      #refTitle {
+        font-size: 1.26em;
+        text-align: left;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      .refSelect {
+        padding-block: 0.6rem 1rem;
+        border-bottom: 1px solid var(--edge);
+      }
+      .refHead button,
+      .refSelect button {
+        font-size: 0.93em;
+        color: var(--ink);
+        min-width: 44px;
+        white-space: nowrap;
+      }
+      .refSelect button {
+        font-size: 1.3em;
+      }
+      #topic {
+        flex: 1;
+        min-width: 0;
+        background: var(--tint);
+        color: var(--text);
+        border: 1px solid var(--edge);
+        font: inherit;
+        font-weight: 550;
+        min-height: 44px;
+        border-radius: 0.55rem;
+        padding: 0.48em;
+      }
+      #reading {
+        min-width: 0;
+        overflow: auto;
+        padding: 1.65em 1.9em 3em;
+        line-height: 1.55;
+        color: var(--body);
+        overflow-wrap: anywhere;
+        outline-offset: -3px;
+      }
+      #reading :is(p, li) {
+        font: inherit;
+        text-wrap: pretty;
+        margin: 0.42em 0;
+        color: inherit;
+      }
+      #reading :is(h3, h4) {
+        color: var(--text);
+        margin: 0 0 0.62em;
+        line-height: 1.22;
+        text-wrap: balance;
+      }
+      #reading h3 {
+        font-size: 1.5em;
+      }
+      #reading h4 {
+        font-size: 1.1em;
+      }
+      #reading .ref-kicker,
+      #reading .ref-eyebrow,
+      #reading .ref-lbl,
+      .ref-wlbl,
+      .ref-wn,
+      .ref-num,
+      .ref-wt {
+        color: var(--ink);
+        font-weight: 620;
+      }
+      #reading table {
+        width: 100%;
+        table-layout: fixed;
+        text-align: left;
+        border-spacing: 0;
+        border-collapse: collapse;
+        font-size: 0.97em;
+        margin: 1.3em 0;
+      }
+      #reading th,
+      #reading td {
+        vertical-align: top;
+        border: 1px solid var(--edge);
+        padding: 0.65em 0.72em;
+      }
+      #reading th {
+        background: var(--tint);
+        color: var(--text);
+      }
+      #reading a,
+      .ref-kw,
+      .ref-fn,
+      .ref-wg,
+      .ref-good {
+        color: var(--aqua);
+      }
+      #reading pre,
+      .ref-mono,
+      .ref-kbd {
+        font-family: var(--mono);
+        font-size: 0.94em;
+        color: var(--ink);
+      }
+      #reading pre {
+        white-space: pre-wrap;
+        background: var(--sky);
+        padding: 1em;
+        border-radius: 0.6em;
+      }
+      #reading ul {
+        padding-left: 1.2em;
+      }
+      .ref-card,
+      .ref-step,
+      .ref-wrow,
+      .ref-wf-node,
+      .ref-layer,
+      .ref-numbered,
+      .ref-callout {
+        margin: 0.9em 0;
+        border-top: 1px solid var(--edge);
+        padding-top: 0.9em;
+      }
+      .ref-notes {
+        padding: 1em;
+        margin-top: 1.45em;
+        border-left: 3px solid var(--violet);
+        background: var(--tint);
+      }
+      .ref-wlbl,
+      .ref-wn,
+      .ref-chip,
+      .ref-tag,
+      .ref-n,
+      .ref-lx {
+        display: inline-block;
+        margin: 0.2em 0.55em 0.2em 0;
+      }
+      .ref-wnode {
+        padding: 0.4em 0;
+      }
+      .ref-warr,
+      .ref-wchip {
+        display: block;
+        color: var(--violet);
+      }
+      .ref-num {
+        float: left;
+        margin-right: 0.55em;
+      }
+      .ref-warn,
+      .ref-bad,
+      .ref-stop {
+        color: var(--error);
+      }
+      @media (max-width: 720px) {
+        .tools {
+          gap: 0;
+        }
+        #details {
+          font-size: 0.91rem;
+          padding-inline: 0.34rem;
+        }
+        #details svg {
+          display: none;
+        }
+        header:has(#details:not([hidden])) #sample {
+          font-size: clamp(10px, 2.9vw, 12px);
+          letter-spacing: 0;
+        }
+        #reader {
+          width: 100vw;
+        }
+        #reading {
+          padding: 1.1em;
+        }
+        .refHead,
+        .refSelect {
+          padding-inline: 0.75rem;
+          gap: 0.2rem;
+        }
+        #refTitle {
+          font-size: 1.08em;
+        }
+        #reading h3 {
+          font-size: 1.33em;
+        }
+        #reading table:has(thead),
+        #reading table:has(thead) :is(tbody, tr, td) {
+          display: block;
+          width: 100%;
+        }
+        #reading table:has(thead) tr {
+          margin-bottom: 1em;
+        }
+        #reading table:has(thead) td + td {
+          border-top: 0;
+        }
+        #reading table:has(thead) td:before {
+          content: attr(data-column);
+          display: block;
+          color: var(--ink);
+          font-weight: 620;
+        }
+        #reading thead {
+          clip-path: inset(50%);
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+      }
+      @media (min-width: 961px) {
+        body:has(.drill:not([hidden])) {
+          grid-template-rows: 3.65rem 1fr 3.65rem;
+        }
+        .drill {
+          width: min(80rem, 91vw);
+        }
+        .drill .crumb {
+          margin-bottom: 0.65rem;
+        }
+        .drill .caption {
+          max-width: 58rem;
+          margin-top: 1rem;
+          min-height: 4.5em;
+        }
+        .pane {
+          width: 100%;
+          font-size: 1.39rem;
+        }
+        .workspace {
+          min-height: calc(61svh - 3.9rem);
+        }
+        .titlebar {
+          font-size: 1.22rem;
+          padding: 1rem 1.65rem;
+        }
+        .titlebar span {
+          font-size: 1.1rem;
+        }
+        .titlebar small {
+          font-size: 1rem;
+        }
+        .workspace h3 {
+          font-size: 1.87rem;
+        }
+        .workspace aside,
+        .workspace small,
+        .workspace .chip,
+        .tabs,
+        .entry span,
+        .ticket .rowline,
+        .filename,
+        .filepath,
+        .statusbar,
+        .comment,
+        .diffbox > strong {
+          font-size: 1.13rem;
+        }
+        .compare code,
+        .query,
+        .ticket,
+        .line,
+        .shell,
+        .bubble {
+          font-size: 1.3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2.1rem 2.7rem;
+        }
+        .document {
+          gap: 1.15rem;
+        }
+        .entry,
+        .testrow {
+          padding: 1.05rem 1.25rem;
+        }
+        .line {
+          padding: 0.63rem 1rem;
+        }
+        .formbody {
+          width: min(34rem, 80%);
+        }
+        .shell .output {
+          margin-bottom: 1.55rem;
+        }
+        .shell {
+          line-height: 1.77;
+        }
+        .titlebar i {
+          margin-right: 3rem;
+        }
+        .editor .line {
+          gap: 1.5rem;
+        }
+        .pointer b,
+        .comment b {
+          font-size: 1rem;
+        }
+        .kanban {
+          gap: 1.3rem;
+        }
+      }
+      @media (min-width: 961px) and (max-height: 800px) {
+        .drill .caption {
+          min-height: 0;
+          font-size: 1.24rem;
+        }
+        .document {
+          gap: 0.82rem;
+        }
+        .entry,
+        .testrow {
+          padding-block: 0.73rem;
+        }
+        .line {
+          padding-block: 0.4rem;
+        }
+        .shell {
+          line-height: 1.55;
+        }
+        .shell .output {
+          margin-bottom: 1rem;
+        }
+        .workspace {
+          min-height: calc(58svh - 3.9rem);
+        }
+      }
+
+      .viewport {
+        position: relative;
+        width: min(60rem, 100%);
+        isolation: isolate;
+      }
+      @media (min-width: 961px) {
+        .viewport {
+          width: 100%;
+        }
+      }
+      .outgoing {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .bridge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: grid;
+        place-items: start center;
+        padding-top: 4%;
+      }
+      .track {
+        width: 84%;
+        display: grid;
+        align-items: center;
+        grid-template-columns: 1fr 2fr 1fr;
+        gap: 0.65rem;
+        font-size: 1.32rem;
+      }
+      .wire {
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+      }
+      .wire:before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--ink), var(--violet), var(--aqua));
+      }
+      .wire:after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        right: 0;
+        width: 0.55rem;
+        height: 0.55rem;
+        border: solid var(--aqua);
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+      }
+      .wire span {
+        max-width: 80%;
+        color: var(--sky);
+        background: var(--violet);
+        box-shadow: 0 0.5rem 1.6rem var(--shadow);
+        font: 600 1.1rem var(--mono);
+        border-radius: 1.8rem;
+        padding: 0.7em 1.05em;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 720px) {
+        .bridge {
+          padding: 0;
+          align-items: center;
+        }
+        .track {
+          width: 100%;
+          grid-template-columns: 1fr 1.9fr 1fr;
+          gap: 0.1rem;
+          font-size: 0.96rem;
+        }
+        .wire span {
+          font-size: 0.88rem;
+          padding: 0.39em 0.55em;
+        }
+      }
+
+      @media (max-width: 960px) {
+        .titlebar small {
+          font-size: 0.86rem;
+          letter-spacing: 0.015em;
+        }
+        .pointer b {
+          font-size: 0.9rem;
+        }
+        .line > span {
+          font-size: max(12px, 0.93em);
+        }
+        .titlebar span {
+          font-size: 0.9rem;
+        }
+        .workspace small,
+        .chip {
+          font-size: 0.88rem;
+        }
+      }
+      .workspace aside .dot {
+        display: inline-block;
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--aqua), var(--ink));
+        margin-right: 0.5rem;
+      }
+      .document.compact {
+        padding: 1.2rem 2rem;
+        gap: 0.5rem;
+      }
+      .document.compact .entry {
+        padding: 0.6rem 1rem;
+      }
+      .document.compact h3 {
+        font-size: 1.5em;
+      }
+      .drow {
+        display: grid;
+        gap: 0.9rem;
+        align-items: center;
+        padding: 0.5rem 1rem;
+        border-top: 1px solid var(--edge);
+        border-radius: 0.36rem;
+        font-size: max(12px, 0.8em);
+        min-width: 0;
+      }
+      .drow > * {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .drow.head {
+        border-top: 0;
+        padding-block: 0.25rem;
+        color: var(--body);
+        font-size: max(12px, 0.72em);
+      }
+      .drow.target,
+      .drow.picked {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      .drow code {
+        font: inherit;
+        font-family: var(--mono);
+        color: var(--aqua);
+      }
+      .drow.sub {
+        border-top: 1px dashed var(--edge);
+      }
+      .drow small {
+        display: block;
+        color: var(--dim);
+      }
+      .drow.dep {
+        grid-template-columns: 1.15fr 1fr 1.5fr 1.35fr 0.6fr;
+      }
+      .drow.env {
+        grid-template-columns: 2.7fr 1fr 1fr 1.1fr;
+      }
+      .drow.log {
+        grid-template-columns: 0.95fr 0.6fr 1.9fr 1.4fr;
+      }
+      .rowline.filter {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.9rem;
+      }
+      .rowline.filter code {
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      .menu {
+        display: flex;
+        flex-direction: column;
+        margin: 0.3rem 0 0.5rem 34%;
+        width: min(24rem, 62%);
+        border: 1px solid var(--edge);
+        border-radius: 0.55rem;
+        background: var(--sheet);
+        box-shadow: 0 0.6rem 1.6rem var(--shadow);
+        overflow: hidden;
+      }
+      .menu span,
+      .menu b {
+        padding: 0.55rem 1rem;
+      }
+      .menu b {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      @media (max-width: 720px) {
+        .drow.dep {
+          grid-template-columns: 1fr 1.4fr 1.2fr;
+        }
+        .drow.dep > :nth-child(1),
+        .drow.dep > :nth-child(5) {
+          display: none;
+        }
+        .drow.env {
+          grid-template-columns: 2fr 1.3fr 1fr;
+        }
+        .drow.env > :nth-child(4) {
+          display: none;
+        }
+        .drow.log {
+          grid-template-columns: auto 1.9fr 1.5fr;
+        }
+        .drow.log > :nth-child(1) {
+          display: none;
+        }
+        .menu {
+          margin-left: 0;
+          width: 100%;
+        }
+      }
+      @media (max-width: 720px) {
+        #sample,
+        header:has(#details:not([hidden])) #sample,
+        .eyebrow {
+          font-size: 12px;
+        }
+      }
+      .drow .chip {
+        overflow-wrap: normal;
+        white-space: nowrap;
+        justify-self: start;
+      }
+      .drow.head > * {
+        overflow-wrap: normal;
+      }
+      .titlebar small,
+      .titlebar strong {
+        white-space: nowrap;
+      }
+      @media (min-width: 721px) {
+        .wire span {
+          max-width: 96%;
+          font-size: 1rem;
+        }
+      }
+
+    </style>
+  </head>
+  <body>
+    <header>
+      <button id="contents" aria-haspopup="dialog" aria-label="Outline">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h16" /></svg
+        ><span>Outline</span>
+      </button>
+      <span id="sample"></span>
+      <div class="tools">
+        <button id="details" hidden aria-haspopup="dialog" aria-controls="reader">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6c-3-2-7-2-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14" /></svg
+          >Details</button
+        ><button id="theme" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="opening">
+        <div class="hero" aria-hidden="true">
+          <svg viewBox="0 0 1000 240" class="rings">
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="278"
+              ry="30"
+              transform="rotate(-10.00 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.36"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="296"
+              ry="33"
+              transform="rotate(-9.05 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.33"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="314"
+              ry="36"
+              transform="rotate(-8.10 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.30"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="332"
+              ry="39"
+              transform="rotate(-7.15 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.27"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="350"
+              ry="42"
+              transform="rotate(-6.20 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.24"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="368"
+              ry="45"
+              transform="rotate(-5.25 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.21"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="386"
+              ry="48"
+              transform="rotate(-4.30 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.18"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="404"
+              ry="51"
+              transform="rotate(-3.35 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.15"
+            />
+            <circle cx="208" cy="167" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="808" cy="97" r="4" fill="currentColor" opacity=".8" />
+            <circle cx="343" cy="46" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="664" cy="206" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="726" cy="44" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="266" cy="97" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="136" cy="136" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="578" cy="38" r="2" fill="currentColor" opacity=".8" />
+          </svg>
+          <svg class="key" viewBox="0 0 220 210">
+            <defs>
+              <linearGradient id="cap" x1=".08" y1="0" x2=".92" y2="1">
+                <stop stop-color="#f6f5ff" />
+                <stop offset=".48" stop-color="#b2afff" />
+                <stop offset="1" stop-color="#8274f6" />
+              </linearGradient>
+              <linearGradient id="base" x1="0" y1=".4" x2="1" y2=".7">
+                <stop stop-color="#6057bb" />
+                <stop offset=".12" stop-color="#9185ff" />
+                <stop offset=".64" stop-color="#5848be" />
+                <stop offset=".92" stop-color="#887dff" />
+                <stop offset="1" stop-color="#473395" />
+              </linearGradient>
+              <linearGradient id="shine" x1=".2" y1="0" x2=".6" y2="1">
+                <stop stop-color="#fff" />
+                <stop offset="1" stop-color="#d0cdff" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-12 110 105)">
+              <path
+                d="M38 53Q40 29 64 29H156Q180 29 182 53L192 151Q195 184 163 184H57Q25 184 28 151Z"
+                fill="url(#base)"
+                stroke="#9894ff"
+                stroke-width="2"
+              />
+              <rect
+                x="38"
+                y="23"
+                width="144"
+                height="135"
+                rx="29"
+                fill="url(#cap)"
+                stroke="url(#shine)"
+                stroke-width="3"
+              />
+              <rect
+                x="44"
+                y="29"
+                width="132"
+                height="123"
+                rx="24"
+                fill="none"
+                stroke="white"
+                opacity=".45"
+              />
+              <path d="M78 132l46-76h18l-46 76Z" fill="#ded8ff" />
+              <path d="M78 129l46-76h18l-46 76Z" fill="#443793" />
+              <path
+                d="M71 169h78"
+                stroke="#bcbbff"
+                stroke-linecap="round"
+                opacity=".48"
+                stroke-width="2"
+              />
+            </g>
+          </svg>
+        </div>
+        <h1>/vercel-<span>cli</span></h1>
+        <p>The agent verifies deploys by commit SHA, syncs env keys, reads logs and rolls back.</p>
+        <div class="chat">
+          <div id="typed" aria-live="polite"></div>
+          <div class="bar">
+            <span id="example">Example · Claude Code</span
+            ><button id="demo" aria-label="See how it starts">
+              <svg viewBox="0 0 30 30" aria-hidden="true">
+                <circle cx="15" cy="15" r="15" fill="currentColor" />
+                <path
+                  d="M15 22V8m-6 6 6-6 6 6"
+                  stroke="var(--sky)"
+                  stroke-width="2.2"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="logos" role="group" aria-label="Example by harness">
+          <button aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="#d97757">
+              <path
+                d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"
+              />
+            </svg>
+            <span>Claude Code</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <metadata>
+                Codex icon from LobeHub Icons. MIT License Copyright (c) 2023 LobeHub Permission is
+                hereby granted, free of charge, to any person obtaining a copy of this software and
+                associated documentation files (the "Software"), to deal in the Software without
+                restriction, including without limitation the rights to use, copy, modify, merge,
+                publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+                persons to whom the Software is furnished to do so, subject to the following
+                conditions: The above copyright notice and this permission notice shall be included
+                in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS
+                IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+                THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+                NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+                ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+                OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+                OTHER DEALINGS IN THE SOFTWARE.
+              </metadata>
+              <path
+                d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z"
+                fill="#fff"
+              ></path>
+              <path
+                d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z"
+                fill="url(#lobe-icons-codex-_R_0_)"
+              ></path>
+              <defs>
+                <linearGradient
+                  gradientUnits="userSpaceOnUse"
+                  id="lobe-icons-codex-_R_0_"
+                  x1="12"
+                  x2="12"
+                  y1="3"
+                  y2="21"
+                >
+                  <stop stop-color="#B1A7FF"></stop>
+                  <stop offset=".5" stop-color="#7A9DFF"></stop>
+                  <stop offset="1" stop-color="#3941FF"></stop>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span>Codex</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 512 512">
+              <rect width="512" height="512" fill="#131010"></rect>
+              <path d="M320 224V352H192V224H320Z" fill="#5A5858"></path>
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M384 416H128V96H384V416ZM320 160H192V352H320V160Z"
+                fill="white"
+              ></path>
+            </svg>
+            <span>OpenCode</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 560 560" fill="currentColor">
+              <path d="M420 280H280V140H0V0H420V280Z" />
+              <path d="M560 560H420V280H560V560Z" />
+              <path d="M140 560H0V140H140V280H280V420H140V560Z" />
+            </svg>
+            <span>Pi</span>
+          </button>
+        </div>
+      </section>
+      <section hidden class="origin">
+        <div class="eyebrow">Invocation</div>
+        <h2>Who starts <span>the skill?</span></h2>
+        <div class="routes">
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="11" r="7" />
+              <path d="M5 32v-4q0-7 13-7t13 7v4" /></svg
+            >Person
+          </div>
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <path d="M18 12v6M6 25v-7h24v7" />
+              <rect x="13" y="2" width="10" height="10" rx="2" />
+              <rect x="2" y="25" width="8" height="8" rx="2" />
+              <rect x="26" y="25" width="8" height="8" rx="2" /></svg
+            >/sprint-development</div>
+          <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
+            <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
+          </svg>
+          <strong>/vercel-cli</strong>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section hidden class="folder">
+        <div class="eyebrow path">.agents/skills/vercel-cli/</div>
+        <h2>What’s <span>in the folder?</span></h2>
+        <div class="tree">
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >vercel-cli/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
+            >SKILL.md
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >references/<button id="browse" aria-haspopup="dialog">View files ↗</button>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >evals/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M8 3q-3 0-3 3v3q0 3-3 3 3 0 3 3v3q0 3 3 3M16 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3"
+              /></svg
+            >evals.json
+          </div>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section id="stage" hidden></section>
+      <section hidden class="quiz" id="quiz">
+        <div id="quizCrumb"></div>
+        <div id="quizBody">
+          <div class="eyebrow" id="quizTitle"></div>
+          <h2 id="prompt" tabindex="-1"></h2>
+          <div id="choices"></div>
+          <p class="caption" id="why" role="status"></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <button id="back" aria-label="Back">←</button>
+      <div
+        id="meter"
+        role="progressbar"
+        aria-label="Slides"
+        aria-valuemin="1"
+        aria-valuemax="28"
+      ></div>
+      <button id="next">Next <span>→</span></button>
+    </footer>
+    <div id="announce" class="sr" aria-live="polite"></div>
+    <dialog aria-labelledby="toc">
+      <div class="bar">
+        <h3 id="toc">Outline · 28 slides</h3>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <div id="links"></div>
+    </dialog>
+    <dialog id="files" aria-labelledby="filetitle">
+      <div class="bar">
+        <h3 id="filetitle">references/</h3>
+        <button id="dismiss" aria-label="Close">×</button>
+      </div>
+      <p>The agent opens the relevant guide for each step.</p>
+      <ul>
+        <li>deployment-verification.md<span>Wait for READY by commit SHA</span></li>
+        <li>env-vars.md<span>Scopes and key sync</span></li>
+        <li>debugging.md<span>Build and runtime failures</span></li>
+        <li>rollback.md<span>Promote an earlier deploy</span></li>
+        <li>linking.md<span>project.json and repo.json</span></li>
+        <li>gotchas.md<span>Surprising CLI behavior</span></li>
+      </ul>
+    </dialog>
+    <dialog id="reader" aria-labelledby="refTitle" closedby="any">
+      <form method="dialog" class="refHead">
+        <h2 id="refTitle"></h2>
+        <button autofocus>Close ×</button>
+      </form>
+      <div class="refSelect">
+        <button id="beforeRef" aria-label="Previous topic">←</button
+        ><select id="topic" aria-label="Reference topic"></select
+        ><button id="afterRef" aria-label="Next topic">→</button>
+      </div>
+      <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
+    </dialog>
+        <template id="doc1" data-phase="0" data-doc="1" data-label="Overview">
+<p class="ref-kicker">what it is and why it exists</p>
+<h3 class="ref-h2"><span class="ref-mono">vercel</span> verifies deploys and manages env vars</h3>
+<p><span class="ref-mono">vercel</span> is Vercel’s official command-line client. In this boilerplate it verifies deploys and manages env vars for the standard stack: Next.js, Supabase, Vercel and Resend, with branch-based auto-deploys.</p>
+<table><thead><tr><th>Branch</th><th>What it builds</th></tr></thead><tbody><tr><td>Integration branch (<span class="ref-mono">git_strategy.branches.integration</span> in <span class="ref-mono">.agents/project.yaml</span>, for example <span class="ref-mono">staging</span>)</td><td>A Vercel Preview</td></tr><tr><td>Production branch (<span class="ref-mono">git_strategy.branches.production</span>)</td><td>Vercel Production</td></tr><tr><td>Integration branch <span class="ref-mono">null</span>, as under <span class="ref-mono">solo-main</span></td><td>The PR branch’s Preview deployment is the staging surface</td></tr></tbody></table>
+<p>This skill covers what happens around a deploy: confirming it shipped, pushing the right env vars before it ships, reading logs when it breaks and rolling back when it breaks badly. Triggering the deploy (git push, <span class="ref-mono">vercel deploy</span>, first-time <span class="ref-mono">vercel link</span>) belongs to the community skill <span class="ref-mono">/deploy-to-vercel</span>, and this skill points there instead of duplicating it.</p>
+<h4>Misuses that burned past sessions</h4>
+<ol><li><span class="ref-mono">vercel ls | grep</span> cannot tell you whether your deploy is ready. ANSI codes break the regex, and the output mixes new and old deploys of the same branch. The exact-commit answer is <span class="ref-mono">vercel ls -m githubCommitSha=&lt;sha&gt; --format json</span> to find the URL, then <span class="ref-mono">vercel inspect &lt;url&gt; --wait --timeout=10m</span> to block until a final state.</li><li><span class="ref-mono">vercel deploy</span> blocks by default and <span class="ref-mono">vercel inspect</span> does not, which is backwards from intuition. The compact rules fix the flags, and <span class="ref-mono">references/gotchas.md</span> has the reasoning.</li><li>Env scopes are spelled differently in the CLI (<span class="ref-mono">production</span>, <span class="ref-mono">preview</span>, <span class="ref-mono">development</span>) and in the dashboard (“Production”, “Preview”, “Development”). The CLI spelling is the one to script.</li></ol>
+<h4>Which reference to load</h4>
+<table><thead><tr><th>If the task is to</th><th>Load</th></tr></thead><tbody><tr><td>Wait for a deploy to be READY, poll by commit SHA, stream build logs while waiting</td><td><span class="ref-mono">references/deployment-verification.md</span></td></tr><tr><td>Push env vars to Vercel, pull them back, manage Preview vs Production scopes, sync <span class="ref-mono">.env.example</span> keys</td><td><span class="ref-mono">references/env-vars.md</span></td></tr><tr><td>Debug a build failure or runtime error: logs, common Next.js + Supabase pitfalls</td><td><span class="ref-mono">references/debugging.md</span></td></tr><tr><td>Roll back a bad production deploy or promote a prior preview</td><td><span class="ref-mono">references/rollback.md</span></td></tr><tr><td>Understand <span class="ref-mono">.vercel/project.json</span> vs <span class="ref-mono">.vercel/repo.json</span>, link a new directory</td><td><span class="ref-mono">references/linking.md</span></td></tr><tr><td>Diagnose surprising CLI behaviour: UPPERCASE status, ANSI in <span class="ref-mono">ls</span>, scope spellings, blocking defaults</td><td><span class="ref-mono">references/gotchas.md</span></td></tr><tr><td>Choose a deploy method or do a first-time link</td><td><span class="ref-mono">/deploy-to-vercel</span> (community)</td></tr><tr><td>Drive the per-story deploy stages</td><td><span class="ref-mono">/sprint-development</span> Stages 4 and 5</td></tr></tbody></table>
+<div class="ref-notes">Frontmatter: <span class="ref-mono">compatibility: [claude-code, codex, opencode, pi]</span> and <span class="ref-mono">allowed-tools: Bash(vercel:*)</span>. The compact rules live in the frontmatter and are the working rules for every session.</div>
+    </template>
+    <template id="doc2" data-phase="0" data-doc="2" data-label="Compact rules">
+<p class="ref-kicker">the working rules for every session</p>
+<h3 class="ref-h2">The compact rules, one by one</h3>
+<ol><li>Use <span class="ref-mono">--no-wait</span> on <span class="ref-mono">vercel deploy</span> and <span class="ref-mono">--wait</span> on <span class="ref-mono">vercel inspect</span>, never the other way round. Inverted, you either block for 10 minutes on a URL you needed at once, or you smoke-test a deployment that has not finished.</li><li>Find your own deploy with <span class="ref-mono">vercel ls -m githubCommitSha=&lt;sha&gt; --format json</span> and <span class="ref-mono">jq</span>. It needs no grep and no parsing, and it cannot race a sibling branch.</li><li>Status filter values are UPPERCASE. <span class="ref-mono">vercel ls --status READY</span> works; <span class="ref-mono">--status ready</span> returns an empty list with no error.</li><li><span class="ref-mono">vercel env pull</span> writes <span class="ref-mono">.env.local</span> by default. That file is gitignored, so keep it out of every commit. To write a different file, pass the name as a positional argument.</li><li>Pass <span class="ref-mono">--format json</span> to <span class="ref-mono">ls</span>, <span class="ref-mono">env ls</span> and <span class="ref-mono">teams ls</span>. The human tables carry ANSI colour and lose columns at narrow widths.</li><li>Pass <span class="ref-mono">--no-wait</span> to <span class="ref-mono">vercel deploy</span> in scripts, capture the URL, then poll with <span class="ref-mono">vercel inspect --wait</span> as a separate step.</li><li>Verify with <span class="ref-mono">vercel inspect &lt;url&gt; --wait --timeout=10m</span>. Without <span class="ref-mono">--wait</span> it returns the state at call time, usually <span class="ref-mono">BUILDING</span>, which tells you nothing.</li><li>On an account with more than one team (<span class="ref-mono">vercel teams ls</span>), pass <span class="ref-mono">--scope &lt;team-slug&gt;</span> on every mutating command, or the operation hits the wrong team’s project or fails with a confusing 404. A linked project resolves the team from <span class="ref-mono">orgId</span> in <span class="ref-mono">.vercel/project.json</span> or <span class="ref-mono">.vercel/repo.json</span>, so <span class="ref-mono">--scope</span> can then be omitted.</li><li>Do not grep <span class="ref-mono">vercel ls</span> output for URLs. ANSI codes break the regex; use the metadata filter, <span class="ref-mono">--format json</span> and <span class="ref-mono">jq</span>.</li><li>Treat a non-zero exit from <span class="ref-mono">vercel inspect --wait</span> as a real failure (only <span class="ref-mono">READY</span> exits 0), and surface it.</li><li>Pin the CLI version in CI (in <span class="ref-mono">package.json</span> devDependencies or the workflow). Majors have changed flag shapes, for example <span class="ref-mono">--confirm</span> to <span class="ref-mono">--yes</span>.</li></ol>
+<div class="ref-notes">One more rule sits beside them: a production deploy, a rollback and any env write or removal on the <span class="ref-mono">production</span> scope are outward actions. Run them when a person asked for them or the delegating brief covers them; otherwise do the reads, stop and report.</div>
+    </template>
+    <template id="doc20" data-phase="0" data-doc="20" data-label="Commands and install">
+<p class="ref-kicker">command structure and setup</p>
+<h3 class="ref-h2">One CLI, one command table</h3>
+<pre>vercel &lt;command&gt; [&lt;subcommand&gt;] [flags]</pre>
+<table><thead><tr><th>Command</th><th>Purpose</th></tr></thead><tbody><tr><td><span class="ref-mono">vercel</span> (no args)</td><td>Deploy CWD as a preview (interactive). Prefer <span class="ref-mono">vercel deploy --no-wait</span> in scripts.</td></tr><tr><td><span class="ref-mono">vercel deploy</span></td><td>Explicit deploy. Add <span class="ref-mono">--prod</span> for production, <span class="ref-mono">--no-wait</span> to return the URL immediately.</td></tr><tr><td><span class="ref-mono">vercel inspect &lt;url&gt;</span></td><td>Probe a deployment’s state. Add <span class="ref-mono">--wait</span> to block until a final state, <span class="ref-mono">--logs</span> to stream build output, <span class="ref-mono">--timeout</span>.</td></tr><tr><td><span class="ref-mono">vercel ls</span></td><td>List deployments. Add <span class="ref-mono">-m &lt;key&gt;=&lt;value&gt;</span> to filter by deployment metadata (for example <span class="ref-mono">githubCommitSha</span>).</td></tr><tr><td><span class="ref-mono">vercel logs &lt;url&gt;</span></td><td>Stream runtime function logs from a deployment.</td></tr><tr><td><span class="ref-mono">vercel env &lt;add|ls|pull|rm&gt;</span></td><td>Manage env vars per environment (production / preview / development).</td></tr><tr><td><span class="ref-mono">vercel link</span></td><td>Bind the CWD to a Vercel project. Creates <span class="ref-mono">.vercel/project.json</span> (single) or <span class="ref-mono">.vercel/repo.json</span> (with <span class="ref-mono">--repo</span>).</td></tr><tr><td><span class="ref-mono">vercel rollback &lt;url&gt;</span></td><td>Promote a previous deployment to production.</td></tr><tr><td><span class="ref-mono">vercel whoami</span></td><td>Print the authenticated user or team. The only safe state probe in an unlinked directory.</td></tr><tr><td><span class="ref-mono">vercel teams ls --format json</span></td><td>List the teams the user belongs to. Use the slug as <span class="ref-mono">--scope &lt;slug&gt;</span> on later commands.</td></tr></tbody></table>
+<p>Every command supports <span class="ref-mono">--help</span>; use it when unsure:</p>
+<pre>vercel --help
+vercel deploy --help
+vercel inspect --help
+vercel env --help</pre>
+<h4>Installation (reference only)</h4>
+<pre># Global install (recommended)
+npm i -g vercel
+# or via pnpm / bun
+bun add -g vercel
+
+# One-time auth (opens browser)
+vercel login
+
+# Verify
+vercel whoami
+vercel --version</pre>
+<ul><li>Official guide: https://vercel.com/docs/cli</li><li>Auth token for CI (non-interactive): <span class="ref-mono">vercel login --token</span>, then export <span class="ref-mono">VERCEL_TOKEN</span> in the CI env.</li><li>First-time project setup (linking this directory to a Vercel project) belongs to <span class="ref-mono">/deploy-to-vercel</span>.</li></ul>
+    </template>
+    <template id="doc3" data-phase="0" data-doc="3" data-label="Identity and link">
+<p class="ref-kicker">probe first, change nothing</p>
+<h3 class="ref-h2"><span class="ref-mono">whoami</span>, teams and the <span class="ref-mono">.vercel/</span> link</h3>
+<pre>vercel whoami         # prints "you@example.com" or fails with exit 1
+vercel teams ls --format json   # list teams; pick a slug for --scope</pre>
+<p><span class="ref-mono">whoami</span> is the only <span class="ref-mono">vercel</span> subcommand that is side-effect free in an unlinked directory. <span class="ref-mono">vercel ls</span>, <span class="ref-mono">vercel project inspect</span> and <span class="ref-mono">vercel link</span> prompt interactively there (or, with <span class="ref-mono">--yes</span>, link the directory as a side effect), so they are the wrong way to detect state. <span class="ref-mono">vercel whoami</span> and <span class="ref-mono">vercel teams ls</span> work without <span class="ref-mono">--scope</span> whatever the link state.</p>
+<h4>Detecting the link</h4>
+<pre># Either of these means "linked"
+cat .vercel/project.json 2&gt;/dev/null    # single-project link
+cat .vercel/repo.json    2&gt;/dev/null    # repo-mode link (monorepo)
+
+# Or as a check
+if [ -f .vercel/project.json ] || [ -f .vercel/repo.json ]; then
+  echo "linked"
+else
+  echo "unlinked"
+fi</pre>
+<table><thead><tr><th>File</th><th>Created by</th><th>Shape</th><th>When you see it</th></tr></thead><tbody><tr><td><span class="ref-mono">.vercel/project.json</span></td><td><span class="ref-mono">vercel link</span></td><td><span class="ref-mono">{ "projectId": "...", "orgId": "..." }</span></td><td>Single-project link (one app per repo)</td></tr><tr><td><span class="ref-mono">.vercel/repo.json</span></td><td><span class="ref-mono">vercel link --repo</span></td><td><span class="ref-mono">{ "orgId": "...", "remoteName": "...", "projects": [{ "directory": "...", "id": "..."}] }</span></td><td>Monorepo link (many apps per repo)</td></tr></tbody></table>
+<p>Both <span class="ref-mono">.gitignore</span> files exclude <span class="ref-mono">.vercel/</span>: they are per-developer-machine artifacts and never travel through version control. With neither file the project is unlinked, and <span class="ref-mono">/deploy-to-vercel</span> owns the link flow.</p>
+<h4>Linking commands (for reference)</h4>
+<pre>vercel link --yes                       # single project, non-interactive
+vercel link --repo --scope &lt;team-slug&gt;  # monorepo; later run vercel from the app subdirectory
+vercel link --scope &lt;team-slug&gt; --yes   # pick the team on a multi-team account
+
+# Re-link or switch projects: the rm -rf is deliberate
+rm -rf .vercel
+vercel link --yes</pre>
+<ul><li>Without <span class="ref-mono">--yes</span>, <span class="ref-mono">vercel link</span> prompts for scope, project and name. In scripts always pass <span class="ref-mono">--yes</span>, or the script looks frozen.</li><li><span class="ref-mono">rm -rf .vercel</span> deletes only the local pointer and nothing on Vercel’s side. <span class="ref-mono">vercel link</span> refuses to overwrite an existing link.</li><li>If <span class="ref-mono">vercel teams ls --format json</span> shows more than one team, every mutating command needs <span class="ref-mono">--scope &lt;team-slug&gt;</span>. A linked project resolves the team from <span class="ref-mono">orgId</span>, so later <span class="ref-mono">deploy</span>, <span class="ref-mono">env</span> and <span class="ref-mono">inspect</span> calls can omit it.</li><li>First-time link decisions (which project, which team, which deploy method) belong to <span class="ref-mono">/deploy-to-vercel</span>.</li></ul>
+    </template>
+    <template id="doc4" data-phase="0" data-doc="4" data-label="Who approves what">
+<p class="ref-kicker">reads are free, outward actions need a yes</p>
+<h3 class="ref-h2">Three actors, one rule</h3>
+<p>Reads are always safe: <span class="ref-mono">ls</span>, <span class="ref-mono">inspect</span>, <span class="ref-mono">logs</span>, <span class="ref-mono">env ls</span>, <span class="ref-mono">env pull</span>, <span class="ref-mono">whoami</span>, <span class="ref-mono">teams ls</span>. The outward actions are <span class="ref-mono">vercel deploy --prod</span>, <span class="ref-mono">vercel rollback</span>, and <span class="ref-mono">vercel env add</span> or <span class="ref-mono">rm</span> on the <span class="ref-mono">production</span> scope. <span class="ref-mono">vercel link</span> and <span class="ref-mono">env add</span> on <span class="ref-mono">preview</span> change state too but are reversible.</p>
+<table><thead><tr><th>Who is running</th><th>What happens before an outward action</th></tr></thead><tbody><tr><td>A person is present</td><td>Ask before an outward action, as usual.</td></tr><tr><td>A supervised worker</td><td>The conductor holds the gate. Report the intended command and wait for its answer.</td></tr><tr><td>A routine with nobody</td><td>The delegating brief is the approval when it names the action. Without that, do the reads (verify, diff, logs), stop before the outward action, and report what you would run.</td></tr></tbody></table>
+<pre>vercel deploy --prod --no-wait     # ships to production immediately
+vercel deploy --prod -y --no-wait  # explicit confirm: same effect, no extra prompt</pre>
+<p>Vercel shows no “are you sure?” prompt for <span class="ref-mono">--prod</span>, and there is no <span class="ref-mono">--dry-run</span>. That makes a production deploy an outward action: run it only when a person asked for it or the delegating brief names it. In CI, gate production deploys behind a manual approval step; GitHub Actions environment protection rules are the standard pattern.</p>
+<div class="ref-notes"><span class="ref-mono">agentic-dev-core/references/decision-protocol.md</span> sets who decides what.</div>
+    </template>
+    <template id="doc5" data-phase="1" data-doc="5" data-label="Scopes">
+<p class="ref-kicker">one vocabulary for scripts</p>
+<h3 class="ref-h2">Three scopes, two spellings</h3>
+<table><thead><tr><th>CLI flag value</th><th>Dashboard label</th><th>Used for</th></tr></thead><tbody><tr><td><span class="ref-mono">production</span></td><td>Production</td><td>The production branch (<span class="ref-mono">git_strategy.branches.production</span>)</td></tr><tr><td><span class="ref-mono">preview</span></td><td>Preview</td><td>Every other branch: feature branches, the integration branch, hotfixes</td></tr><tr><td><span class="ref-mono">development</span></td><td>Development</td><td>Local <span class="ref-mono">vercel dev</span> and <span class="ref-mono">vercel env pull</span> to <span class="ref-mono">.env.local</span></td></tr></tbody></table>
+<pre>vercel env add KEY preview production    # works (CLI form)
+vercel env add KEY Preview Production    # error: "Invalid environment"</pre>
+<p>Use the lowercase CLI form in scripts. Dashboard labels are display-only.</p>
+    </template>
+    <template id="doc6" data-phase="1" data-doc="6" data-label="Key set">
+<p class="ref-kicker"><span class="ref-mono">.env.example</span> is the source of truth</p>
+<h3 class="ref-h2">Which keys the boilerplate needs on Vercel</h3>
+<p>Every app-runtime key <span class="ref-mono">.env.example</span> declares must exist in both <span class="ref-mono">production</span> and <span class="ref-mono">preview</span> before a deploy can run. The table is a snapshot to read alongside it. A key in <span class="ref-mono">.env.example</span> that the table does not name follows the row of its family.</p>
+<table><thead><tr><th>Key</th><th>Scope</th><th>Source / notes</th></tr></thead><tbody><tr><td><span class="ref-mono">NEXT_PUBLIC_APP_URL</span></td><td>production + preview</td><td>Production: custom domain. Preview: leave blank (Vercel injects <span class="ref-mono">VERCEL_URL</span>) or use <span class="ref-mono">https://${VERCEL_URL}</span>. Local: <span class="ref-mono">http://localhost:3000</span>.</td></tr><tr><td><span class="ref-mono">NEXT_PUBLIC_SUPABASE_URL</span></td><td>production + preview</td><td>Different Supabase project per env (staging vs prod). Browser-exposed.</td></tr><tr><td><span class="ref-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</span></td><td>production + preview</td><td>Browser-exposed. Legacy anon key.</td></tr><tr><td><span class="ref-mono">SUPABASE_URL</span></td><td>production + preview</td><td>Server-side mirror of <span class="ref-mono">NEXT_PUBLIC_SUPABASE_URL</span>. Some Supabase libs require both spellings.</td></tr><tr><td><span class="ref-mono">SUPABASE_ANON_KEY</span></td><td>production + preview</td><td>Server-side mirror of the public anon key.</td></tr><tr><td><span class="ref-mono">SUPABASE_PUBLISHABLE_KEY</span></td><td>production + preview</td><td>New-style publishable key. Browser-safe.</td></tr><tr><td><span class="ref-mono">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</span></td><td>production + preview</td><td>Browser-side copy of the publishable key, read by the Supabase browser client. The integration does not provision it: set it by hand.</td></tr><tr><td><span class="ref-mono">SUPABASE_SECRET_KEY</span></td><td>production + preview</td><td>New-style secret. Server-only, never <span class="ref-mono">NEXT_PUBLIC_</span>.</td></tr><tr><td><span class="ref-mono">SUPABASE_SERVICE_ROLE_KEY</span></td><td>production + preview</td><td>Legacy service-role key. Server-only. Bypasses RLS, so guard it.</td></tr><tr><td><span class="ref-mono">SUPABASE_JWT_SECRET</span></td><td>production + preview</td><td>Used to verify and sign custom JWTs.</td></tr><tr><td><span class="ref-mono">POSTGRES_HOST</span></td><td>production + preview</td><td><span class="ref-mono">db.&lt;project-ref&gt;.supabase.co</span></td></tr><tr><td><span class="ref-mono">POSTGRES_USER</span></td><td>production + preview</td><td>Usually <span class="ref-mono">postgres</span></td></tr><tr><td><span class="ref-mono">POSTGRES_PASSWORD</span></td><td>production + preview</td><td>Supabase DB password</td></tr><tr><td><span class="ref-mono">POSTGRES_DATABASE</span></td><td>production + preview</td><td>Usually <span class="ref-mono">postgres</span></td></tr><tr><td><span class="ref-mono">POSTGRES_URL</span></td><td>production + preview</td><td>Pooled URL (port 6543)</td></tr><tr><td><span class="ref-mono">POSTGRES_URL_NON_POOLING</span></td><td>production + preview</td><td>Direct URL (port 5432)</td></tr><tr><td><span class="ref-mono">POSTGRES_PRISMA_URL</span></td><td>production + preview</td><td>Pooled + <span class="ref-mono">pgbouncer=true</span>. Required if using Prisma.</td></tr><tr><td><span class="ref-mono">TAVILY_API_KEY</span></td><td>production + preview (optional)</td><td>Only if app code calls Tavily at runtime. Devtime MCP-only usage does not need it in Vercel.</td></tr><tr><td><span class="ref-mono">ATLASSIAN_*</span>, <span class="ref-mono">N8N_*</span></td><td>(skip)</td><td>Devtime and agent-side only. Do not push these to Vercel scopes unless app code reads them at runtime.</td></tr><tr><td><span class="ref-mono">SUPABASE_ACCESS_TOKEN</span></td><td>(skip)</td><td>Supabase MCP admin-scope PAT, devtime only.</td></tr></tbody></table>
+<div class="ref-notes">Shortcut: the first-party Vercel + Supabase integration injects every <span class="ref-mono">SUPABASE_*</span>, <span class="ref-mono">NEXT_PUBLIC_SUPABASE_*</span> and <span class="ref-mono">POSTGRES_*</span> var into both scopes at once (see the “Copy Snippet” tip in <span class="ref-mono">.env.example</span>). Once the integration is wired, <span class="ref-mono">vercel env pull</span> is the source of truth and your local <span class="ref-mono">.env</span> mirrors Vercel, not the other way round.</div>
+    </template>
+    <template id="doc7" data-phase="1" data-doc="7" data-label="Read, write, remove">
+<p class="ref-kicker">the single-key commands</p>
+<h3 class="ref-h2">Read what Vercel has, then change it</h3>
+<pre># Pull preview-scope vars into .env.local (gitignored)
+vercel env pull .env.local --environment=preview
+
+# List names only (without secret values): useful for diffing against .env.example
+vercel env ls preview
+vercel env ls preview --format json | jq -r '.envs[].key' | sort</pre>
+<pre># Interactive: prompts for the value
+vercel env add NEXT_PUBLIC_APP_URL preview
+
+# Non-interactive: pipe the value via stdin
+echo "https://staging.example.com" | vercel env add NEXT_PUBLIC_APP_URL preview
+
+# Multi-environment in one call
+vercel env add NEXT_PUBLIC_APP_URL preview production
+
+# Remove
+vercel env rm NEXT_PUBLIC_APP_URL preview
+vercel env rm NEXT_PUBLIC_APP_URL preview production    # multiple scopes</pre>
+<h4><span class="ref-mono">env pull</span> writes <span class="ref-mono">.env.local</span> by default</h4>
+<pre>vercel env pull                            # writes ./.env.local
+vercel env pull .env.preview               # writes ./.env.preview (explicit)</pre>
+<p><span class="ref-mono">.env.local</span> is in <span class="ref-mono">.gitignore</span> by Next.js convention, and the boilerplate’s <span class="ref-mono">.gitignore</span> keeps it there, so it must never be committed. Override the filename when you want a per-environment local mirror (<span class="ref-mono">.env.preview</span> for staging, <span class="ref-mono">.env.production</span> for prod).</p>
+<h4><span class="ref-mono">vercel pull</span> and <span class="ref-mono">vercel env pull</span> are different</h4>
+<pre>vercel pull                # downloads .vercel/.env.* files (project settings + env)
+vercel env pull            # only env vars to .env.local</pre>
+<p><span class="ref-mono">vercel pull</span> is broader: it also writes <span class="ref-mono">.vercel/output</span> config. Use <span class="ref-mono">vercel env pull</span> when you only want the env values.</p>
+    </template>
+    <template id="doc8" data-phase="1" data-doc="8" data-label="Bulk push">
+<p class="ref-kicker">diff first, push second</p>
+<h3 class="ref-h2">Sync <span class="ref-mono">.env.example</span> keys to Preview without printing a value</h3>
+<pre># Pre-flight: confirm you are targeting the right project + team
+vercel whoami
+cat .vercel/project.json 2&gt;/dev/null || cat .vercel/repo.json 2&gt;/dev/null
+
+# Diff documented keys against current Vercel preview keys (NAMES only:
+# `.env.example` lists them; `.env` itself is never opened, Critical Rule #1)
+LOCAL_KEYS=$(grep -oE '^[A-Z_][A-Z0-9_]+' .env.example | grep -vE '^(ATLASSIAN_|N8N_|SUPABASE_ACCESS_TOKEN$)' | sort -u)   # devtime credentials stay off Vercel (Hard rules)
+REMOTE_KEYS=$(vercel env ls preview --format json | jq -r '.envs[].key' | sort -u)
+comm -23 &lt;(echo "$LOCAL_KEYS") &lt;(echo "$REMOTE_KEYS")    # documented, not in Vercel
+
+# Push each missing key (review the list FIRST, never blind-push). varlock
+# reads .env inside a subprocess; `${!1}` expands the value by NAME and
+# pipes it to Vercel, so it never reaches the terminal or the transcript.
+for KEY in $(comm -23 &lt;(echo "$LOCAL_KEYS") &lt;(echo "$REMOTE_KEYS")); do
+  bunx varlock run -- bash -c 'v="${!1}"; [ -n "$v" ] || { echo "skip $1 (empty in .env)"; exit 0; }; printf "%s" "$v" | vercel env add "$1" preview' _ "$KEY"
+done</pre>
+<div class="ref-notes">Diff before you bulk-push. A blind push overwrites Vercel values that were different on purpose, such as the staging Supabase URL against the local one.</div>
+<h4>Triggering a redeploy after env changes</h4>
+<p>Env changes do not redeploy by themselves. To pick up new values, do one of these:</p>
+<ul><li>Push a no-op commit to the relevant branch.</li><li>Run <span class="ref-mono">vercel deploy --no-wait</span> from the linked directory.</li><li>Use the dashboard: Deployments, “Redeploy” on the latest entry, with “Use existing Build Cache” unchecked when the vars are read at build time (most <span class="ref-mono">NEXT_PUBLIC_*</span> cases).</li></ul>
+<h4>Build cache can mask env-var changes</h4>
+<p>After changing <span class="ref-mono">NEXT_PUBLIC_*</span> env vars and redeploying, the build cache may serve the old bundled values. Force a fresh build:</p>
+<pre>vercel deploy --no-wait --force        # rebuild, ignore cache</pre>
+    </template>
+    <template id="doc9" data-phase="1" data-doc="9" data-label="Hard rules">
+<p class="ref-kicker">what the env work never does</p>
+<h3 class="ref-h2">Hard rules for env keys</h3>
+<ul><li>Keep <span class="ref-mono">.env.local</span> out of every commit. <span class="ref-mono">vercel env pull</span> produces it and <span class="ref-mono">.gitignore</span> excludes it for a reason.</li><li>Never open <span class="ref-mono">.env</span> or <span class="ref-mono">.env.local</span>, and never print a value to diff or push it (Critical Rule #1). Diff names, and move values through the loader subprocess (<span class="ref-mono">agentic-dev-core/references/secret-hygiene.md</span>).</li><li>Keep service-role and secret keys out of <span class="ref-mono">NEXT_PUBLIC_*</span> names, because anything <span class="ref-mono">NEXT_PUBLIC_</span> is bundled into the browser JS. The boilerplate’s <span class="ref-mono">NEXT_PUBLIC_SUPABASE_*</span> keys are deliberately the public publishable (or legacy anon) key only.</li><li>Keep <span class="ref-mono">ATLASSIAN_*</span>, <span class="ref-mono">N8N_*</span> and <span class="ref-mono">SUPABASE_ACCESS_TOKEN</span> out of Vercel scopes unless runtime app code reads them. They are devtime and agent-side credentials with no business in production runtime env.</li><li>Re-run <span class="ref-mono">vercel whoami</span> and check the <span class="ref-mono">orgId</span> in <span class="ref-mono">.vercel/project.json</span> before a bulk push. Pushing to the wrong team’s project is the most common mistake.</li><li>Treat <span class="ref-mono">vercel env add</span> and <span class="ref-mono">vercel env rm</span> on <span class="ref-mono">production</span> as outward actions: run them when a person asked or the delegating brief covers them. A routine with neither does the diff, lists the missing keys and stops.</li></ul>
+    </template>
+    <template id="doc10" data-phase="2" data-doc="10" data-label="Poll by SHA">
+<p class="ref-kicker">“I just pushed; is my deploy live yet?”</p>
+<h3 class="ref-h2">The core script</h3>
+<pre># Find the deploy that corresponds to YOUR commit, then block until it terminates
+SHA=$(git rev-parse HEAD)
+URL=""
+for i in $(seq 1 12); do
+  URL=$(vercel ls -m githubCommitSha="$SHA" --format json 2&gt;/dev/null \
+        | jq -r '.deployments[0].url // empty' \
+        | sed 's|^|https://|')
+  [ -n "$URL" ] &amp;&amp; break
+  sleep 5
+done
+[ -z "$URL" ] &amp;&amp; { echo "no deployment found for $SHA after 60s"; exit 1; }
+vercel inspect "$URL" --wait --timeout=10m   # exit 0 = READY, non-zero = ERROR / CANCELED / TIMEOUT</pre>
+<h4>Why it has this shape</h4>
+<ul><li><span class="ref-mono">-m githubCommitSha=&lt;sha&gt;</span> is the only filter that identifies this commit’s deploy. Branch filters mix old and new deploys, and URL parsing is fragile.</li><li><span class="ref-mono">--format json</span> with <span class="ref-mono">jq</span> sidesteps ANSI colour codes and the column truncation of the human table.</li><li>The outer loop exists because Vercel takes 5 to 15 seconds after a push to register the deployment in <span class="ref-mono">vercel ls</span>. Without it the first call returns an empty array and the script aborts.</li><li><span class="ref-mono">vercel inspect --wait</span> blocks until a final state. Without <span class="ref-mono">--wait</span> it returns the state at call time, usually <span class="ref-mono">BUILDING</span>, which tells you nothing.</li><li><span class="ref-mono">--timeout=10m</span> covers Next.js + Supabase builds that occasionally pass 5 minutes on a cold cache.</li></ul>
+<p>Wait for the deploy of the current commit after the merge into the integration branch (<span class="ref-mono">&lt;integration&gt;</span> is <span class="ref-mono">git_strategy.branches.integration</span>; when <span class="ref-mono">null</span>, the PR branch) or into the production branch. The same poll and inspect apply, followed by a smoke test.</p>
+    </template>
+    <template id="doc11" data-phase="2" data-doc="11" data-label="Wait and smoke test">
+<p class="ref-kicker">block, then check the answer</p>
+<h3 class="ref-h2"><span class="ref-mono">deploy</span> blocks, <span class="ref-mono">inspect</span> does not</h3>
+<pre>vercel deploy           # blocks until build finishes: minutes
+vercel inspect &lt;url&gt;    # returns IMMEDIATELY with current state, often "BUILDING"
+
+vercel deploy --no-wait           # returns URL immediately
+vercel inspect &lt;url&gt; --wait       # blocks until READY / ERROR / CANCELED</pre>
+<p>Use <span class="ref-mono">--no-wait</span> on deploy and <span class="ref-mono">--wait</span> on inspect. The other pairing gives you a 10-minute block when you needed the URL, or a smoke test against a build that has not finished.</p>
+<h4>Stream the build log while waiting</h4>
+<pre>vercel inspect "$URL" --wait --logs --timeout=10m</pre>
+<ul><li>You expect the build to fail and want the error at once, not after a 10-minute block.</li><li>You are debugging slow build phases (cache misses, rebuilding <span class="ref-mono">node_modules</span>, OpenAPI codegen).</li><li>If the build succeeds the exit code is still 0 and the URL is ready to smoke-test.</li></ul>
+<h4>Smoke test once READY</h4>
+<pre># Replace the URL with the one returned above
+curl -sSf -o /dev/null -w "HTTP %{http_code}\n" "$URL"
+# Or the app's health endpoint, if it has one
+curl -sSf "$URL/api/health" | jq</pre>
+<p>A <span class="ref-mono">READY</span> deploy that returns 5xx on every route usually lacks an env var on that Vercel scope.</p>
+<h4>Exit code semantics (for CI)</h4>
+<table><thead><tr><th><span class="ref-mono">vercel inspect --wait</span> exit code</th><th>Meaning</th><th>CI action</th></tr></thead><tbody><tr><td>0</td><td>READY</td><td>Proceed to smoke test, promote or notify</td></tr><tr><td>non-zero</td><td>ERROR / CANCELED / TIMEOUT</td><td>Fail the pipeline; capture <span class="ref-mono">vercel inspect "$URL" --logs</span> in the artifact</td></tr></tbody></table>
+    </template>
+    <template id="doc12" data-phase="2" data-doc="12" data-label="Status values and ls">
+<p class="ref-kicker">exact spellings, JSON only</p>
+<h3 class="ref-h2">UPPERCASE status, JSON output, never grep</h3>
+<pre>READY         built and serving traffic
+BUILDING      in progress
+INITIALIZING  queued, about to start
+QUEUED        waiting for a free builder
+ERROR         build or runtime startup failed
+CANCELED      superseded by a newer commit OR manually canceled</pre>
+<pre># What is currently building on this branch? (&lt;branch&gt; from git_strategy.branches, never a literal)
+vercel ls -m githubCommitBranch=&lt;branch&gt; --status BUILDING --format json
+
+# Last 5 production deploys that errored
+vercel ls --prod --status ERROR --format json | jq '.deployments[:5]'
+
+vercel ls --status READY      # works
+vercel ls --status ready      # returns empty, no error</pre>
+<p>Lowercase variants (<span class="ref-mono">ready</span>, <span class="ref-mono">building</span>) return an empty list with no error, which is easy to mistake for “no matching deploys”.</p>
+<h4>ANSI codes break <span class="ref-mono">vercel ls | grep</span></h4>
+<pre># Wrong
+vercel ls | grep -oE "https://[^ ]+" | head -1
+
+# Right
+vercel ls --format json | jq -r '.deployments[0].url' | sed 's|^|https://|'</pre>
+<ul><li>ANSI colour codes wrap URLs in escape sequences, so the regex misses the URL or captures <span class="ref-mono">\x1b[...]</span> prefixes and suffixes that are not valid URLs.</li><li>Old and new deploys collide. With no metadata filter, the top entry may be yesterday’s preview of a sibling branch.</li><li>The fix is <span class="ref-mono">--format json</span> on <span class="ref-mono">ls</span>, <span class="ref-mono">env ls</span>, <span class="ref-mono">teams ls</span> and <span class="ref-mono">projects ls</span>, parsed with <span class="ref-mono">jq</span>.</li></ul>
+    </template>
+    <template id="doc13" data-phase="2" data-doc="13" data-label="When no URL appears">
+<p class="ref-kicker">an empty result is a question, not an answer</p>
+<h3 class="ref-h2">The poll ended with <span class="ref-mono">URL=""</span></h3>
+<p><span class="ref-mono">vercel ls</span> is eventually consistent: after a git push the deploy takes 5 to 15 seconds to register. An empty first result means you queried too early, not that the deploy failed. If the 60-second poll loop still ends empty:</p>
+<ol><li>The Vercel webhook did not fire. Check the delivery list under GitHub Settings, Webhooks, and re-deliver if it shows a 4xx or 5xx.</li><li>The Vercel project has the wrong production branch. If <span class="ref-mono">staging</span> is set as the production branch in Vercel, a push to it builds a production deploy instead of a preview.</li><li>The Vercel project is not linked to the repo. Check that <span class="ref-mono">.vercel/project.json</span> or <span class="ref-mono">.vercel/repo.json</span> exists; if not, defer to <span class="ref-mono">/deploy-to-vercel</span>.</li></ol>
+<div class="ref-notes">The agent reports which of the three it could check from the CLI and which needs a person in GitHub or the Vercel dashboard. Verification stays unproven until a URL exists.</div>
+    </template>
+    <template id="doc14" data-phase="3" data-doc="14" data-label="Triage">
+<p class="ref-kicker">build or runtime?</p>
+<h3 class="ref-h2">Read the state first</h3>
+<pre>vercel inspect "$URL"</pre>
+<table><thead><tr><th>State</th><th>Layer</th><th>Next step</th></tr></thead><tbody><tr><td>ERROR</td><td>Build or runtime start</td><td><span class="ref-mono">vercel inspect "$URL" --logs</span> for the build log</td></tr><tr><td>READY</td><td>Deployed, but broken</td><td><span class="ref-mono">vercel logs "$URL" --follow</span> for runtime function logs</td></tr><tr><td>CANCELED</td><td>Superseded</td><td>Usually fine, because a newer commit replaced it. Check which one won.</td></tr></tbody></table>
+<h4>Build logs: what to look for, in order</h4>
+<pre># Full build log, one-shot
+vercel inspect "$URL" --logs
+
+# Stream the build log as it happens (combine with --wait when re-deploying)
+vercel inspect "$URL" --wait --logs --timeout=10m</pre>
+<ol><li><span class="ref-mono">Missing required environment variable: X</span>: the key is not in the Preview or Production scope (see Env).</li><li><span class="ref-mono">Type error:</span> or <span class="ref-mono">TS2322</span> and similar: a TypeScript build failure. Reproduce locally with the same Bun or Node version Vercel pins; Vercel reads <span class="ref-mono">engines</span> from <span class="ref-mono">package.json</span>.</li><li><span class="ref-mono">Module not found:</span>: a dependency mismatch. Common causes are a missing <span class="ref-mono">package.json</span> entry, a lockfile out of sync, and monorepo <span class="ref-mono">workspaces</span> filtering.</li><li><span class="ref-mono">ENOSPC</span> or <span class="ref-mono">JavaScript heap out of memory</span>: the build container ran out of resources. Usually fixable by trimming the bundle or moving heavy work to runtime functions.</li><li><span class="ref-mono">Could not connect to &lt;supabase-host&gt;</span>: <span class="ref-mono">SUPABASE_URL</span> or <span class="ref-mono">POSTGRES_HOST</span> points at a network the Vercel builders cannot reach. Common when staging vars were copied to production by mistake.</li></ol>
+<h4>Reproduce locally before re-deploying</h4>
+<pre># Mirror the preview scope locally
+vercel env pull .env.preview --environment=preview
+
+# Run the build with that env: use whatever script package.json defines
+#   (read package.json directly; do NOT trust quoted command names, they drift)
+bun run &lt;build-script&gt;
+
+# Run the production server locally
+bun run &lt;start-script&gt;</pre>
+<p>If the build or start fails locally with the same error, you have a reproducible loop that costs no Vercel build minutes.</p>
+<h4>Build output and escape hatches</h4>
+<ul><li>The dashboard “Build Output” tab shows per-route bundle size, per-function cold-start time and build duration. <span class="ref-mono">vercel inspect "$URL" --json</span> returns the same data under <span class="ref-mono">build.steps[]</span>.</li><li>Force a redeploy without cache: dashboard, “Redeploy”, uncheck “Use existing Build Cache”. Useful when a stale dependency lookup poisons the build.</li><li>Roll back to the last known good deploy (see Rollback or revert).</li><li>Check Vercel status at https://www.vercel-status.com. Sometimes the build infrastructure itself is degraded and the fix is to wait.</li></ul>
+    </template>
+    <template id="doc15" data-phase="3" data-doc="15" data-label="Runtime logs and pitfalls">
+<p class="ref-kicker">READY but broken</p>
+<h3 class="ref-h2">Runtime logs</h3>
+<pre># Follow logs in real time (Ctrl-C to stop)
+vercel logs "$URL" --follow
+
+# Filter by HTTP status
+vercel logs "$URL" --output raw | grep " 5[0-9][0-9] "
+
+# Specific function/route only
+vercel logs "$URL" --output raw | grep "/api/auth/callback"</pre>
+<ul><li><span class="ref-mono">--follow</span> or <span class="ref-mono">-f</span>: tail mode.</li><li><span class="ref-mono">--output raw</span>: strips Vercel’s pretty formatting, which makes grep easier.</li><li><span class="ref-mono">--since 1h</span>: last hour only.</li></ul>
+<p><span class="ref-mono">vercel logs --follow</span> does not always exit on Ctrl-C. In a few terminal emulators and agent environments it ignores SIGINT and the process has to be killed. Use a timeout when a script must terminate:</p>
+<pre>timeout 60 vercel logs "$URL" --follow || true</pre>
+<h4>Common Next.js + Supabase failure modes (this stack)</h4>
+<table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody><tr><td>Build OK, every request returns 500 with <span class="ref-mono">Invalid API key</span></td><td><span class="ref-mono">SUPABASE_SECRET_KEY</span> or <span class="ref-mono">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</span> (or their legacy pair) missing from the runtime scope</td><td><span class="ref-mono">vercel env ls preview</span> to confirm both keys are present; redeploy after fixing</td></tr><tr><td><span class="ref-mono">Hydration error: Text content does not match</span></td><td><span class="ref-mono">NEXT_PUBLIC_APP_URL</span> differs between build time and runtime</td><td>Set it explicitly per environment, or read <span class="ref-mono">VERCEL_URL</span> at runtime</td></tr><tr><td>Auth callbacks fail with <span class="ref-mono">redirect_uri_mismatch</span></td><td><span class="ref-mono">NEXT_PUBLIC_APP_URL</span> is not in the Supabase Auth redirect URL list for this environment</td><td>Supabase Dashboard, Auth, URL Configuration: add the preview or production URL</td></tr><tr><td>Build hangs at <span class="ref-mono">Generating static pages</span> then times out</td><td>A <span class="ref-mono">getStaticProps</span> or RSC fetch hits Supabase without auth and takes 5+ minutes</td><td>Wrap it in <span class="ref-mono">try/catch</span> and return a placeholder, or mark the page <span class="ref-mono">dynamic = 'force-dynamic'</span></td></tr><tr><td><span class="ref-mono">Function exceeded 10s timeout</span></td><td>The default Hobby/Pro function timeout was reached</td><td>Raise <span class="ref-mono">functions.&lt;route&gt;.maxDuration</span> in <span class="ref-mono">vercel.json</span>, or move the work to a queue</td></tr><tr><td><span class="ref-mono">MODULE_NOT_FOUND: @supabase/ssr</span> only on Vercel</td><td>Lockfile out of sync: local has the package, Vercel rebuilds from <span class="ref-mono">package.json</span> without it</td><td>Re-run <span class="ref-mono">bun install</span> and commit the lockfile</td></tr><tr><td>Cold start latency &gt;2s on every preview</td><td>No regional preference set, so Vercel picks a region far from Supabase</td><td>Set <span class="ref-mono">export const runtime = 'edge'</span> (if compatible) or pin the region in <span class="ref-mono">vercel.json</span></td></tr></tbody></table>
+    </template>
+    <template id="doc16" data-phase="3" data-doc="16" data-label="Rollback or revert">
+<p class="ref-kicker">promote a prior deploy to production</p>
+<h3 class="ref-h2">Decide first, then flip</h3>
+<p>When a production deploy breaks, the fastest fix is a rollback: promote a known-good earlier deployment to take its place. No code revert is needed yet, and you buy time to debug calmly. A rollback changes what production serves, so it is an outward action: run it when a person asked or the delegating brief names it. A routine with neither finds the previous good deploy, reports it with the failing state and stops.</p>
+<table><thead><tr><th>Situation</th><th>Best path</th></tr></thead><tbody><tr><td>Bug only visible in production, fix unclear</td><td>Rollback: flip the live deploy back, then debug in preview</td></tr><tr><td>You already know the one-line fix</td><td>Forward-fix: commit and push, faster than rollback plus a later re-merge</td></tr><tr><td>Bug in a DB migration or stateful change</td><td>Rollback cannot undo DB changes. Roll back the deploy, then run the DB-down migration separately</td></tr><tr><td>Bug in an env var, not code</td><td>Fix the env var with <span class="ref-mono">vercel env</span>, then redeploy without the build cache. No rollback needed</td></tr></tbody></table>
+<h4>CLI path</h4>
+<pre># 1. Find the previous production deploy (the one before the broken one)
+vercel ls --prod --format json | jq -r '.deployments[1] | .url'    # [0] is current, [1] is previous
+
+# Or filter by READY only
+vercel ls --prod --status READY --format json \
+  | jq -r '.deployments[] | "\(.createdAt) \(.url) \(.meta.githubCommitSha)"' \
+  | head -5
+
+# 2. Promote that deploy
+vercel rollback https://your-app-abc123.vercel.app
+
+# 3. Verify the rollback completed
+vercel inspect https://your-app.vercel.app --wait --timeout=2m   # the production alias</pre>
+<p><span class="ref-mono">vercel rollback</span> points the production domain(s) at the chosen deployment URL within seconds. It does not delete the broken deploy; it only stops serving it on the production alias. On a multi-team account add <span class="ref-mono">--scope &lt;team-slug&gt;</span> unless the directory is linked.</p>
+<h4>Dashboard path (when CLI auth is unavailable)</h4>
+<ol><li>Vercel Dashboard, Project, Deployments.</li><li>Find a green (READY) deploy from before the breakage.</li><li>Open the <span class="ref-mono">⋯</span> menu on that row and choose <span class="ref-mono">Promote to Production</span>.</li><li>Confirm.</li></ol>
+<p>The effect is the same as <span class="ref-mono">vercel rollback</span>. Use it when the CLI is slower than clicking, for example on mobile during an incident.</p>
+    </template>
+    <template id="doc17" data-phase="3" data-doc="17" data-label="After a rollback">
+<p class="ref-kicker">what the rollback leaves behind</p>
+<h3 class="ref-h2">Follow-ups and limits</h3>
+<ol><li>Notify. A one-line incident note is enough, even a Slack DM, because someone else may be debugging the same thing.</li><li>Tag the bad deploy. It is still in the dashboard, so add a label or comment naming the failure to keep it from being promoted again by accident.</li><li>File the fix. Open a ticket or PR for the real repair, because rolled-back deploys rot silently if nobody does.</li><li>Forward-fix on the same branch. Once the fix lands, the normal deploy flow takes over and the new deploy supersedes the rolled-back one.</li></ol>
+<h4>Things rollback cannot do</h4>
+<ul><li>Undo DB migrations. If the broken deploy ran a migration, the DB is in the new schema. Roll back the deploy, then either rely on the old code being forward-compatible with the new schema (best case) or run a separate down-migration.</li><li>Undo file uploads, queue messages or emails already sent. Side effects of the broken code persist.</li><li>Restore feature-flag state. Flags flipped between deploys stay flipped.</li></ul>
+<div class="ref-notes"><span class="ref-mono">/sprint-development</span> Stage 5 has the full rollback procedure for the surrounding workflow: ticket transitions back from Done to In Progress, the PR comment, the incident note and scheduling the forward fix. This skill runs the CLI commands and the orchestrator owns the procedure. Path: <span class="ref-mono">.agents/skills/sprint-development/references/rollback-plan.md</span>.</div>
+    </template>
+    <template id="doc18" data-phase="3" data-doc="18" data-label="Companions and DEV moments">
+<p class="ref-kicker">who owns what around a deploy</p>
+<h3 class="ref-h2">A CLI companion, not a deploy orchestrator</h3>
+<table><thead><tr><th>Companion skill</th><th>What it owns</th><th>Defer to it when</th></tr></thead><tbody><tr><td><span class="ref-mono">/deploy-to-vercel</span></td><td>Deploy method selection (git push or <span class="ref-mono">vercel deploy</span>), first-time <span class="ref-mono">vercel link</span>, team scope selection (community skill by vercel)</td><td>The user has not deployed yet, or both <span class="ref-mono">.vercel/project.json</span> and <span class="ref-mono">.vercel/repo.json</span> are absent. Load it first in those cases.</td></tr><tr><td><span class="ref-mono">/sprint-development</span></td><td>The per-story deploy stages: Stage 4 (environment config and staging deploy), Stage 5 (production deploy and rollback)</td><td>The deploy is part of a story workflow (open ticket, feature branch). Let it drive; this skill supplies the commands.</td></tr><tr><td><span class="ref-mono">/git-flow-master</span></td><td><span class="ref-mono">git push</span> mechanics, branch protection, PR creation: the push that triggers the Vercel webhook</td><td>Any git step. Push first, then come back here to verify.</td></tr></tbody></table>
+<h4>How companions are resolved</h4>
+<ol><li>Read <span class="ref-mono">complementary_categories</span> from this skill’s frontmatter (<span class="ref-mono">deploy</span>).</li><li>Scan the skills installed: the session’s skill list plus every <span class="ref-mono">.agents/skills/*/SKILL.md</span> on disk, git-ignored community folders included. <span class="ref-mono">.agents/skills/REGISTRY.md</span> lists committed skills only, so it is never this scan.</li><li>When <span class="ref-mono">/deploy-to-vercel</span> is installed (a project-level community skill from <span class="ref-mono">cli/install.ts</span>), prefer it for any “I haven’t deployed this project yet” intent.</li></ol>
+<h4>Role inside the DEV workflow</h4>
+<table><thead><tr><th>DEV moment</th><th>What this skill does</th></tr></thead><tbody><tr><td><span class="ref-mono">/sprint-development</span> Stage 4, before the deploy</td><td><span class="ref-mono">vercel env ls preview</span>, diff the names against <span class="ref-mono">.env.example</span>, push the missing keys</td></tr><tr><td><span class="ref-mono">/sprint-development</span> Stage 4, after the merge into the integration branch</td><td>Poll <span class="ref-mono">vercel ls -m githubCommitSha=$(git rev-parse &lt;integration&gt;)</span> (<span class="ref-mono">&lt;integration&gt;</span> is <span class="ref-mono">git_strategy.branches.integration</span>; when <span class="ref-mono">null</span>, the PR branch), <span class="ref-mono">vercel inspect &lt;url&gt; --wait</span> until READY, then smoke test</td></tr><tr><td><span class="ref-mono">/sprint-development</span> Stage 5, after the merge into the production branch</td><td>The same poll and inspect on the production deployment</td></tr><tr><td><span class="ref-mono">/sprint-development</span> Stage 5, production broke</td><td><span class="ref-mono">vercel rollback &lt;previous-prod-url&gt;</span>, or “Promote to Production” in the dashboard on the prior good deploy</td></tr><tr><td>Any session, a deploy failed</td><td><span class="ref-mono">vercel inspect &lt;url&gt; --logs</span> for the build log, <span class="ref-mono">vercel logs &lt;url&gt;</span> for runtime logs</td></tr><tr><td>First-time onboarding to a Vercel project</td><td><span class="ref-mono">/deploy-to-vercel</span> runs <span class="ref-mono">vercel link</span>; come back here for <span class="ref-mono">vercel env pull .env.local</span></td></tr></tbody></table>
+    </template>
+    <template id="doc19" data-phase="3" data-doc="19" data-label="CLI hygiene">
+<p class="ref-kicker">pin it, read <span class="ref-mono">--help</span>, expect churn</p>
+<h3 class="ref-h2">Version churn and <span class="ref-mono">vercel.json</span></h3>
+<p>Flag shapes shift across majors. Examples:</p>
+<ul><li><span class="ref-mono">--confirm</span> was renamed <span class="ref-mono">--yes</span> (the old name is still accepted as an alias).</li><li>The deploy-metadata flag <span class="ref-mono">--meta</span> was renamed <span class="ref-mono">-m</span> (both work).</li><li><span class="ref-mono">--scope</span> replaced <span class="ref-mono">--team</span> in v28 and later.</li></ul>
+<pre># .github/workflows/*.yml
+- run: bun add -g vercel@^33</pre>
+<p>Read the <span class="ref-mono">vercel --version</span> output before adopting a script from elsewhere.</p>
+<h4><span class="ref-mono">vercel.json</span> is optional but loaded if present</h4>
+<p>This boilerplate ships no <span class="ref-mono">vercel.json</span>. A downstream project that adds one overrides the defaults for <span class="ref-mono">buildCommand</span>, <span class="ref-mono">outputDirectory</span>, <span class="ref-mono">installCommand</span>, <span class="ref-mono">framework</span>, <span class="ref-mono">regions</span>, <span class="ref-mono">functions.&lt;route&gt;.maxDuration</span>, <span class="ref-mono">rewrites</span>, <span class="ref-mono">redirects</span>, <span class="ref-mono">headers</span> and <span class="ref-mono">crons</span>. Most settings have a dashboard equivalent, and <span class="ref-mono">vercel.json</span> wins when both are set.</p>
+<h4>Reference links</h4>
+<ul><li>https://vercel.com/docs/cli</li><li>https://vercel.com/docs/cli/inspect</li><li>https://vercel.com/docs/cli/list</li><li>https://vercel.com/docs/cli/logs</li><li>https://vercel.com/docs/cli/env</li><li>https://vercel.com/docs/cli/link</li><li>https://vercel.com/docs/cli/rollback</li><li>https://vercel.com/integrations/supabase</li><li>https://github.com/vercel/vercel/releases</li></ul>
+    </template>
+    <script>
+      const $ = id => document.getElementById(id);
+      const L = {"lang":"en","title":"/vercel-cli · How it works","tagline":"The agent verifies deploys by commit SHA, syncs env keys, reads logs and rolls back.","example":"Example","details":"Details","backMap":"Back to map","checkpoint":"Checkpoint","skill":"Vercel CLI","skillMap":"Skill map","phase":"Phase","mapTitle":"From pushed commit to <span>verified deploy</span>","overview":"The agent follows this path around a deploy. It probes first, aligns env keys, verifies by commit SHA and recovers only when something breaks.","correctAnswers":"correct answers","retry":"↻　Retry checkpoint","choose":"Choose an answer to continue.","correct":"Correct. ","incorrect":"Incorrect. ","restart":"Restart","quiz":"Quiz","next":"Next","agent":"Agent","message":"Message","terminal":"Terminal","dashApp":"Deploy dashboard","nav":["Overview","Deployments","Environment variables","Logs","Settings"],"ids":["Project ID","Team ID (orgId)","Production branch","Integration branch","Production deployment"],"intVal":"staging · null under solo-main","depHead":["Env","Commit","Branch","Status","Age"],"promHead":["Serving","Commit","Branch","Status","Age"],"envHead":["Key","Production","Preview","Development"],"cli":"CLI","filter":"Filter","none":"none","hidden":"value hidden","serving":"Serving","menu":["Redeploy","Promote to Production","Copy URL"],"logHead":["Time","Status","Request","Message"],"hero":{"from":"Person","to":"/sprint-development"},"files":{"intro":"The agent opens the relevant guide for each step.","items":[["deployment-verification.md","Wait for READY by commit SHA"],["env-vars.md","Scopes and key sync"],["debugging.md","Build and runtime failures"],["rollback.md","Promote an earlier deploy"],["linking.md","project.json and repo.json"],["gotchas.md","Surprising CLI behavior"]]},"prompts":["/vercel-cli verify the deploy of a1b2c3d","Use vercel-cli to verify the deploy of a1b2c3d","Use vercel-cli to verify the deploy of a1b2c3d","/skill:vercel-cli verify the deploy of a1b2c3d"]};
+      const slides = [
+ {
+  "title": "The skill",
+  "words": [
+   ""
+  ],
+  "kind": "open"
+ },
+ {
+  "title": "Invocation",
+  "words": [
+   "Direct. A person asks to verify a deploy, sync env keys, read logs or roll back. The agent runs the reads first and asks before any outward action.",
+   "By a caller. /sprint-development loads it at Stage 4 (staging deploy) and Stage 5 (production deploy). A supervised worker reports the intended command and the conductor decides."
+  ],
+  "kind": "open"
+ },
+ {
+  "title": "Files",
+  "words": [
+   "The agent reads SKILL.md first: the compact rules, the command table, who approves what and the quick-start recipes.",
+   "In references/ it opens only the guide the task needs. For example deployment-verification.md to wait for READY, or rollback.md after a bad release.",
+   "The evals/ folder checks when this skill should activate. These evaluations are separate from the product’s own tests.",
+   "The evals.json file pairs requests with expected behavior. For example, verifying a deploy by SHA activates this skill, while choosing a deploy method for a first deploy belongs to /deploy-to-vercel."
+  ],
+  "kind": "open"
+ },
+ {
+  "title": "Map · Probe",
+  "kind": "map",
+  "phase": 0,
+  "words": [
+   "",
+   "The agent checks who it is, which team and project it targets and which actions need a yes."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Identity",
+  "meta": [
+   "demo-shop"
+  ],
+  "frames": [
+   [
+    "vercel whoami",
+    "you@example.test"
+   ],
+   [
+    "vercel teams ls --format json",
+    "2 teams · demo-team · demo-labs"
+   ],
+   [
+    "vercel ls",
+    "✕ prompts to link this directory (side effect)"
+   ]
+  ],
+  "words": [
+   "The agent runs vercel whoami first. It changes nothing in an unlinked directory and prints the signed-in account, or fails with exit 1.",
+   "With vercel teams ls --format json it learns how many teams the account has. With more than one, every command that changes state needs --scope &lt;team-slug&gt;.",
+   "It never detects state with vercel ls, vercel project inspect or vercel link. In an unlinked directory they prompt, or with --yes they link the directory as a side effect."
+  ],
+  "phase": 0,
+  "doc": 3,
+  "cargo": "whoami"
+ },
+ {
+  "kind": "term",
+  "title": "Link state",
+  "meta": [
+   "demo-shop"
+  ],
+  "frames": [
+   [
+    "cat .vercel/project.json 2>/dev/null",
+    "{ \"projectId\": \"prj_demo01\", \"orgId\": \"team_demo01\" }"
+   ],
+   [
+    "cat .vercel/repo.json 2>/dev/null",
+    "(no file) · not a monorepo link"
+   ],
+   [
+    "cd ../new-app && { [ -f .vercel/project.json ] || [ -f .vercel/repo.json ] || echo unlinked; }",
+    "unlinked → /deploy-to-vercel owns the first link"
+   ]
+  ],
+  "words": [
+   "The agent reads the link file itself. project.json means one app per repo, and its orgId resolves the team, so --scope can be omitted.",
+   "repo.json is the monorepo form, created by vercel link --repo. Either file means linked. Here only project.json exists.",
+   "With neither file the directory is unlinked. The agent stops there and defers to /deploy-to-vercel, which owns the first link and the choice of deploy method."
+  ],
+  "phase": 0,
+  "doc": 3,
+  "cargo": "prj_demo01"
+ },
+ {
+  "kind": "dash",
+  "tab": 0,
+  "title": "Project",
+  "meta": [
+   "overview"
+  ],
+  "frames": [
+   [
+    "ids",
+    0
+   ],
+   [
+    "branches",
+    3
+   ]
+  ],
+  "words": [
+   "The projectId from .vercel/project.json matches the project in the dashboard, so later commands hit the intended project. The orgId names the team.",
+   "Project settings say which branch builds Production and which builds Preview. When the integration branch is null, as under solo-main, the PR branch’s Preview deployment is the staging surface."
+  ],
+  "phase": 0,
+  "doc": 1,
+  "cargo": "prj_demo01"
+ },
+ {
+  "kind": "chat",
+  "title": "Approval",
+  "meta": [
+   "Agent · Chat",
+   "Agent"
+  ],
+  "frames": [
+   [
+    "Person present",
+    "vercel deploy --prod",
+    "Asks first. This ships to production and there is no confirmation prompt or dry run."
+   ],
+   [
+    "Supervised worker",
+    "vercel rollback <url>",
+    "Reports the intended command to the conductor and waits for its answer."
+   ],
+   [
+    "Routine, nobody present",
+    "vercel env add KEY production",
+    "The brief does not name a production write, so the agent stops and reports what it would run."
+   ]
+  ],
+  "words": [
+   "Reads are always safe: ls, inspect, logs, env ls, env pull, whoami, teams ls. The outward actions are vercel deploy --prod, vercel rollback and env add or rm on production. With a person present, the agent asks first.",
+   "A supervised worker does not decide alone. The conductor holds the gate, so the worker reports the command and waits.",
+   "In a routine with nobody present, the delegating brief is the approval, but only when it names the action. Otherwise the agent does the reads, stops before the outward action and reports."
+  ],
+  "phase": 0,
+  "doc": 4,
+  "cargo": "prj_demo01"
+ },
+ {
+  "title": "Checkpoint · Probe",
+  "kind": "quiz",
+  "name": "Probe",
+  "phase": 0,
+  "questions": [
+   [
+    "Which command is a safe state probe in an unlinked directory?",
+    [
+     "vercel ls",
+     "vercel whoami",
+     "vercel link --yes"
+    ],
+    1,
+    "whoami has no side effects. ls and link prompt, and with --yes they link the directory."
+   ],
+   [
+    "A routine runs with nobody present and the brief does not mention production. What happens with vercel env add KEY production?",
+    [
+     "It stops and reports the command it would run",
+     "It runs and reports afterwards",
+     "It asks through a question prompt"
+    ],
+    0,
+    "A production write is an outward action. Without a person or a brief that names it, the agent does the reads and reports."
+   ],
+   [
+    "The account has two teams and the directory is not linked. What do commands that change state need?",
+    [
+     "--yes",
+     "--prod",
+     "--scope <team-slug>"
+    ],
+    2,
+    "Without --scope the command hits the wrong team’s project or fails with a confusing 404. A linked project resolves the team from orgId."
+   ]
+  ],
+  "summary": "The agent checks who it is, which team and project it targets and which actions need a yes."
+ },
+ {
+  "title": "Map · Env",
+  "kind": "map",
+  "phase": 1,
+  "words": [
+   "The agent compares key names with the documented set and writes only what a person or the brief allows."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Name diff",
+  "meta": [
+   "demo-shop"
+  ],
+  "frames": [
+   [
+    "LOCAL_KEYS=$(grep -oE '^[A-Z_][A-Z0-9_]+' .env.example | grep -vE '^(ATLASSIAN_|N8N_|SUPABASE_ACCESS_TOKEN$)' | sort -u)",
+    "names only · devtime credentials left out"
+   ],
+   [
+    "REMOTE_KEYS=$(vercel env ls preview --format json | jq -r '.envs[].key' | sort -u)",
+    "names only · no values read"
+   ],
+   [
+    "comm -23 <(echo \"$LOCAL_KEYS\") <(echo \"$REMOTE_KEYS\")",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+   ]
+  ],
+  "words": [
+   "The agent builds the documented key list from .env.example. It reads names only and never opens .env. Devtime credentials such as ATLASSIAN_*, N8N_* and SUPABASE_ACCESS_TOKEN stay off Vercel.",
+   "It lists the names Vercel already has for the preview scope. The --format json output has no colour codes, and env ls shows no secret values.",
+   "comm -23 prints the documented keys that Preview lacks. One is missing here: the browser-side publishable key, which the Supabase integration does not provision."
+  ],
+  "phase": 1,
+  "doc": 8,
+  "cargo": "preview"
+ },
+ {
+  "kind": "term",
+  "title": "Push",
+  "meta": [
+   "demo-shop"
+  ],
+  "frames": [
+   [
+    "bunx varlock run -- bash -c 'v=\"${!1}\"; [ -n \"$v\" ] || { echo \"skip $1 (empty in .env)\"; exit 0; }; printf \"%s\" \"$v\" | vercel env add \"$1\" preview' _ \"$KEY\"",
+    "Added Environment Variable NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to Project demo-shop"
+   ],
+   [
+    "# vercel env add NEXT_PUBLIC_APP_URL production",
+    "held · outward action, reported and not run"
+   ],
+   [
+    "vercel env pull .env.local --environment=preview",
+    "Created .env.local · gitignored, never committed"
+   ],
+   [
+    "vercel deploy --no-wait --force",
+    "https://demo-shop-abc123.vercel.app · rebuilt without cache"
+   ]
+  ],
+  "words": [
+   "The agent pushes the missing key to preview. varlock reads .env inside a subprocess and expands the value by name, so the value never reaches the terminal or the transcript.",
+   "A production write is an outward action. Unless a person or the brief asked for it, the agent reports the command and does not run it.",
+   "vercel env pull writes .env.local by default. That file is gitignored and stays out of every commit. A different file name goes as a positional argument.",
+   "Env changes do not redeploy by themselves. For NEXT_PUBLIC_* keys the build cache can keep the old values, so the agent redeploys with --force."
+  ],
+  "phase": 1,
+  "doc": 8,
+  "cargo": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+ },
+ {
+  "kind": "dash",
+  "tab": 2,
+  "title": "Env variables",
+  "meta": [
+   "env"
+  ],
+  "frames": [
+   [
+    "preview",
+    2
+   ],
+   [
+    "spelling",
+    -1
+   ]
+  ],
+  "words": [
+   "The agent confirms at the destination. The Preview scope now lists the key and the value stays hidden, in the dashboard as in the terminal.",
+   "The dashboard labels read Production, Preview and Development. Scripts use the lowercase CLI form: production, preview, development. A capitalized value fails with Invalid environment."
+  ],
+  "phase": 1,
+  "doc": 5,
+  "cargo": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+ },
+ {
+  "title": "Checkpoint · Env",
+  "kind": "quiz",
+  "name": "Env",
+  "phase": 1,
+  "questions": [
+   [
+    "How does the agent find which Preview keys are missing?",
+    [
+     "It opens .env and compares values",
+     "It diffs key names from .env.example against vercel env ls preview",
+     "It pushes everything and lets Vercel overwrite"
+    ],
+    1,
+    "Names only. .env is never opened, and a blind push can overwrite values that differ on purpose."
+   ],
+   [
+    "Which spelling does a script use for the scope?",
+    [
+     "preview",
+     "Preview",
+     "PREVIEW"
+    ],
+    0,
+    "The CLI form is lowercase. Dashboard labels are display-only, and a capitalized value fails with Invalid environment."
+   ],
+   [
+    "A NEXT_PUBLIC_* key changed. What makes the app use the new value?",
+    [
+     "Nothing: the change redeploys alone",
+     "vercel env pull",
+     "A new deploy without the build cache"
+    ],
+    2,
+    "Env changes do not trigger a deploy, and the build cache can keep the old bundled values. Redeploy with --force or uncheck the cache in the dashboard."
+   ]
+  ],
+  "summary": "The agent compares key names with the documented set and writes only what a person or the brief allows."
+ },
+ {
+  "title": "Map · Verify",
+  "kind": "map",
+  "phase": 2,
+  "words": [
+   "The agent finds the deployment of its own commit and waits until it reaches a final state."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Find by SHA",
+  "meta": [
+   "demo-shop"
+  ],
+  "frames": [
+   [
+    "SHA=$(git rev-parse HEAD)",
+    "a1b2c3d · the commit just pushed"
+   ],
+   [
+    "URL=$(vercel ls -m githubCommitSha=\"$SHA\" --format json 2>/dev/null | jq -r '.deployments[0].url // empty' | sed 's|^|https://|')",
+    "(empty) · not registered yet · retry in 5 s"
+   ],
+   [
+    "sleep 5; URL=$(vercel ls -m githubCommitSha=\"$SHA\" --format json 2>/dev/null | jq -r '.deployments[0].url // empty' | sed 's|^|https://|')",
+    "https://demo-shop-abc123.vercel.app"
+   ]
+  ],
+  "words": [
+   "The agent takes the SHA of the commit it just pushed. A branch name is not enough, because a branch holds old and new deployments.",
+   "vercel ls -m githubCommitSha=… with --format json and jq finds this commit’s deployment. The first call is empty because a deployment takes 5 to 15 seconds to register after a push.",
+   "The skill’s loop retries every 5 seconds, up to twelve times. After 60 seconds without a URL it stops and reports, because the webhook may not have fired."
+  ],
+  "phase": 2,
+  "doc": 10,
+  "cargo": "a1b2c3d"
+ },
+ {
+  "kind": "dash",
+  "tab": 1,
+  "title": "Deployments",
+  "meta": [
+   "deployments"
+  ],
+  "frames": [
+   [
+    "all",
+    "",
+    "BUILDING"
+   ],
+   [
+    "filter",
+    "githubCommitSha=a1b2c3d",
+    "BUILDING"
+   ],
+   [
+    "ready",
+    "githubCommitSha=a1b2c3d",
+    "READY"
+   ]
+  ],
+  "words": [
+   "The plain list mixes everything: production, sibling branches, a superseded build of the same branch and yesterday’s preview. Picking the top row would be a guess.",
+   "The metadata filter reduces the list to one deployment, the one built from this commit. Nothing else can be mistaken for it.",
+   "When the build ends, the same row reads READY. The agent does not watch this screen. It blocks on vercel inspect instead."
+  ],
+  "phase": 2,
+  "doc": 12,
+  "cargo": "a1b2c3d"
+ },
+ {
+  "kind": "term",
+  "title": "Wait for READY",
+  "meta": [
+   "demo-shop"
+  ],
+  "frames": [
+   [
+    "vercel inspect \"$URL\"",
+    "status ● BUILDING · state at call time"
+   ],
+   [
+    "vercel inspect \"$URL\" --wait --timeout=10m",
+    "status ● READY · exit 0"
+   ],
+   [
+    "curl -sSf -o /dev/null -w \"HTTP %{http_code}\\n\" \"$URL\"",
+    "HTTP 200"
+   ]
+  ],
+  "words": [
+   "Without --wait, vercel inspect returns the state at call time, usually BUILDING. That tells the agent nothing, so it never decides from it.",
+   "With --wait and --timeout=10m the command blocks until a final state. Only READY exits 0.",
+   "After READY the agent smoke-tests the URL or the app’s health endpoint. A READY deploy that answers 5xx on every route usually lacks an env var on that scope."
+  ],
+  "phase": 2,
+  "doc": 11,
+  "cargo": "URL"
+ },
+ {
+  "kind": "term",
+  "title": "Final states",
+  "meta": [
+   "demo-shop"
+  ],
+  "frames": [
+   [
+    "vercel inspect \"$URL\" --wait --timeout=10m",
+    "✕ ERROR · exit 1"
+   ],
+   [
+    "echo $?",
+    "1 · the pipeline fails, only READY exits 0"
+   ],
+   [
+    "vercel ls --status ready --format json | jq \".deployments | length\"",
+    "0 · lowercase matches nothing, no error"
+   ],
+   [
+    "vercel ls --status READY --format json | jq \".deployments | length\"",
+    "5"
+   ]
+  ],
+  "words": [
+   "ERROR, CANCELED and a timeout all exit non-zero. The agent treats that as a real failure and surfaces it, with the build log for the report.",
+   "A script checks the exit code, not the text. In CI a non-zero exit fails the pipeline.",
+   "Status filter values are uppercase. A lowercase value returns an empty list without an error, which looks like no matching deploys.",
+   "In uppercase the same filter returns the deployments. Valid values: READY, BUILDING, INITIALIZING, QUEUED, ERROR, CANCELED."
+  ],
+  "phase": 2,
+  "doc": 12,
+  "cargo": "exit 1"
+ },
+ {
+  "title": "Checkpoint · Verify",
+  "kind": "quiz",
+  "name": "Verify",
+  "phase": 2,
+  "questions": [
+   [
+    "Which flags let a script get the deploy URL at once and then wait?",
+    [
+     "vercel deploy --no-wait, vercel inspect <url> --wait",
+     "vercel deploy, vercel inspect <url>",
+     "vercel deploy --wait, vercel inspect <url> --no-wait"
+    ],
+    0,
+    "deploy blocks by default and inspect does not. So it is --no-wait on deploy and --wait on inspect."
+   ],
+   [
+    "Why does the agent filter by githubCommitSha instead of by branch?",
+    [
+     "Branch filters do not exist",
+     "A branch holds old and new deployments of the same branch",
+     "A SHA is shorter to type"
+    ],
+    1,
+    "The metadata filter identifies exactly this commit’s deployment, with no race against sibling branches."
+   ],
+   [
+    "What does a non-zero exit from vercel inspect --wait mean?",
+    [
+     "Retry the URL",
+     "The deploy is still building",
+     "A real failure: ERROR, CANCELED or a timeout"
+    ],
+    2,
+    "Only READY exits 0. Anything else is surfaced as a failure."
+   ]
+  ],
+  "summary": "The agent finds the deployment of its own commit and waits until it reaches a final state."
+ },
+ {
+  "title": "Map · Recover",
+  "kind": "map",
+  "phase": 3,
+  "words": [
+   "The agent reads the logs, chooses between rollback and a forward fix, and hands the rest to the story workflow."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Triage",
+  "meta": [
+   "demo-shop"
+  ],
+  "frames": [
+   [
+    "vercel inspect \"$URL\"",
+    "status ● ERROR · build layer"
+   ],
+   [
+    "vercel inspect \"$URL\" --logs",
+    "✕ Missing required environment variable: SUPABASE_URL"
+   ],
+   [
+    "vercel env ls preview --format json | jq -r '.envs[].key' | grep -c SUPABASE_URL",
+    "0 · the key is not in the Preview scope"
+   ]
+  ],
+  "words": [
+   "The first read is vercel inspect. ERROR means the build or the runtime start failed, so the next step is the build log. READY means it deployed, so the problem is at runtime.",
+   "vercel inspect \"$URL\" --logs prints the build log. The agent reads it in order: missing env var, type error, module not found, out of memory, unreachable Supabase host.",
+   "The error names SUPABASE_URL, so the agent checks the scope instead of guessing. The key is absent from Preview, which makes the fix env work and not a code change."
+  ],
+  "phase": 3,
+  "doc": 14,
+  "cargo": "ERROR"
+ },
+ {
+  "kind": "dash",
+  "tab": 3,
+  "title": "Runtime logs",
+  "meta": [
+   "logs"
+  ],
+  "frames": [
+   [
+    "all",
+    "vercel logs \"$URL\" --follow",
+    1
+   ],
+   [
+    "5xx",
+    "vercel logs \"$URL\" --output raw | grep \" 5[0-9][0-9] \"",
+    0
+   ],
+   [
+    "route",
+    "vercel logs \"$URL\" --output raw | grep \"/api/auth/callback\"",
+    0
+   ]
+  ],
+  "words": [
+   "On a READY deployment that answers errors, the agent follows the runtime logs. Some terminals ignore Ctrl-C on --follow, so a script wraps it in timeout 60.",
+   "Filtering to 5xx isolates the failing requests. Every failure carries the same message.",
+   "One route narrows it further. Invalid API key points at a Supabase key missing from the runtime scope, so the agent goes back to vercel env ls preview and redeploys after the fix."
+  ],
+  "phase": 3,
+  "doc": 15,
+  "cargo": "prj_demo01"
+ },
+ {
+  "kind": "chat",
+  "title": "Rollback or fix",
+  "meta": [
+   "Agent · Chat",
+   "Agent"
+  ],
+  "frames": [
+   [
+    "Rollback",
+    "Production broke after the last deploy.",
+    "The bug only shows in production and the fix is unclear. Roll back first, then debug in a preview."
+   ],
+   [
+    "Forward fix",
+    "The one-line fix is already known.",
+    "A commit and push is faster than a rollback plus a later re-merge."
+   ],
+   [
+    "Not a rollback",
+    "The cause is an env var, or a migration already ran.",
+    "An env bug is fixed with vercel env and a redeploy without cache. A rollback cannot undo a migration, which needs its own down migration."
+   ]
+  ],
+  "words": [
+   "The agent weighs rollback against revert first. Rolling back flips the live deployment and buys time to debug calmly.",
+   "When the one-line fix is known, a forward fix is faster, so no rollback is needed.",
+   "Some causes sit outside the deploy. The agent fixes env bugs at the source and plans the database separately."
+  ],
+  "phase": 3,
+  "doc": 16,
+  "cargo": "prj_demo01"
+ },
+ {
+  "kind": "term",
+  "title": "Rollback",
+  "meta": [
+   "demo-shop"
+  ],
+  "frames": [
+   [
+    "vercel ls --prod --status READY --format json | jq -r '.deployments[] | \"\\(.createdAt) \\(.url) \\(.meta.githubCommitSha)\"' | head -5",
+    "1760000000000 demo-shop-9f8e7d.vercel.app 9f8e7d2"
+   ],
+   [
+    "# outward action: did a person or the brief ask for it?",
+    "yes → run it · no → report the candidate and stop"
+   ],
+   [
+    "vercel rollback https://demo-shop-9f8e7d.vercel.app",
+    "Production now points to demo-shop-9f8e7d.vercel.app"
+   ],
+   [
+    "vercel inspect https://demo-shop.vercel.app --wait --timeout=2m",
+    "status ● READY · exit 0"
+   ]
+  ],
+  "words": [
+   "The agent finds the previous healthy production deployment. Filtering by READY skips failed builds, and the commit SHA says what that deployment contains.",
+   "Rollback is an outward action. Unless a person or the brief asked for it, the agent reports the candidate together with the failing state and stops.",
+   "vercel rollback points the production domains at the chosen deployment within seconds. It does not delete the broken one.",
+   "The agent verifies at the destination: the production alias must read READY. A success message from the rollback call alone is not proof."
+  ],
+  "phase": 3,
+  "doc": 16,
+  "cargo": "demo-shop-9f8e7d"
+ },
+ {
+  "kind": "dash",
+  "tab": 1,
+  "mode": "promote",
+  "title": "Dashboard path",
+  "meta": [
+   "deployments"
+  ],
+  "frames": [
+   [
+    "pick",
+    0
+   ],
+   [
+    "menu",
+    1
+   ],
+   [
+    "done",
+    2
+   ]
+  ],
+  "words": [
+   "When CLI auth is unavailable, the dashboard does the same job. The agent names the last READY deployment from before the breakage.",
+   "The row menu offers Promote to Production. It has the same effect as vercel rollback, so it needs the same approval.",
+   "Production now serves the earlier deployment. The broken one stays listed, so the follow-up is to label it and file the fix."
+  ],
+  "phase": 3,
+  "doc": 16,
+  "cargo": "demo-shop-9f8e7d"
+ },
+ {
+  "kind": "chat",
+  "title": "Handoff",
+  "meta": [
+   "Agent · Chat",
+   "Agent"
+  ],
+  "frames": [
+   [
+    "Link",
+    "/deploy-to-vercel",
+    "Owns the deploy method and the first vercel link. This skill defers to it when both .vercel/ files are absent."
+   ],
+   [
+    "Story",
+    "/sprint-development",
+    "Drives Stage 4 and Stage 5, including the rollback playbook: ticket transitions, incident note and forward fix."
+   ],
+   [
+    "Git",
+    "/git-flow-master",
+    "Owns the push and the pull request that trigger the deployment. Push first, then come back here to verify."
+   ]
+  ],
+  "words": [
+   "This skill is a CLI companion, not a deploy orchestrator. /deploy-to-vercel, a community skill, chooses how to deploy and links the project for the first time.",
+   "Inside a story, /sprint-development drives the stages and this skill supplies the commands. After a rollback, its Stage 5 playbook owns the procedure around it.",
+   "Any git step belongs to /git-flow-master. The push triggers the Vercel webhook, so verification starts after it."
+  ],
+  "phase": 3,
+  "doc": 18,
+  "cargo": "prj_demo01"
+ },
+ {
+  "title": "Checkpoint · Recover",
+  "kind": "quiz",
+  "name": "Recover",
+  "phase": 3,
+  "questions": [
+   [
+    "The deployment is READY but every route returns 500. Where does the agent look first?",
+    [
+     "The build log: vercel inspect --logs",
+     "A rollback, at once",
+     "The runtime logs: vercel logs \"$URL\" --follow"
+    ],
+    2,
+    "READY means the build finished. The failure is at runtime, often a Supabase key missing from the scope."
+   ],
+   [
+    "When does the agent run vercel rollback?",
+    [
+     "When a person or the delegating brief names it",
+     "Whenever production looks slow",
+     "As soon as a Preview deploy fails"
+    ],
+    0,
+    "A rollback changes what production serves, so it is an outward action. Without that approval the agent reports the candidate and stops."
+   ],
+   [
+    "What can a rollback not undo?",
+    [
+     "A bad env var",
+     "A database migration that already ran",
+     "A broken route"
+    ],
+    1,
+    "The database stays in the new schema, and side effects such as emails already sent persist. Plan a separate down migration."
+   ]
+  ],
+  "summary": "The agent leaves production on a known-good deployment and hands the follow-up to the story workflow."
+ }
+],
+        phases = [
+ [
+  "Probe",
+  "State and approval",
+  "The agent checks who it is, which team and project it targets and which actions need a yes.",
+  3
+ ],
+ [
+  "Env",
+  "Keys before the deploy",
+  "The agent compares key names with the documented set and writes only what a person or the brief allows.",
+  9
+ ],
+ [
+  "Verify",
+  "Deploy by commit SHA",
+  "The agent finds the deployment of its own commit and waits until it reaches a final state.",
+  14
+ ],
+ [
+  "Recover",
+  "Logs and rollback",
+  "The agent reads the logs, chooses between rollback and a forward fix, and hands the rest to the story workflow.",
+  20
+ ]
+];
+      const opening = [...document.querySelectorAll('main section')].slice(0, 3);
+      const last = slides.length - 1;
+      const titles = slides.map(x => x.title);
+      const reviews = Object.fromEntries(
+        slides.map((x, i) => [i, x]).filter(([, x]) => x.kind === 'quiz')
+      );
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let page = 0,
+        step = 0;
+      const steps = slides.map(x => x.words?.length ?? x.questions.length + 1);
+      const responses = {};
+      const pad = n => String(n).padStart(2, '0');
+      titles.forEach((title, i) => {
+        const link = document.createElement('button');
+        link.dataset.page = i;
+        link.textContent = pad(i + 1) + '　' + title;
+        $('links').append(link);
+      });
+      function enter(node, dir = 1) {
+        if (!reduced.matches && node.animate) {
+          node.getAnimations().forEach(a => a.cancel());
+          node.animate(
+            [
+              { opacity: 0, transform: 'translateY(' + dir * 9 + 'px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 275, easing: 'cubic-bezier(.2,.7,.25,1)' }
+          );
+        }
+      }
+      const prompts = ["/vercel-cli verify the deploy of a1b2c3d","Use vercel-cli to verify the deploy of a1b2c3d","Use vercel-cli to verify the deploy of a1b2c3d","/skill:vercel-cli verify the deploy of a1b2c3d"];
+      const logos = [...document.querySelectorAll('.logos button')];
+      function type(i) {
+        logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
+        $('example').textContent = L.example + ' · ' + logos[i].querySelector('span').textContent;
+        const run = document.createElement('span');
+        const ticket = document.createElement('bdi');
+        ticket.textContent = 'a1b2c3d';
+        run.append(prompts[i].slice(0, -ticket.textContent.length), ticket);
+        $('typed').replaceChildren(run);
+        if (!reduced.matches && run.animate) {
+          const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+          if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
+            run.animate(seq, { duration: 1050, easing: 'steps(' + prompts[i].length + ',end)' });
+          else enter(run);
+        }
+      }
+      logos.forEach((b, i) => (b.onclick = () => type(i)));
+
+      const reader = $('reader'),
+        topic = $('topic'),
+        reading = $('reading');
+      function readTopic(idx) {
+        topic.selectedIndex = idx;
+        const source = $(topic.value);
+        reading.replaceChildren(source.content.cloneNode(true));
+        reading.querySelectorAll('thead').forEach(head => {
+          const names = Array.from(head.rows[0].cells, c => c.textContent);
+          for (const body of head.closest('table').tBodies)
+            for (const row of body.rows)
+              for (const [i, cell] of Array.from(row.cells).entries())
+                cell.dataset.column = names[i];
+        });
+        reading.scrollTop = 0;
+        $('beforeRef').disabled = idx === 0;
+        $('afterRef').disabled = idx === topic.length - 1;
+      }
+      $('details').onclick = () => {
+        const { phase, doc } = slides[page];
+        const pages = Array.from(document.querySelectorAll(`template[data-phase="${phase}"]`));
+        $('refTitle').textContent = `${L.details} · ${phase + 1} · ${phases[phase][0]}`;
+        topic.replaceChildren(
+          ...pages.map((t, i) => new Option(`${i + 1}/${pages.length}　${t.dataset.label}`, t.id))
+        );
+        readTopic(
+          Math.max(
+            0,
+            pages.findIndex(t => Number(t.dataset.doc) === doc)
+          )
+        );
+        reader.showModal();
+      };
+      topic.onchange = () => readTopic(topic.selectedIndex);
+      $('beforeRef').onclick = () => readTopic(topic.selectedIndex - 1);
+      $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
+
+      const skill = L.skill;
+      const icons = ["<circle cx=\"16\" cy=\"16\" r=\"12\"/><circle cx=\"16\" cy=\"16\" r=\"4\"/><path d=\"M16 1v6M16 25v6M1 16h6M25 16h6\"/>","<path d=\"M4 9h8m6 0h10M4 16h14m6 0h4M4 23h4m6 0h14\"/><circle cx=\"15\" cy=\"9\" r=\"3\"/><circle cx=\"21\" cy=\"16\" r=\"3\"/><circle cx=\"11\" cy=\"23\" r=\"3\"/>","<circle cx=\"16\" cy=\"16\" r=\"13\"/><path d=\"m9 17 5 5 9-11\"/>","<path d=\"M9 12H20a7 7 0 0 1 0 14h-6M9 12l5-5M9 12l5 5\"/>"];
+      function emblem(i) {
+        return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
+      }
+      function crumb(x) {
+        return `<div class="crumb"><button data-map="${x.phase}" aria-label="${L.backMap} · ${phases[x.phase][0]}">${emblem(x.phase)} <span>${skill}　›</span> ${x.phase + 1} · ${phases[x.phase][0]}</button> ›　${x.kind === 'quiz' ? L.checkpoint : x.title}</div>`;
+      }
+      const center = el => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      };
+      function animate(el, frames, duration, delay = 0) {
+        if (el && !reduced.matches && el.animate)
+          el.animate(frames, {
+            duration,
+            delay,
+            easing: el.matches('.pointer,.pulse')
+              ? 'linear'
+              : duration > 950
+                ? 'ease-in-out'
+                : 'cubic-bezier(.25,.72,.2,1)',
+            fill: 'backwards',
+          });
+      }
+      function mapView(x, prev) {
+        const active = page === 3 && !step ? -1 : x.phase;
+        const title = L.mapTitle;
+        const overview = L.overview;
+        const stage = $('stage');
+        stage.className = 'map';
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? L.skillMap : L.phase + ' ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
+ <div class="route">${phases
+   .map(
+     (
+       [label, topic],
+       i
+     ) => `<button data-index="${i}" class="station ${active === i ? 'here' : active < 0 ? '' : 'quiet'}" ${active === i ? 'aria-current="step"' : ''}>
+ <span class="tile">${emblem(i)}</span><span><strong><small>${pad(i + 1)}</small> ${label}</strong><span>${topic}</span></span></button>`
+   )
+   .join('')}</div>
+ <p>${active < 0 ? overview : phases[active][2]}</p>`;
+        const tiles = [...stage.querySelectorAll('.tile')];
+        const start = prev.kind === 'quiz' && prev.phase === active - 1 ? prev.phase : -1;
+        if (active < 0)
+          tiles.forEach((el, i) =>
+            animate(
+              el,
+              [
+                { opacity: 0, transform: 'translateY(16px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              780,
+              240 * i
+            )
+          );
+        else {
+          if (start >= 0) {
+            const a = center(tiles[start]),
+              b = center(tiles[active]);
+            const dot = document.createElement('i');
+            dot.className = 'pulse';
+            tiles[active].append(dot);
+            animate(
+              dot,
+              [
+                { opacity: 0, transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)` },
+                { opacity: 1, offset: 0.32 },
+                { opacity: 1, offset: 0.75 },
+                { opacity: 0, transform: 'none' },
+              ],
+              1380
+            );
+          }
+          animate(
+            tiles[active],
+            [
+              { transform: 'scale(.9)' },
+              { transform: 'scale(1.09)', offset: 0.65 },
+              { transform: 'none' },
+            ],
+            1160,
+            start >= 0 ? 900 : 0
+          );
+          animate(
+            stage.querySelector('p'),
+            [{ opacity: 0 }, { opacity: 1 }],
+            820,
+            start >= 0 ? 910 : 250
+          );
+        }
+      }
+      function transfer(pane, oldPane, from, to, cargo) {
+        const frame = pane.parentElement;
+        const mobile = matchMedia('(max-width:720px)').matches;
+        const h = frame.clientHeight,
+          w = frame.clientWidth;
+        const scale = mobile ? 0.425 : 0.445;
+        const fromSide = mobile
+          ? `translate(0,${-h * 0.27}px) scale(${scale})`
+          : `translate(${-w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const toSide = mobile
+          ? `translate(0,${h * 0.27}px) scale(${scale})`
+          : `translate(${w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const bridge = document.createElement('div');
+        bridge.className = 'bridge';
+        bridge.setAttribute('aria-hidden', 'true');
+        bridge.innerHTML = `<div class="track"><strong>${from}</strong><div class="wire"><span>${cargo}</span></div><strong>${to}</strong></div>`;
+        oldPane.classList.add('outgoing');
+        oldPane.setAttribute('aria-hidden', 'true');
+        oldPane.querySelector('.pointer')?.remove();
+        frame.append(oldPane, bridge);
+        const token = bridge.querySelector('.wire span');
+        const dx = Math.max(0, (token.parentElement.clientWidth - token.offsetWidth) / 2);
+        const duration = 2840;
+        const clip = (el, frames) => el.animate(frames, { duration, easing: 'linear' });
+        clip(oldPane, [
+          { opacity: 1, transform: 'none', easing: 'ease-in-out' },
+          { opacity: 1, transform: fromSide, offset: 0.27 },
+          { opacity: 0.94, transform: fromSide, offset: 0.68 },
+          { opacity: 0, transform: fromSide, offset: 0.84 },
+          { opacity: 0 },
+        ]);
+        clip(pane, [
+          { opacity: 0, transform: toSide },
+          { opacity: 0, transform: toSide, offset: 0.16 },
+          { opacity: 0.74, transform: toSide, offset: 0.32 },
+          { opacity: 1, transform: toSide, offset: 0.74, easing: 'ease-in-out' },
+          { opacity: 1, transform: 'none' },
+        ]);
+        clip(token, [
+          { transform: `translateX(-${dx}px)` },
+          { transform: `translateX(-${dx}px)`, offset: 0.295, easing: 'ease-in-out' },
+          { transform: `translateX(${dx}px)`, offset: 0.705 },
+          { transform: `translateX(${dx}px)` },
+        ]);
+        const route = clip(bridge, [
+          { opacity: 0 },
+          { opacity: 0, offset: 0.16 },
+          { opacity: 1, offset: 0.28 },
+          { opacity: 1, offset: 0.74 },
+          { opacity: 0, offset: 0.88 },
+          { opacity: 0 },
+        ]);
+        const clean = () => {
+          oldPane.remove();
+          bridge.remove();
+        };
+        route.finished.then(clean, clean);
+        return duration - 120;
+      }
+      reduced.addEventListener('change', () => {
+        if (reduced.matches) document.getAnimations().forEach(a => a.cancel());
+      });
+
+      const escapeText = v =>
+        v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      function screenFor(x) {
+        const { kind, frames, meta: m } = x;
+        const row = frames[step],
+          [a, b, c] = row;
+        const past = frames.slice(0, step + 1);
+        const active = i => (i === step ? 'target' : '');
+        const status = v =>
+          `<span class="chip ${/ERROR|✕|CANCELED|\b5\d\d\b/.test(v) ? 'bad' : /READY|\b200\b/.test(v) ? 'ok' : ''}">${v}</span>`;
+        let app = '',
+          route = '',
+          view = '';
+        const table = (head, cls, rows) =>
+          `<div class="drow head ${cls}">${head.map(h => `<span>${h}</span>`).join('')}</div>` + rows.join('');
+        const nav = i =>
+          `<aside><strong><i class="dot"></i> demo-shop</strong>${L.nav.map((n, k) => `<span class="${k === i ? 'selected' : ''}">${n}</span>`).join('')}</aside>`;
+        switch (kind) {
+          case 'chat':
+            app = m[0];
+            route = a;
+            view = `<div class="thread"><div class="bubble target">${escapeText(b)}</div><div class="reply reveal"><b>✦　${m[1]}</b>${escapeText(c)}</div><div class="composer">＋　${L.message} <b>↑</b></div></div>`;
+            break;
+          case 'term':
+            app = L.terminal;
+            route = m[0];
+            const from = Math.max(0, past.length - 3);
+            view = `<div class="shell">${past
+              .slice(from)
+              .map(
+                ([cmd, out], i) =>
+                  `<div class="${active(i + from)}"><code><b>${cmd.startsWith('#') ? '•' : '❯'}</b> ${escapeText(cmd)}</code><code class="output ${/✕/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`
+              )
+              .join('')}<b>❯　▍</b></div>`;
+            break;
+          case 'dash': {
+            app = L.dashApp;
+            route = 'demo-team / demo-shop / ' + L.nav[x.tab];
+            let body = '';
+            if (x.tab === 0) {
+              const vals = ['prj_demo01', 'team_demo01', 'main', L.intVal, 'a0c9e8b · READY'];
+              body = `<div class="document compact"><div class="rowline"><h3>demo-shop <span>demo-team</span></h3>${status('READY')}</div>${L.ids
+                .map(
+                  (k, i) =>
+                    `<div class="entry ${i === b ? 'target' : ''}"><span>${k}</span><strong>${vals[i]}</strong></div>`
+                )
+                .join('')}</div>`;
+            } else if (x.tab === 1 && x.mode === 'promote') {
+              const rows = [
+                ['b7e41c9', 'main', 'READY', '12m'],
+                ['9f8e7d2', 'main', 'READY', '1d'],
+                ['61ab0d3', 'main', 'READY', '3d'],
+              ];
+              const serve = i => (b === 2 ? i === 1 : i === 0);
+              const list = rows.map(
+                (r, i) =>
+                  `<div class="drow dep ${i === 1 && b === 0 ? 'target' : i === 1 && b === 1 ? 'picked' : ''}"><span>${serve(i) ? L.serving : '—'}</span><code>${r[0]}</code><span>${r[1]}</span>${status(r[2])}<span>${r[3]}</span></div>${i === 1 && b === 1 ? `<div class="menu"><span>${L.menu[0]}</span><b class="target">${L.menu[1]}</b><span>${L.menu[2]}</span></div>` : ''}`
+              );
+              body = `<div class="document compact"><div class="rowline filter"><small>${L.filter}</small><code>Production</code></div>${table(L.promHead, 'dep', list)}</div>`;
+            } else if (x.tab === 1) {
+              const sha = 'a1b2c3d';
+              const all = [
+                ['Production', 'a0c9e8b', 'main', 'READY', '2d'],
+                ['Preview', sha, 'feat/profile', c, '1m'],
+                ['Preview', 'f00ba12', 'feat/orders', 'READY', '9m'],
+                ['Preview', '5c1d9aa', 'feat/profile', 'CANCELED', '2h'],
+                ['Preview', '77de3f0', 'staging', 'READY', '1d'],
+              ];
+              const shown = b ? all.filter(r => r[1] === sha) : all;
+              const list = shown.map(
+                r =>
+                  `<div class="drow dep ${r[1] === sha ? 'target' : ''}"><span>${r[0]}</span><code>${r[1]}</code><span>${r[2]}</span>${status(r[3])}<span>${r[4]}</span></div>`
+              );
+              body = `<div class="document compact"><div class="rowline filter"><small>${L.filter}</small><code>${b || L.none}</code></div>${table(L.depHead, 'dep', list)}</div>`;
+            } else if (x.tab === 2) {
+              const keys = ['NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_SECRET_KEY', 'POSTGRES_URL'];
+              const list = keys.map(
+                (k, i) =>
+                  `<div class="drow env ${i === b ? 'target' : ''}"><span>${k}${i === b ? `<small>${L.hidden}</small>` : ''}</span><span class="ok">✓</span><span class="ok">✓</span><span class="ok">✓</span></div>`
+              );
+              const sub =
+                a === 'spelling'
+                  ? `<div class="drow env sub target"><span>${L.cli}</span><code>production</code><code>preview</code><code>development</code></div>`
+                  : '';
+              body = `<div class="document compact">${table(L.envHead, 'env', [sub, ...list])}</div>`;
+            } else {
+              const all = [
+                ['10:41:07', '200', 'GET /api/health', 'OK'],
+                ['10:41:09', '500', 'GET /profile', 'Invalid API key'],
+                ['10:41:11', '200', 'GET /', 'OK'],
+                ['10:41:12', '500', 'POST /api/auth/callback', 'Invalid API key'],
+                ['10:41:14', '200', 'GET /api/health', 'OK'],
+              ];
+              const shown =
+                a === 'all'
+                  ? all
+                  : a === '5xx'
+                    ? all.filter(r => r[1][0] === '5')
+                    : all.filter(r => r[2].includes('/api/auth/callback'));
+              const list = shown.map(
+                (r, i) =>
+                  `<div class="drow log ${i === c ? 'target' : ''}"><span>${r[0]}</span>${status(r[1])}<code>${r[2]}</code><span>${r[3]}</span></div>`
+              );
+              body = `<div class="document compact"><div class="rowline filter"><small>${L.cli}</small><code>${escapeText(b)}</code></div>${table(L.logHead, 'log', list)}</div>`;
+            }
+            view = nav(x.tab) + body;
+            break;
+          }
+        }
+        return `<div class="pane app-${kind}"><div class="titlebar"><i></i><strong>${app}</strong><span>${route}</span><small>${L.example}</small></div><div class="workspace">${view}</div></div>`;
+      }
+      function operate(stage, origin, oldCards, delay) {
+        const el = stage.querySelector('.target');
+        if (!el) return;
+        const cmd = el.querySelector('.shell code');
+        if (cmd) {
+          animate(
+            cmd,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1310,
+            delay
+          );
+          animate(el.querySelector('.output'), [{ opacity: 0 }, { opacity: 1 }], 610, delay + 1220);
+          return;
+        }
+        stage.querySelectorAll('.ticket').forEach(card => {
+          const prev = oldCards[card.dataset.id];
+          if (!prev) return;
+          const [x, y] = center(card);
+          animate(
+            card,
+            [{ transform: `translate(${prev[0] - x}px,${prev[1] - y}px)` }, { transform: 'none' }],
+            1250
+          );
+        });
+        const [x, y] = center(el);
+        const code = stage.querySelector('.line.target code');
+        if (code)
+          animate(
+            code,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1060,
+            delay + 575
+          );
+        const rail = stage.querySelectorAll('.compare span');
+        rail.forEach((line, i) =>
+          animate(line, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 720, delay + i * 550)
+        );
+        const selected = stage.querySelector('.editor');
+        if (selected && origin)
+          animate(
+            stage.querySelector('.line.target'),
+            [
+              { transform: 'translateY(' + (origin[1] - y) + 'px)', opacity: 0 },
+              { transform: 'none', opacity: 1 },
+            ],
+            1010
+          );
+        const dx = origin && Math.abs(origin[0] - x) > 30 ? origin[0] - x : 65;
+        const dy = origin && Math.abs(origin[1] - y) > 18 ? origin[1] - y : 47;
+        const pointer = document.createElement('div');
+        pointer.className = 'pointer';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.innerHTML =
+          '<svg viewBox="0 0 24 24"><path d="M2 2l7 19 3-9 9-3Z" fill="currentColor" stroke="var(--sky)" stroke-width="1.5"/></svg><b>' + L.agent + '</b>';
+        el.append(pointer);
+        animate(
+          pointer,
+          [
+            { opacity: 0, transform: `translate(${dx}px,${dy}px)` },
+            { opacity: 1, offset: 0.2 },
+            { opacity: 1, transform: 'none', offset: 0.5 },
+            { transform: 'scale(.8)', offset: 0.58 },
+            { opacity: 1, transform: 'none', offset: 0.75 },
+            { opacity: 0, transform: 'none' },
+          ],
+          1810,
+          delay
+        );
+        animate(
+          el,
+          [
+            { boxShadow: 'inset 0 0 0 2px var(--ink)' },
+            { boxShadow: 'inset 0 0 0 2px transparent' },
+          ],
+          915,
+          delay + 930
+        );
+        stage.querySelectorAll('.reveal,.entry.target strong').forEach(item =>
+          animate(
+            item,
+            [
+              { opacity: 0, transform: 'translateY(5px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            775,
+            delay + 957
+          )
+        );
+      }
+
+      function quiz() {
+        const review = reviews[page];
+        const checks = review.questions;
+        const answers = (responses[page] ??= []);
+        const q = checks[step];
+        $('choices').replaceChildren();
+        const title = L.checkpoint + ' ' + (Object.keys(reviews).indexOf(String(page)) + 1) + ' · ';
+        if (!q) {
+          const points = answers.filter((a, i) => a === checks[i][2]).length;
+          $('quizTitle').textContent = title + review.name;
+          $('prompt').textContent = points + ' / ' + checks.length + ' ' + L.correctAnswers;
+          $('why').textContent = review.summary;
+          const retry = document.createElement('button');
+          retry.textContent = L.retry;
+          retry.onclick = () => {
+            responses[page] = [];
+            go(page, 0);
+          };
+          $('choices').append(retry);
+          return;
+        }
+        $('quizTitle').textContent = title + (step + 1) + ' / ' + checks.length;
+        $('prompt').textContent = q[0];
+        function feedback() {
+          const chosen = answers[step],
+            key = q[2];
+          $('why').textContent =
+            chosen === undefined
+              ? L.choose
+              : (chosen === key ? L.correct : L.incorrect) + q[3];
+          if (chosen === undefined) return;
+          [...$('choices').children].forEach((b, i) => {
+            b.setAttribute('aria-disabled', 'true');
+            if (i === key || i === chosen) {
+              b.className = i === key ? 'right' : 'wrong';
+              b.firstChild.textContent = i === key ? '✓' : '×';
+            }
+          });
+        }
+        q[1].forEach((choice, i) => {
+          const b = document.createElement('button');
+          const mark = document.createElement('i');
+          mark.textContent = String.fromCharCode(65 + i);
+          b.append(mark, choice);
+          b.onclick = () => {
+            if (answers[step] !== undefined) return;
+            answers[step] = i;
+            feedback();
+            $('next').disabled = false;
+          };
+          $('choices').append(b);
+        });
+        feedback();
+      }
+      document.querySelector('main').addEventListener('click', e => {
+        const item = e.target.closest('[data-index],[data-map]');
+        if (!item) return;
+        const i = Number(item.dataset.index ?? item.dataset.map);
+        const n = phases[i][3];
+        if (item.hasAttribute('data-index') && page === n && (i || step)) next();
+        else go(n, i ? 0 : 1);
+      });
+      function go(n, s) {
+        const prev = slides[page],
+          x = slides[n];
+        const changed = n !== page,
+          dir = Math.sign(changed ? n - page : s - step);
+        const stage = $('stage');
+        const oldPage = page;
+        const oldPane = stage.querySelector('.viewport > .pane');
+        if (oldPane) oldPane.getAnimations({ subtree: true }).forEach(a => a.cancel());
+        $('details').hidden = x.kind === 'open';
+        const origin = center(stage.querySelector('.here .tile, .target'));
+        const oldCards = [...stage.querySelectorAll('.ticket')].map(center);
+        page = n;
+        step = s;
+        const node = opening[n] ?? (reviews[n] ? $('quiz') : stage);
+        for (const el of [...opening, stage, $('quiz')]) el.hidden = el !== node;
+        if (node !== stage) stage.replaceChildren();
+        node.dataset.step = s;
+        if (changed || reviews[n]) window.scrollTo(0, 0);
+        if (reviews[n]) {
+          $('quizCrumb').innerHTML = crumb(x);
+          quiz();
+          $('prompt').focus({ preventScroll: true });
+          enter(node, dir);
+        } else if (x.kind === 'map') {
+          mapView(x, prev);
+        } else if (x.kind === 'open') {
+          const caption = node.querySelector('.caption');
+          if (n) caption.innerHTML = x.words[s];
+          if (n === 2 && s === 0 && document.activeElement === $('browse'))
+            $('next').focus({ preventScroll: true });
+          if (n === 2)
+            node.querySelectorAll('.tree div').forEach((el, i) => {
+              el.classList.toggle('focus', i === s + 1);
+              el.classList.toggle('pending', i > s + 1);
+              if (i === s + 1 && dir) enter(el, dir);
+            });
+          if (dir) enter(changed ? node : caption, dir);
+        } else {
+          stage.className = 'drill';
+          stage.innerHTML =
+            crumb(x) +
+            '<div class="viewport">' +
+            screenFor(x) +
+            '</div>' +
+            `<p class="caption">${x.words[s]}</p>`;
+          const pane = stage.querySelector('.pane');
+          const from = oldPane?.querySelector('.titlebar strong').textContent;
+          const to = pane.querySelector('.titlebar strong').textContent;
+          const hop = from && from !== to && (Math.abs(n - oldPage) === 1 || !changed);
+          const cargo = (dir < 0 ? prev : x).cargo || x.meta[0];
+          let delay = 0;
+          if (hop) {
+            const path = from + ' → ' + to + ' · ' + cargo;
+            pane.setAttribute('aria-label', path);
+            pane.setAttribute('role', 'group');
+            if (reduced.matches) pane.querySelector('.titlebar span').textContent = path;
+            else delay = transfer(pane, oldPane, from, to, cargo);
+          } else if (prev.kind === 'map' && origin) {
+            const [cx, cy] = center(pane);
+            animate(
+              pane,
+              [
+                {
+                  opacity: 0.14,
+                  transform: `translate(${origin[0] - cx}px,${origin[1] - cy}px) scale(.11)`,
+                },
+                { opacity: 1, transform: 'none' },
+              ],
+              1320
+            );
+            delay = 1000;
+          } else if (changed) enter(pane, dir);
+          animate(
+            stage.querySelector('p'),
+            [
+              { opacity: 0, transform: 'translateY(7px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            560,
+            Math.max(0, delay - 410)
+          );
+          if (!reduced.matches)
+            operate(pane, changed ? null : origin, changed ? [] : oldCards, delay);
+        }
+        $('back').disabled = n === 0;
+        const end = n === last && s === steps[n] - 1;
+        $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
+        const label = end ? L.restart : reviews[n + 1] && s === steps[n] - 1 ? L.quiz : L.next;
+        $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
+        $('sample').textContent = '/vercel-cli　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
+        $('meter').setAttribute('aria-valuenow', n + 1);
+        $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
+        [...$('links').children].forEach((el, i) => {
+          if (n === i) el.setAttribute('aria-current', 'page');
+          else el.removeAttribute('aria-current');
+        });
+        $('announce').textContent =
+          titles[n] +
+          ', ' +
+          (n + 1) +
+          ' / ' +
+          slides.length +
+          '. ' +
+          (reviews[n] ? $('prompt').textContent : node.querySelector('p').textContent);
+      }
+      function next() {
+        if ($('next').disabled) return;
+        if (step + 1 < steps[page]) go(page, step + 1);
+        else if (page === last) {
+          for (const k in responses) delete responses[k];
+          go(0, 0);
+          type(0);
+        } else go(page + 1, 0);
+      }
+      function back() {
+        if (step) go(page, step - 1);
+        else if (page) {
+          const i = page - 1;
+          go(i, reviews[i] ? Math.min(responses[i]?.length || 0, steps[i] - 1) : steps[i] - 1);
+        }
+      }
+      $('demo').onclick = next;
+      $('next').onclick = next;
+      $('back').onclick = back;
+      const outline = document.querySelector('dialog');
+      $('contents').onclick = () => {
+        outline.showModal();
+        $('links').children[page].focus();
+      };
+      $('close').onclick = () => outline.close();
+      $('browse').onclick = () => $('files').showModal();
+      $('dismiss').onclick = () => $('files').close();
+      $('links').onclick = e => {
+        const link = e.target.closest('button');
+        if (link) {
+          outline.close();
+          go(Number(link.dataset.page), 0);
+        }
+      };
+      $('theme').onclick = () => document.body.classList.toggle('light');
+      addEventListener('keydown', e => {
+        if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+        if (
+          e.key === 'ArrowRight' ||
+          e.key === 'PageDown' ||
+          (e.key === ' ' && !e.target.closest('button'))
+        ) {
+          e.preventDefault();
+          next();
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          back();
+        }
+        if (e.key === 'Home') {
+          e.preventDefault();
+          go(0, 0);
+        }
+        if (e.key === 'End') {
+          e.preventDefault();
+          go(last, 0);
+        }
+        if (e.key === 't') $('theme').click();
+      });
+      go(0, 0);
+      type(0);
+    </script>
+    <!-- The site that serves the deck validates the id `upex-mobile-nav`. -->
+    <script id="upex-mobile-nav">
+      (function () {
+        var mobile =
+          window.matchMedia &&
+          window.matchMedia('(pointer: coarse)').matches &&
+          window.matchMedia('(max-width: 768px)').matches;
+        document.documentElement.setAttribute('data-mobile', mobile ? 'reflow' : 'off');
+      })();
+    </script>
+  </body>
+</html>
