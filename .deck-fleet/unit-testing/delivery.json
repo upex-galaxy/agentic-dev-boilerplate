@@ -1,0 +1,11 @@
+{
+  "unit": "unit-testing",
+  "files": [
+    "packages/decks/unit-testing/how-it-works.es.html",
+    "packages/decks/unit-testing/how-it-works.en.html"
+  ],
+  "duration_min": 19,
+  "checks": "pass: format:check, lint:check, docs:check (4 test:coverage warnings fixed), review tools parity true no errors",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}

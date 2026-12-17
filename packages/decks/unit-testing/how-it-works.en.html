@@ -2170,6 +2170,24 @@
         }
       }
     
+      .diffbox .line > span {
+        flex: none;
+        white-space: nowrap;
+      }
+      @media (max-width: 720px) {
+        .line > span {
+          min-width: 2.7rem;
+        }
+      }
+      .titlebar strong {
+        white-space: nowrap;
+      }
+      .titlebar span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .wire span {
         white-space: nowrap;
         overflow: hidden;
@@ -3128,11 +3146,11 @@
         "✓ 14 passed · 0 failed"
       ],
       [
-        "bun run test:coverage",
+        "bun run test --coverage",
         "src/lib/price.ts · branches 100% · lines 100%"
       ],
       [
-        "bun run test:coverage",
+        "bun run test --coverage",
         "✕ src/lib/format.ts · branches 62% · error path untested"
       ]
     ],
@@ -3579,7 +3597,7 @@
         switch (kind) {
           case 'diff':
             app = 'VS Code';
-            route = 'demo / tests / profile';
+            route = 'demo / src / lib';
             view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
  <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
    .map(([line], i) => {

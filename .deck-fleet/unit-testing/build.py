@@ -310,6 +310,24 @@ def rep1(s, old, new):
 
 
 CSS_PATCH = """
+      .diffbox .line > span {
+        flex: none;
+        white-space: nowrap;
+      }
+      @media (max-width: 720px) {
+        .line > span {
+          min-width: 2.7rem;
+        }
+      }
+      .titlebar strong {
+        white-space: nowrap;
+      }
+      .titlebar span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .wire span {
         white-space: nowrap;
         overflow: hidden;
@@ -388,6 +406,7 @@ def build(lang):
     s = sub1(r"\$\('sample'\)\.textContent = '/test-automation", "$('sample').textContent = '/unit-testing", s)
     s = rep1(s, '/^(bun |curl |ls |acli )/', '/^(bun |grep |git |npx )/')
     s = rep1(s, '<b>QA</b>', '<b>Test</b>')
+    s = rep1(s, "route = 'demo / tests / profile';", "route = 'demo / src / lib';")
     s = rep1(s, '⑂　qa　　', '⑂　main　　')
     s = rep1(s, '|test|expect|', '|test|it|describe|export|function|return|import|from|expect|')
     a = s.index('const jira = ')

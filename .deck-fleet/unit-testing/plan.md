@@ -30,24 +30,24 @@ Slides (23): 0 cover, 1 invocation, 2 folder, 3 map P0, 4-6 tools P0, 7 checkpoi
 
 Direct request; `/sprint-development` Stage 2 hand-off. Next: back to `/sprint-development`, then `/git-flow-master`.
 
-## Coverage table (production topic to phase to Detail topic)
+## Coverage table (production topic to phase to Detail topic, final ids)
 
 | Production section | Phase | Detail topic (id) |
 |---|---|---|
-| Hero (idea, pipeline) | 0 | Portada (doc1) |
+| 02 El mapa | 0 | Mapa (doc1) |
+| Hero (idea, pipeline) | 0 | Portada (doc2) |
 | 01 Cuándo usarla | 0 | Cuándo usarla (doc3) |
-| 02 El mapa | 0 | Mapa (doc2, first) |
-| 03 Qué lee | 0 | Qué lee (doc4) |
-| 04 Puerta 1, sola | 0 | Sola (doc5) |
-| 05 Puerta 2, Stage 2 | 0 | Desde Stage 2 (doc6) |
-| 06 TDD, table and seams | 0 | TDD cuándo (doc7) |
-| 06 TDD, cycle and traps | 1 | TDD el ciclo (doc8) |
+| 11 Invocar | 0 | Cómo invocarla (doc4), corrected to section 2.1 (CONFLICT) |
+| 03 Qué lee | 0 | Qué lee (doc5) |
+| 04 Puerta 1, sola | 0 | Puerta 1 · sola (doc6) |
+| 05 Puerta 2, Stage 2 | 0 | Puerta 2 · Stage 2 (doc7) |
+| 06 TDD, table and seams | 0 | TDD · cuándo (doc8) |
 | 07 Nombres | 1 | Nombres (doc9) |
 | 08 Mocks | 1 | Mocks (doc10) |
-| 10 Rieles | 2 | Rieles (doc11) |
+| 06 TDD, cycle and traps | 2 | TDD · el ciclo (doc11) |
 | 09 Cobertura | 3 | Cobertura (doc12) |
-| 11 Invocar | 0 | Invocar (doc13), corrected to section 2.1 (CONFLICT) |
-| 12 Handoffs | 3 | Handoffs (doc14) |
+| 10 Rieles | 3 | Rieles (doc13) |
+| 12 Handoffs | 3 | A quién pasa la posta (doc14) |
 | Footer, idea de fondo | 3 | Cierre (doc15) |
 
-Rebuild generator: `.deck-fleet/unit-testing/build.py` (copies the pilot player and swaps data).
+Rebuild generator: `.deck-fleet/unit-testing/build.py` with `data.py` (copies the pilot player and swaps data).

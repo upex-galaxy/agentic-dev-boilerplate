@@ -238,8 +238,8 @@ def build_slides(L):
     S.append({'title': t('Mapa · Verificar', 'Map · Verify'), 'kind': 'map', 'phase': 3, 'words': [ph[3][2]]})
     S.append(_term(t('Suite y cobertura', 'Suite and coverage'), ['demo / app'], 12, 3, [
         ['bun run test', '✓ 14 passed · 0 failed'],
-        ['bun run test:coverage', 'src/lib/price.ts · branches 100% · lines 100%'],
-        ['bun run test:coverage', t('✕ src/lib/format.ts · branches 62% · error path sin test', '✕ src/lib/format.ts · branches 62% · error path untested')],
+        ['bun run test --coverage', 'src/lib/price.ts · branches 100% · lines 100%'],
+        ['bun run test --coverage', t('✕ src/lib/format.ts · branches 62% · error path sin test', '✕ src/lib/format.ts · branches 62% · error path untested')],
     ], [
         t('El agente corre la suite completa y espera el 100% de aciertos, sin errores de importación ni avisos críticos. Si un test falla, decide si el test o la función está mal.',
           'The agent runs the whole suite and expects a 100% pass rate, with no import errors or critical warnings. If a test fails, it decides whether the test or the function is wrong.'),
