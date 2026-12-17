@@ -515,6 +515,9 @@
       [data-step='1'] .fork path:first-child {
         stroke: var(--edge);
       }
+      [data-step='2'] .fork path {
+        stroke-dashoffset: 0;
+      }
       .routes strong {
         grid-column: 1/-1;
         font: 600 1.75rem var(--mono);
@@ -2169,6 +2172,27 @@
           font-size: 0.88rem;
         }
       }
+      .titlebar strong,
+      .titlebar small,
+      .chip {
+        white-space: nowrap;
+        flex: none;
+      }
+      .titlebar span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .compare div {
+        min-width: 0;
+      }
+      .compare div:last-child code {
+        white-space: nowrap;
+      }
+      .compare div:first-child code {
+        overflow-wrap: anywhere;
+      }
     </style>
   </head>
   <body>
@@ -2597,32 +2621,32 @@
         </div>
 
         <div class="ref-pipe ref-five">
-          <div class="ref-node">
-            <div class="ref-n">Fases 0-2</div>
+          <div class="ref-card">
+            <div class="ref-chip">Fases 0-2</div>
             <h4>Detecta</h4>
             <p>Lee el repo sin tocarlo, puntúa la testeabilidad y compara contra el snapshot.</p>
             <div class="ref-arw">→</div>
           </div>
-          <div class="ref-node">
-            <div class="ref-n">Fase 3</div>
+          <div class="ref-card">
+            <div class="ref-chip">Fase 3</div>
             <h4>Tú decides</h4>
             <p>Un solo mensaje con las preguntas que la detección no pudo responder.</p>
             <div class="ref-arw">→</div>
           </div>
-          <div class="ref-node">
-            <div class="ref-n">Fases 4-6</div>
+          <div class="ref-card">
+            <div class="ref-chip">Fases 4-6</div>
             <h4>Genera y publica</h4>
             <p>La página <span class="ref-mono">/qa</span> y el artefacto de credenciales, en paralelo.</p>
             <div class="ref-arw">→</div>
           </div>
-          <div class="ref-node">
-            <div class="ref-n">Fases 7-8</div>
+          <div class="ref-card">
+            <div class="ref-chip">Fases 7-8</div>
             <h4>Audita y verifica</h4>
             <p>Reglas de seguridad antes de publicar; tipos, build, lint y navegador después.</p>
             <div class="ref-arw">→</div>
           </div>
-          <div class="ref-node">
-            <div class="ref-n">Fase 9</div>
+          <div class="ref-card">
+            <div class="ref-chip">Fase 9</div>
             <h4>Abre el PR</h4>
             <p>Por <span class="ref-mono">/git-flow-master</span>. La skill nunca hace push por su cuenta.</p>
           </div>
@@ -2639,8 +2663,8 @@
           </p>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Úsala cuando</div>
+          <div class="ref-card">
+            <div class="ref-chip">Úsala cuando</div>
             <h4>QA necesita una puerta de entrada</h4>
             <ul>
               <li>
@@ -2660,8 +2684,8 @@
               </li>
             </ul>
           </div>
-          <div class="ref-plane ref-sig">
-            <div class="ref-tag">No la uses para</div>
+          <div class="ref-card ref-sig">
+            <div class="ref-chip">No la uses para</div>
             <h4>Lo que es de otra skill</h4>
             <ul>
               <li><b>Definir el producto</b> (PRD, journeys, arquitectura): <span class="ref-mono">/project-foundation</span>.</li>
@@ -2724,7 +2748,7 @@
           </table>
         </div>
 
-        <div class="ref-callout ref-blue">
+        <div class="ref-notes ref-blue">
           <b>"Pública" quiere decir documentación pública, no credenciales públicas.</b> Si el
           producto es una herramienta interna o un producto de clientes donde una página operativa
           filtraría información, la skill cierra <span class="ref-mono">/qa</span> en producción. Si es
@@ -2744,52 +2768,52 @@
           </p>
 
         <div class="ref-lanes">
-          <div class="ref-lane">
+          <div class="ref-card">
             <div class="ref-lane-head">Antes de escribir · inline</div>
-            <a class="ref-wf"
-              ><span class="ref-lt">0</span
+            <a class="ref-card"
+              ><span class="ref-chip">0</span
               ><span><b>Reanudar</b><span>Quedó una corrida a medias? Retomar, reiniciar o abortar.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt">1</span
+            <a class="ref-card"
+              ><span class="ref-chip">1</span
               ><span><b>Discovery + testeabilidad</b><span>Solo lectura. Puntúa UI, API y DB.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt">2</span
+            <a class="ref-card"
+              ><span class="ref-chip">2</span
               ><span><b>Chequeo de idempotencia</b><span>No-op, parche quirúrgico o scaffold nuevo.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt ref-sig">3</span
+            <a class="ref-card"
+              ><span class="ref-chip ref-sig">3</span
               ><span><b>Decisiones en un mensaje</b><span>Después se escribe y aprueba el <span class="ref-mono">plan.md</span>.</span></span></a
             >
           </div>
-          <div class="ref-lane">
+          <div class="ref-card">
             <div class="ref-lane-head">En paralelo · subagentes A y B</div>
-            <a class="ref-wf"
-              ><span class="ref-lt ref-agent">4</span
+            <a class="ref-card"
+              ><span class="ref-chip ref-agent">4</span
               ><span><b>A · Página /qa</b><span>Código, ruta y redirect de la ruta vieja.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt ref-agent">5</span
+            <a class="ref-card"
+              ><span class="ref-chip ref-agent">5</span
               ><span><b>B · Contenido de credenciales</b><span>Un solo cuerpo markdown, fuente de verdad.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt ref-sig">7</span
+            <a class="ref-card"
+              ><span class="ref-chip ref-sig">7</span
               ><span><b>Auditoría de seguridad</b><span>Se numera después, pero corre antes de que B publique.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt ref-agent">6</span
+            <a class="ref-card"
+              ><span class="ref-chip ref-agent">6</span
               ><span><b>B · Publicar</b><span>Por el adaptador del destino elegido.</span></span></a
             >
           </div>
-          <div class="ref-lane">
+          <div class="ref-card">
             <div class="ref-lane-head">Cierre · en secuencia</div>
-            <a class="ref-wf"
-              ><span class="ref-lt">8</span
+            <a class="ref-card"
+              ><span class="ref-chip">8</span
               ><span><b>Verificación</b><span>Subagente C: tipos, build, lint, navegador, destino.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt">9</span
+            <a class="ref-card"
+              ><span class="ref-chip">9</span
               ><span><b>Commit + PR</b><span>Delegado a <span class="ref-mono">/git-flow-master</span>.</span></span></a
             >
           </div>
@@ -2811,8 +2835,8 @@
           </p>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Dentro de una corrida</div>
+          <div class="ref-card">
+            <div class="ref-chip">Dentro de una corrida</div>
             <h4><span class="ref-mono">.session/testability-guide/</span></h4>
             <ul>
               <li>
@@ -2828,8 +2852,8 @@
               <li>Al terminar bien, la carpeta se mueve a <span class="ref-mono">.session/.archive/</span>.</li>
             </ul>
           </div>
-          <div class="ref-plane ref-agent">
-            <div class="ref-tag">Entre corridas</div>
+          <div class="ref-card ref-agent">
+            <div class="ref-chip">Entre corridas</div>
             <h4>El comentario <span class="ref-mono">qa-guide-snapshot</span></h4>
             <ul>
               <li>
@@ -2937,7 +2961,7 @@
           </table>
         </div>
 
-        <div class="ref-callout ref-agent">
+        <div class="ref-notes ref-agent">
           <b>Recomienda, no construye.</b> El endpoint de token, los <span class="ref-mono">data-testid</span>
           o el rol de QA son trabajo de <span class="ref-mono">/project-bootstrap</span> o
           <span class="ref-mono">/sprint-development</span>. Y un login sin contraseña no es deficiente
@@ -3008,8 +3032,8 @@
         </div>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Tus ediciones a mano</div>
+          <div class="ref-card">
+            <div class="ref-chip">Tus ediciones a mano</div>
             <h4>Se respetan</h4>
             <ul>
               <li>
@@ -3019,8 +3043,8 @@
               <li>Si un parche cae encima de una región tuya, la IA te muestra el conflicto antes de escribir.</li>
             </ul>
           </div>
-          <div class="ref-plane ref-sig">
-            <div class="ref-tag">Sin snapshot</div>
+          <div class="ref-card ref-sig">
+            <div class="ref-chip">Sin snapshot</div>
             <h4>Pregunta antes de pisar</h4>
             <ul>
               <li>
@@ -3046,29 +3070,29 @@
           </p>
 
         <div class="ref-hosts">
-          <div class="ref-host">
+          <div class="ref-card">
             <h4>Claude Code</h4>
-            <span class="ref-say">/testability-guide create the QA guide page</span>
+            <span class="ref-mono">/testability-guide create the QA guide page</span>
             <p>La barra carga la skill; el resto de la frase adelanta respuestas.</p>
           </div>
-          <div class="ref-host">
+          <div class="ref-card">
             <h4>OpenCode</h4>
-            <span class="ref-say">/testability-guide guía de testeabilidad</span>
+            <span class="ref-mono">/testability-guide guía de testeabilidad</span>
             <p>Con barra, igual que en Claude Code.</p>
           </div>
-          <div class="ref-host">
+          <div class="ref-card">
             <h4>Codex</h4>
-            <span class="ref-say">$testability-guide update /qa page</span>
+            <span class="ref-mono">$testability-guide update /qa page</span>
             <p>Codex usa <span class="ref-mono">$</span> en lugar de la barra, en CLI o en la app.</p>
           </div>
-          <div class="ref-host">
+          <div class="ref-card">
             <h4>Pi</h4>
-            <span class="ref-say">/skill:testability-guide create the QA guide page</span>
+            <span class="ref-mono">/skill:testability-guide create the QA guide page</span>
             <p>Barra con el prefijo <span class="ref-mono">/skill:</span>. En una carpeta nueva, <span class="ref-mono">/trust</span> una vez.</p>
           </div>
         </div>
 
-        <div class="ref-callout ref-blue">
+        <div class="ref-notes ref-blue">
           <b>Lo que digas en el pedido ya cuenta como respuesta.</b> "Publica las credenciales como
           Epic de Jira, página en <span class="ref-mono">/qa</span>, texto en español" fija Q1, Q3 y Q5:
           la IA te confirma lo fijado y solo pregunta lo que falta.
@@ -3144,7 +3168,7 @@
           </table>
         </div>
 
-        <div class="ref-gate">
+        <div class="ref-card">
           <b>Gate</b> con las respuestas se escribe <span class="ref-mono">.session/testability-guide/plan.md</span>;
           cuando lo aceptas pasa de <span class="ref-mono">draft</span> a
           <span class="ref-mono">approved</span> y recién ahí empieza la fase 4. En un parche
@@ -3163,21 +3187,21 @@
           </p>
 
         <div class="ref-steps">
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§1 · Credenciales, arriba de todo</h4>
             <p>
               Lo primero que ve un tester: un botón que abre el destino de las credenciales en otra
               pestaña. Sin destino detectado, un hueco y ningún botón.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§2 · Arquitectura y repos</h4>
             <p>
               Frontend → API → base con el stack detectado, la capa MCP debajo, y los repos
               oficiales (uno si es monorepo, dos si es polyrepo).
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§3 · La trifuerza y el <span class="ref-mono">.env</span></h4>
             <p>
               UI + API + DB, y cómo se cargan las variables: el agente abre sin ellas, cada MCP lee
@@ -3186,7 +3210,7 @@
               hay que salir, corregir y volver a entrar.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§4 · Base de datos, dos caminos</h4>
             <p>
               El MCP de base o una URI para la extensión SQL del editor, con el mismo rol de solo
@@ -3196,7 +3220,7 @@
               tiene.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§5 · API, dos caminos</h4>
             <p>
               Las requests de auth reales del proyecto, el MCP de OpenAPI o el de Postman, y el link a
@@ -3205,22 +3229,22 @@
               token, lo dice: nunca inventa un endpoint.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§6 · UI con Playwright</h4>
             <p>
               Un fixture que puentea UI y API según la forma del auth detectada, y el recetario de
               <span class="ref-mono">playwright-cli</span> para exploración con agentes.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§7 · Referencia rápida</h4>
             <p>Usuarios demo, tabla de endpoints sacada del spec y los errores más comunes.</p>
           </div>
         </div>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Se adapta al host</div>
+          <div class="ref-card">
+            <div class="ref-chip">Se adapta al host</div>
             <h4>Usa lo que la app ya tiene</h4>
             <ul>
               <li>Kit de UI, iconos y mecanismo de tema claro/oscuro del host. Ningún sistema paralelo.</li>
@@ -3231,8 +3255,8 @@
               <li>Un <span class="ref-mono">data-testid</span> en cada elemento interactivo, uno por nodo.</li>
             </ul>
           </div>
-          <div class="ref-plane ref-sig">
-            <div class="ref-tag">Dependencias</div>
+          <div class="ref-card ref-sig">
+            <div class="ref-chip">Dependencias</div>
             <h4>Una sola excepción</h4>
             <ul>
               <li>No agrega dependencias. Falta un componente: lo crea local, en el estilo del host.</li>
@@ -3287,7 +3311,7 @@
           </div>
         </div>
 
-        <div class="ref-callout ref-blue">
+        <div class="ref-notes ref-blue">
           <b>Un redeploy nunca es drift.</b> El snapshot guarda solo el nombre de la variable
           (<span class="ref-mono">build-sha-source</span>), y el <span class="ref-mono">content-hash</span>
           cubre el cuerpo de credenciales, que no lleva el SHA. Cuando el cambio llega a un entorno
@@ -3309,8 +3333,8 @@
           </p>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Qué lleva</div>
+          <div class="ref-card">
+            <div class="ref-chip">Qué lleva</div>
             <h4>Directo al punto</h4>
             <ul>
               <li>Quién es la audiencia y el recuadro de "qué vive aquí y qué vive en <span class="ref-mono">/qa</span>".</li>
@@ -3324,8 +3348,8 @@
               <li>Cómo activar los MCPs, seguridad y un pie que apunta a <span class="ref-mono">/qa</span>.</li>
             </ul>
           </div>
-          <div class="ref-plane ref-sig">
-            <div class="ref-tag">Qué nunca lleva</div>
+          <div class="ref-card ref-sig">
+            <div class="ref-chip">Qué nunca lleva</div>
             <h4>Un secreto escrito por la IA</h4>
             <ul>
               <li>
@@ -3385,8 +3409,8 @@
         </div>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Si no hay herramienta</div>
+          <div class="ref-card">
+            <div class="ref-chip">Si no hay herramienta</div>
             <h4>Cae a pegado a mano</h4>
             <ul>
               <li>
@@ -3395,8 +3419,8 @@
               </li>
             </ul>
           </div>
-          <div class="ref-plane ref-sig">
-            <div class="ref-tag">Si la herramienta falla el auth</div>
+          <div class="ref-card ref-sig">
+            <div class="ref-chip">Si la herramienta falla el auth</div>
             <h4>Se detiene</h4>
             <ul>
               <li>
@@ -3408,7 +3432,7 @@
           </div>
         </div>
 
-        <div class="ref-callout ref-agent">
+        <div class="ref-notes ref-agent">
           <b>Después de la primera publicación, el artefacto es de una persona.</b> El lead completa
           los valores reales dentro del destino. Por eso una re-corrida primero lee el cuerpo actual:
           si está curado a mano, no lo pisa. Te ofrece dejarlo intacto con un comentario que apunte a
@@ -3427,7 +3451,7 @@
           </p>
 
         <div class="ref-check">
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>Nunca una credencial de superusuario o dueño del esquema.</b> Si es la única que
@@ -3435,7 +3459,7 @@
               solo lectura. Aunque insistas, no la escribe en el artefacto.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>Nunca secretos que firman sesiones</b> (<span class="ref-mono">NEXTAUTH_SECRET</span>,
@@ -3443,18 +3467,18 @@
               <span class="ref-mono">.env.example</span>, frena y recomienda rotarlos.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span><b>Nunca credenciales de escritura de producción.</b> Solo el rol de lectura; las escrituras van por la API.</span>
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>Nunca re-publica algo que ya se filtró en el historial de git</b> sin rotarlo
               antes.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>En la página:</b> ni credenciales, ni hostnames privados, ni analytics o scripts de
@@ -3462,7 +3486,7 @@
               contraseña; las de cada tester, nunca. Ante la duda, solo emails.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>En el destino:</b> acceso cerrado con el permiso nativo (vista restringida del
@@ -3487,47 +3511,47 @@
           </p>
 
         <div class="ref-check">
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>No escribe valores de credenciales</b> ni en la página ni en el cuerpo del
               artefacto: referencia variables por nombre.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>No se saltea la detección de drift</b> ni regenera de cero cuando alcanza un parche
               puntual.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>No cierra <span class="ref-mono">/qa</span> en producción por reflejo</b>: solo cuando
               una página operativa filtraría; una plataforma de práctica la deja abierta.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span><b>No usa datos reales</b>: nada de PII ni datos de producción. Solo usuarios demo y fixtures saneados.</span>
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span><b>No duplica el cuerpo de credenciales</b> entre destinos: una fuente, adaptadores finos.</span>
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>No asume que nada cambió</b> sin volver a leer el snapshot y compararlo con el stack
               actual.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span><b>No escribe el SHA del deploy en el código</b>: se lee en runtime.</span>
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>No sigue sin la herramienta que necesita</b>: si falta la documentación de
@@ -3549,14 +3573,14 @@
           </p>
 
         <div class="ref-steps">
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>Tipos, build y lint</h4>
             <p>
               Con los scripts que declare el <span class="ref-mono">package.json</span> del host, nunca
               uno supuesto. Las reglas de lint no se apagan: se corrige la página.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>Smoke en el navegador</h4>
             <p>
               Con <span class="ref-mono">/playwright-cli</span> contra el dev server: carga, título,
@@ -3564,21 +3588,21 @@
               redirect si lo hubo, y una captura para el PR.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>El destino se ve bien</h4>
             <p>
               Esto lo confirma una persona: snippets con botón de copiar, acceso cerrado y el link de
               vuelta a <span class="ref-mono">/qa</span>.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>El diff no tiene secretos</h4>
             <p>
               Ni contraseñas, ni tokens, ni hostnames privados, ni un SHA literal dentro de
               <span class="ref-mono">app/qa/</span>.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>Snapshot completo y autochequeo</h4>
             <p>
               El placeholder del hash ya se reemplazó por el real. Y las preguntas de cierre: leyó
@@ -3659,16 +3683,16 @@
         </div>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Deja en el repo</div>
+          <div class="ref-card">
+            <div class="ref-chip">Deja en el repo</div>
             <h4>Vía un PR</h4>
             <ul>
               <li>La página en la ruta idiomática del framework, con su snapshot arriba.</li>
               <li>El redirect de la ruta vieja, si elegiste uno.</li>
             </ul>
           </div>
-          <div class="ref-plane ref-agent">
-            <div class="ref-tag">Deja afuera del repo</div>
+          <div class="ref-card ref-agent">
+            <div class="ref-chip">Deja afuera del repo</div>
             <h4>Donde corresponde</h4>
             <ul>
               <li>El artefacto de credenciales, en el destino elegido.</li>
@@ -3687,8 +3711,8 @@
 <h4 class="ref-ref-h2 ref-ref-md">A quién le pasa la posta</h4>
 
         <div class="ref-alts">
-          <div class="ref-alt">
-            <div class="ref-kk">Antes · base técnica</div>
+          <div class="ref-card">
+            <div class="ref-chip">Antes · base técnica</div>
             <h4>/project-bootstrap</h4>
             <p>
               Deja la app montada; esta skill corre después. También es la dueña de los arreglos de
@@ -3696,24 +3720,24 @@
               <a href="../project-bootstrap/how-it-works.es.html">Project bootstrap</a>.
             </p>
           </div>
-          <div class="ref-alt">
-            <div class="ref-kk">Después · bugs de la página</div>
+          <div class="ref-card">
+            <div class="ref-chip">Después · bugs de la página</div>
             <h4>/sprint-development</h4>
             <p>
               Un bug que QA encuentra en la propia página se vuelve una historia normal. También
               recibe los arreglos de testeabilidad a nivel feature.
             </p>
           </div>
-          <div class="ref-alt">
-            <div class="ref-kk">Después · mapa de features</div>
+          <div class="ref-card">
+            <div class="ref-chip">Después · mapa de features</div>
             <h4>/project-context features</h4>
             <p>
               Registra <span class="ref-mono">/qa</span> como página operativa interna, que no necesita
               cobertura en el PRD.
             </p>
           </div>
-          <div class="ref-alt">
-            <div class="ref-kk">Después · docs</div>
+          <div class="ref-card">
+            <div class="ref-chip">Después · docs</div>
             <h4>Seguimiento de docs</h4>
             <p>
               Suma la página y la ubicación del artefacto a las rutas clave de
@@ -3721,8 +3745,8 @@
               sepan que existen.
             </p>
           </div>
-          <div class="ref-alt">
-            <div class="ref-kk">Durante · git y Jira</div>
+          <div class="ref-card">
+            <div class="ref-chip">Durante · git y Jira</div>
             <h4>/git-flow-master · /acli</h4>
             <p>
               Uno lleva el commit y el PR; el otro publica el Epic de credenciales cuando ese es el
@@ -3731,7 +3755,7 @@
           </div>
         </div>
 
-        <div class="ref-callout ref-blue">
+        <div class="ref-notes ref-blue">
           <b>Para leer más:</b>
           <a
             href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/.agents/skills/testability-guide/SKILL.md"
@@ -3790,7 +3814,7 @@
     "kind": "chat",
     "title": "Alcance",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "/testability-guide"
     ],
     "frames": [
@@ -3894,7 +3918,7 @@
     "kind": "chat",
     "title": "Testeabilidad",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -3969,7 +3993,7 @@
     "kind": "chat",
     "title": "Veredicto",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -4049,7 +4073,7 @@
     "kind": "chat",
     "title": "Decisiones",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -4248,7 +4272,7 @@
     "kind": "chat",
     "title": "Cuerpo único",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -4310,7 +4334,7 @@
     "kind": "chat",
     "title": "Rol de la base",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -4374,7 +4398,7 @@
     "kind": "chat",
     "title": "Otros destinos",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -4547,15 +4571,15 @@
     ],
     "frames": [
       [
-        "- STAGING_USER_PASSWORD=(valor real)",
+        "STAGING_USER_PASSWORD=(valor real)",
         "Un valor real no puede quedar en el diff."
       ],
       [
-        "+ STAGING_USER_PASSWORD=\"<see secrets store>\"",
+        "STAGING_USER_PASSWORD=\"<see secrets store>\"",
         "La línea nombra el espacio, no el valor."
       ],
       [
-        "+ content-hash=sha256:8a2f",
+        "content-hash=sha256:8a2f",
         "El snapshot queda al día. Con los ocho puntos cumplidos, la sesión se archiva."
       ]
     ],
@@ -4605,7 +4629,7 @@
     "kind": "chat",
     "title": "Siguientes skills",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [

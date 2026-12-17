@@ -1,0 +1,11 @@
+{
+  "unit": "testability-guide",
+  "files": [
+    "packages/decks/testability-guide/how-it-works.es.html",
+    "packages/decks/testability-guide/how-it-works.en.html"
+  ],
+  "duration_min": 20,
+  "checks": "pass: prettier, eslint, docs:check (2 warnings: example bun run build)",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}

@@ -515,6 +515,9 @@
       [data-step='1'] .fork path:first-child {
         stroke: var(--edge);
       }
+      [data-step='2'] .fork path {
+        stroke-dashoffset: 0;
+      }
       .routes strong {
         grid-column: 1/-1;
         font: 600 1.75rem var(--mono);
@@ -2169,6 +2172,27 @@
           font-size: 0.88rem;
         }
       }
+      .titlebar strong,
+      .titlebar small,
+      .chip {
+        white-space: nowrap;
+        flex: none;
+      }
+      .titlebar span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .compare div {
+        min-width: 0;
+      }
+      .compare div:last-child code {
+        white-space: nowrap;
+      }
+      .compare div:first-child code {
+        overflow-wrap: anywhere;
+      }
     </style>
   </head>
   <body>
@@ -2597,32 +2621,32 @@
         </div>
 
         <div class="ref-pipe ref-five">
-          <div class="ref-node">
-            <div class="ref-n">Phases 0-2</div>
+          <div class="ref-card">
+            <div class="ref-chip">Phases 0-2</div>
             <h4>Detect</h4>
             <p>Reads the repo without touching it, scores testability and compares against the snapshot.</p>
             <div class="ref-arw">→</div>
           </div>
-          <div class="ref-node">
-            <div class="ref-n">Phase 3</div>
+          <div class="ref-card">
+            <div class="ref-chip">Phase 3</div>
             <h4>You decide</h4>
             <p>A single message with the questions detection could not answer.</p>
             <div class="ref-arw">→</div>
           </div>
-          <div class="ref-node">
-            <div class="ref-n">Phases 4-6</div>
+          <div class="ref-card">
+            <div class="ref-chip">Phases 4-6</div>
             <h4>Generate and publish</h4>
             <p>The <span class="ref-mono">/qa</span> page and the credentials artifact, in parallel.</p>
             <div class="ref-arw">→</div>
           </div>
-          <div class="ref-node">
-            <div class="ref-n">Phases 7-8</div>
+          <div class="ref-card">
+            <div class="ref-chip">Phases 7-8</div>
             <h4>Audit and verify</h4>
             <p>Security rules before publishing; types, build, lint and browser after.</p>
             <div class="ref-arw">→</div>
           </div>
-          <div class="ref-node">
-            <div class="ref-n">Phase 9</div>
+          <div class="ref-card">
+            <div class="ref-chip">Phase 9</div>
             <h4>Open the PR</h4>
             <p>Through <span class="ref-mono">/git-flow-master</span>. The skill never pushes on its own.</p>
           </div>
@@ -2639,8 +2663,8 @@
           </p>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Use it when</div>
+          <div class="ref-card">
+            <div class="ref-chip">Use it when</div>
             <h4>QA needs a front door</h4>
             <ul>
               <li>
@@ -2660,8 +2684,8 @@
               </li>
             </ul>
           </div>
-          <div class="ref-plane ref-sig">
-            <div class="ref-tag">Do not use it for</div>
+          <div class="ref-card ref-sig">
+            <div class="ref-chip">Do not use it for</div>
             <h4>What belongs to another skill</h4>
             <ul>
               <li><b>Defining the product</b> (PRD, journeys, architecture): <span class="ref-mono">/project-foundation</span>.</li>
@@ -2724,7 +2748,7 @@
           </table>
         </div>
 
-        <div class="ref-callout ref-blue">
+        <div class="ref-notes ref-blue">
           <b>"Public" means public documentation, not public credentials.</b> If the
           product is an internal tool or a customer-facing product where an operational page
           would leak information, the skill closes <span class="ref-mono">/qa</span> in production. If it is
@@ -2744,52 +2768,52 @@
           </p>
 
         <div class="ref-lanes">
-          <div class="ref-lane">
+          <div class="ref-card">
             <div class="ref-lane-head">Before writing · inline</div>
-            <a class="ref-wf"
-              ><span class="ref-lt">0</span
+            <a class="ref-card"
+              ><span class="ref-chip">0</span
               ><span><b>Resume</b><span>A run left half done? It resumes without asking.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt">1</span
+            <a class="ref-card"
+              ><span class="ref-chip">1</span
               ><span><b>Discovery + testability</b><span>Read-only. Scores UI, API and DB.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt">2</span
+            <a class="ref-card"
+              ><span class="ref-chip">2</span
               ><span><b>Idempotency check</b><span>No-op, surgical patch or fresh scaffold.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt ref-sig">3</span
+            <a class="ref-card"
+              ><span class="ref-chip ref-sig">3</span
               ><span><b>Decisions in one message</b><span>Then <span class="ref-mono">plan.md</span> is written and approved.</span></span></a
             >
           </div>
-          <div class="ref-lane">
+          <div class="ref-card">
             <div class="ref-lane-head">In parallel · subagents A and B</div>
-            <a class="ref-wf"
-              ><span class="ref-lt ref-agent">4</span
+            <a class="ref-card"
+              ><span class="ref-chip ref-agent">4</span
               ><span><b>A · /qa page</b><span>Code, route and a redirect from the old route.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt ref-agent">5</span
+            <a class="ref-card"
+              ><span class="ref-chip ref-agent">5</span
               ><span><b>B · Credentials content</b><span>A single markdown body, the source of truth.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt ref-sig">7</span
+            <a class="ref-card"
+              ><span class="ref-chip ref-sig">7</span
               ><span><b>Security audit</b><span>Numbered later, but it runs before B publishes.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt ref-agent">6</span
+            <a class="ref-card"
+              ><span class="ref-chip ref-agent">6</span
               ><span><b>B · Publish</b><span>Through the adapter of the chosen destination.</span></span></a
             >
           </div>
-          <div class="ref-lane">
+          <div class="ref-card">
             <div class="ref-lane-head">Closing · in sequence</div>
-            <a class="ref-wf"
-              ><span class="ref-lt">8</span
+            <a class="ref-card"
+              ><span class="ref-chip">8</span
               ><span><b>Verification</b><span>Subagent C: types, build, lint, browser, destination.</span></span></a
             >
-            <a class="ref-wf"
-              ><span class="ref-lt">9</span
+            <a class="ref-card"
+              ><span class="ref-chip">9</span
               ><span><b>Commit + PR</b><span>Delegated to <span class="ref-mono">/git-flow-master</span>.</span></span></a
             >
           </div>
@@ -2811,8 +2835,8 @@
           </p>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Within a run</div>
+          <div class="ref-card">
+            <div class="ref-chip">Within a run</div>
             <h4><span class="ref-mono">.session/testability-guide/</span></h4>
             <ul>
               <li>
@@ -2828,8 +2852,8 @@
               <li>When it finishes cleanly, the folder moves to <span class="ref-mono">.session/.archive/</span>.</li>
             </ul>
           </div>
-          <div class="ref-plane ref-agent">
-            <div class="ref-tag">Between runs</div>
+          <div class="ref-card ref-agent">
+            <div class="ref-chip">Between runs</div>
             <h4>The <span class="ref-mono">qa-guide-snapshot</span> comment</h4>
             <ul>
               <li>
@@ -2937,7 +2961,7 @@
           </table>
         </div>
 
-        <div class="ref-callout ref-agent">
+        <div class="ref-notes ref-agent">
           <b>It recommends, it does not build.</b> The token endpoint, the <span class="ref-mono">data-testid</span>
           attributes or the QA role are work for <span class="ref-mono">/project-bootstrap</span> or
           <span class="ref-mono">/sprint-development</span>. And a passwordless login is not deficient
@@ -3008,8 +3032,8 @@
         </div>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Your hand edits</div>
+          <div class="ref-card">
+            <div class="ref-chip">Your hand edits</div>
             <h4>They are respected</h4>
             <ul>
               <li>
@@ -3019,8 +3043,8 @@
               <li>If a patch lands on top of a region of yours, the AI shows you the conflict before writing.</li>
             </ul>
           </div>
-          <div class="ref-plane ref-sig">
-            <div class="ref-tag">No snapshot</div>
+          <div class="ref-card ref-sig">
+            <div class="ref-chip">No snapshot</div>
             <h4>It asks before overwriting</h4>
             <ul>
               <li>
@@ -3046,29 +3070,29 @@
           </p>
 
         <div class="ref-hosts">
-          <div class="ref-host">
+          <div class="ref-card">
             <h4>Claude Code</h4>
-            <span class="ref-say">/testability-guide create the QA guide page</span>
+            <span class="ref-mono">/testability-guide create the QA guide page</span>
             <p>The slash loads the skill; the rest of the sentence supplies answers ahead of time.</p>
           </div>
-          <div class="ref-host">
+          <div class="ref-card">
             <h4>OpenCode</h4>
-            <span class="ref-say">/testability-guide testability guide</span>
+            <span class="ref-mono">/testability-guide testability guide</span>
             <p>With a slash, as in Claude Code.</p>
           </div>
-          <div class="ref-host">
+          <div class="ref-card">
             <h4>Codex</h4>
-            <span class="ref-say">$testability-guide update /qa page</span>
+            <span class="ref-mono">$testability-guide update /qa page</span>
             <p>Codex uses <span class="ref-mono">$</span> instead of the slash, in the CLI or the app.</p>
           </div>
-          <div class="ref-host">
+          <div class="ref-card">
             <h4>Pi</h4>
-            <span class="ref-say">/skill:testability-guide create the QA guide page</span>
+            <span class="ref-mono">/skill:testability-guide create the QA guide page</span>
             <p>Slash with the <span class="ref-mono">/skill:</span> prefix. In a new folder, <span class="ref-mono">/trust</span> once.</p>
           </div>
         </div>
 
-        <div class="ref-callout ref-blue">
+        <div class="ref-notes ref-blue">
           <b>What you say in the request already counts as an answer.</b> "Publish the credentials as
           a Jira epic, page at <span class="ref-mono">/qa</span>, text in Spanish" fixes Q1, Q3 and Q5:
           the AI confirms what is fixed and only asks about what is missing.
@@ -3144,7 +3168,7 @@
           </table>
         </div>
 
-        <div class="ref-gate">
+        <div class="ref-card">
           <b>Gate</b> once you answer, <span class="ref-mono">.session/testability-guide/plan.md</span> is written;
           when you accept it, it goes from <span class="ref-mono">draft</span> to
           <span class="ref-mono">approved</span> and only then does phase 4 begin. On a surgical
@@ -3163,21 +3187,21 @@
           </p>
 
         <div class="ref-steps">
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§1 · Credentials, at the very top</h4>
             <p>
               The first thing a tester sees: a button that opens the credentials destination in another
               tab. With no destination detected, a gap and no button.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§2 · Architecture and repos</h4>
             <p>
               Frontend → API → database with the detected stack, the MCP layer underneath, and the
               official repos (one if it is a monorepo, two if it is a polyrepo).
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§3 · The three forces (trifuerza) and the <span class="ref-mono">.env</span></h4>
             <p>
               UI + API + DB, and how the variables get loaded: the agent opens without them, each MCP reads
@@ -3186,7 +3210,7 @@
               you have to exit, fix it and come back in.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§4 · Database, two paths</h4>
             <p>
               The database MCP or a URI for the editor's SQL extension, with the same read-only
@@ -3196,7 +3220,7 @@
               has them.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§5 · API, two paths</h4>
             <p>
               The project's real auth requests, the OpenAPI MCP or the Postman one, and the link to
@@ -3205,22 +3229,22 @@
               token, it says so: it never invents an endpoint.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§6 · UI with Playwright</h4>
             <p>
               A fixture that bridges UI and API according to the detected auth shape, and the
               <span class="ref-mono">playwright-cli</span> cookbook for agent-driven exploration.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>§7 · Quick reference</h4>
             <p>Demo users, an endpoint table taken from the spec and the most common errors.</p>
           </div>
         </div>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Adapts to the host</div>
+          <div class="ref-card">
+            <div class="ref-chip">Adapts to the host</div>
             <h4>Uses what the app already has</h4>
             <ul>
               <li>The host's UI kit, icons and light/dark theme mechanism. No parallel system.</li>
@@ -3231,8 +3255,8 @@
               <li>A <span class="ref-mono">data-testid</span> on every interactive element, one per node.</li>
             </ul>
           </div>
-          <div class="ref-plane ref-sig">
-            <div class="ref-tag">Dependencies</div>
+          <div class="ref-card ref-sig">
+            <div class="ref-chip">Dependencies</div>
             <h4>A single exception</h4>
             <ul>
               <li>It adds no dependencies. A component is missing: it creates it locally, in the host's style.</li>
@@ -3287,7 +3311,7 @@
           </div>
         </div>
 
-        <div class="ref-callout ref-blue">
+        <div class="ref-notes ref-blue">
           <b>A redeploy is never drift.</b> The snapshot stores only the variable name
           (<span class="ref-mono">build-sha-source</span>), and the <span class="ref-mono">content-hash</span>
           covers the credentials body, which does not carry the SHA. When the change reaches a
@@ -3309,8 +3333,8 @@
           </p>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">What it holds</div>
+          <div class="ref-card">
+            <div class="ref-chip">What it holds</div>
             <h4>Straight to the point</h4>
             <ul>
               <li>Who the audience is and the "what lives here and what lives in <span class="ref-mono">/qa</span>" box.</li>
@@ -3324,8 +3348,8 @@
               <li>How to activate the MCPs, security and a footer that points to <span class="ref-mono">/qa</span>.</li>
             </ul>
           </div>
-          <div class="ref-plane ref-sig">
-            <div class="ref-tag">What it never holds</div>
+          <div class="ref-card ref-sig">
+            <div class="ref-chip">What it never holds</div>
             <h4>A secret written by the AI</h4>
             <ul>
               <li>
@@ -3385,8 +3409,8 @@
         </div>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">If there is no tool</div>
+          <div class="ref-card">
+            <div class="ref-chip">If there is no tool</div>
             <h4>Falls back to pasting by hand</h4>
             <ul>
               <li>
@@ -3395,8 +3419,8 @@
               </li>
             </ul>
           </div>
-          <div class="ref-plane ref-sig">
-            <div class="ref-tag">If the tool fails auth</div>
+          <div class="ref-card ref-sig">
+            <div class="ref-chip">If the tool fails auth</div>
             <h4>It stops</h4>
             <ul>
               <li>
@@ -3408,7 +3432,7 @@
           </div>
         </div>
 
-        <div class="ref-callout ref-agent">
+        <div class="ref-notes ref-agent">
           <b>After the first publication, the artifact belongs to a person.</b> The lead fills in
           the real values inside the destination. That is why a re-run first reads the current body:
           if it was curated by hand, it does not overwrite it. It offers to leave it untouched with a comment pointing to
@@ -3427,7 +3451,7 @@
           </p>
 
         <div class="ref-check">
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>Never a superuser or schema-owner credential.</b> If it is the only one
@@ -3435,7 +3459,7 @@
               role. Even if you insist, it does not write it into the artifact.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>Never secrets that sign sessions</b> (<span class="ref-mono">NEXTAUTH_SECRET</span>,
@@ -3443,18 +3467,18 @@
               <span class="ref-mono">.env.example</span>, it stops and recommends rotating them.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span><b>Never production write credentials.</b> Only the read role; writes go through the API.</span>
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>Never re-publishes something that already leaked into git history</b> without rotating it
               first.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>On the page:</b> no credentials, no private hostnames, no third-party analytics or
@@ -3462,7 +3486,7 @@
               password; each tester's own never. When in doubt, emails only.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>On the destination:</b> access closed with the native permission (restricted view of the
@@ -3487,47 +3511,47 @@
           </p>
 
         <div class="ref-check">
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>It does not write credential values</b> in the page or in the artifact's
               body: it references variables by name.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>It does not skip drift detection</b> or regenerate from scratch when a targeted
               patch is enough.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>It does not close <span class="ref-mono">/qa</span> in production by reflex</b>: only when
               an operational page would leak; a practice platform leaves it open.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span><b>It does not use real data</b>: no PII and no production data. Only demo users and sanitized fixtures.</span>
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span><b>It does not duplicate the credentials body</b> across destinations: one source, thin adapters.</span>
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>It does not assume nothing changed</b> without re-reading the snapshot and comparing it to the current
               stack.</span
             >
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span><b>It does not write the deploy SHA into the code</b>: it is read at runtime.</span>
           </div>
-          <div class="ref-it">
+          <div class="ref-card">
             <span class="ref-bx"></span
             ><span
               ><b>It does not go on without the tool it needs</b>: if library documentation or
@@ -3549,14 +3573,14 @@
           </p>
 
         <div class="ref-steps">
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>Types, build and lint</h4>
             <p>
               With the scripts the host's <span class="ref-mono">package.json</span> declares, never
               one assumed. Lint rules are not turned off: the page gets fixed.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>Browser smoke</h4>
             <p>
               With <span class="ref-mono">/playwright-cli</span> against the dev server: loads, title,
@@ -3564,21 +3588,21 @@
               redirect if there was one, and a screenshot for the PR.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>The destination looks right</h4>
             <p>
               A person confirms this one: snippets with a copy button, closed access and the link back
               to <span class="ref-mono">/qa</span>.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>The diff has no secrets</h4>
             <p>
               No passwords, no tokens, no private hostnames, no literal SHA inside
               <span class="ref-mono">app/qa/</span>.
             </p>
           </div>
-          <div class="ref-step">
+          <div class="ref-card">
             <h4>Complete snapshot and self-check</h4>
             <p>
               The hash placeholder has already been replaced by the real one. And the closing questions: did it read
@@ -3659,16 +3683,16 @@
         </div>
 
         <div class="ref-planes">
-          <div class="ref-plane">
-            <div class="ref-tag">Leaves in the repo</div>
+          <div class="ref-card">
+            <div class="ref-chip">Leaves in the repo</div>
             <h4>Through a PR</h4>
             <ul>
               <li>The page at the framework's idiomatic route, with its snapshot at the top.</li>
               <li>The redirect from the old route, if you chose one.</li>
             </ul>
           </div>
-          <div class="ref-plane ref-agent">
-            <div class="ref-tag">Leaves out of the repo</div>
+          <div class="ref-card ref-agent">
+            <div class="ref-chip">Leaves out of the repo</div>
             <h4>Where it belongs</h4>
             <ul>
               <li>The credentials artifact, at the chosen destination.</li>
@@ -3687,8 +3711,8 @@
 <h4 class="ref-ref-h2 ref-ref-md">Who it hands the baton to</h4>
 
         <div class="ref-alts">
-          <div class="ref-alt">
-            <div class="ref-kk">Before · technical base</div>
+          <div class="ref-card">
+            <div class="ref-chip">Before · technical base</div>
             <h4>/project-bootstrap</h4>
             <p>
               Leaves the app set up; this skill runs after. It also owns the infrastructure
@@ -3696,24 +3720,24 @@
               <a href="../project-bootstrap/how-it-works.en.html">Project bootstrap</a>.
             </p>
           </div>
-          <div class="ref-alt">
-            <div class="ref-kk">After · page bugs</div>
+          <div class="ref-card">
+            <div class="ref-chip">After · page bugs</div>
             <h4>/sprint-development</h4>
             <p>
               A bug that QA finds on the page itself becomes a normal story. It also
               receives the feature-level testability fixes.
             </p>
           </div>
-          <div class="ref-alt">
-            <div class="ref-kk">After · feature map</div>
+          <div class="ref-card">
+            <div class="ref-chip">After · feature map</div>
             <h4>/project-context features</h4>
             <p>
               Registers <span class="ref-mono">/qa</span> as an internal operational page, which needs no
               coverage in the PRD.
             </p>
           </div>
-          <div class="ref-alt">
-            <div class="ref-kk">After · docs</div>
+          <div class="ref-card">
+            <div class="ref-chip">After · docs</div>
             <h4>Docs follow-up</h4>
             <p>
               Adds the page and the artifact's location to the key routes of
@@ -3721,8 +3745,8 @@
               know they exist.
             </p>
           </div>
-          <div class="ref-alt">
-            <div class="ref-kk">During · git and Jira</div>
+          <div class="ref-card">
+            <div class="ref-chip">During · git and Jira</div>
             <h4>/git-flow-master · /acli</h4>
             <p>
               One carries the commit and the PR; the other publishes the credentials epic when that is the
@@ -3731,7 +3755,7 @@
           </div>
         </div>
 
-        <div class="ref-callout ref-blue">
+        <div class="ref-notes ref-blue">
           <b>To read more:</b>
           <a
             href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/.agents/skills/testability-guide/SKILL.md"
@@ -3790,7 +3814,7 @@
     "kind": "chat",
     "title": "Scope",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "/testability-guide"
     ],
     "frames": [
@@ -3894,7 +3918,7 @@
     "kind": "chat",
     "title": "Testability",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -3969,7 +3993,7 @@
     "kind": "chat",
     "title": "Verdict",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -4049,7 +4073,7 @@
     "kind": "chat",
     "title": "Decisions",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -4248,7 +4272,7 @@
     "kind": "chat",
     "title": "One body",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -4310,7 +4334,7 @@
     "kind": "chat",
     "title": "Database role",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -4374,7 +4398,7 @@
     "kind": "chat",
     "title": "Other destinations",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
@@ -4547,15 +4571,15 @@
     ],
     "frames": [
       [
-        "- STAGING_USER_PASSWORD=(real value)",
+        "STAGING_USER_PASSWORD=(real value)",
         "A real value cannot stay in the diff."
       ],
       [
-        "+ STAGING_USER_PASSWORD=\"<see secrets store>\"",
+        "STAGING_USER_PASSWORD=\"<see secrets store>\"",
         "The line names the slot, not the value."
       ],
       [
-        "+ content-hash=sha256:8a2f",
+        "content-hash=sha256:8a2f",
         "The snapshot is up to date. With all eight items done, the session is archived."
       ]
     ],
@@ -4605,7 +4629,7 @@
     "kind": "chat",
     "title": "Next skills",
     "meta": [
-      "QA · Chat",
+      "Dev · Chat",
       "Agente"
     ],
     "frames": [
