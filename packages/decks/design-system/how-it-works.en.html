@@ -1,0 +1,4638 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>/design-system · How it works</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-size: clamp(14px, min(1.16vw, 1.88vh), 25px);
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+      }
+      body {
+        --sky: #11121d;
+        --text: #e1e6ff;
+        --body: #b5bfdc;
+        --dim: #939fc2;
+        --ink: #a5baff;
+        --violet: #c6aaff;
+        --aqua: #8fe1e6;
+        --good: #87e4c8;
+        --error: #ff98ac;
+        --sheet: #1b1e30;
+        --tint: #252a42;
+        --edge: #353a57;
+        --light: rgba(105, 97, 219, 0.12);
+        --shadow: #05061955;
+        --cut: #12121f;
+        color-scheme: dark;
+        background: var(--sky);
+        color: var(--text);
+        margin: 0;
+        font:
+          1.25rem/1.48 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: 5.25rem 1fr 5.25rem;
+        isolation: isolate;
+      }
+      body.light {
+        color-scheme: light;
+        --sky: #f7f8fe;
+        --text: #1a2140;
+        --body: #414f71;
+        --dim: #55638b;
+        --ink: #394fbc;
+        --violet: #7642bb;
+        --aqua: #186b97;
+        --good: #046656;
+        --error: #b01d45;
+        --sheet: white;
+        --edge: #d3d9ef;
+        --tint: #eef1ff;
+        --light: rgba(120, 124, 226, 0.13);
+        --shadow: #5368a721;
+        --cut: white;
+      }
+      body:before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: radial-gradient(ellipse 46% 58% at 50% 44%, var(--light), transparent);
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        padding: 0.35rem 0.65rem;
+        min-height: 44px;
+        border-radius: 0.65rem;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 4px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      button:hover:enabled {
+        color: var(--text);
+        background: var(--tint);
+      }
+      header,
+      footer {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 3rem;
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 550;
+      }
+      header svg {
+        width: 1.32rem;
+        height: 1.32rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-width: 1.75;
+      }
+      #contents,
+      #theme,
+      footer button {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        justify-self: start;
+      }
+      #theme,
+      #next {
+        justify-self: end;
+      }
+      #theme {
+        width: 3rem;
+        justify-content: center;
+        padding: 0.25rem;
+      }
+      #sample {
+        font-size: 0.9rem;
+        letter-spacing: 0.035em;
+        font-weight: 500;
+        min-width: 0;
+        display: flex;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
+      }
+      #next {
+        color: var(--ink);
+        min-width: 7.8rem;
+        justify-content: flex-end;
+      }
+      footer button span,
+      #back {
+        font-size: 1.6rem;
+        font-weight: 400;
+        line-height: 1;
+      }
+      #meter {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+      }
+      section {
+        width: min(72rem, 92vw);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-weight: 780;
+        letter-spacing: -0.031em;
+        line-height: 1.1;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: 6.1rem;
+        margin: 0.65rem 0 1.05rem;
+        letter-spacing: -0.036em;
+      }
+      h2 {
+        font-size: 3.55rem;
+        margin: 0.95rem 0 2.3rem;
+      }
+      h1 span,
+      h2 span {
+        color: var(--violet);
+        background: linear-gradient(110deg, var(--ink), var(--violet) 54%, var(--aqua));
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .eyebrow {
+        font-size: 0.86rem;
+        line-height: 1.5;
+        font-weight: 650;
+        color: var(--ink);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      p {
+        color: var(--body);
+        font-size: 1.42rem;
+        line-height: 1.5;
+        text-wrap: balance;
+      }
+      b,
+      strong {
+        color: var(--text);
+      }
+      .caption {
+        margin: 2.1rem auto 0;
+        max-width: 47rem;
+        min-height: 4.5em;
+        font-size: 1.36rem;
+      }
+      .caption b {
+        font-weight: 650;
+      }
+      code {
+        font-family: var(--mono);
+        color: var(--ink);
+        font-size: 0.88em;
+      }
+      .quiz h2 {
+        outline: none;
+        font-size: 2.6rem;
+        max-width: 42rem;
+        min-height: 2.25em;
+        display: grid;
+        align-items: center;
+        margin-bottom: 1.45rem;
+      }
+      #choices {
+        width: min(38rem, 100%);
+        display: grid;
+        gap: 0.7rem;
+      }
+      #choices button {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 1rem;
+        padding: 0.9rem 1.1rem;
+        font-size: 1.17rem;
+      }
+      #choices button:hover {
+        border-color: var(--ink);
+      }
+      #choices button i {
+        font: 1rem var(--mono);
+        color: var(--dim);
+      }
+      #choices .right {
+        border-color: var(--good);
+        color: var(--good);
+      }
+      #choices .wrong {
+        border-color: var(--error);
+        color: var(--error);
+      }
+      #why {
+        margin-top: 1.5rem;
+        font-size: 1.22rem;
+        max-width: 40rem;
+      }
+      dialog {
+        color: var(--text);
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        border-radius: 1.25rem;
+        width: min(39rem, 92vw);
+        padding: 1.5rem 2rem;
+        max-height: 85svh;
+      }
+      dialog::backdrop {
+        background: #080919b8;
+      }
+      dialog p,
+      dt,
+      dd,
+      #links button {
+        font-size: 1.02rem;
+        text-align: left;
+      }
+      #links {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.3rem;
+        margin: 0.65rem 0 1.45rem;
+      }
+      #links button {
+        background: var(--tint);
+        color: var(--ink);
+      }
+      #links button:hover {
+        color: var(--text);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 4.3rem 1fr;
+        gap: 0.52rem;
+      }
+      dt {
+        color: var(--ink);
+        font-family: var(--mono);
+      }
+      dd {
+        margin: 0;
+      }
+      dialog p {
+        font-size: 0.96rem;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .hero {
+        position: relative;
+        width: min(60rem, 100%);
+        height: 11.5rem;
+        display: grid;
+        place-items: center;
+      }
+      .hero:before {
+        content: '';
+        position: absolute;
+        inset: -20% 0;
+        background: radial-gradient(ellipse 29% 58% at 50% 53%, #8073fa26, transparent);
+        z-index: -1;
+      }
+      .rings {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        color: var(--ink);
+      }
+      .key {
+        width: 11rem;
+        height: 11rem;
+        filter: drop-shadow(0 0.9rem 1.4rem #5141bc4d);
+      }
+      h1 {
+        margin: 0.65rem 0 0.85rem;
+        font-size: min(6.4rem, calc(148vw / var(--len)));
+        white-space: nowrap;
+        letter-spacing: -0.048em;
+      }
+      .opening p {
+        font-size: 1.3rem;
+      }
+      .chat {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        box-shadow: 0 1.4rem 3.4rem var(--shadow);
+        border-radius: 1.26rem;
+        width: min(41rem, 100%);
+        text-align: left;
+      }
+      .chat {
+        width: min(38rem, 100%);
+        margin: 2.05rem auto 0.85rem;
+        padding: 1.05rem 1.25rem 0.82rem;
+        border-color: color-mix(in srgb, var(--ink) 40%, var(--edge));
+      }
+      #demo {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        width: 44px;
+        margin: -0.35rem 0;
+        border-radius: 50%;
+      }
+      .chat svg {
+        width: 1.85rem;
+        height: 1.85rem;
+        color: var(--ink);
+      }
+      .chat .bar {
+        font-size: 0.92rem;
+        color: var(--dim);
+        margin-top: 0.85rem;
+      }
+      #typed {
+        font: 1.15rem/1.55 var(--mono);
+        letter-spacing: -0.028em;
+      }
+      #typed span {
+        display: inline-block;
+      }
+      #typed bdi {
+        white-space: nowrap;
+      }
+      #typed span:after {
+        content: '';
+        display: inline-block;
+        width: 2px;
+        height: 1.12em;
+        background: var(--ink);
+        vertical-align: -0.15em;
+        margin-left: 0.1em;
+      }
+      .logos {
+        display: flex;
+        gap: 0.55rem;
+        color: var(--body);
+        justify-content: center;
+        align-items: center;
+      }
+      .logos button {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.99rem;
+        padding: 0.35rem 0.65rem;
+      }
+      .logos button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
+      .logos svg {
+        width: 1.44rem;
+        height: 1.44rem;
+        border-radius: 0.26rem;
+      }
+      .routes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: min(42rem, 100%);
+        justify-items: center;
+        align-items: center;
+      }
+      .source {
+        display: grid;
+        justify-items: center;
+        gap: 0.8rem;
+        color: var(--dim);
+        font: 1.25rem var(--mono);
+      }
+      .source svg,
+      .tree svg {
+        width: 2.4rem;
+        height: 2.4rem;
+        stroke: currentColor;
+        stroke-width: 2.1;
+        fill: none;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      [data-step='0'] .source:first-child,
+      [data-step='1'] .source:nth-child(2) {
+        color: var(--ink);
+      }
+      .fork {
+        grid-column: 1/-1;
+        width: 100%;
+        height: 6.4rem;
+        margin: 0.85rem 0 0;
+        stroke-width: 2.5;
+        fill: none;
+        stroke: var(--edge);
+      }
+      .fork path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+      }
+      [data-step='0'] .fork path:first-child,
+      [data-step='1'] .fork path {
+        stroke-dashoffset: 0;
+        stroke: var(--violet);
+      }
+      [data-step='1'] .fork path:first-child {
+        stroke: var(--edge);
+      }
+      .routes strong {
+        grid-column: 1/-1;
+        font: 600 1.75rem var(--mono);
+        letter-spacing: -0.05em;
+        background: var(--tint);
+        color: var(--violet);
+        padding: 0.6rem 1rem;
+        border-radius: 0.75rem;
+      }
+      .path {
+        text-transform: none;
+        letter-spacing: 0.025em;
+        font: 1.03rem var(--mono);
+      }
+      .caption code {
+        white-space: nowrap;
+      }
+      .tree {
+        display: grid;
+        gap: 0;
+        width: min(26rem, 100%);
+        padding-left: 1rem;
+        color: var(--dim);
+        font: 1.38rem var(--mono);
+        letter-spacing: -0.025em;
+      }
+      .tree div {
+        display: flex;
+        align-items: center;
+        gap: 0.78rem;
+        position: relative;
+        height: 3.1rem;
+      }
+      .tree div:first-child {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tree div:not(:first-child) {
+        margin-left: 2.65rem;
+      }
+      .tree div:last-child {
+        margin-left: 5.3rem;
+      }
+      .tree div:not(:first-child):before {
+        content: '';
+        position: absolute;
+        width: 1.4rem;
+        bottom: 50%;
+        left: -1.96rem;
+        height: 50%;
+        border-left: 1.6px solid var(--edge);
+        border-bottom: 1.6px solid var(--edge);
+        border-bottom-left-radius: 0.45rem;
+      }
+      .tree div:nth-child(2):after,
+      .tree div:nth-child(3):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
+      .tree svg {
+        width: 1.55rem;
+        height: 1.55rem;
+        stroke-width: 1.7;
+        flex-shrink: 0;
+      }
+      .tree .focus {
+        color: var(--ink);
+      }
+      .tree .pending {
+        visibility: hidden;
+      }
+      #browse {
+        color: var(--ink);
+        font:
+          500 1rem -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        padding: 0.2rem 0.45rem;
+      }
+      #files ul {
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0 0;
+        font: 1.04rem var(--mono);
+        color: var(--ink);
+      }
+      #files li {
+        padding: 0.52rem 0;
+        border-top: 1px solid var(--edge);
+        overflow-wrap: anywhere;
+      }
+      #files li span {
+        display: block;
+        font:
+          1rem/1.4 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: var(--body);
+        margin-top: 0.2rem;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .fork path {
+          transition:
+            stroke-dashoffset 0.52s,
+            stroke 0.36s;
+        }
+        .source {
+          transition:
+            color 0.34s,
+            background-color 0.34s;
+        }
+      }
+      @media (max-width: 720px) {
+        body {
+          grid-template-rows: 4.5rem 1fr 4.5rem;
+        }
+        header,
+        footer {
+          padding: 0 0.55rem;
+        }
+        #contents span {
+          display: none;
+        }
+        #sample {
+          font-size: 0.77rem;
+        }
+        #meter {
+          gap: 0.22rem;
+        }
+        #next {
+          min-width: auto;
+          font-size: 0.95rem;
+          gap: 0.35rem;
+        }
+        h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.85rem;
+        }
+        .eyebrow {
+          font-size: 0.76rem;
+          letter-spacing: 0.09em;
+        }
+        p,
+        .caption,
+        .opening p {
+          font-size: 1.17rem;
+        }
+        .caption {
+          min-height: 6em;
+          margin-top: 1.8rem;
+        }
+        .hero {
+          height: 10rem;
+        }
+        .key {
+          width: 9rem;
+          height: 9rem;
+        }
+        .logos {
+          width: 100%;
+          gap: 0;
+          justify-content: space-evenly;
+        }
+        .logos button {
+          font-size: clamp(0.76rem, 3.2vw, 1rem);
+          padding: 0.5rem 0.35rem;
+          gap: 0.3rem;
+          flex-direction: column;
+          min-width: 44px;
+        }
+        .logos svg {
+          width: 1.55rem;
+          height: 1.55rem;
+        }
+        .mode button {
+          min-height: 44px;
+          padding: 0.2rem 0.8rem;
+        }
+        #typed.nat {
+          font-size: clamp(0.94rem, 3.55vw, 1.08rem);
+        }
+        .chat {
+          padding: 1rem 0.9rem 0.7rem;
+          margin-top: 1.75rem;
+        }
+        #typed {
+          font-size: clamp(0.94rem, 3.55vw, 1.15rem);
+          min-height: 3.1em;
+        }
+        .source {
+          font-size: clamp(0.83rem, 3.45vw, 1.2rem);
+        }
+        .routes strong {
+          font-size: 1.45rem;
+        }
+        .path {
+          font-size: 0.93rem;
+        }
+        .tree {
+          font-size: clamp(1rem, 4.1vw, 1.32rem);
+          padding-left: 0.3rem;
+          width: min(23rem, 100%);
+        }
+        .tree div {
+          gap: 0.45rem;
+        }
+        #browse {
+          font-size: 0.88rem;
+          padding: 0.2rem;
+        }
+        .quiz h2 {
+          font-size: 1.81rem;
+        }
+        #choices button {
+          font-size: 1.03rem;
+          padding: 0.72rem;
+        }
+        #why {
+          font-size: 1.1rem;
+        }
+        dialog {
+          padding: 1rem;
+        }
+      }
+      @media (max-height: 650px) {
+        body {
+          grid-template-rows: 3.6rem 1fr 3.6rem;
+        }
+        .hero {
+          height: 7rem;
+        }
+        .key {
+          width: 7rem;
+          height: 7rem;
+        }
+        .caption {
+          min-height: 0;
+          margin-top: 1.2rem;
+        }
+      }
+      @media (forced-colors: active) {
+        h1 span,
+        h2 span {
+          -webkit-text-fill-color: currentColor;
+        }
+      }
+      #meter {
+        height: 0.28rem;
+        width: min(24vw, 16rem);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--edge);
+      }
+      #meter:after {
+        content: '';
+        height: 100%;
+        width: 100%;
+        background: var(--ink);
+        transform-origin: left;
+        transform: scaleX(var(--n));
+      }
+      #quizBody {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      }
+      #links {
+        grid-template-columns: 1fr;
+      }
+      #links button[aria-current='page'] {
+        color: var(--text);
+        box-shadow: inset 3px 0 var(--ink);
+      }
+      #links button {
+        padding: 0.65rem 1rem;
+        overflow-wrap: anywhere;
+      }
+      #links {
+        margin-bottom: 0.15rem;
+      }
+      #sample {
+        font-variant-numeric: tabular-nums;
+      }
+      #typed {
+        min-height: 1.55em;
+      }
+
+      .map h2 {
+        text-wrap: balance;
+      }
+      .map p {
+        max-width: 48rem;
+        min-height: 4.5em;
+      }
+      .route {
+        --size: clamp(5rem, 8vw, 7rem);
+        display: grid;
+        grid-template-columns: repeat(var(--n, 4), 1fr);
+        width: 100%;
+        margin: 1.3rem 0 3.8rem;
+      }
+      .station {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.85rem;
+        position: relative;
+        padding: 0;
+        color: var(--body);
+        font-size: clamp(1rem, 1.3vw, 1.12rem);
+      }
+      .station:hover:enabled {
+        background: transparent;
+      }
+      .station.quiet {
+        opacity: 0.74;
+      }
+      .station strong {
+        display: block;
+        margin-bottom: 0.43rem;
+        font-size: clamp(1.22rem, 1.8vw, 1.55rem);
+        letter-spacing: -0.03em;
+      }
+      .station small {
+        font: 500 0.78em var(--mono);
+        color: var(--ink);
+      }
+      .station:after,
+      .station:before {
+        content: '';
+        position: absolute;
+        top: calc(var(--size) / 2);
+      }
+      .station:not(:last-child):after {
+        height: 2px;
+        background: linear-gradient(90deg, var(--edge), var(--ink));
+        left: calc(50% + var(--size) / 2 + 0.75rem);
+        width: calc(100% - var(--size) - 1.5rem);
+      }
+      .station:not(:first-child):before {
+        width: 0.6rem;
+        height: 0.6rem;
+        border: solid var(--ink);
+        border-width: 2px 2px 0 0;
+        transform: translateY(-40%) rotate(45deg);
+        right: calc(50% + var(--size) / 2 + 0.75rem);
+      }
+      .tile {
+        width: var(--size);
+        height: var(--size);
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+        --accent: var(--ink);
+        color: var(--accent);
+        background: linear-gradient(
+          155deg,
+          color-mix(in srgb, currentColor 20%, var(--sheet)),
+          var(--sheet) 90%
+        );
+        border: 1px solid color-mix(in srgb, currentColor 55%, var(--sheet));
+        border-radius: 28%;
+        box-shadow:
+          inset 0 2px 1px #ffffff24,
+          0 0.28rem var(--sheet),
+          0 0.34rem color-mix(in srgb, currentColor 40%, var(--sheet)),
+          0 0.65rem var(--tint),
+          0 0.72rem var(--edge),
+          0 1.5rem 2rem var(--shadow);
+      }
+      .station:nth-child(4n + 2) .tile {
+        --accent: var(--violet);
+      }
+      .station:nth-child(4n + 3) .tile {
+        --accent: var(--aqua);
+      }
+      .station:nth-child(4n + 4) .tile {
+        --accent: var(--good);
+      }
+      .here .tile {
+        outline: 2px solid;
+        outline-offset: 0.45rem;
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 40%, var(--sheet)),
+          var(--sheet)
+        );
+        box-shadow:
+          0 0.33rem var(--tint),
+          0 0 4rem color-mix(in srgb, var(--accent) 28%, transparent);
+      }
+      .tile svg {
+        width: 54%;
+      }
+      .pulse {
+        position: absolute;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 1.5rem currentColor;
+        opacity: 0;
+      }
+      .crumb,
+      .crumb button {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .crumb {
+        font-size: 1.08rem;
+        color: var(--body);
+        margin: 0 auto 1.25rem;
+        gap: 0.28rem;
+        text-align: left;
+      }
+      .crumb button {
+        color: var(--ink);
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      .crumb svg {
+        width: 1.35rem;
+      }
+      .crumb span {
+        color: var(--dim);
+        font-weight: 450;
+      }
+      .quiz h2 {
+        font-size: 1.76rem;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+      #why,
+      .drill .caption {
+        overflow-wrap: anywhere;
+      }
+      .drill .caption {
+        min-height: 4.5em;
+        max-width: 51rem;
+        margin-top: 1.8rem;
+        font-size: 1.32rem;
+      }
+      .pane {
+        width: min(60rem, 100%);
+        border: 1px solid color-mix(in srgb, var(--edge) 79%, var(--ink));
+        border-radius: 1.05rem;
+        background: var(--sheet);
+        box-shadow: 0 1.3rem 4rem var(--shadow);
+        text-align: left;
+        font-size: 1.12rem;
+        line-height: 1.38;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .titlebar,
+      .rowline,
+      .tabs,
+      .field,
+      .entry,
+      .line,
+      .compare,
+      .composer {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .titlebar {
+        padding: 0.85rem 1.5rem;
+        background: var(--tint);
+        border-bottom: 1px solid var(--edge);
+        font-size: 1rem;
+      }
+      .titlebar i {
+        display: block;
+        width: 0.68rem;
+        height: 0.68rem;
+        background: #f48486;
+        box-shadow:
+          1.08rem 0 #e8c468,
+          2.16rem 0 #69c8a2;
+        border-radius: 50%;
+        margin-right: 2.8rem;
+      }
+      .titlebar span {
+        flex: auto;
+        text-align: center;
+        color: var(--body);
+        font: 0.94rem var(--mono);
+      }
+      .titlebar small {
+        font-weight: 550;
+        color: var(--violet);
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        font-size: 0.79rem;
+      }
+      .workspace {
+        display: flex;
+        min-height: 21.5rem;
+      }
+      .workspace > * {
+        min-width: 0;
+      }
+      .workspace small {
+        font-size: 0.9rem;
+        color: var(--body);
+      }
+      .workspace h3 {
+        font-size: 1.5rem;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+      .workspace h3 span {
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .workspace aside {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        width: 21%;
+        background: color-mix(in srgb, var(--sky) 52%, var(--sheet));
+        border-right: 1px solid var(--edge);
+        font-size: 1rem;
+        color: var(--body);
+        padding: 1.6rem 0.85rem;
+        gap: 0.18rem;
+      }
+      .workspace aside > * {
+        padding: 0.58rem 0.8rem;
+      }
+      .workspace aside strong {
+        margin-bottom: 0.7rem;
+      }
+      .diamond {
+        display: inline-block;
+        background: linear-gradient(120deg, #3c6ce9 50%, #78bcff 50%);
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 2px;
+        transform: rotate(45deg);
+        margin-right: 0.5rem;
+      }
+      .selected,
+      .entry.target,
+      .line.target,
+      .testrow.target {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      .document,
+      .editor,
+      .browser,
+      .thread,
+      .shell {
+        flex: 1;
+      }
+      .document,
+      .shell,
+      .thread {
+        padding: 1.6rem 2.3rem;
+      }
+      .document {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .rowline,
+      .composer {
+        justify-content: space-between;
+        color: var(--body);
+      }
+      .rowline b,
+      .entry.target strong,
+      .testrow.target strong {
+        color: var(--ink);
+      }
+      .chip,
+      .action {
+        padding: 0.28rem 0.7rem;
+        color: var(--ink);
+        font-size: 0.96rem;
+        font-weight: 600;
+        background: var(--tint);
+        border-radius: 0.36rem;
+      }
+      .action,
+      .rowline .action {
+        color: var(--sheet);
+        background: var(--ink);
+        display: inline-block;
+        padding: 0.55rem 1.2rem;
+      }
+      .bad,
+      .warn {
+        color: var(--error);
+      }
+      .ok,
+      .literal {
+        color: var(--good);
+      }
+      .entry,
+      .field,
+      .testrow {
+        border-radius: 0.36rem;
+        padding: 0.83rem 1rem;
+      }
+      .entry {
+        border-top: 1px solid var(--edge);
+      }
+      .entry span {
+        flex: 0 0 32%;
+        font-size: 1rem;
+        color: var(--body);
+      }
+      .entry strong,
+      .testrow strong {
+        font-weight: 530;
+      }
+      .tabs {
+        border-bottom: 1px solid var(--edge);
+        font-size: 0.98rem;
+        color: var(--body);
+      }
+      .tabs b {
+        border-bottom: 2px solid var(--ink);
+        padding: 0.5rem 0.25rem;
+      }
+      .compare {
+        margin: auto 0;
+        gap: 0;
+      }
+      .compare span,
+      .compare b {
+        margin-top: 1.7rem;
+      }
+      .compare div {
+        text-align: center;
+      }
+      .compare small {
+        display: block;
+        margin-bottom: 0.45rem;
+      }
+      .compare code {
+        display: inline-block;
+      }
+      .compare span {
+        transform-origin: left;
+        flex: 1;
+        height: 2px;
+        background: var(--edge);
+      }
+      .compare b {
+        font-size: 1.5rem;
+        color: var(--violet);
+      }
+      .compare code,
+      .query {
+        padding: 0.8rem;
+        background: var(--tint);
+        border-radius: 0.5rem;
+        font-size: 1.08rem;
+      }
+      .diffbox,
+      .field,
+      .bubble,
+      .composer {
+        border: 1px solid var(--edge);
+        border-radius: 0.55rem;
+      }
+      .diffbox > strong {
+        display: block;
+        font: 1rem var(--mono);
+        padding: 0.75rem 1rem;
+      }
+      .comment b {
+        padding: 0.35rem 0.5rem;
+        background: var(--tint);
+        color: var(--violet);
+        border-radius: 50%;
+        font-size: 0.9rem;
+      }
+      .comment {
+        margin-top: 0.5rem;
+      }
+      .workspace .explorer {
+        width: 28%;
+        padding: 1rem 0.6rem;
+      }
+      .editor {
+        display: flex;
+        flex-direction: column;
+        padding-top: 0;
+        background: color-mix(in srgb, var(--sheet) 80%, var(--sky));
+      }
+      .filename {
+        background: var(--tint);
+        font-size: 1rem;
+        padding: 0.65rem 1.5rem;
+        border-top: 2px solid var(--ink);
+        align-self: flex-start;
+      }
+      .filename b,
+      .rowline code {
+        color: var(--aqua);
+      }
+      .filepath {
+        font-size: 0.94rem;
+        color: var(--body);
+        padding: 0.6rem 1.5rem;
+        margin-bottom: 0.9rem;
+        border-top: 1px solid var(--edge);
+      }
+      .statusbar {
+        margin-top: auto;
+        background: var(--tint);
+        color: var(--ink);
+        padding: 0.35rem 1rem;
+        text-align: right;
+        font-size: 0.9rem;
+      }
+      .line {
+        align-items: baseline;
+        padding: 0.4rem 0.85rem;
+        font: 1.08rem/1.48 var(--mono);
+      }
+      .line > span {
+        min-width: 2rem;
+        text-align: right;
+        color: var(--dim);
+        font-size: 0.93em;
+        white-space: nowrap;
+      }
+      .line code {
+        white-space: pre-wrap;
+        font-size: inherit;
+        color: var(--text);
+      }
+      .keyword {
+        color: var(--violet);
+      }
+      .line.plus {
+        background: color-mix(in srgb, var(--good) 11%, transparent);
+      }
+      .line.minus {
+        background: color-mix(in srgb, var(--error) 13%, transparent);
+      }
+      .shell {
+        background: color-mix(in srgb, var(--sky) 60%, var(--sheet));
+        font: 1.12rem/1.65 var(--mono);
+      }
+      .shell code {
+        display: block;
+        font: inherit;
+        color: var(--text);
+      }
+      .shell b {
+        color: var(--good);
+      }
+      .shell .output {
+        padding-left: 1.45rem;
+        margin-bottom: 1rem;
+        color: var(--aqua);
+      }
+      .shell .warn {
+        color: var(--error);
+      }
+      .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 1.6rem;
+      }
+      .bubble {
+        background: var(--tint);
+        padding: 1rem 1.35rem;
+        align-self: end;
+        color: var(--ink);
+        font: 1.1rem/1.5 var(--mono);
+      }
+      .reply {
+        max-width: 85%;
+      }
+      .reply b {
+        display: block;
+        color: var(--violet);
+        margin-bottom: 0.5rem;
+      }
+      .composer {
+        margin-top: auto;
+        padding: 0.75rem 1rem;
+        color: var(--dim);
+      }
+      .composer b {
+        color: var(--ink);
+      }
+      .kanban {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        flex: 1;
+      }
+      .kanban > div {
+        background: color-mix(in srgb, var(--sky) 60%, var(--tint));
+        border-radius: 0.65rem;
+        padding: 0.8rem;
+      }
+      .ticket {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        padding: 0.8rem;
+        border-radius: 0.52rem;
+        margin-top: 0.65rem;
+        box-shadow: 0 0.2rem 0.4rem var(--shadow);
+        font-size: 1.05rem;
+      }
+      .ticket .rowline {
+        font-size: 0.9rem;
+        gap: 0.5rem;
+        margin-top: 0.45rem;
+      }
+      .ticket.target,
+      .field.target {
+        border-color: var(--ink);
+      }
+      .ticket.target {
+        border-left-width: 4px;
+      }
+      .browser {
+        display: flex;
+        flex-direction: column;
+      }
+      .browser > .rowline,
+      .network {
+        padding: 0.8rem 1.8rem;
+        background: color-mix(in srgb, var(--tint) 42%, var(--sheet));
+      }
+      .formbody {
+        width: min(25rem, 88%);
+        margin: auto;
+        padding: 1rem 0;
+      }
+      .field {
+        background: var(--sky);
+        justify-content: space-between;
+      }
+      .formbody .field,
+      .network .rowline {
+        margin: 0.68rem 0;
+      }
+      .formbody > strong,
+      .formbody h3 {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.5rem;
+      }
+      .workspace table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .workspace td,
+      .workspace th {
+        border: 1px solid var(--edge);
+        padding: 0.8rem 1.3rem;
+      }
+      .workspace th {
+        background: var(--tint);
+      }
+      .workspace td:last-child {
+        color: var(--aqua);
+        font-family: var(--mono);
+      }
+      .target {
+        position: relative;
+      }
+      .pointer {
+        display: flex;
+        align-items: flex-start;
+        position: absolute;
+        left: 46%;
+        top: 48%;
+        opacity: 0;
+        pointer-events: none;
+        color: var(--violet);
+        z-index: 2;
+        transform-origin: top left;
+      }
+      .pointer svg {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      .pointer b {
+        font: 600 0.83rem/1.3 system-ui;
+        color: var(--sky);
+        background: var(--violet);
+        border-radius: 0.55rem;
+        padding: 0.2rem 0.55rem;
+        margin: 1.2rem 0 0 -0.65rem;
+      }
+      @media (max-width: 960px) {
+        .map h2 {
+          font-size: 3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.6rem;
+        }
+        .line {
+          font-size: 1.01rem;
+        }
+        .workspace .explorer {
+          width: 26%;
+          font-size: 0.92rem;
+        }
+        .workspace aside > * {
+          padding-inline: 0.5rem;
+        }
+      }
+      @media (max-width: 720px) {
+        #sample {
+          font-size: 0.85rem;
+        }
+        #typed {
+          min-height: 3.1em;
+        }
+        .map h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.2rem;
+        }
+        .route {
+          --size: 3.85rem;
+          grid-template-columns: 1fr;
+          width: fit-content;
+          margin: 0.3rem auto 1.25rem;
+        }
+        .station {
+          flex-direction: row;
+          text-align: left;
+          gap: 1.75rem;
+          padding: 1.32rem 0;
+        }
+        .station strong {
+          font-size: 1.25rem;
+          margin-bottom: 0.2rem;
+        }
+        .station:not(:last-child):after {
+          height: 1rem;
+          width: 2px;
+          left: calc(var(--size) / 2);
+          top: calc(100% - 0.4rem);
+          background: var(--ink);
+        }
+        .station:not(:first-child):before {
+          width: 0.44rem;
+          height: 0.44rem;
+          left: calc(var(--size) / 2 - 0.2rem);
+          top: 0.07rem;
+          transform: rotate(135deg);
+        }
+        .map p {
+          min-height: 6em;
+        }
+        .crumb,
+        .crumb button {
+          gap: 0.45rem;
+          font-size: 1rem;
+        }
+        .crumb {
+          margin-bottom: 1rem;
+        }
+        .crumb button {
+          padding-inline: 0.18rem;
+        }
+        .crumb span,
+        .titlebar i,
+        .workspace aside {
+          display: none;
+        }
+        .drill .caption {
+          font-size: 1.15rem;
+          margin-top: 1.5rem;
+          min-height: 7.5em;
+        }
+        .quiz h2 {
+          font-size: 1.45rem;
+        }
+        .pane {
+          font-size: 1.04rem;
+        }
+        .workspace .explorer {
+          display: none;
+        }
+        .titlebar {
+          font-size: 0.95rem;
+          padding: 0.85rem 0.8rem;
+          gap: 0.5rem;
+        }
+        .titlebar span {
+          font-size: 0.84rem;
+        }
+        .titlebar small {
+          font-size: 0.72rem;
+        }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .workspace {
+          min-height: 23rem;
+        }
+        .workspace h3 {
+          font-size: 1.24rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.2rem 0.95rem;
+          gap: 0.9rem;
+        }
+        .rowline,
+        .field,
+        .tabs {
+          gap: 0.65rem;
+        }
+        .entry {
+          display: block;
+          padding: 0.58rem 0.72rem;
+        }
+        .entry span {
+          display: block;
+          margin-bottom: 0.2rem;
+          font-size: 0.89rem;
+        }
+        .entry strong,
+        .testrow strong {
+          font-size: 0.99rem;
+        }
+        .chip,
+        .workspace small {
+          font-size: 0.82rem;
+        }
+        .compare code {
+          font-size: 0.98rem;
+          padding: 0.62rem 0.4rem;
+        }
+        .testrow {
+          padding: 0.6rem 0.45rem;
+        }
+        .kanban {
+          grid-template-columns: 1fr;
+          gap: 0.56rem;
+        }
+        .kanban > div,
+        .ticket {
+          padding: 0.5rem 0.66rem;
+        }
+        .ticket {
+          margin-top: 0.32rem;
+          font-size: 0.97rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .ticket .rowline {
+          margin-top: 0;
+        }
+        .line {
+          font-size: clamp(0.91rem, 3.5vw, 1rem);
+          gap: 0.66rem;
+          padding: 0.47rem 0.55rem;
+        }
+        .line > span {
+          min-width: 1.3rem;
+        }
+        .shell,
+        .bubble,
+        .query {
+          font-size: 1rem;
+        }
+        .browser > .rowline,
+        .network {
+          padding: 0.9rem 1.1rem;
+        }
+        .reply {
+          max-width: 100%;
+        }
+      }
+      @media (max-height: 760px) {
+        .route {
+          margin-block: 0.25rem 1.5rem;
+        }
+        .drill .caption {
+          min-height: 0;
+          margin-top: 1rem;
+        }
+        .crumb {
+          margin-bottom: 0.5rem;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .station {
+          transition: opacity 0.2s;
+        }
+      }
+
+      @media (min-width: 721px) and (max-width: 960px) and (min-height: 900px) {
+        .route {
+          --size: 6.25rem;
+          margin-block: 2.5rem 4rem;
+        }
+        .station {
+          gap: 2rem;
+          font-size: 1.1rem;
+        }
+        .station strong {
+          font-size: 1.34rem;
+        }
+        .pane {
+          font-size: 1.22rem;
+        }
+        .workspace {
+          min-height: 25.5rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2rem 1.65rem;
+          gap: 1.15rem;
+        }
+        .line {
+          padding-block: 0.67rem;
+        }
+        .drill .caption {
+          font-size: 1.44rem;
+          margin-top: 2.2rem;
+        }
+        .crumb,
+        .entry span {
+          font-size: 1.14rem;
+        }
+        .workspace h3 {
+          font-size: 1.66rem;
+        }
+      }
+      @media (max-width: 720px) {
+        .here .tile {
+          outline-offset: 0.24rem;
+        }
+        .tile {
+          box-shadow:
+            inset 0 2px 1px #ffffff24,
+            0 0.18rem var(--sheet),
+            0 0.23rem var(--edge),
+            0 0.4rem var(--tint),
+            0 0.46rem var(--edge);
+        }
+      }
+
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        justify-self: end;
+      }
+      #details {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--ink);
+      }
+      #details svg {
+        width: 1.18rem;
+      }
+      .station:hover strong {
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      dialog:modal,
+      dialog::backdrop,
+      #reading {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        overflow: hidden;
+      }
+      #reader {
+        width: min(51rem, 96vw);
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        inset: 0 0 0 auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-left: 1px solid var(--edge);
+        border-radius: 0;
+        box-shadow: -2rem 0 5rem var(--shadow);
+        font-size: clamp(16px, 1.1rem, 22px);
+      }
+      #reader[open] {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+      .refHead,
+      .refSelect {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.5rem 0;
+        gap: 0.65rem;
+      }
+      #refTitle {
+        font-size: 1.26em;
+        text-align: left;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      .refSelect {
+        padding-block: 0.6rem 1rem;
+        border-bottom: 1px solid var(--edge);
+      }
+      .refHead button,
+      .refSelect button {
+        font-size: 0.93em;
+        color: var(--ink);
+        min-width: 44px;
+        white-space: nowrap;
+      }
+      .refSelect button {
+        font-size: 1.3em;
+      }
+      #topic {
+        flex: 1;
+        min-width: 0;
+        max-width: 100%;
+        background: var(--tint);
+        color: var(--text);
+        border: 1px solid var(--edge);
+        font: inherit;
+        font-weight: 550;
+        min-height: 44px;
+        border-radius: 0.55rem;
+        padding: 0.48em;
+      }
+      #reading {
+        min-width: 0;
+        overflow: auto;
+        padding: 1.65em 1.9em 3em;
+        line-height: 1.55;
+        color: var(--body);
+        overflow-wrap: anywhere;
+        outline-offset: -3px;
+      }
+      #reading :is(p, li) {
+        font: inherit;
+        text-wrap: pretty;
+        margin: 0.42em 0;
+        color: inherit;
+      }
+      #reading :is(h3, h4) {
+        color: var(--text);
+        margin: 0 0 0.62em;
+        line-height: 1.22;
+        text-wrap: balance;
+      }
+      #reading h3 {
+        font-size: 1.5em;
+      }
+      #reading h4 {
+        font-size: 1.1em;
+      }
+      #reading .ref-kicker,
+      #reading .ref-eyebrow,
+      #reading .ref-lbl,
+      .ref-wlbl,
+      .ref-wn,
+      .ref-num,
+      .ref-wt {
+        color: var(--ink);
+        font-weight: 620;
+      }
+      #reading table {
+        width: 100%;
+        table-layout: fixed;
+        text-align: left;
+        border-spacing: 0;
+        border-collapse: collapse;
+        font-size: 0.97em;
+        margin: 1.3em 0;
+      }
+      #reading th,
+      #reading td {
+        vertical-align: top;
+        border: 1px solid var(--edge);
+        padding: 0.65em 0.72em;
+      }
+      #reading th {
+        background: var(--tint);
+        color: var(--text);
+      }
+      #reading a,
+      .ref-kw,
+      .ref-fn,
+      .ref-wg,
+      .ref-good {
+        color: var(--aqua);
+      }
+      #reading pre,
+      .ref-mono,
+      .ref-kbd {
+        font-family: var(--mono);
+        font-size: 0.94em;
+        color: var(--ink);
+      }
+      #reading pre {
+        white-space: pre-wrap;
+        background: var(--sky);
+        padding: 1em;
+        border-radius: 0.6em;
+      }
+      #reading ul {
+        padding-left: 1.2em;
+      }
+      .ref-card,
+      .ref-step,
+      .ref-wrow,
+      .ref-wf-node,
+      .ref-layer,
+      .ref-numbered,
+      .ref-callout {
+        margin: 0.9em 0;
+        border-top: 1px solid var(--edge);
+        padding-top: 0.9em;
+      }
+      .ref-notes {
+        padding: 1em;
+        margin-top: 1.45em;
+        border-left: 3px solid var(--violet);
+        background: var(--tint);
+      }
+      .ref-wlbl,
+      .ref-wn,
+      .ref-chip,
+      .ref-tag,
+      .ref-n,
+      .ref-lx {
+        display: inline-block;
+        margin: 0.2em 0.55em 0.2em 0;
+      }
+      .ref-wnode {
+        padding: 0.4em 0;
+      }
+      .ref-warr,
+      .ref-wchip {
+        display: block;
+        color: var(--violet);
+      }
+      .ref-num {
+        float: left;
+        margin-right: 0.55em;
+      }
+      .ref-warn,
+      .ref-bad,
+      .ref-stop {
+        color: var(--error);
+      }
+      @media (max-width: 720px) {
+        .tools {
+          gap: 0;
+        }
+        #details {
+          font-size: 0.91rem;
+          padding-inline: 0.34rem;
+        }
+        #details svg {
+          display: none;
+        }
+        header:has(#details:not([hidden])) #sample {
+          font-size: clamp(10px, 2.9vw, 12px);
+          letter-spacing: 0;
+          margin-right: 0.9rem;
+        }
+        #reader {
+          width: 100vw;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
+        }
+        #reading {
+          padding: 1.1em;
+        }
+        .refHead,
+        .refSelect {
+          padding-inline: 0.75rem;
+          gap: 0.2rem;
+        }
+        #refTitle {
+          font-size: 1.08em;
+        }
+        #reading h3 {
+          font-size: 1.33em;
+        }
+        #reading table:has(thead),
+        #reading table:has(thead) :is(tbody, tr, td) {
+          display: block;
+          width: 100%;
+        }
+        #reading table:has(thead) tr {
+          margin-bottom: 1em;
+        }
+        #reading table:has(thead) td + td {
+          border-top: 0;
+        }
+        #reading table:has(thead) td:before {
+          content: attr(data-column);
+          display: block;
+          color: var(--ink);
+          font-weight: 620;
+        }
+        #reading thead {
+          clip-path: inset(50%);
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+      }
+      @media (min-width: 961px) {
+        body:has(.drill:not([hidden])) {
+          grid-template-rows: 3.65rem 1fr 3.65rem;
+        }
+        .drill {
+          width: min(80rem, 91vw);
+        }
+        .drill .crumb {
+          margin-bottom: 0.65rem;
+        }
+        .drill .caption {
+          max-width: 58rem;
+          margin-top: 1rem;
+          min-height: 4.5em;
+        }
+        .pane {
+          width: 100%;
+          font-size: 1.39rem;
+        }
+        .workspace {
+          min-height: calc(61svh - 3.9rem);
+        }
+        .titlebar {
+          font-size: 1.22rem;
+          padding: 1rem 1.65rem;
+        }
+        .titlebar span {
+          font-size: 1.1rem;
+        }
+        .titlebar small {
+          font-size: 1rem;
+        }
+        .workspace h3 {
+          font-size: 1.87rem;
+        }
+        .workspace aside,
+        .workspace small,
+        .workspace .chip,
+        .tabs,
+        .entry span,
+        .ticket .rowline,
+        .filename,
+        .filepath,
+        .statusbar,
+        .comment,
+        .diffbox > strong {
+          font-size: 1.13rem;
+        }
+        .compare code,
+        .query,
+        .ticket,
+        .line,
+        .shell,
+        .bubble {
+          font-size: 1.3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2.1rem 2.7rem;
+        }
+        .document {
+          gap: 1.15rem;
+        }
+        .entry,
+        .testrow {
+          padding: 1.05rem 1.25rem;
+        }
+        .line {
+          padding: 0.63rem 1rem;
+        }
+        .formbody {
+          width: min(34rem, 80%);
+        }
+        .shell .output {
+          margin-bottom: 1.55rem;
+        }
+        .shell {
+          line-height: 1.77;
+        }
+        .titlebar i {
+          margin-right: 3rem;
+        }
+        .editor .line {
+          gap: 1.5rem;
+        }
+        .pointer b,
+        .comment b {
+          font-size: 1rem;
+        }
+        .kanban {
+          gap: 1.3rem;
+        }
+      }
+      @media (min-width: 961px) and (max-height: 800px) {
+        .drill .caption {
+          min-height: 0;
+          font-size: 1.24rem;
+        }
+        .document {
+          gap: 0.82rem;
+        }
+        .entry,
+        .testrow {
+          padding-block: 0.73rem;
+        }
+        .line {
+          padding-block: 0.4rem;
+        }
+        .shell {
+          line-height: 1.55;
+        }
+        .shell .output {
+          margin-bottom: 1rem;
+        }
+        .workspace {
+          min-height: calc(58svh - 3.9rem);
+        }
+      }
+
+      .viewport {
+        position: relative;
+        width: min(60rem, 100%);
+        isolation: isolate;
+      }
+      @media (min-width: 961px) {
+        .viewport {
+          width: 100%;
+        }
+      }
+      .outgoing {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .bridge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: grid;
+        place-items: start center;
+        padding-top: 4%;
+      }
+      .track {
+        width: 84%;
+        display: grid;
+        align-items: center;
+        grid-template-columns: 1fr 2fr 1fr;
+        gap: 0.65rem;
+        font-size: 1.32rem;
+      }
+      .wire {
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+      }
+      .wire:before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--ink), var(--violet), var(--aqua));
+      }
+      .wire:after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        right: 0;
+        width: 0.55rem;
+        height: 0.55rem;
+        border: solid var(--aqua);
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+      }
+      .wire span {
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--sky);
+        background: var(--violet);
+        box-shadow: 0 0.5rem 1.6rem var(--shadow);
+        font: 600 1.1rem var(--mono);
+        border-radius: 1.8rem;
+        padding: 0.7em 1.05em;
+      }
+      @media (max-width: 720px) {
+        .bridge {
+          padding: 0;
+          align-items: center;
+        }
+        .track {
+          width: 100%;
+          grid-template-columns: 1fr 1.9fr 1fr;
+          gap: 0.1rem;
+          font-size: 0.96rem;
+        }
+        .wire span {
+          font-size: 0.88rem;
+          padding: 0.39em 0.55em;
+        }
+      }
+
+      @media (max-width: 960px) {
+        .titlebar small {
+          font-size: 0.86rem;
+          letter-spacing: 0.015em;
+        }
+        .pointer b {
+          font-size: 0.9rem;
+        }
+        .line > span {
+          font-size: max(12px, 0.93em);
+        }
+        .titlebar span {
+          font-size: 0.9rem;
+        }
+        .workspace small,
+        .chip {
+          font-size: 0.88rem;
+        }
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
+      }
+    
+      .tree div:nth-child(4):after,
+      .tree div:nth-child(5):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button id="contents" aria-haspopup="dialog" aria-label="Outline">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h16" /></svg
+        ><span>Outline</span>
+      </button>
+      <span id="sample"></span>
+      <div class="tools">
+        <button id="details" hidden aria-haspopup="dialog" aria-controls="reader">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6c-3-2-7-2-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14" /></svg
+          >Details</button
+        ><button id="theme" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="opening">
+        <div class="hero" aria-hidden="true">
+          <svg viewBox="0 0 1000 240" class="rings">
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="278"
+              ry="30"
+              transform="rotate(-10.00 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.36"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="296"
+              ry="33"
+              transform="rotate(-9.05 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.33"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="314"
+              ry="36"
+              transform="rotate(-8.10 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.30"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="332"
+              ry="39"
+              transform="rotate(-7.15 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.27"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="350"
+              ry="42"
+              transform="rotate(-6.20 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.24"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="368"
+              ry="45"
+              transform="rotate(-5.25 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.21"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="386"
+              ry="48"
+              transform="rotate(-4.30 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.18"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="404"
+              ry="51"
+              transform="rotate(-3.35 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.15"
+            />
+            <circle cx="208" cy="167" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="808" cy="97" r="4" fill="currentColor" opacity=".8" />
+            <circle cx="343" cy="46" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="664" cy="206" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="726" cy="44" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="266" cy="97" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="136" cy="136" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="578" cy="38" r="2" fill="currentColor" opacity=".8" />
+          </svg>
+          <svg class="key" viewBox="0 0 220 210">
+            <defs>
+              <linearGradient id="cap" x1=".08" y1="0" x2=".92" y2="1">
+                <stop stop-color="#f6f5ff" />
+                <stop offset=".48" stop-color="#b2afff" />
+                <stop offset="1" stop-color="#8274f6" />
+              </linearGradient>
+              <linearGradient id="base" x1="0" y1=".4" x2="1" y2=".7">
+                <stop stop-color="#6057bb" />
+                <stop offset=".12" stop-color="#9185ff" />
+                <stop offset=".64" stop-color="#5848be" />
+                <stop offset=".92" stop-color="#887dff" />
+                <stop offset="1" stop-color="#473395" />
+              </linearGradient>
+              <linearGradient id="shine" x1=".2" y1="0" x2=".6" y2="1">
+                <stop stop-color="#fff" />
+                <stop offset="1" stop-color="#d0cdff" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-12 110 105)">
+              <path
+                d="M38 53Q40 29 64 29H156Q180 29 182 53L192 151Q195 184 163 184H57Q25 184 28 151Z"
+                fill="url(#base)"
+                stroke="#9894ff"
+                stroke-width="2"
+              />
+              <rect
+                x="38"
+                y="23"
+                width="144"
+                height="135"
+                rx="29"
+                fill="url(#cap)"
+                stroke="url(#shine)"
+                stroke-width="3"
+              />
+              <rect
+                x="44"
+                y="29"
+                width="132"
+                height="123"
+                rx="24"
+                fill="none"
+                stroke="white"
+                opacity=".45"
+              />
+              <path d="M78 132l46-76h18l-46 76Z" fill="#ded8ff" />
+              <path d="M78 129l46-76h18l-46 76Z" fill="#443793" />
+              <path
+                d="M71 169h78"
+                stroke="#bcbbff"
+                stroke-linecap="round"
+                opacity=".48"
+                stroke-width="2"
+              />
+            </g>
+          </svg>
+        </div>
+        <h1 style="--len: 14">/design-<span>system</span></h1>
+        <p>The agent defines a product's visual identity in a DESIGN.md and, if you accept, designs one story's screen.</p>
+        <div class="chat">
+          <div class="mode" role="group" aria-label="Way to invoke">
+            <button id="m-exp" aria-pressed="true">Explicit</button>
+            <button id="m-imp" aria-pressed="false">Implicit</button>
+          </div>
+          <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
+          <div class="bar">
+            <span id="example">Example · Claude Code</span
+            ><button id="demo" aria-label="See how it starts">
+              <svg viewBox="0 0 30 30" aria-hidden="true">
+                <circle cx="15" cy="15" r="15" fill="currentColor" />
+                <path
+                  d="M15 22V8m-6 6 6-6 6 6"
+                  stroke="var(--sky)"
+                  stroke-width="2.2"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="logos" role="group" aria-label="Example by harness">
+          <button aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="#d97757">
+              <path
+                d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"
+              />
+            </svg>
+            <span>Claude Code</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <metadata>
+                Codex icon from LobeHub Icons. MIT License Copyright (c) 2023 LobeHub Permission is
+                hereby granted, free of charge, to any person obtaining a copy of this software and
+                associated documentation files (the "Software"), to deal in the Software without
+                restriction, including without limitation the rights to use, copy, modify, merge,
+                publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+                persons to whom the Software is furnished to do so, subject to the following
+                conditions: The above copyright notice and this permission notice shall be included
+                in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS
+                IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+                THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+                NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+                ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+                OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+                OTHER DEALINGS IN THE SOFTWARE.
+              </metadata>
+              <path
+                d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z"
+                fill="#fff"
+              ></path>
+              <path
+                d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z"
+                fill="url(#lobe-icons-codex-_R_0_)"
+              ></path>
+              <defs>
+                <linearGradient
+                  gradientUnits="userSpaceOnUse"
+                  id="lobe-icons-codex-_R_0_"
+                  x1="12"
+                  x2="12"
+                  y1="3"
+                  y2="21"
+                >
+                  <stop stop-color="#B1A7FF"></stop>
+                  <stop offset=".5" stop-color="#7A9DFF"></stop>
+                  <stop offset="1" stop-color="#3941FF"></stop>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span>Codex</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 512 512">
+              <rect width="512" height="512" fill="#131010"></rect>
+              <path d="M320 224V352H192V224H320Z" fill="#5A5858"></path>
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M384 416H128V96H384V416ZM320 160H192V352H320V160Z"
+                fill="white"
+              ></path>
+            </svg>
+            <span>OpenCode</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 560 560" fill="currentColor">
+              <path d="M420 280H280V140H0V0H420V280Z" />
+              <path d="M560 560H420V280H560V560Z" />
+              <path d="M140 560H0V140H140V280H280V420H140V560Z" />
+            </svg>
+            <span>Pi</span>
+          </button>
+        </div>
+      </section>
+      <section hidden class="origin">
+        <div class="eyebrow">Invocation</div>
+        <h2>Who starts <span>the skill?</span></h2>
+        <div class="routes">
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="11" r="7" />
+              <path d="M5 32v-4q0-7 13-7t13 7v4" /></svg
+            >Person
+          </div>
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <path d="M18 12v6M6 25v-7h24v7" />
+              <rect x="13" y="2" width="10" height="10" rx="2" />
+              <rect x="2" y="25" width="8" height="8" rx="2" />
+              <rect x="26" y="25" width="8" height="8" rx="2" /></svg
+            >Another skill</div>
+          <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
+            <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
+          </svg>
+          <strong>/design-system</strong>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section hidden class="folder">
+        <div class="eyebrow path">.agents/skills/design-system/</div>
+        <h2>What is <span>in the folder?</span></h2>
+        <div class="tree">
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >design-system/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
+            >SKILL.md
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >references/<button id="browse" aria-haspopup="dialog">View files ↗</button>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >assets/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >scripts/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >evals/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M8 3q-3 0-3 3v3q0 3-3 3 3 0 3 3v3q0 3 3 3M16 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3" /></svg
+            >evals.json
+          </div>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section id="stage" hidden></section>
+      <section hidden class="quiz" id="quiz">
+        <div id="quizCrumb"></div>
+        <div id="quizBody">
+          <div class="eyebrow" id="quizTitle"></div>
+          <h2 id="prompt" tabindex="-1"></h2>
+          <div id="choices"></div>
+          <p class="caption" id="why" role="status"></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <button id="back" aria-label="Back">←</button>
+      <div
+        id="meter"
+        role="progressbar"
+        aria-label="Slides"
+        aria-valuemin="1"
+        aria-valuemax="29"
+      ></div>
+      <button id="next">Next <span>→</span></button>
+    </footer>
+    <div id="announce" class="sr" aria-live="polite"></div>
+    <dialog aria-labelledby="toc">
+      <div class="bar">
+        <h3 id="toc">Outline · 29 slides</h3>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <div id="links"></div>
+    </dialog>
+    <dialog id="files" aria-labelledby="filetitle">
+      <div class="bar">
+        <h3 id="filetitle">references/</h3>
+        <button id="dismiss" aria-label="Close">×</button>
+      </div>
+      <p>The agent opens only the guide for the path it chose.</p>
+      <ul>
+        <li>claude-design-handoff.md<span>Path D: bridge from Claude Design</span></li>
+        <li>extract-from-code.md<span>Extract mode: live theme to DESIGN.md</span></li>
+        <li>gallery-manual.md<span>Path A: galleries and manual download</span></li>
+        <li>getdesign-matcher.md<span>Path B: getdesign and matcher</span></li>
+        <li>llm-authored.md<span>Path E: custom DESIGN.md</span></li>
+        <li>open-design-app.md<span>Path C and the screen MCP flow</span></li>
+        <li>screen-design-brief.md<span>Portable screen brief</span></li>
+        <li>screen-design-mapping.md<span>Screen master plan</span></li>
+      </ul>
+    </dialog>
+    <dialog id="reader" aria-labelledby="refTitle" closedby="any">
+      <form method="dialog" class="refHead">
+        <h2 id="refTitle"></h2>
+        <button autofocus>Close ×</button>
+      </form>
+      <div class="refSelect">
+        <button id="beforeRef" aria-label="Previous topic">←</button
+        ><select id="topic" aria-label="Reference topic"></select
+        ><button id="afterRef" aria-label="Next topic">→</button>
+      </div>
+      <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
+    </dialog>
+    <template id="doc1" data-phase="0" data-doc="1" data-label="Cover and outputs">
+<p class="ref-kicker">what the skill delivers</p>
+<h3>A portable, validated <span class="ref-mono">DESIGN.md</span></h3>
+<p><span class="ref-mono">/design-system</span> writes the product's visual identity into a <span class="ref-mono">DESIGN.md</span> at the repository root, in the Google Labs format (Apache-2.0). The path can change through <span class="ref-mono">design_md_path</span> in <span class="ref-mono">.agents/project.yaml</span>; the default is <span class="ref-mono">./DESIGN.md</span>.</p>
+<div class="ref-card"><h4>What it holds</h4>
+<ul>
+<li>A YAML token block (colors, typography, rounded, spacing and components) and prose with the rationale.</li>
+<li>Up to eight sections in this order: Overview, Colors, Typography, Layout, Elevation &amp; Depth, Shapes, Components, Do's and Don'ts. One may be omitted; none is reordered.</li>
+<li>Validation with <span class="ref-mono">npx @google/design.md lint &lt;path&gt;</span> before exit, WCAG AA contrast included.</li>
+</ul></div>
+<div class="ref-card"><h4>If a DESIGN.md already exists</h4>
+<p>The agent offers three choices: <b>skip</b> (keep the current file), <b>overwrite</b> or <b>variant</b> (<span class="ref-mono">DESIGN.&lt;slug&gt;.md</span> alongside, useful for light and dark or A/B branding).</p></div>
+<div class="ref-card"><h4>Optional artifacts</h4>
+<ul>
+<li><span class="ref-mono">master-design-plan.md</span> in <span class="ref-mono">.context/design/</span>: per-screen specs and a story to screen map. Only when you opt in and mockups exist.</li>
+<li><span class="ref-mono">BRIEF.md</span> per batch in <span class="ref-mono">.context/designs/&lt;project&gt;/&lt;batch&gt;/</span>: the portable brief you paste into the design tool when no mockups exist yet.</li>
+</ul></div>
+<table><thead><tr><th>Agent</th><th>Explicit invocation</th></tr></thead><tbody>
+<tr><td>Claude Code (terminal and app)</td><td><span class="ref-mono">/design-system tokens</span></td></tr>
+<tr><td>OpenCode</td><td><span class="ref-mono">/design-system tokens</span></td></tr>
+<tr><td>Codex</td><td><span class="ref-mono">$design-system tokens</span></td></tr>
+<tr><td>Pi</td><td><span class="ref-mono">/skill:design-system tokens</span></td></tr>
+</tbody></table>
+<div class="ref-notes">The first argument picks the mode: <span class="ref-mono">tokens</span>, <span class="ref-mono">extract</span> or <span class="ref-mono">screen</span>. The skill does not set <span class="ref-mono">disable-model-invocation</span>, so it also triggers implicitly from a sentence that matches its description.</div>
+    </template>
+    <template id="doc2" data-phase="0" data-doc="2" data-label="Modes and paths">
+<p class="ref-kicker">three modes, five paths</p>
+<h3>How the agent decides what to do</h3>
+<p>Two phases and three modes. When the first argument is a mode name, that mode wins. Otherwise the request decides: a story that needs a screen is <span class="ref-mono">screen</span>; an app whose identity already lives in its code is <span class="ref-mono">extract</span>; a brand, tokens or a DESIGN.md for a product with no theme is <span class="ref-mono">tokens</span>. If it is still unclear, the agent asks.</p>
+<table><thead><tr><th>Mode</th><th>Trigger phrases</th><th>Where it is described</th></tr></thead><tbody>
+<tr><td><span class="ref-mono">tokens</span></td><td>define the design system, DESIGN.md, rebrand, design tokens</td><td>Path selection, default flow and other paths</td></tr>
+<tr><td><span class="ref-mono">extract</span></td><td>extract DESIGN.md from the code, existing or adopted app</td><td><span class="ref-mono">references/extract-from-code.md</span></td></tr>
+<tr><td><span class="ref-mono">screen</span></td><td>no mockup for this story, design this screen, <span class="ref-mono">/sprint-development</span> design gate</td><td>The screen phase</td></tr>
+</tbody></table>
+<h4>The five paths of tokens mode</h4>
+<table><thead><tr><th>Path</th><th>When to pick</th><th>Reference</th></tr></thead><tbody>
+<tr><td><b>A · Gallery manual</b></td><td>You want to browse and pick without the AI deciding. Free, no auth.</td><td><span class="ref-mono">gallery-manual.md</span></td></tr>
+<tr><td><b>B · getdesign + matcher</b> (default)</td><td>A PRD exists and you want something off-the-shelf, good quality, zero manual effort. Free, no auth.</td><td><span class="ref-mono">getdesign-matcher.md</span></td></tr>
+<tr><td><b>C · Open Design</b></td><td>You want to iterate visually in a local app before locking tokens. Free and open source.</td><td><span class="ref-mono">open-design-app.md</span></td></tr>
+<tr><td><b>D · Claude Design</b></td><td>You have Claude Pro or above and want the best quality. Needs a manual step at <span class="ref-mono">claude.ai/design</span>.</td><td><span class="ref-mono">claude-design-handoff.md</span></td></tr>
+<tr><td><b>E · LLM-authored custom</b></td><td>A very specific business where no brand fits. Composed from the Google Labs spec.</td><td><span class="ref-mono">llm-authored.md</span></td></tr>
+</tbody></table>
+<ol>
+<li>If you name nothing, start with B. When the top three candidates do not convince, offer A or E.</li>
+<li>If you want to see options: A.</li>
+<li>If you want a custom design, reject every brand or have a niche business: E.</li>
+<li>If you say "Claude Design" or "Anthropic Labs": D.</li>
+<li>If you say "Open Design", "nexu-io", "desktop app" or "Docker": C.</li>
+</ol>
+<div class="ref-notes">C and D are bridges: the visual iteration happens in the external tool and the final DESIGN.md is written through path E.</div>
+    </template>
+    <template id="doc3" data-phase="0" data-doc="3" data-label="Resume and plan">
+<p class="ref-kicker">phase 0 and phase 1, always</p>
+<h3>State lives in <span class="ref-mono">.session/design-system/</span></h3>
+<p>The skill is project-scope, so there is no scope segment: state sits in <span class="ref-mono">.session/design-system/plan.md</span> and <span class="ref-mono">progress.md</span>. It matters most for paths C and D, which pause for an external action: without a persistent session, a resume could not tell which of the two it stopped in.</p>
+<div class="ref-card"><h4>Phase 0 · resume check (inline)</h4>
+<ol>
+<li>Check whether <span class="ref-mono">.session/design-system/progress.md</span> exists. If not, go to phase 1.</li>
+<li>If it does, read <span class="ref-mono">plan.md</span> in full and the last three entries of <span class="ref-mono">progress.md</span>.</li>
+<li>Report the chosen path, the last completed step, the next one and any blocker (for example "waiting for the exported artifact at <span class="ref-mono">design/handoff/</span>").</li>
+<li>Resume from the next step and say earlier state was found. Restart (archive to <span class="ref-mono">.session/.archive/&lt;date&gt;-design-system-project-aborted/</span>) or abort only when the person says so.</li>
+</ol></div>
+<div class="ref-card"><h4>Phase 1 · write plan.md during path selection</h4>
+<ul>
+<li>Frontmatter: <span class="ref-mono">topic_key: session/design-system/project/plan</span>, <span class="ref-mono">skill: design-system</span>, <span class="ref-mono">scope: project</span>, <span class="ref-mono">status: draft</span>, <span class="ref-mono">capture_prompt: true</span>.</li>
+<li>H2 sections, in order: Goal, Inputs, Approach, Phase breakdown, Risks &amp; open questions, Verification checklist, Cross-references.</li>
+<li>When you confirm the path, <span class="ref-mono">draft</span> becomes <span class="ref-mono">approved</span>.</li>
+</ul></div>
+<table><thead><tr><th>Path</th><th>Checkpoints in progress.md</th></tr></thead><tbody>
+<tr><td>B (default flow)</td><td>One entry per step, 1 to 8</td></tr>
+<tr><td>A, C, D and E</td><td>path chosen · external work in progress (<span class="ref-mono">status: started</span> and what is awaited) · DESIGN.md committed · lint passed</td></tr>
+</tbody></table>
+<div class="ref-notes">An inline draft is the normal case because inputs are short. A planner subagent only pays off when path E has to ingest a very long Constitution and PRD.</div>
+    </template>
+    <template id="doc4" data-phase="0" data-doc="4" data-label="Skills and subagents">
+<p class="ref-kicker">dependencies</p>
+<h3>What the skill loads and when it delegates</h3>
+<p>It requires <span class="ref-mono">agentic-dev-core</span> and loads on demand the briefing template, the dispatch patterns, the orchestration doctrine and session management. Optional inputs are <span class="ref-mono">.context/business/business-model.md</span>, <span class="ref-mono">.context/PRD/personas.md</span> and <span class="ref-mono">.context/PRD/executive-summary.md</span>. An adopted app with its theme in code needs none: extract mode reads the live theme. With no inputs and no theme, it asks for industry, tone, target, competitors and keywords.</p>
+<div class="ref-card"><h4>Composable skills (at entry)</h4>
+<ol>
+<li>Read <span class="ref-mono">complementary_categories</span> from the frontmatter: <span class="ref-mono">frontend-ui</span> and <span class="ref-mono">accessibility</span>.</li>
+<li>Scan the skills actually installed (the session list plus every <span class="ref-mono">.agents/skills/*/SKILL.md</span>, git-ignored folders included). <span class="ref-mono">REGISTRY.md</span> lists committed skills only, so it is never this scan.</li>
+<li>Classify each match's tier. T1 and T3 load silently; for T4 it asks once and caches the answer.</li>
+<li>When dispatching subagents, inject a <span class="ref-mono">## Composable Skills</span> block.</li>
+</ol>
+<p>If neither the list nor the folder can be read, it skips the scan and logs <span class="ref-mono">skill_resolution: "fallback-inline"</span> with the unresolved categories.</p></div>
+<table><thead><tr><th>Category</th><th>Likely matches (T3)</th></tr></thead><tbody>
+<tr><td><span class="ref-mono">frontend-ui</span></td><td>tailwind-css-patterns, shadcn, frontend-design, ui-ux-pro-max, emil-design-eng, impeccable, design-taste-frontend, redesign-existing-projects</td></tr>
+<tr><td><span class="ref-mono">accessibility</span></td><td>accessibility</td></tr>
+</tbody></table>
+<div class="ref-card"><h4>When it dispatches a subagent</h4>
+<ul>
+<li>Path C: converting Open Design artifacts (HTML and CSS) to the spec.</li>
+<li>Path D: reading the exported bundle and converting it.</li>
+<li>Path E with a Constitution and PRD over about 1.5K lines combined: generate section by section.</li>
+</ul>
+<p>With the standard briefing. Matching (path B) and lint stay inline because both are cheap.</p></div>
+<div class="ref-notes">Each stage ends with the light stage verifier and the session ends with the chat footer (tools used and surfaces touched), per the session footer contract.</div>
+    </template>
+    <template id="doc5" data-phase="0" data-doc="5" data-label="With nobody at the keyboard">
+<p class="ref-kicker">routines and supervised workers</p>
+<h3>What each gate does when nobody can answer</h3>
+<p>A supervised worker sends these questions to its conductor, which holds the gate. A routine with nobody takes the paths in this table.</p>
+<table><thead><tr><th>Gate</th><th>A routine with nobody</th></tr></thead><tbody>
+<tr><td>Resume, restart or abort</td><td>Resumes and says so. Never restarts or aborts on its own; notes the choice in <span class="ref-mono">progress.md</span>.</td></tr>
+<tr><td>Confirming the path</td><td>Takes B, or the path the brief names. Records it in <span class="ref-mono">plan.md</span>.</td></tr>
+<tr><td>Picking one of three candidates</td><td>Takes the top-ranked one when its score is 0.4 or higher and records score and reason. Below that, records the gap and stops with a report (path E needs a person).</td></tr>
+<tr><td>DESIGN.md exists</td><td>Writes a variant (<span class="ref-mono">DESIGN.&lt;slug&gt;.md</span>). Never overwrites.</td></tr>
+<tr><td>No Constitution, PRD or theme</td><td>Records the gap and stops with a report. Does not invent a brand.</td></tr>
+<tr><td>Paths C and D wait for external work</td><td>Records <span class="ref-mono">status: started</span> with what is awaited, then stops and reports.</td></tr>
+<tr><td>A T4 composable skill</td><td>Skips it and records that it was skipped.</td></tr>
+<tr><td>The lint fails</td><td>Reports the failure and stops. Does not paper over it.</td></tr>
+<tr><td>The screen phase (opt-in, human ratification)</td><td>An unattended run never starts it. A story with no screen row takes the spec-only path of the <span class="ref-mono">/sprint-development</span> design gate.</td></tr>
+</tbody></table>
+<div class="ref-notes"><span class="ref-mono">/autonomous-delivery</span> never waits for a person, so it never calls the screen phase.</div>
+    </template>
+    <template id="doc6" data-phase="1" data-doc="6" data-label="Path B · from context to candidate">
+<p class="ref-kicker">default path</p>
+<h3><span class="ref-mono">getdesign</span> and the matcher</h3>
+<p>It picks one brand from the <span class="ref-mono">getdesign</span> catalog (MIT, free, no auth) and lands its <span class="ref-mono">DESIGN.md</span> at the root. It is the default because it needs no manual effort, starts from a hand-tuned MIT-licensed file and asks for no account or key. <span class="ref-mono">getdesign</span> and the linter both run through <span class="ref-mono">npx</span>, so nothing is installed globally.</p>
+<div class="ref-card"><h4>1 · Preflight</h4>
+<pre>which npx || echo "npx missing: install Node.js or use Path E"
+npx --yes getdesign --version</pre>
+<p>The second line installs nothing: it checks the package resolves. Offline, the agent suggests path E before you wait.</p></div>
+<div class="ref-card"><h4>2 · Context loading</h4>
+<table><thead><tr><th>File</th><th>Signals extracted</th></tr></thead><tbody>
+<tr><td><span class="ref-mono">.context/business/business-model.md</span></td><td>industry, value proposition, key terms, target market</td></tr>
+<tr><td><span class="ref-mono">.context/PRD/personas.md</span></td><td>target demographic, tone words, persona archetypes</td></tr>
+<tr><td><span class="ref-mono">.context/PRD/executive-summary.md</span></td><td>positioning, competitive frame, success metrics</td></tr>
+</tbody></table>
+<p>It pulls words the documents already contain and adds none of its own: the matcher trusts its input blindly. With none of the three files, it asks one at a time: industry, tone (1 to 3 words), target (B2B, B2C or internal), competitors (3 to 5) and keywords. A supervised worker sends those questions to its conductor; a routine uses the signals it can find in the repo, says which ones it assumed and, with none at all, stops before the download.</p></div>
+<div class="ref-card"><h4>3 · Catalog</h4>
+<p><span class="ref-mono">getdesign list</span> prints plain text, one <span class="ref-mono">slug - description</span> line per brand. Its <span class="ref-mono">--json</span> flag is silently ignored, so a small Bun parser converts it to <span class="ref-mono">/tmp/getdesign-catalog.json</span>. Slugs with dots (<span class="ref-mono">linear.app</span>) are kept.</p></div>
+<div class="ref-card"><h4>4 · Matching</h4>
+<pre>bun .agents/skills/design-system/scripts/match-brand.ts \
+  --context /tmp/design-context.json \
+  --catalog /tmp/getdesign-catalog.json \
+  --top 3</pre>
+<pre>type BusinessContext = {
+  industry: string;
+  tone: string[];
+  target: "B2B" | "B2C" | "internal";
+  competitors: string[];
+  keywords: string[];
+};</pre>
+<p>The script is deterministic and model-free: it weighs tag overlap (0.5), competitor match (0.3) and keyword similarity over the description (0.2). It returns JSON with <span class="ref-mono">slug</span>, <span class="ref-mono">name</span>, <span class="ref-mono">score</span> and <span class="ref-mono">reason</span>. With fewer than three results, the agent says so and offers A or E.</p></div>
+<div class="ref-card"><h4>5 · Confirmation</h4>
+<p>One option per candidate: label <span class="ref-mono">brand — score</span> and a description with the tagline (about 80 characters) plus the matcher's reason. "Other" opens the next batch (rank 4 to 6) up to the catalog size; A is the exit when you tire. After two batches with no fit, it drops to path E with the same context JSON.</p></div>
+    </template>
+    <template id="doc7" data-phase="1" data-doc="7" data-label="Download and protect the file">
+<p class="ref-kicker">path B · steps 6 and 7</p>
+<h3>Download, existing file and destination</h3>
+<pre>npx --yes getdesign add &lt;slug&gt;
+
+# custom path from .agents/project.yaml
+DESIGN_MD_PATH=$(yq '.frontend.design_md_path // "./DESIGN.md"' .agents/project.yaml)
+npx --yes getdesign add &lt;slug&gt; --out "$DESIGN_MD_PATH"</pre>
+<p>By default <span class="ref-mono">getdesign</span> writes <span class="ref-mono">./DESIGN.md</span>.</p>
+<div class="ref-card"><h4>If the target already exists</h4>
+<table><thead><tr><th>Choice</th><th>What happens</th></tr></thead><tbody>
+<tr><td><b>skip</b></td><td>Keeps the current file, exits the skill and reports what it skipped.</td></tr>
+<tr><td><b>overwrite</b></td><td>Replaces it in place. Pass <span class="ref-mono">--force</span> if the tool prompts.</td></tr>
+<tr><td><b>variant</b></td><td><span class="ref-mono">--out DESIGN.&lt;slug&gt;.md</span>: the original stays intact.</td></tr>
+</tbody></table>
+<p>The question exists because a hand-curated DESIGN.md cannot be recovered from inside the skill. With nobody at the keyboard it picks variant, which is reversible, and the report says where the new file is.</p></div>
+<div class="ref-card"><h4>Path A · license surface</h4>
+<p>When the file comes from <span class="ref-mono">designmd.ai</span> (a <span class="ref-mono">user/slug</span> input, with a slash), the report carries the license: MIT, CC0, CC-BY or CC-BY-SA. CC-BY-SA puts attribution and share-alike obligations on derivatives, so it may not fit the project's license posture. The person sees it before merging.</p></div>
+<div class="ref-notes">Download and validation are orchestrator steps: the report that follows is the only thing it will see after the delegation.</div>
+    </template>
+    <template id="doc8" data-phase="1" data-doc="8" data-label="Extract mode">
+<p class="ref-kicker">code to DESIGN.md</p>
+<h3>Writing down the identity an app already has</h3>
+<p>For an adopted app whose theme already lives in <span class="ref-mono">tailwind.config.*</span>, the global stylesheet and <span class="ref-mono">components.json</span>. The <span class="ref-mono">tokens</span> mode would make you pick a catalog brand that contradicts the UI people already use. This mode mirrors what is there. The direction is one way: code to <span class="ref-mono">DESIGN.md</span>.</p>
+<div class="ref-card"><h4>What stays out</h4>
+<ul><li>Running <span class="ref-mono">npx getdesign</span>, opening a catalog or suggesting a brand.</li><li>Inventing a token: a value that is not in the code does not go in.</li><li>"Improving" a value: a low contrast the app ships is reported, not repaired.</li><li>Executing the app's config: it is read statically, never imported.</li></ul></div>
+<table><thead><tr><th>Path</th><th>Why it may be written</th></tr></thead><tbody>
+<tr><td><span class="ref-mono">DESIGN.md</span> (or <span class="ref-mono">design_md_path</span>)</td><td>the output</td></tr>
+<tr><td><span class="ref-mono">DESIGN.&lt;variant&gt;.md</span></td><td>only when you accept a variant</td></tr>
+<tr><td><span class="ref-mono">.session/design-system/</span></td><td>phase 0 and 1 state</td></tr>
+</tbody></table>
+<p>Before closing, <span class="ref-mono">git status --porcelain</span> must list nothing outside that table. Any other path is a defect: revert that path only (Rule 13) and report it.</p>
+<h4>Locating the live theme</h4>
+<ol>
+<li><b>App root:</b> <span class="ref-mono">stack.app_root</span>, or the folder holding <span class="ref-mono">components.json</span>, or the <span class="ref-mono">package.json</span> that depends on <span class="ref-mono">tailwindcss</span>. With nobody at the keyboard, the one that depends on Tailwind and lists the most <span class="ref-mono">components/ui/*</span> files.</li>
+<li><b>Tailwind major version:</b> v3 keeps the theme in <span class="ref-mono">tailwind.config.*</span> and the variables in <span class="ref-mono">@layer base</span>; v4 keeps it in CSS (<span class="ref-mono">@theme</span>).</li>
+<li><b>Global stylesheet:</b> the one <span class="ref-mono">components.json</span> names, confirmed against the root layout import. When they disagree, the file the layout imports is live.</li>
+<li><b>Fonts:</b> the <span class="ref-mono">next/font</span> calls, the config's <span class="ref-mono">fontFamily</span> and the <span class="ref-mono">--font-*</span> variables.</li>
+<li><b>Components:</b> <span class="ref-mono">components.json</span> and the variants in <span class="ref-mono">components/ui/*</span>.</li>
+</ol>
+<p>A file that is found but not live is ignored and listed in the report as "Dead theme files".</p>
+<h4>Reading the tokens</h4>
+<table><thead><tr><th>Kind</th><th>Rule</th></tr></thead><tbody>
+<tr><td>Colors</td><td>The <span class="ref-mono">:root</span> variables are the palette; the name is the variable without <span class="ref-mono">--</span>. The format is kept as is (<span class="ref-mono">hex</span>, <span class="ref-mono">rgb()</span>, <span class="ref-mono">hsl()</span>, <span class="ref-mono">oklch()</span>). Bare shadcn channels on v3 (<span class="ref-mono">270 91% 65%</span>) are re-wrapped the way the config wraps them: <span class="ref-mono">hsl(270 91% 65%)</span>. Indirections (<span class="ref-mono">var(--primary)</span>) resolve to the literal.</td></tr>
+<tr><td><span class="ref-mono">primary</span></td><td>The linter requires it. If the app has no such variable, the agent asks which extracted color plays that role. With nobody, it takes the default <span class="ref-mono">Button</span> variant's background and marks it as assumed.</td></tr>
+<tr><td>Light and dark</td><td>The default theme (<span class="ref-mono">:root</span>) goes in <span class="ref-mono">colors</span>. A <span class="ref-mono">.dark</span> block offers a <span class="ref-mono">DESIGN.dark.md</span> variant; with nobody, it is not written and the report says the offer was not made.</td></tr>
+<tr><td>Typography</td><td>Each <span class="ref-mono">--font-*</span> resolves to the family the layout loads; a fallback stack is not a family. Scales the app does not override are marked <span class="ref-mono"># tailwind default</span>.</td></tr>
+<tr><td>Rounded and spacing</td><td><span class="ref-mono">--radius</span> is the base; each step is computed to a plain dimension because the linter rejects <span class="ref-mono">calc(...)</span> (<span class="ref-mono">0.5rem</span> gives <span class="ref-mono">lg: 0.5rem</span>, and <span class="ref-mono">md: 6px</span> against a 16px root). Every dimension carries a unit.</td></tr>
+<tr><td>Components</td><td>The default variant of each primitive present (<span class="ref-mono">bg-primary text-primary-foreground rounded-md</span> becomes references <span class="ref-mono">{colors.primary}</span>, <span class="ref-mono">{rounded.md}</span>). Only tokens already extracted.</td></tr>
+<tr><td>What is absent</td><td>Omitted and reported as a Discovery Gap with what was searched.</td></tr>
+</tbody></table>
+<div class="ref-notes">Every value carries a provenance comment, such as <span class="ref-mono">primary: "hsl(270 91% 65%)" # app/globals.css :root --primary</span>. A later run is a value diff and not a guess. No rationale is written: "why this violet" cannot be known from code.</div>
+    </template>
+    <template id="doc9" data-phase="1" data-doc="9" data-label="Paths A, C, D and E">
+<p class="ref-kicker">the four optional paths</p>
+<h3>What the agent does and what the person does</h3>
+<div class="ref-card"><h4>A · gallery manual</h4>
+<p>You browse and the agent does not rank. Two sources: the <span class="ref-mono">getdesign</span> catalog (curated, MIT, no auth) and the <span class="ref-mono">designmd.ai</span> community (more variety, MIT, CC0, CC-BY and CC-BY-SA licenses, and a free <span class="ref-mono">DESIGNMD_API_KEY</span> only for downloads). You hand back a <span class="ref-mono">getdesign</span> slug (one word) or a <span class="ref-mono">designmd.ai</span> <span class="ref-mono">user/slug</span> (with a slash). The agent downloads, lints and shows every error and warning.</p>
+<pre>npx --yes getdesign list
+npx --yes designmd search "dark fintech"
+npx --yes designmd download &lt;user&gt;/&lt;slug&gt;</pre></div>
+<div class="ref-card"><h4>C · Open Design (local app)</h4>
+<p>Three install routes: desktop app (recommended), Docker Compose or from source. The visual iteration is yours and the result goes through path E, because Open Design does not emit DESIGN.md. Before citing a behavior the agent checks the installed version with <span class="ref-mono">GET /api/health</span>: the README usually runs ahead of the release. The agent integration is through MCP; the autonomous screen flow is described in the "MCP flow" topic.</p></div>
+<div class="ref-card"><h4>D · Claude Design</h4>
+<p>Needs Claude Pro, Max, Team or Enterprise; on Enterprise the admin must enable it. There is no official API, CLI or MCP: the agent prints the steps and waits. You open <span class="ref-mono">claude.ai/design</span>, iterate, click Export and choose "Send to local coding agent" or "Save as folder" into <span class="ref-mono">design/handoff/&lt;slug&gt;/</span>.</p>
+<table><thead><tr><th>Bundle file</th><th>Use</th></tr></thead><tbody>
+<tr><td><span class="ref-mono">tokens.json</span></td><td>The canonical tokens. They prevail over the HTML.</td></tr>
+<tr><td><span class="ref-mono">README.md</span></td><td>The first ~500 characters give visual direction and stack context.</td></tr>
+<tr><td>HTML, CSS, screenshots</td><td>Ignored: the HTML leans toward implementation.</td></tr>
+</tbody></table>
+<p>The wait has three answers: yes (the bundle is there), not yet (it reprints the instructions) or abort. With several bundles in <span class="ref-mono">design/handoff/</span>, it asks which is canonical. This folder receives the token bundle; screen mockups go to a different one: <span class="ref-mono">.context/designs/</span>.</p></div>
+<div class="ref-card"><h4>E · LLM-authored custom</h4>
+<p>It is the terminal fallback and the bridge for C and D. Inputs: Constitution, personas, executive summary or, with nothing, direct questions. With bridge tokens, those values prevail and only the wrapper is authored. It generates section by section with <span class="ref-mono">assets/design-md-spec-summary.md</span> as reference, validates and, on a failing contrast in a bridge, proposes the nearest on-brand adjustment. It supports a targeted re-roll when you say "too corporate" or "too playful".</p></div>
+    </template>
+    <template id="doc10" data-phase="2" data-doc="10" data-label="DESIGN.md format">
+<p class="ref-kicker">Google Labs specification (alpha)</p>
+<h3>What shape the file has</h3>
+<pre>version: alpha          # optional
+name: Orbit             # required
+description: ...        # optional
+colors:      { &lt;token&gt;: &lt;Color&gt; }
+typography:  { &lt;token&gt;: &lt;Typography&gt; }
+rounded:     { &lt;level&gt;: &lt;Dimension&gt; }
+spacing:     { &lt;level&gt;: &lt;Dimension | number&gt; }
+components:
+  &lt;name&gt;: { &lt;token&gt;: &lt;string | reference&gt; }</pre>
+<table><thead><tr><th>Type</th><th>Form</th><th>Example</th></tr></thead><tbody>
+<tr><td>Color</td><td>any CSS color</td><td><span class="ref-mono">"#1A1C1E"</span>, <span class="ref-mono">"oklch(0.205 0 0)"</span></td></tr>
+<tr><td>Dimension</td><td>number plus unit</td><td><span class="ref-mono">48px</span>, <span class="ref-mono">1rem</span>, <span class="ref-mono">-0.02em</span></td></tr>
+<tr><td>Reference</td><td>curly-brace path</td><td><span class="ref-mono">{colors.primary}</span></td></tr>
+<tr><td>Typography</td><td>object with required <span class="ref-mono">fontFamily</span> and <span class="ref-mono">fontSize</span>; optional <span class="ref-mono">fontWeight</span>, <span class="ref-mono">lineHeight</span>, <span class="ref-mono">letterSpacing</span>, <span class="ref-mono">fontFeature</span>, <span class="ref-mono">fontVariation</span></td><td><span class="ref-mono">h1</span>, <span class="ref-mono">body-md</span></td></tr>
+</tbody></table>
+<ul>
+<li><span class="ref-mono">primary</span> is required (the linter warns with <span class="ref-mono">missing-primary</span>). Recommended: <span class="ref-mono">secondary</span>, <span class="ref-mono">tertiary</span>, <span class="ref-mono">neutral</span>, <span class="ref-mono">background</span>, <span class="ref-mono">text</span>, <span class="ref-mono">border</span>, <span class="ref-mono">success</span>, <span class="ref-mono">warning</span>, <span class="ref-mono">error</span>.</li>
+<li>Spacing scale by convention: <span class="ref-mono">xs</span>, <span class="ref-mono">sm</span>, <span class="ref-mono">md</span>, <span class="ref-mono">lg</span>, <span class="ref-mono">xl</span>, <span class="ref-mono">2xl</span>. Rounded: <span class="ref-mono">sm</span>, <span class="ref-mono">md</span>, <span class="ref-mono">lg</span>, <span class="ref-mono">full</span> (<span class="ref-mono">9999px</span>).</li>
+</ul>
+<h4>Prescribed section order</h4>
+<ol><li>Overview (alias Brand &amp; Style)</li><li>Colors</li><li>Typography</li><li>Layout (alias Layout &amp; Spacing)</li><li>Elevation &amp; Depth</li><li>Shapes</li><li>Components</li><li>Do's and Don'ts</li></ol>
+<p>The order matters because agents and people read sequentially: Overview frames the intent before the tokens land, and Components references everything above it.</p>
+<div class="ref-notes"><b>The five non-negotiables.</b> 1) Frontmatter is the source of truth: the body explains and the tokens decide. 2) Never invent token paths: <span class="ref-mono">{colors.foo}</span> must resolve. 3) Colors are CSS colors, written in hex in paths B to E; extract keeps the original format. 4) Dimensions carry units. 5) Component tokens reference and never redefine: otherwise a rebrand breaks them.</div>
+    </template>
+    <template id="doc11" data-phase="2" data-doc="11" data-label="Lint and export">
+<p class="ref-kicker">validate before exit</p>
+<h3><span class="ref-mono">npx @google/design.md lint</span></h3>
+<pre>npx --yes @google/design.md lint &lt;path&gt;</pre>
+<p>The agent captures stdout and the exit code. Errors are reported verbatim and stop the close; warnings go in their own section of the report and do not block, but the person has to see them.</p>
+<table><thead><tr><th>Rule</th><th>Severity</th><th>What it detects</th></tr></thead><tbody>
+<tr><td><span class="ref-mono">broken-ref</span></td><td>error</td><td>References such as <span class="ref-mono">{colors.primary}</span> that do not resolve</td></tr>
+<tr><td><span class="ref-mono">missing-primary</span></td><td>warning</td><td>Colors defined but no <span class="ref-mono">primary</span></td></tr>
+<tr><td><span class="ref-mono">contrast-ratio</span></td><td>warning</td><td>Component <span class="ref-mono">backgroundColor</span> and <span class="ref-mono">textColor</span> pairs below WCAG AA (4.5:1)</td></tr>
+<tr><td><span class="ref-mono">orphaned-tokens</span></td><td>warning</td><td>Colors defined but never referenced by a component</td></tr>
+<tr><td><span class="ref-mono">missing-typography</span></td><td>warning</td><td>Colors defined but no typography tokens</td></tr>
+<tr><td><span class="ref-mono">section-order</span></td><td>warning</td><td>Sections out of canonical order</td></tr>
+<tr><td><span class="ref-mono">missing-sections</span></td><td>info</td><td>Optional sections absent while tokens of that kind exist</td></tr>
+<tr><td><span class="ref-mono">token-summary</span></td><td>info</td><td>Token counts per section</td></tr>
+</tbody></table>
+<p>Contrast is a warning and not an error because a brand can require off-spec pairs. The linter shows the pair and the author decides; if it is deliberate, it is documented in Do's and Don'ts. On a failure the agent offers a retry with another brand, a lint run with <span class="ref-mono">--strict false</span> or a hand edit.</p>
+<h4>Export (<span class="ref-mono">npx @google/design.md export</span>)</h4>
+<table><thead><tr><th>Target</th><th>Output</th><th>Use</th></tr></thead><tbody>
+<tr><td><span class="ref-mono">json-tailwind</span></td><td><span class="ref-mono">theme.extend</span> JSON for Tailwind v3</td><td>Inject into <span class="ref-mono">tailwind.config.js</span></td></tr>
+<tr><td><span class="ref-mono">css-tailwind</span></td><td>CSS <span class="ref-mono">@theme</span> block for Tailwind v4</td><td>Drop into <span class="ref-mono">globals.css</span></td></tr>
+<tr><td><span class="ref-mono">dtcg</span></td><td>W3C Design Tokens JSON</td><td>Figma, Style Dictionary or any DTCG consumer</td></tr>
+</tbody></table>
+<div class="ref-notes">The schema is alpha. It is validated with the latest version through <span class="ref-mono">npx</span>, with no pin, to contain the drift risk. If it changes substantially, <span class="ref-mono">assets/design-md-spec-summary.md</span> is updated.</div>
+    </template>
+    <template id="doc12" data-phase="2" data-doc="12" data-label="Verify and close">
+<p class="ref-kicker">before saying "done"</p>
+<h3>The verification list</h3>
+<ul>
+<li>The file exists at the expected path (the root, or <span class="ref-mono">design_md_path</span>).</li>
+<li><span class="ref-mono">npx @google/design.md lint &lt;path&gt;</span> exits 0.</li>
+<li>The frontmatter parses and has at least <span class="ref-mono">colors</span>, <span class="ref-mono">typography</span>, <span class="ref-mono">spacing</span> and <span class="ref-mono">rounded</span>.</li>
+<li>The eight prescribed sections are in the prose.</li>
+<li>WCAG AA contrast passes for the primary and text pairs the lint reports.</li>
+</ul>
+<div class="ref-card"><h4>What differs in extract</h4>
+<p>Sections and token kinds the code does not define are omitted and reported as Discovery Gaps. A contrast warning the live app ships is reported and recorded in Do's and Don'ts, not fixed. And <span class="ref-mono">git status --porcelain</span> lists nothing outside <span class="ref-mono">DESIGN.md</span>, an accepted variant and <span class="ref-mono">.session/design-system/</span>.</p></div>
+<p>When a check fails, the failure goes in the report. The agent does not invent a fix: it asks how to proceed (another brand, <span class="ref-mono">--strict false</span> or a hand edit).</p>
+<h4>Path B report shape</h4>
+<pre>DESIGN.md generated.
+
+Brand chosen:   linear-app  (score 0.87)
+Reason:         matched on dark + B2B + Linear competitor
+Path:           ./DESIGN.md
+Sections:       Overview, Colors, Typography, Layout, Elevation, Shapes, Components, Do's/Don'ts
+Tokens:         colors (4), typography (6), rounded (3), spacing (4)
+Lint:           PASS (WCAG AA ...)
+
+Next step:      hand back to /project-foundation or /project-bootstrap</pre>
+<h4>Extract report shape</h4>
+<pre>DESIGN.md extracted from the live app (&lt;theme shape&gt;), lint errors 0 / warnings &lt;n&gt;.
+- sources: &lt;live files and the evidence that made each one live&gt;
+- tokens: colors &lt;n&gt; · typography &lt;n&gt; · rounded &lt;n&gt; · spacing &lt;n&gt; · components &lt;n&gt;
+- dark variant: written | offered and declined | n/a
+- lint warnings: &lt;rule: pair or token, source line&gt; (left as shipped)
+- discovery gaps: &lt;kind: what was searched&gt;
+- dead theme files: &lt;paths, why not live&gt;
+- app files modified: none</pre>
+<div class="ref-notes">With everything green, the orchestrator archives <span class="ref-mono">.session/design-system/</span> to <span class="ref-mono">.session/.archive/&lt;date&gt;-design-system-project/</span> and calls <span class="ref-mono">mem_session_summary</span> with the archive path, so a later search can find the trail.</div>
+    </template>
+    <template id="doc13" data-phase="2" data-doc="13" data-label="Hand-offs to other skills">
+<p class="ref-kicker">who uses the file</p>
+<h3>Inputs, callers and destinations</h3>
+<table><thead><tr><th>Who</th><th>Relation</th><th>Condition</th></tr></thead><tbody>
+<tr><td><span class="ref-mono">/project-foundation</span></td><td>Calls <span class="ref-mono">/design-system</span> in phase 2.5, between the PRD and the SRS. On completion control returns there and phase 3 can use the design as architecture input.</td><td>The request came from foundation. On an existing app foundation does not run it: <span class="ref-mono">extract</span> is optional and separate.</td></tr>
+<tr><td><span class="ref-mono">/project-bootstrap</span> (frontend-setup)</td><td>Detects <span class="ref-mono">DESIGN.md</span>, skips the palette and typography Q&amp;A and emits <span class="ref-mono">tailwind.config.js</span> and <span class="ref-mono">globals.css</span> from the frontmatter.</td><td>Only for the <span class="ref-mono">tokens</span> mode on a new project. Without the file it stops and routes to <span class="ref-mono">/design-system</span>.</td></tr>
+<tr><td><span class="ref-mono">/project-bootstrap</span> after <span class="ref-mono">extract</span></td><td>Never. It would regenerate the live theme from its own echo.</td><td>The extracted file is consumed by reading.</td></tr>
+<tr><td><span class="ref-mono">/sprint-development</span></td><td>Reads <span class="ref-mono">DESIGN.md</span> as the token contract for every UI story (Rule 14). A story with no screen row calls it in <span class="ref-mono">screen</span> mode.</td><td>With <span class="ref-mono">master-design-plan.md</span> it builds against the mockup plus the tokens; without it, tokens only.</td></tr>
+<tr><td><span class="ref-mono">/project-adoption</span>, <span class="ref-mono">/agentic-dev-onboard</span></td><td>Recommend <span class="ref-mono">/design-system extract</span> as an optional step. They are not callers.</td><td>Adopted app with its theme in code.</td></tr>
+</tbody></table>
+<div class="ref-notes">Any agent (Claude Code, Cursor, Antigravity, OpenCode and others) reads <span class="ref-mono">DESIGN.md</span> on its own, because it sits at the root under the standard filename. Re-running <span class="ref-mono">extract</span> after a theme change is a value diff thanks to the provenance comments.</div>
+    </template>
+    <template id="doc14" data-phase="2" data-doc="14" data-label="Troubleshooting">
+<p class="ref-kicker">what to do when something fails</p>
+<h3>Path B</h3>
+<table><thead><tr><th>Symptom</th><th>Cause</th><th>What to do</th></tr></thead><tbody>
+<tr><td><span class="ref-mono">npx getdesign</span> hangs or 404s</td><td>Offline or registry unreachable</td><td>Report the network error and offer path E, which has no external dependency.</td></tr>
+<tr><td><span class="ref-mono">getdesign list</span> is empty or the parser yields <span class="ref-mono">[]</span></td><td>Package broken or format changed</td><td>Pin a known-good version (<span class="ref-mono">getdesign@0.6.17</span>). If still empty, path A.</td></tr>
+<tr><td>Matcher scores below 0.4</td><td>Context too narrow or no good match</td><td>Offer path E. With nobody, record the gap and stop with a report.</td></tr>
+<tr><td>Lint exits with a parse error</td><td>Malformed DESIGN.md or schema drift</td><td>Re-fetch with <span class="ref-mono">getdesign add &lt;slug&gt; --force</span>. If it persists, put the output in the report and escalate.</td></tr>
+<tr><td>WCAG contrast fails</td><td>Bold palette that misses AA</td><td>Report the pair. Pick another brand or accept it with <span class="ref-mono">--strict false</span>.</td></tr>
+<tr><td>"None of these fit" after two batches</td><td>Catalog exhausted for this context</td><td>Path E with the same context JSON.</td></tr>
+</tbody></table>
+<h3>Extract mode</h3>
+<table><thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Colors lint as invalid</td><td>Bare channels copied without the wrapper</td><td>Re-assemble them with the wrapper the config uses.</td></tr>
+<tr><td><span class="ref-mono">'calc(...)' is not a valid dimension</span></td><td>A derived step copied as written</td><td>Compute it and keep the expression in the comment.</td></tr>
+<tr><td><span class="ref-mono">broken-ref</span></td><td>A component references a token that was not extracted</td><td>Extract it, or drop the reference if the class is not a theme token (<span class="ref-mono">bg-white</span> is a literal utility).</td></tr>
+<tr><td>Two stylesheets, different palettes</td><td>One is dead</td><td>The layout's import wins; list the other as dead.</td></tr>
+<tr><td>No theme files at all</td><td>Nothing to extract</td><td>Stop and say so: the identity is not in code, so this is the <span class="ref-mono">tokens</span> mode's job.</td></tr>
+<tr><td>Config computes colors from an imported package</td><td>The value lives outside the app's files</td><td>Follow the import read-only inside <span class="ref-mono">node_modules</span>; unresolved becomes a Discovery Gap, never a guessed value.</td></tr>
+</tbody></table>
+<div class="ref-notes">A DESIGN.md whose tokens disagree with the live code is drift. Users see the code, so upsert is recommended by default, but the call is the person's: a team mid-rebrand may keep the file on purpose.</div>
+    </template>
+    <template id="doc15" data-phase="3" data-doc="15" data-label="Screens: when and why">
+<p class="ref-kicker">the screen phase</p>
+<h3>A separate event, just in time and always opt-in</h3>
+<p>The token phase happens once, before scaffolding, and it is the frozen contract. The screen phase happens per story, when that story is picked up for development. It usually starts from the design gate of <span class="ref-mono">/sprint-development</span> (the story with no screen row) or with whoever is about to build it. Opt-in does not mean minor: it is the normal path for a story whose screen nobody has drawn.</p>
+<div class="ref-card"><h4>Why just in time</h4>
+<p>Designing every screen up front assumes a designer handing finished screens to an implementer, and that split has largely collapsed: once the token system is frozen, composing a screen is mostly assembly against a fixed contract. Designing everything before the stories are refined produces mockups for requirements that then change.</p></div>
+<div class="ref-card"><h4>The exception</h4>
+<p>A design decision that is irreversible or that changes the story's scope is a product decision wearing a design costume. A destructive-action confirmation dialog is the deletion policy, so drawing it first silently picks the policy. Such a screen is ratified in an ADR before the mockup. Routine composition goes just in time.</p></div>
+<div class="ref-card"><h4>Logic prototype</h4>
+<p>When a screen encodes a rule you cannot yet judge from a picture (a state machine, a pricing or permissions model, a flow with several modes), a throwaway prototype can settle that one question before the mockup is commissioned. It answers one question, it is one file a non-developer can click through, it is labelled as a prototype, and it is deleted or kept on a throwaway branch. Its result goes into the ADR or the story. It is never a mockup and never a spec, and it does not replace the four methods.</p></div>
+<div class="ref-notes">The AI asks every time: "Map screens into a master design plan?" with three answers (yes, no, not now). On "no" or "not now", <span class="ref-mono">DESIGN.md</span> alone governs fidelity and <span class="ref-mono">/sprint-development</span> degrades to token-only checks. With nobody to ask, the answer is no.</div>
+    </template>
+    <template id="doc16" data-phase="3" data-doc="16" data-label="Four methods to produce screens">
+<p class="ref-kicker">in order of preference</p>
+<h3>Hand-writing HTML is never the first resort</h3>
+<p>The highest method available in the session is picked, and the batch's <span class="ref-mono">BRIEF.md</span> says which one ran.</p>
+<table><thead><tr><th>#</th><th>Method</th><th>How it works</th></tr></thead><tbody>
+<tr><td>1</td><td><b>Open Design MCP</b> (mode A, preferred)</td><td>The agent commissions one run per screen, checks each result and exports it into the batch folder. Highest fidelity to the token package and the least human round trip.</td></tr>
+<tr><td>2</td><td><b>Claude Design or any external prototyper</b> (mode B)</td><td>The agent hands you the generated brief to paste in, then pauses with session resume.</td></tr>
+<tr><td>3</td><td>Claude Code's own <span class="ref-mono">design</span> skill, where the session has it</td><td>Produces a canvas of <span class="ref-mono">.dc.html</span> artboards you can refine visually.</td></tr>
+<tr><td>4</td><td><b>HTML through design skills</b> (mode C)</td><td>The agent writes the HTML itself, but only with the design set loaded before the first line: <span class="ref-mono">frontend-design</span>, <span class="ref-mono">ui-ux-pro-max</span>, <span class="ref-mono">impeccable</span> and <span class="ref-mono">emil-design-eng</span>, plus <span class="ref-mono">redesign-existing-projects</span> when it redesigns a screen and <span class="ref-mono">design-taste-frontend</span> for a public marketing page. They are named in <span class="ref-mono">BRIEF.md</span> and ratified like any mockup. When a member is not installed, it says so once with the install path and continues with the rest.</td></tr>
+</tbody></table>
+<div class="ref-card"><h4>Supported external tools</h4>
+<table><thead><tr><th>Tool</th><th>How</th><th>Output</th></tr></thead><tbody>
+<tr><td>Claude Design (<span class="ref-mono">claude.ai/design</span>)</td><td>Premium (Claude Pro or above): screens are mocked in HTML and CSS and the bundle is exported.</td><td>A bundle with prototypes and the chat transcript</td></tr>
+<tr><td>Open Design (OSS, local app; Docker optional)</td><td>Free: iterate in the local UI and download the prototypes.</td><td>Prototype files</td></tr>
+<tr><td>Any other prototyper (Figma export, HTML a person wrote)</td><td>The person's choice</td><td>Whatever lands in the folder is treated as the source once ratified</td></tr>
+</tbody></table></div>
+<div class="ref-notes"><b>With none of the four available, the agent stops (D7).</b> Markup written to fill a gap looks like a design artifact but was never designed, and everyone downstream then cites it as the spec. The legitimate route is a spec-only build ratified as a divergence at the <span class="ref-mono">/sprint-development</span> design gate (options b and c), not in this skill. Building straight from the tokens is a valid outcome; calling the result a mockup is not. Whichever method runs, a color, font, spacing step or radius outside the frozen token contract is never invented.</div>
+    </template>
+    <template id="doc17" data-phase="3" data-doc="17" data-label="Procedure and master plan">
+<p class="ref-kicker">when you say yes</p>
+<h3>From mockup to <span class="ref-mono">master-design-plan.md</span></h3>
+<p>Principle: delegate, do not generate. The agent orchestrates; the generator is a design tool (or the design skills of mode C), never the agent hand-writing markup.</p>
+<ol>
+<li><b>Check the drop zone.</b> Look for mockups under <span class="ref-mono">.context/designs/&lt;project&gt;/</span>.</li>
+<li><b>If it is empty, generate the brief.</b> <span class="ref-mono">BRIEF.md</span> is saved in the batch folder whatever the mode, since provenance does not depend on it. Mode A: autonomous run per screen through the MCP (see "MCP flow"). Mode B: print the brief with the one-line mission and record a <span class="ref-mono">status: started</span> checkpoint so the session can resume; no screens are fabricated to keep going.</li>
+<li><b>Detect and enumerate.</b> A single subagent reads the mockups (they can be large) and lists the screens with purpose and components.</li>
+<li><b>Map story to screen.</b> It reads the backlog and links each story to its screen, marking the primary one. A backend-only story gets a dash.</li>
+<li><b>Generate the plan</b> at <span class="ref-mono">.context/design/master-design-plan.md</span>.</li>
+<li><b>Confirm before writing.</b> It shows the screen list and the map; the person reviews and corrects.</li>
+<li><b>Run it incrementally.</b> It can be repeated: design a feature's screens right before its sprint and append them to §4 and §8. A re-run upserts and never wipes screen specs or ratified divergences.</li>
+</ol>
+<table><thead><tr><th>Section</th><th>Content</th></tr></thead><tbody>
+<tr><td>§0 Engagement rule</td><td>Every UI story cites its screen here before coding.</td></tr>
+<tr><td>§1 Scorecard</td><td>Per-screen fidelity status (built, partial, missing); empty at the start.</td></tr>
+<tr><td>§2 Frozen design contract</td><td>Token summary pointing to <span class="ref-mono">DESIGN.md</span> as the authority. References the values, never duplicates them.</td></tr>
+<tr><td>§4 Screen specs</td><td>One per screen, with the spec, a checklist and provenance (mockup path and <span class="ref-mono">BRIEF.md</span>).</td></tr>
+<tr><td>§5 Divergence register</td><td>Deliberate, ratified departures from the mockup, each with its reason.</td></tr>
+<tr><td>§8 Story to screen map</td><td>The table from step 4.</td></tr>
+<tr><td>§9 Maintenance</td><td>How to keep the plan in sync.</td></tr>
+</tbody></table>
+<div class="ref-notes"><b>Hand-off.</b> <span class="ref-mono">/sprint-development</span> reads it as a mandatory input for any UI story: it looks the story up in §8, opens the §4 spec and builds against the mockup plus the tokens. Without a plan, it falls back to <span class="ref-mono">DESIGN.md</span>-only fidelity. A person ratifies every mockup before it enters the map.</div>
+    </template>
+    <template id="doc18" data-phase="3" data-doc="18" data-label="The brief (BRIEF.md)">
+<p class="ref-kicker">a mission, not a mockup</p>
+<h3>The portable brief you paste into the tool</h3>
+<p>The external tool cannot read this repo. Without a brief, you arrive empty-handed, improvise the context and the mockup drifts from <span class="ref-mono">DESIGN.md</span> before the fidelity contract even starts. The brief carries the design contract out to the tool, so the bundle that comes back is born compliant. Generating it does not violate D7: the agent still never produces screens; it writes the instructions the person takes to the tool that does.</p>
+<div class="ref-card"><h4>Functional intent, not visual prescription</h4>
+<p>The brief carries two kinds of specificity and nothing more: the token contract from <span class="ref-mono">DESIGN.md</span> (the only visual constraint) and each screen's functional intent, written as verbs and outcomes and never as widgets or layout. Layout, hierarchy, components, density, rhythm and empty states belong to the tool. Say "the user filters runs by status and date", not "add a filter dropdown top-right".</p></div>
+<div class="ref-card"><h4>Template</h4>
+<ul><li><b>Mission</b>: what is asked and for which batch.</li><li><b>Product context</b>.</li><li><b>Frozen design contract (non-negotiable)</b>: the <span class="ref-mono">DESIGN.md</span> tokens with values inlined.</li><li><b>Screens requested</b>: per screen, the slug, the name and the functional intent drawn from the acceptance criteria.</li><li><b>Hard constraints</b> and <b>Export &amp; return</b>: where to export.</li></ul></div>
+<div class="ref-card"><h4>First and follow-up briefs</h4>
+<p>Claude Design and Open Design both keep persistent projects: every prompt lands in the same project. The first brief opens the project; later ones are follow-ups that continue the conversation instead of repeating it.</p></div>
+<div class="ref-card"><h4>Batch folder</h4>
+<p><span class="ref-mono">.context/designs/&lt;project&gt;/&lt;batch&gt;/</span> holds <span class="ref-mono">BRIEF.md</span> and the returned bundle. The project slug comes from <span class="ref-mono">.agents/project.yaml</span>. Two different folders exist: <span class="ref-mono">design/handoff/</span> receives the token bundle that becomes <span class="ref-mono">DESIGN.md</span>, and <span class="ref-mono">.context/designs/</span> receives the mockups that become master-plan specs. The tools are the same; the cargo and the consumers differ.</p></div>
+<div class="ref-notes">In mode A each screen's prompt is a slice of the brief (the anatomy is in <span class="ref-mono">screen-design-brief.md</span>), and screens 2 to N say "reuse the shell anatomy of screen 1".</div>
+    </template>
+    <template id="doc19" data-phase="3" data-doc="19" data-label="Open Design MCP flow">
+<p class="ref-kicker">mode A end to end</p>
+<h3>The agent commissions, it does not draw</h3>
+<p>Prerequisite: the repo's design system installed as a <span class="ref-mono">user:&lt;slug&gt;</span> user package, so every generation inherits it. The generator is Open Design's inner agent; the agent orchestrates (S1 still holds).</p>
+<ol>
+<li><b>Project.</b> <span class="ref-mono">create_project</span> with <span class="ref-mono">designSystem: "user:&lt;slug&gt;"</span> and an <span class="ref-mono">id</span> equal to the batch slug. On <span class="ref-mono">400 DESIGN_SYSTEM_NOT_PUBLISHED</span>, publish and retry.</li>
+<li><b>Open Design skill.</b> For application screens, <span class="ref-mono">frontend-design</span>. <span class="ref-mono">list_skills</span> returns about 200 KB: it is not read whole; grep the persisted file.</li>
+<li><b>One run per screen, sequential.</b> <span class="ref-mono">start_run</span> with the brief slice. Sequential because screens 2 to N need screen 1 to exist in the conversation.</li>
+<li><b>Poll patiently.</b> <span class="ref-mono">get_run(runId)</span> every 30 to 60 seconds. The file can appear before the terminal status; do not export while it says <span class="ref-mono">running</span>, wait for <span class="ref-mono">succeeded</span>.</li>
+<li><b>QA the artifact</b> as each run closes: the inner agent's self-report and sanity greps (copy language, <span class="ref-mono">lang=</span>, hex values outside the token block, the exact slug). The inner agent inherits the conversation's language: the UI copy language is fixed in every prompt.</li>
+<li><b>The person's own runs.</b> Before exporting, list runs by mtime and wait for the terminal of the last run that touches the file; exporting mid-polish would overwrite their work.</li>
+<li><b>Export</b> with <span class="ref-mono">cp</span> into <span class="ref-mono">.context/designs/&lt;project&gt;/&lt;batch&gt;/</span> (the MCP does not write outside its data root). Then upsert plan §1, §4 and §8.</li>
+<li><b>Human review.</b> Each terminal <span class="ref-mono">get_run</span> carries a <span class="ref-mono">previewUrl</span>; it goes to the person after the first screen for an early direction check.</li>
+</ol>
+<div class="ref-card"><h4>Known gotchas</h4>
+<ul>
+<li>A wrong-language <span class="ref-mono">agentMessage</span> is not a wrong-language artifact: the file is the ground truth.</li>
+<li>The "produced no files" hint can be wrong; with <span class="ref-mono">artifactCount: 1</span> and the file on disk, the filesystem wins.</li>
+<li><span class="ref-mono">get_run.updatedAt</span> freezes during extended thinking: minutes of silence are not a hang.</li>
+<li>Orchestrating subagents: foreground loops only, never a long background <span class="ref-mono">sleep</span>.</li>
+</ul></div>
+<div class="ref-notes">Real time: 2 to 6 minutes per screen with <span class="ref-mono">claude</span> as the inner agent. Refinement runs are much shorter. The Open Design README usually runs ahead of the published release: the <span class="ref-mono">od mcp install</span> subcommand did not exist in the release checked and registration is manual.</div>
+    </template>
+    <template id="doc20" data-phase="3" data-doc="20" data-label="Rules D1 to D9 and S1 to S5">
+<p class="ref-kicker">what the skill never does</p>
+<h3>Anti-patterns of the skill and of the screen phase</h3>
+<table><thead><tr><th>Code</th><th>Rule</th></tr></thead><tbody>
+<tr><td><b>D1</b></td><td>No hex colors, font sizes or spacing values in component code: they live in the <span class="ref-mono">DESIGN.md</span> tokens and reach components through the Tailwind config or CSS variables.</td></tr>
+<tr><td><b>D2</b></td><td>"What colour is X?" and "what is the spacing scale?" are answered by reading <span class="ref-mono">DESIGN.md</span>. A guess is never an answer.</td></tr>
+<tr><td><b>D3</b></td><td>A rebrand is surgical: upsert the tokens that change and keep the section order and the rationale prose. Regenerating from scratch loses both.</td></tr>
+<tr><td><b>D4</b></td><td>A token rename ships with a migration path for its consumers.</td></tr>
+<tr><td><b>D5</b></td><td>No inline token overrides (<span class="ref-mono">style={{ color: '#fff' }}</span>, <span class="ref-mono">text-[#1A1C1E]</span>): the escape hatch becomes the rule.</td></tr>
+<tr><td><b>D6</b></td><td>A designer's hand-off is accepted only as exported token JSON or a built <span class="ref-mono">DESIGN.md</span>, never a Figma URL alone.</td></tr>
+<tr><td><b>D7</b></td><td>The screen phase runs only on an explicit opt-in and every mockup comes from a design tool: supplied in <span class="ref-mono">.context/designs/&lt;project&gt;/</span> (mode B), commissioned through the Open Design MCP (mode A), produced by Claude Code's own <span class="ref-mono">design</span> skill, or HTML through loaded design skills (mode C). The agent never writes mockup markup with no design skill loaded. A logic prototype is inspiration only. A person ratifies every mockup.</td></tr>
+<tr><td><b>D8</b></td><td>In <span class="ref-mono">extract</span>, copy the LIVE theme and nothing else: pick no brand, invent no token, write no application code. Each value carries a <span class="ref-mono"># file selector</span> comment. An absent kind is omitted and reported. Lint reaches <span class="ref-mono">errors: 0</span>; a low contrast is reported, never fixed.</td></tr>
+<tr><td><b>D9</b></td><td>Feature UI lives in <span class="ref-mono">src/features/&lt;x&gt;/</span>; shared primitives (the components built from the tokens) live in the design system.</td></tr>
+<tr><td><b>S1</b></td><td>Hand-authoring or inventing mockups with no design skill loaded. Commissioning Open Design runs through the MCP and mode C are sanctioned delegation; "fixing" a run by hand-editing its output is not (send a refinement run).</td></tr>
+<tr><td><b>S2</b></td><td>Running the screen phase without an explicit opt-in. It is always a question, never a default.</td></tr>
+<tr><td><b>S3</b></td><td>Duplicating token values into the master plan. The plan owns screens; <span class="ref-mono">DESIGN.md</span> owns tokens and components.</td></tr>
+<tr><td><b>S4</b></td><td>Adding a §8 row for a screen with no mockup in the drop zone. The map describes designed screens, not aspirational ones.</td></tr>
+<tr><td><b>S5</b></td><td>Overwriting <span class="ref-mono">master-design-plan.md</span> wholesale on a re-run. Upsert, and keep ratified divergences and the scorecard.</td></tr>
+</tbody></table>
+<div class="ref-notes">Schema notes: the Google Labs format is alpha. Multi-platform is out of scope for v1 (<span class="ref-mono">DESIGN.mobile.md</span> could arrive as a variant). No <span class="ref-mono">designmd-mcp</span> is committed; when a runtime catalog browse is needed, <span class="ref-mono">npx designmd search</span> keeps the token overhead at zero.</div>
+    </template>
+    <script>
+      const $ = id => document.getElementById(id);
+      const slides = [
+  {
+    "title": "The skill",
+    "words": [
+      ""
+    ],
+    "kind": "open"
+  },
+  {
+    "title": "Invocation",
+    "kind": "open",
+    "words": [
+      "Direct. The person asks to define the design system, extract it from an existing app or design one story's screen. The agent picks the mode from the first argument or the request.",
+      "By hand-off. /project-foundation invokes it in phase 2.5, between the PRD and the SRS. The /sprint-development design gate invokes it in screen mode when a story has no mockup. The PRD and personas are input material, not what starts it."
+    ]
+  },
+  {
+    "title": "Files",
+    "kind": "open",
+    "words": [
+      "The agent reads SKILL.md to pick the mode (tokens, extract or screen) and the path from A to E. The rules D1 to D9 live there too.",
+      "In references/ the agent opens only the guide for the chosen path, for example getdesign-matcher.md for path B or screen-design-mapping.md for screens.",
+      "assets/design-md-spec-summary.md condenses the Google Labs format: frontmatter shape, section order and lint rules.",
+      "scripts/match-brand.ts scores the catalog brands against the business context and returns the top candidates with score and reason.",
+      "The evals/ folder lets you check when this skill should trigger. Those evaluations are independent of the product's tests.",
+      "evals.json holds requests with their expected result: from a rebrand to extraction from code and the brief for Claude Design."
+    ]
+  },
+  {
+    "title": "Map · Choose",
+    "kind": "map",
+    "phase": 0,
+    "words": [
+      "",
+      "The agent chooses between tokens, extract and screen, and the path from A to E that will produce the file."
+    ]
+  },
+  {
+    "kind": "chat",
+    "title": "Mode",
+    "meta": [
+      "Dev · Chat",
+      "/design-system"
+    ],
+    "frames": [
+      [
+        "Tokens",
+        "/design-system tokens",
+        "Defines the visual identity and writes DESIGN.md."
+      ],
+      [
+        "Extract",
+        "/design-system extract",
+        "Reads the theme from the code and writes it down. The app is untouched."
+      ],
+      [
+        "Screen",
+        "/design-system screen ORB-12",
+        "Designs one story's screen, only if you accept."
+      ]
+    ],
+    "words": [
+      "With tokens, the agent defines the visual identity of a product with no theme yet. DESIGN.md is born once, before the frontend is scaffolded.",
+      "With extract, the agent records the identity an existing app already has in its code. It picks no brand and invents no values.",
+      "With screen, the agent designs the screen of a story with no mockup. It always asks first, because it is a separate, just-in-time event."
+    ],
+    "phase": 0,
+    "doc": 2,
+    "cargo": ""
+  },
+  {
+    "kind": "term",
+    "title": "Resume",
+    "meta": [
+      "orbit / project"
+    ],
+    "frames": [
+      [
+        "ls .session/design-system",
+        "progress.md   plan.md"
+      ],
+      [
+        "tail -n 2 .session/design-system/progress.md",
+        "status: started · waiting for design/handoff/"
+      ],
+      [
+        "cat .session/design-system/plan.md",
+        "Approach: path B · status: approved"
+      ]
+    ],
+    "words": [
+      "Before choosing a path, the agent looks for earlier state in .session/design-system/. If progress.md exists, it resumes instead of starting over.",
+      "It reads the tail of the progress log and reports the chosen path, the last step and what is awaited. That is how it tells an Open Design wait from a Claude Design one.",
+      "With no earlier state it writes plan.md with the path and its rationale. When you confirm, the status moves from draft to approved."
+    ],
+    "phase": 0,
+    "doc": 3,
+    "cargo": "tokens"
+  },
+  {
+    "kind": "chat",
+    "title": "Path",
+    "meta": [
+      "Dev · Chat",
+      "Agent"
+    ],
+    "frames": [
+      [
+        "B · getdesign",
+        "Define the Orbit design system from our PRD",
+        "Path B by default: it finds the closest brand and asks no questions."
+      ],
+      [
+        "A · Galería",
+        "I want to see the options myself",
+        "Path A: you browse the catalog and choose. The agent downloads and validates."
+      ],
+      [
+        "E · A medida",
+        "No brand fits our business",
+        "Path E: it composes a DESIGN.md from scratch with the spec."
+      ],
+      [
+        "D · Claude Design",
+        "I want to iterate in Claude Design",
+        "Path D: you export the bundle to design/handoff/ and the agent converts it."
+      ],
+      [
+        "C · Open Design",
+        "I prefer Open Design on my desktop",
+        "Path C: you iterate in the local app and the agent converts the result."
+      ]
+    ],
+    "words": [
+      "With no hints, the agent starts with B: it is free, needs no account and starts from a hand-tuned MIT file. If the top three candidates do not convince, it offers A or E.",
+      "When you want to see options, path A lets you browse the getdesign catalog and the designmd.ai community. The agent ranks nothing.",
+      "A very specific business or a rejection of every brand leads to path E, the only one that composes the file instead of downloading it.",
+      "If you say Claude Design or Anthropic Labs, it is path D. It needs a Pro plan or above and a manual step at claude.ai/design.",
+      "If you say Open Design, nexu-io, desktop app or Docker, it is path C. C and D both end in path E, which writes the final DESIGN.md."
+    ],
+    "phase": 0,
+    "doc": 2,
+    "cargo": "plan.md"
+  },
+  {
+    "title": "Checkpoint · Choose",
+    "kind": "quiz",
+    "name": "Choose",
+    "phase": 0,
+    "questions": [
+      [
+        "Which path does the agent take if you name nothing?",
+        [
+          "B · getdesign and matcher",
+          "A · manual gallery",
+          "E · custom authoring"
+        ],
+        0,
+        "B needs no account or manual effort and starts from an MIT-licensed file."
+      ],
+      [
+        "Which mode fits an app whose theme already lives in code?",
+        [
+          "tokens",
+          "extract",
+          "screen"
+        ],
+        1,
+        "extract copies the live theme and nothing else. It picks no brand and writes no app code."
+      ],
+      [
+        "What does the agent do when it finds progress.md at the start?",
+        [
+          "Archives it and restarts",
+          "Resumes from the next step and reports the earlier state",
+          "Asks for another path"
+        ],
+        1,
+        "It resumes and says so. It restarts or aborts only when the person asks."
+      ]
+    ],
+    "summary": "The agent chooses between tokens, extract and screen, and the path from A to E that will produce the file."
+  },
+  {
+    "title": "Map · Generate",
+    "kind": "map",
+    "phase": 1,
+    "words": [
+      "The agent gathers the context, proposes the closest brand and downloads the DESIGN.md. In an existing app it extracts it from the code."
+    ]
+  },
+  {
+    "kind": "edit",
+    "title": "Context",
+    "meta": [
+      "orbit / .context",
+      "business"
+    ],
+    "frames": [
+      [
+        "business-model.md",
+        "# Orbit",
+        "Industry: fintech",
+        "Value: close the books faster",
+        "Target: B2B finance teams",
+        "Tone: serious, minimal",
+        "2"
+      ],
+      [
+        "personas.md",
+        "# Personas",
+        "CFO, 45, data-dense dashboards",
+        "Controller, 38, dark mode",
+        "Competitors: Linear, Vercel",
+        "Keywords: dark, premium",
+        "4"
+      ],
+      [
+        "executive-summary.md",
+        "# Executive summary",
+        "Positioning: the calm ledger",
+        "Competitors: Linear, Vercel",
+        "Success: month-end in 2 days",
+        "Visual cues: dark, premium",
+        "3"
+      ]
+    ],
+    "words": [
+      "The agent reads business-model.md and pulls industry, value proposition, market and tone. It only uses words the document already contains.",
+      "From personas.md it takes the profile and the visual cues. If none of the three files exists, it asks five questions: industry, tone, target, competitors and keywords.",
+      "The executive summary adds positioning and competitors. The matcher trusts this input blindly, so an invented signal becomes a bad match."
+    ],
+    "phase": 1,
+    "doc": 6,
+    "cargo": ""
+  },
+  {
+    "kind": "term",
+    "title": "Catalog and matcher",
+    "meta": [
+      "orbit / project"
+    ],
+    "frames": [
+      [
+        "npx --yes getdesign --version",
+        "✓ npx   ✓ getdesign"
+      ],
+      [
+        "npx --yes getdesign list",
+        "slug - description · one brand per line"
+      ],
+      [
+        "bun .agents/skills/design-system/scripts/match-brand.ts --context ctx.json --catalog catalog.json --top 3",
+        "linear-app 0.87 · vercel 0.72 · notion 0.65"
+      ]
+    ],
+    "words": [
+      "First, the agent checks that npx responds. With no network or no Node, path B cannot go on and it suggests E.",
+      "getdesign list returns plain text, one brand per line. The agent turns it into JSON with a small Bun parser, because the tool's --json flag is ignored.",
+      "match-brand.ts scores tags, competitors and keywords, and returns the top three candidates with score and reason. It is deterministic: no model, no key."
+    ],
+    "phase": 1,
+    "doc": 6,
+    "cargo": "ctx.json"
+  },
+  {
+    "kind": "chat",
+    "title": "Confirm",
+    "meta": [
+      "Dev · Chat",
+      "Agent"
+    ],
+    "frames": [
+      [
+        "Candidatos",
+        "Show me the closest design to Orbit",
+        "linear-app 0.87 · vercel 0.72 · notion 0.65"
+      ],
+      [
+        "Elección",
+        "None convinces me, give me more",
+        "Next batch · rank 4 to 6"
+      ],
+      [
+        "Elección",
+        "I want linear-app",
+        "Downloads linear-app and validates the file"
+      ]
+    ],
+    "words": [
+      "The agent presents the three candidates with score and reason, adding no detail of its own. You pick one.",
+      "If none convinces, it asks for the next batch of three. After two batches with no fit, the catalog counts as exhausted and it moves to path E with the same context.",
+      "With a pick, the agent moves on to the download. If the top score is below 0.4, it offers path E instead of pushing on."
+    ],
+    "phase": 1,
+    "doc": 6,
+    "cargo": "Top 3"
+  },
+  {
+    "kind": "term",
+    "title": "Download",
+    "meta": [
+      "orbit / project"
+    ],
+    "frames": [
+      [
+        "ls DESIGN.md",
+        "DESIGN.md · already exists"
+      ],
+      [
+        "npx --yes getdesign add linear-app --out DESIGN.linear-app.md",
+        "✓ DESIGN.linear-app.md"
+      ],
+      [
+        "npx --yes getdesign add linear-app",
+        "✓ DESIGN.md"
+      ]
+    ],
+    "words": [
+      "Before downloading, the agent checks the target. If DESIGN.md exists, it asks: skip, overwrite or variant, because a hand-curated file cannot be recovered from the skill.",
+      "With a variant, the original stays intact and the new file is DESIGN.&lt;slug&gt;.md. It suits A/B branding or light and dark versions. With nobody at the keyboard, the agent picks variant.",
+      "With no earlier file, getdesign add writes DESIGN.md at the root, or at design_md_path when the project sets one."
+    ],
+    "phase": 1,
+    "doc": 7,
+    "cargo": "linear-app"
+  },
+  {
+    "kind": "edit",
+    "title": "Extract mode",
+    "meta": [
+      "orbit / app",
+      "app"
+    ],
+    "frames": [
+      [
+        "globals.css",
+        "@layer base {",
+        "  :root {",
+        "    --primary: 270 91% 65%;",
+        "    --radius: 0.5rem;",
+        "  }",
+        "3"
+      ],
+      [
+        "tailwind.config.ts",
+        "  colors: {",
+        "    primary: {",
+        "      DEFAULT: \"hsl(var(--primary))\",",
+        "    },",
+        "  },",
+        "3"
+      ],
+      [
+        "DESIGN.md",
+        "---",
+        "colors:",
+        "  primary: \"hsl(270 91% 65%)\" # globals.css :root",
+        "rounded:",
+        "  lg: 0.5rem # --radius",
+        "3"
+      ]
+    ],
+    "words": [
+      "In an app that already has a theme, the agent finds the live file from evidence: components.json points to the stylesheet and the root layout confirms which one is imported. Dead copies are listed, never read as tokens.",
+      "It reads statically, never running the config. Bare shadcn channels (270 91% 65%) are wrapped as hsl(...), the way the config wraps them. A derived value using calc() is computed to a dimension.",
+      "Each DESIGN.md token carries a provenance comment with the file and selector. What the code does not define is omitted and reported as a discovery gap. It is never invented."
+    ],
+    "phase": 1,
+    "doc": 8,
+    "cargo": "globals.css"
+  },
+  {
+    "kind": "chat",
+    "title": "External routes",
+    "meta": [
+      "Dev · Chat",
+      "Agent"
+    ],
+    "frames": [
+      [
+        "Claude Design",
+        "I am exporting from claude.ai/design",
+        "Export to design/handoff/ and confirm here. The agent waits with no time limit."
+      ],
+      [
+        "Claude Design",
+        "Done, it is in design/handoff/",
+        "It reads tokens.json and the README, and converts them keeping the values."
+      ],
+      [
+        "Open Design",
+        "I finished in Open Design",
+        "It converts the artifacts through path E: Open Design does not emit DESIGN.md."
+      ],
+      [
+        "A medida",
+        "Generate a custom one",
+        "Eight sections in order and lint at the end. If contrast fails, it proposes the nearest on-brand adjustment."
+      ]
+    ],
+    "words": [
+      "In path D, the visual work happens at claude.ai/design and is manual: there is no API or MCP. The agent prints the steps and waits, with a progress record so it can resume.",
+      "With the bundle in design/handoff/, the agent ingests tokens.json, which prevails over the HTML, and the start of the README. With several bundles, it asks which one is canonical.",
+      "Path C uses the Open Design desktop app. Its artifacts go through path E, the only one that writes the final file.",
+      "Path E composes the DESIGN.md from the Google Labs spec and the PRD. When tokens arrive from a bridge, those values prevail and the agent only writes the prose."
+    ],
+    "phase": 1,
+    "doc": 9,
+    "cargo": "handoff/"
+  },
+  {
+    "title": "Checkpoint · Generate",
+    "kind": "quiz",
+    "name": "Generate",
+    "phase": 1,
+    "questions": [
+      [
+        "What does the agent do with the output of getdesign list?",
+        [
+          "Uses the --json flag",
+          "Converts it to JSON with a Bun parser",
+          "Feeds it to the matcher as is"
+        ],
+        1,
+        "The tool prints plain text and --json is ignored, so the agent parses it."
+      ],
+      [
+        "What happens if DESIGN.md exists and nobody can answer?",
+        [
+          "It is overwritten",
+          "The skill is skipped",
+          "A variant is written"
+        ],
+        2,
+        "The variant is the reversible choice and the report says where the new file is."
+      ],
+      [
+        "What does extract do with a value the code does not define?",
+        [
+          "Fills it with a default",
+          "Omits it and reports it as a gap",
+          "Asks for a brand"
+        ],
+        1,
+        "The mode copies the live theme and nothing else. An absent token kind is omitted and reported."
+      ]
+    ],
+    "summary": "The agent gathers the context, proposes the closest brand and downloads the DESIGN.md. In an existing app it extracts it from the code."
+  },
+  {
+    "title": "Map · Validate",
+    "kind": "map",
+    "phase": 2,
+    "words": [
+      "The agent checks format and contrast, reports what fails and hands the file to whoever consumes it."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "Lint",
+    "meta": [
+      "orbit / project"
+    ],
+    "frames": [
+      [
+        "npx --yes @google/design.md lint DESIGN.md",
+        "✕ error · broken-ref {colors.accent}"
+      ],
+      [
+        "npx --yes @google/design.md lint DESIGN.md",
+        "warning · contrast-ratio 3.2 (AA 4.5)"
+      ],
+      [
+        "npx --yes @google/design.md lint DESIGN.md",
+        "✓ errors 0 · WCAG AA OK"
+      ]
+    ],
+    "words": [
+      "The lint separates errors from warnings. An error, such as a {colors.accent} reference that does not resolve, stops the close. The agent reports it as is and offers a retry, another brand or a hand edit.",
+      "A contrast warning does not block, but it appears in its own section of the report. In extract, a pair below AA that the app already ships is recorded in Do's and Don'ts and not fixed in the token.",
+      "With errors 0 and AA contrast on the main pairs, the agent counts the file as valid. It never invents a fix: if something fails, it goes in the report and the agent asks how to go on."
+    ],
+    "phase": 2,
+    "doc": 11,
+    "cargo": ""
+  },
+  {
+    "kind": "edit",
+    "title": "DESIGN.md",
+    "meta": [
+      "orbit / proyecto",
+      "orbit"
+    ],
+    "frames": [
+      [
+        "DESIGN.md",
+        "---",
+        "name: Orbit",
+        "colors:",
+        "  primary: \"#1A1C1E\"",
+        "  accent: \"#B8422E\"",
+        "4"
+      ],
+      [
+        "DESIGN.md",
+        "## Overview",
+        "## Colors",
+        "## Typography",
+        "## Layout",
+        "## Elevation & Depth",
+        "1"
+      ],
+      [
+        "DESIGN.md",
+        "components:",
+        "  button:",
+        "    backgroundColor: \"{colors.primary}\"",
+        "    rounded: \"{rounded.md}\"",
+        "---",
+        "3"
+      ]
+    ],
+    "words": [
+      "The file opens with a YAML token block: name, colors, typography, rounded and spacing. Colors are any CSS color, and primary is required.",
+      "Below come up to eight sections in a fixed order: Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components and Do's and Don'ts. One may be omitted, but none is reordered.",
+      "Components reference tokens with braces, like {colors.primary}, and never repeat the value. A rebrand then reaches all of them without touching each component."
+    ],
+    "phase": 2,
+    "doc": 10,
+    "cargo": "DESIGN.md"
+  },
+  {
+    "kind": "chat",
+    "title": "Report",
+    "meta": [
+      "Dev · Chat",
+      "Agent"
+    ],
+    "frames": [
+      [
+        "Informe",
+        "Give me the result",
+        "DESIGN.md generated from linear-app (0.87), 8 sections, lint PASS."
+      ],
+      [
+        "Informe",
+        "Any warnings?",
+        "1 contrast warning on accent over background. The call is yours."
+      ],
+      [
+        "Cierre",
+        "Was the progress saved?",
+        "Progress is archived in .session/.archive/ and the session is summarized."
+      ]
+    ],
+    "words": [
+      "The report is the only thing the orchestrator sees after the delegation: chosen brand with score, path, sections, token counts and lint result.",
+      "Warnings go in their own section with the affected pair. The agent does not fix them silently: you decide whether to accept them.",
+      "When everything passes, it archives .session/design-system/ and leaves a session summary. A later search then finds the trail."
+    ],
+    "phase": 2,
+    "doc": 12,
+    "cargo": "DESIGN.md"
+  },
+  {
+    "kind": "chat",
+    "title": "Hand-offs",
+    "meta": [
+      "Dev · Chat",
+      "Agent"
+    ],
+    "frames": [
+      [
+        "Foundation",
+        "Go on with the SRS",
+        "Back to /project-foundation, which goes on with phase 3 and uses the design as input."
+      ],
+      [
+        "Bootstrap",
+        "Scaffold the frontend",
+        "/project-bootstrap reads DESIGN.md and emits tailwind.config and globals.css without asking about the palette."
+      ],
+      [
+        "Extract",
+        "And if I used extract?",
+        "Never /project-bootstrap: it would regenerate the live theme. The file is consumed by reading."
+      ]
+    ],
+    "words": [
+      "If the request came from /project-foundation in phase 2.5, the agent returns there. Phase 3 (SRS) can use the design as an architecture input.",
+      "In a new project, the frontend-setup of /project-bootstrap detects DESIGN.md and skips the palette and typography questions. Without the file, it stops and routes to /design-system.",
+      "After extract, it does not go through frontend-setup: it would regenerate the theme files from their own echo. /sprint-development reads the file as the token contract for every UI story."
+    ],
+    "phase": 2,
+    "doc": 13,
+    "cargo": "DESIGN.md"
+  },
+  {
+    "title": "Checkpoint · Validate",
+    "kind": "quiz",
+    "name": "Validate",
+    "phase": 2,
+    "questions": [
+      [
+        "What stops the lint from closing?",
+        [
+          "A contrast warning",
+          "An error such as broken-ref",
+          "An omitted section"
+        ],
+        1,
+        "An error makes the command exit non-zero. Warnings are reported and do not block."
+      ],
+      [
+        "What happens to a below-AA contrast in extract?",
+        [
+          "The token is fixed",
+          "It is reported and recorded in Do's and Don'ts",
+          "The token is omitted"
+        ],
+        1,
+        "It describes the live app. Fixing it is a UI change with its own story."
+      ],
+      [
+        "Which skill reads DESIGN.md to scaffold a new project's frontend?",
+        [
+          "/project-bootstrap",
+          "/unit-testing",
+          "/autonomous-delivery"
+        ],
+        0,
+        "frontend-setup reads it as declarative input. After extract it is not used."
+      ]
+    ],
+    "summary": "The agent checks format and contrast, reports what fails and hands the file to whoever consumes it."
+  },
+  {
+    "title": "Map · Screens",
+    "kind": "map",
+    "phase": 3,
+    "words": [
+      "If you accept, the agent commissions the screens from a design tool and links them to the stories."
+    ]
+  },
+  {
+    "kind": "chat",
+    "title": "Opt-in",
+    "meta": [
+      "Dev · Chat",
+      "Agent"
+    ],
+    "frames": [
+      [
+        "Pregunta",
+        "/design-system screen ORB-12",
+        "Map screens into a master plan? Yes · No · Not now"
+      ],
+      [
+        "Justo a tiempo",
+        "Design every screen now",
+        "Better one per story, before building it. An irreversible screen is ratified first in an ADR."
+      ],
+      [
+        "Sin nadie",
+        "Run unattended",
+        "With nobody at the keyboard the answer is no. The story takes the spec-only route."
+      ]
+    ],
+    "words": [
+      "The screen phase is always opt-in. The agent asks every time, never assumes it and, on a no, lets DESIGN.md govern interface fidelity.",
+      "It runs story by story, when someone is about to build it. Designing everything up front produces mockups for requirements that later change. The exception is an irreversible or scope-changing decision: it is ratified first in an ADR.",
+      "A supervised worker asks its conductor. A routine with nobody answers no, and /autonomous-delivery never calls this phase."
+    ],
+    "phase": 3,
+    "doc": 15,
+    "cargo": "ORB-12"
+  },
+  {
+    "kind": "chat",
+    "title": "Method",
+    "meta": [
+      "Dev · Chat",
+      "Agent"
+    ],
+    "frames": [
+      [
+        "Modo A",
+        "The Open Design MCP is available",
+        "It commissions one run per screen, checks each result and exports it to the batch."
+      ],
+      [
+        "Modo B",
+        "No MCP, I use Claude Design",
+        "It hands over a BRIEF.md to paste into the tool and pauses with a progress record."
+      ],
+      [
+        "Skill design",
+        "I want to push pixels",
+        "Claude Code's design skill produces .dc.html canvases to refine."
+      ],
+      [
+        "Modo C",
+        "No MCP, with design skills",
+        "It writes the HTML through them, loaded before the first line."
+      ],
+      [
+        "Ninguno",
+        "There is no tool at all",
+        "It stops. It writes no HTML: the spec-only route belongs to the design gate."
+      ]
+    ],
+    "words": [
+      "The preference order starts with the Open Design MCP: highest token fidelity and fewest round trips. The agent commissions, it does not draw.",
+      "Without the MCP, it hands the portable brief to Claude Design or another prototyper and pauses. It records the state so it can resume.",
+      "Claude Code's own design skill, when the session has it, produces a canvas of artboards you can refine visually.",
+      "Mode C writes the HTML only with the design set loaded before the first line. Those skills are what make it a design tool.",
+      "With none of the four, it stops (D7). Invented markup looks like a mockup and everyone downstream would cite it as the spec."
+    ],
+    "phase": 3,
+    "doc": 16,
+    "cargo": "Modo A"
+  },
+  {
+    "kind": "edit",
+    "title": "BRIEF.md",
+    "meta": [
+      "orbit / .context",
+      "designs"
+    ],
+    "frames": [
+      [
+        "BRIEF.md",
+        "# Brief · Orbit / reports",
+        "## Mission",
+        "Design two screens for story ORB-12.",
+        "Export into this folder when done.",
+        "Story ORB-12 · reports",
+        "4"
+      ],
+      [
+        "BRIEF.md",
+        "## Frozen design contract",
+        "Source of truth: DESIGN.md",
+        "Primary #1A1C1E, accent #B8422E",
+        "Never invent a color or a font.",
+        "Spacing and radius come from tokens.",
+        "3"
+      ],
+      [
+        "BRIEF.md",
+        "## Screens requested",
+        "1. reports-list",
+        "The user filters runs by status and date.",
+        "2. report-detail",
+        "The user exports one report.",
+        "3"
+      ]
+    ],
+    "words": [
+      "With the folder empty, the agent generates a portable BRIEF.md per batch, in .context/designs/&lt;project&gt;/&lt;batch&gt;/. It carries the mission and context, and stays as provenance for the bundle that comes back.",
+      "The frozen design contract comes from DESIGN.md with the values inlined. It is the only visual constraint: the tool cannot invent a color, font or spacing outside it.",
+      "Each screen is requested by functional intent, as verbs and outcomes, never as widgets or layout. The design tool decides the rest."
+    ],
+    "phase": 3,
+    "doc": 18,
+    "cargo": "BRIEF.md"
+  },
+  {
+    "kind": "edit",
+    "title": "Master plan",
+    "meta": [
+      "orbit / .context",
+      "design"
+    ],
+    "frames": [
+      [
+        "master-design-plan.md",
+        "## 2. Frozen design contract",
+        "Authority: DESIGN.md",
+        "Tokens are referenced, not copied",
+        "Primary: see colors.primary",
+        "Rounded: see rounded.md",
+        "2"
+      ],
+      [
+        "master-design-plan.md",
+        "## 4. Screen specs",
+        "### reports-list",
+        "Source: designs/orbit/reports/list.html",
+        "Brief: designs/orbit/reports/BRIEF.md",
+        "Checklist: filter, empty, error",
+        "4"
+      ],
+      [
+        "master-design-plan.md",
+        "## 8. US to screen map",
+        "ORB-12 → reports-list (primary)",
+        "ORB-13 → report-detail",
+        "ORB-14 → —",
+        "(no screen)",
+        "3"
+      ]
+    ],
+    "words": [
+      "The master plan is written to .context/design/master-design-plan.md. Section 2 points to DESIGN.md as the authority and references the values without duplicating them.",
+      "Section 4 has one spec per screen with its checklist and provenance: the mockup path and the BRIEF.md that requested it.",
+      "Section 8 links each story to its screen. A backend-only story gets a dash. Before writing, you review the screen list and the map."
+    ],
+    "phase": 3,
+    "doc": 17,
+    "cargo": "master plan"
+  },
+  {
+    "kind": "chat",
+    "title": "Who uses it",
+    "meta": [
+      "Dev · Chat",
+      "Agent"
+    ],
+    "frames": [
+      [
+        "Sprint",
+        "Build ORB-12",
+        "/sprint-development looks the story up in section 8, opens the spec and builds against the mockup and tokens."
+      ],
+      [
+        "Sin plan",
+        "There is no master plan",
+        "It falls back to DESIGN.md-only fidelity. A story with no row takes the spec-only route."
+      ],
+      [
+        "Autónomo",
+        "Launch unattended",
+        "/autonomous-delivery never starts this phase."
+      ]
+    ],
+    "words": [
+      "The plan is a mandatory input for any UI story in /sprint-development: it looks the story up in section 8 and builds against the mockup plus the tokens.",
+      "Without a plan, development falls back to DESIGN.md token fidelity. The mockup is inspiration: at build time the live UI plus the tokens rule (Rule 14). A person ratifies every mockup.",
+      "A screen that is not designed stays in the backlog, not in the table. Each run upserts, never wiping specs or ratified divergences. /autonomous-delivery does not enter this phase."
+    ],
+    "phase": 3,
+    "doc": 17,
+    "cargo": "ORB-12"
+  },
+  {
+    "title": "Checkpoint · Screens",
+    "kind": "quiz",
+    "name": "Screens",
+    "phase": 3,
+    "questions": [
+      [
+        "When does the screen phase run?",
+        [
+          "Always, once DESIGN.md is done",
+          "Only if the person accepts, story by story",
+          "In every unattended run"
+        ],
+        1,
+        "It is opt-in every time and just in time. A routine with nobody answers no."
+      ],
+      [
+        "Who produces a screen mockup?",
+        [
+          "The agent, hand-writing HTML",
+          "A design tool or the loaded design skills",
+          "Nobody: a backlog sketch is accepted"
+        ],
+        1,
+        "Rule D7: mockup markup is never written without a design tool. A person ratifies the result."
+      ],
+      [
+        "What does the agent do when there is no tool?",
+        [
+          "Writes minimal HTML",
+          "Stops and does not invent the mockup",
+          "Copies another screen"
+        ],
+        1,
+        "Building from the tokens is valid; calling it a mockup is not."
+      ]
+    ],
+    "summary": "If you accept, the agent commissions the screens from a design tool and links them to the stories."
+  }
+],
+        phases = [
+  [
+    "Choose",
+    "Mode and path",
+    "The agent chooses between tokens, extract and screen, and the path from A to E that will produce the file.",
+    3
+  ],
+  [
+    "Generate",
+    "Brand and file",
+    "The agent gathers the context, proposes the closest brand and downloads the DESIGN.md. In an existing app it extracts it from the code.",
+    8
+  ],
+  [
+    "Validate",
+    "Lint and hand-off",
+    "The agent checks format and contrast, reports what fails and hands the file to whoever consumes it.",
+    16
+  ],
+  [
+    "Screens",
+    "Optional, per story",
+    "If you accept, the agent commissions the screens from a design tool and links them to the stories.",
+    22
+  ]
+];
+      const opening = [...document.querySelectorAll('main section')].slice(0, 3);
+      const last = slides.length - 1;
+      const titles = slides.map(x => x.title);
+      const reviews = Object.fromEntries(
+        slides.map((x, i) => [i, x]).filter(([, x]) => x.kind === 'quiz')
+      );
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let page = 0,
+        step = 0;
+      const steps = slides.map(x => x.words?.length ?? x.questions.length + 1);
+      const responses = {};
+      const pad = n => String(n).padStart(2, '0');
+      titles.forEach((title, i) => {
+        const link = document.createElement('button');
+        link.dataset.page = i;
+        link.textContent = pad(i + 1) + '　' + title;
+        $('links').append(link);
+      });
+      function enter(node, dir = 1) {
+        if (!reduced.matches && node.animate) {
+          node.getAnimations().forEach(a => a.cancel());
+          node.animate(
+            [
+              { opacity: 0, transform: 'translateY(' + dir * 9 + 'px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 275, easing: 'cubic-bezier(.2,.7,.25,1)' }
+          );
+        }
+      }
+      const prompts = {
+        "Claude Code": "/design-system tokens",
+        "Codex": "$design-system tokens",
+        "OpenCode": "/design-system tokens",
+        "Pi": "/skill:design-system tokens"
+      };
+      const implicit = {
+        "sentence": "Define Orbit's design system in a DESIGN.md based on our PRD",
+        "mark": "DESIGN.md",
+        "via": "The agent recognizes the request from the skill's description. Other skills trigger it this way too, for example /project-foundation when it reaches phase 2.5."
+      };
+      let mode = 0,
+        at = 0;
+      const logos = [...document.querySelectorAll('.logos button')];
+      function type(i) {
+        at = i;
+        logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
+        $('example').textContent = mode
+          ? 'Example · any agent'
+          : 'Example · ' + logos[i].querySelector('span').textContent;
+        $('typed').classList.toggle('nat', !!mode);
+        $('via').hidden = !mode;
+        $('via').textContent = implicit.via;
+        const host = logos[i].querySelector('span').textContent;
+        const text = mode ? implicit.sentence : prompts[host];
+        const run = document.createElement('span');
+        const ticket = document.createElement('bdi');
+        ticket.textContent = mode ? implicit.mark : 'tokens';
+        const cut = text.indexOf(ticket.textContent);
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
+        $('typed').replaceChildren(run);
+        if (!reduced.matches && run.animate) {
+          const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+          if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
+            run.animate(seq, { duration: 1050, easing: 'steps(' + text.length + ',end)' });
+          else enter(run);
+        }
+      }
+      logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$('m-exp'), $('m-imp')].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $('m-exp').setAttribute('aria-pressed', !m);
+          $('m-imp').setAttribute('aria-pressed', !!m);
+          type(at);
+        };
+      });
+
+      const reader = $('reader'),
+        topic = $('topic'),
+        reading = $('reading');
+      function readTopic(idx) {
+        topic.selectedIndex = idx;
+        const source = $(topic.value);
+        reading.replaceChildren(source.content.cloneNode(true));
+        reading.querySelectorAll('thead').forEach(head => {
+          const names = Array.from(head.rows[0].cells, c => c.textContent);
+          for (const body of head.closest('table').tBodies)
+            for (const row of body.rows)
+              for (const [i, cell] of Array.from(row.cells).entries())
+                cell.dataset.column = names[i];
+        });
+        reading.scrollTop = 0;
+        $('beforeRef').disabled = idx === 0;
+        $('afterRef').disabled = idx === topic.length - 1;
+      }
+      $('details').onclick = () => {
+        const { phase, doc } = slides[page];
+        const pages = Array.from(document.querySelectorAll(`template[data-phase="${phase}"]`));
+        $('refTitle').textContent = `Details · ${phase + 1} · ${phases[phase][0]}`;
+        topic.replaceChildren(
+          ...pages.map((t, i) => new Option(`${i + 1}/${pages.length}　${t.dataset.label}`, t.id))
+        );
+        readTopic(
+          Math.max(
+            0,
+            pages.findIndex(t => Number(t.dataset.doc) === doc)
+          )
+        );
+        reader.showModal();
+      };
+      topic.onchange = () => readTopic(topic.selectedIndex);
+      $('beforeRef').onclick = () => readTopic(topic.selectedIndex - 1);
+      $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
+
+      const skill = 'Design system';
+      const icons = ["<path d=\"M16 3v26M16 8h9l3 3-3 3h-9M16 17H7l-3 3 3 3h9\"/>", "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"20\" cy=\"12\" r=\"8\"/><circle cx=\"16\" cy=\"20\" r=\"8\"/>", "<path d=\"M16 3l11 4v8c0 7-5 11-11 14C10 26 5 22 5 15V7Z\"/><path d=\"m11 16 4 4 7-8\"/>", "<rect x=\"3\" y=\"5\" width=\"26\" height=\"19\" rx=\"3\"/><path d=\"M3 11h26M12 29h8M16 24v5\"/>"];
+      function emblem(i) {
+        return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
+      }
+      function crumb(x) {
+        return `<div class="crumb"><button data-map="${x.phase}" aria-label="Back to map · ${phases[x.phase][0]}">${emblem(x.phase)} <span>${skill}　›</span> ${x.phase + 1} · ${phases[x.phase][0]}</button> ›　${x.kind === 'quiz' ? 'Checkpoint' : x.title}</div>`;
+      }
+      const center = el => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      };
+      function animate(el, frames, duration, delay = 0) {
+        if (el && !reduced.matches && el.animate)
+          el.animate(frames, {
+            duration,
+            delay,
+            easing: el.matches('.pointer,.pulse')
+              ? 'linear'
+              : duration > 950
+                ? 'ease-in-out'
+                : 'cubic-bezier(.25,.72,.2,1)',
+            fill: 'backwards',
+          });
+      }
+      function mapView(x, prev) {
+        const active = page === 3 && !step ? -1 : x.phase;
+        const title = "From business context to <span>DESIGN.md</span>";
+        const overview = "The agent follows this path when you define a design system. With extract, the first phase ends in the theme that already lives in your code, and screens only come if you accept them.";
+        const stage = $('stage');
+        stage.className = 'map';
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>
+ <div class="route" style="--n: ${phases.length}">${phases
+   .map(
+     (
+       [label, topic],
+       i
+     ) => `<button data-index="${i}" class="station ${active === i ? 'here' : active < 0 ? '' : 'quiet'}" ${active === i ? 'aria-current="step"' : ''}>
+ <span class="tile">${emblem(i)}</span><span><strong><small>${pad(i + 1)}</small> ${label}</strong><span>${topic}</span></span></button>`
+   )
+   .join('')}</div>
+ <p>${active < 0 ? overview : phases[active][2]}</p>`;
+        const tiles = [...stage.querySelectorAll('.tile')];
+        const start = prev.kind === 'quiz' && prev.phase === active - 1 ? prev.phase : -1;
+        if (active < 0)
+          tiles.forEach((el, i) =>
+            animate(
+              el,
+              [
+                { opacity: 0, transform: 'translateY(16px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              780,
+              240 * i
+            )
+          );
+        else {
+          if (start >= 0) {
+            const a = center(tiles[start]),
+              b = center(tiles[active]);
+            const dot = document.createElement('i');
+            dot.className = 'pulse';
+            tiles[active].append(dot);
+            animate(
+              dot,
+              [
+                { opacity: 0, transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)` },
+                { opacity: 1, offset: 0.32 },
+                { opacity: 1, offset: 0.75 },
+                { opacity: 0, transform: 'none' },
+              ],
+              1380
+            );
+          }
+          animate(
+            tiles[active],
+            [
+              { transform: 'scale(.9)' },
+              { transform: 'scale(1.09)', offset: 0.65 },
+              { transform: 'none' },
+            ],
+            1160,
+            start >= 0 ? 900 : 0
+          );
+          animate(
+            stage.querySelector('p'),
+            [{ opacity: 0 }, { opacity: 1 }],
+            820,
+            start >= 0 ? 910 : 250
+          );
+        }
+      }
+      function transfer(pane, oldPane, from, to, cargo) {
+        const frame = pane.parentElement;
+        const mobile = matchMedia('(max-width:720px)').matches;
+        const h = frame.clientHeight,
+          w = frame.clientWidth;
+        const scale = mobile ? 0.425 : 0.445;
+        const fromSide = mobile
+          ? `translate(0,${-h * 0.27}px) scale(${scale})`
+          : `translate(${-w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const toSide = mobile
+          ? `translate(0,${h * 0.27}px) scale(${scale})`
+          : `translate(${w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const bridge = document.createElement('div');
+        bridge.className = 'bridge';
+        bridge.setAttribute('aria-hidden', 'true');
+        bridge.innerHTML = `<div class="track"><strong>${from}</strong><div class="wire"><span>${cargo}</span></div><strong>${to}</strong></div>`;
+        oldPane.classList.add('outgoing');
+        oldPane.setAttribute('aria-hidden', 'true');
+        oldPane.querySelector('.pointer')?.remove();
+        frame.append(oldPane, bridge);
+        const token = bridge.querySelector('.wire span');
+        const dx = Math.max(0, (token.parentElement.clientWidth - token.offsetWidth) / 2);
+        const duration = 2840;
+        const clip = (el, frames) => el.animate(frames, { duration, easing: 'linear' });
+        clip(oldPane, [
+          { opacity: 1, transform: 'none', easing: 'ease-in-out' },
+          { opacity: 1, transform: fromSide, offset: 0.27 },
+          { opacity: 0.94, transform: fromSide, offset: 0.68 },
+          { opacity: 0, transform: fromSide, offset: 0.84 },
+          { opacity: 0 },
+        ]);
+        clip(pane, [
+          { opacity: 0, transform: toSide },
+          { opacity: 0, transform: toSide, offset: 0.16 },
+          { opacity: 0.74, transform: toSide, offset: 0.32 },
+          { opacity: 1, transform: toSide, offset: 0.74, easing: 'ease-in-out' },
+          { opacity: 1, transform: 'none' },
+        ]);
+        clip(token, [
+          { transform: `translateX(-${dx}px)` },
+          { transform: `translateX(-${dx}px)`, offset: 0.295, easing: 'ease-in-out' },
+          { transform: `translateX(${dx}px)`, offset: 0.705 },
+          { transform: `translateX(${dx}px)` },
+        ]);
+        const route = clip(bridge, [
+          { opacity: 0 },
+          { opacity: 0, offset: 0.16 },
+          { opacity: 1, offset: 0.28 },
+          { opacity: 1, offset: 0.74 },
+          { opacity: 0, offset: 0.88 },
+          { opacity: 0 },
+        ]);
+        const clean = () => {
+          oldPane.remove();
+          bridge.remove();
+        };
+        route.finished.then(clean, clean);
+        return duration - 120;
+      }
+      reduced.addEventListener('change', () => {
+        if (reduced.matches) document.getAnimations().forEach(a => a.cancel());
+      });
+
+      const escapeText = v =>
+        v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      function highlight(line) {
+        return escapeText(line).replace(
+          /('[^']*'|"[^"]*"|\b(?:async|await|const|private|class|type|test|expect|extends|SELECT|FROM|WHERE)\b|@atc|^#.*$)/g,
+          m => `<span class="${m.match(/^['"]/) ? 'literal' : 'keyword'}">${m}</span>`
+        );
+      }
+      function screenFor(x) {
+        const { kind, frames, meta: m } = x;
+        const row = frames[step],
+          [a, b, c, d, e] = row;
+        const past = frames.slice(0, step + 1);
+        const active = i => (i === step ? 'target' : '');
+        let app = '',
+          route = '',
+          view = '';
+        switch (kind) {
+          case 'edit': {
+            app = 'VS Code';
+            route = m[0];
+            const files = [...new Set(frames.map(f => f[0]))];
+            view = `<aside class="explorer"><small>EXPLORER</small><strong>⌄　${m[1]}</strong>${files.map(f => `<span class="${a === f ? 'selected' : ''}">${f}</span>`).join('')}</aside>
+ <div class="editor"><div class="filename"><b>${a.endsWith('ts') ? 'TS' : '≡'}</b>　${a}　 ×</div><div class="filepath">${m[1]}　›　${a}</div>
+ ${row
+   .slice(1, -1)
+   .map(
+     (line, i) =>
+       `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
+   )
+   .join('')}
+ <div class="statusbar">⑂　${x.branch || 'main'}　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+            break;
+          }
+          case 'term':
+            app = 'Terminal';
+            route = m[0];
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 |tail |cat |which )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            break;
+          case 'chat':
+            app = m[0];
+            route = a;
+            view = `<div class="thread"><div class="bubble target">${b}</div><div class="reply reveal"><b>✦　${m[1]}</b>${c}</div><div class="composer">＋　Message <b>↑</b></div></div>`;
+            break;
+        }
+        return `<div class="pane app-${kind}"><div class="titlebar"><i></i><strong>${app}</strong><span>${route}</span><small>Example</small></div><div class="workspace">${view}</div></div>`;
+      }
+      function operate(stage, origin, oldCards, delay) {
+        const el = stage.querySelector('.target');
+        if (!el) return;
+        const cmd = el.querySelector('.shell code');
+        if (cmd) {
+          animate(
+            cmd,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1310,
+            delay
+          );
+          animate(el.querySelector('.output'), [{ opacity: 0 }, { opacity: 1 }], 610, delay + 1220);
+          return;
+        }
+        stage.querySelectorAll('.ticket').forEach(card => {
+          const prev = oldCards[card.dataset.id];
+          if (!prev) return;
+          const [x, y] = center(card);
+          animate(
+            card,
+            [{ transform: `translate(${prev[0] - x}px,${prev[1] - y}px)` }, { transform: 'none' }],
+            1250
+          );
+        });
+        const [x, y] = center(el);
+        const code = stage.querySelector('.line.target code');
+        if (code)
+          animate(
+            code,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1060,
+            delay + 575
+          );
+        const rail = stage.querySelectorAll('.compare span');
+        rail.forEach((line, i) =>
+          animate(line, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 720, delay + i * 550)
+        );
+        const selected = stage.querySelector('.editor');
+        if (selected && origin)
+          animate(
+            stage.querySelector('.line.target'),
+            [
+              { transform: 'translateY(' + (origin[1] - y) + 'px)', opacity: 0 },
+              { transform: 'none', opacity: 1 },
+            ],
+            1010
+          );
+        const dx = origin && Math.abs(origin[0] - x) > 30 ? origin[0] - x : 65;
+        const dy = origin && Math.abs(origin[1] - y) > 18 ? origin[1] - y : 47;
+        const pointer = document.createElement('div');
+        pointer.className = 'pointer';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.innerHTML =
+          '<svg viewBox="0 0 24 24"><path d="M2 2l7 19 3-9 9-3Z" fill="currentColor" stroke="var(--sky)" stroke-width="1.5"/></svg><b>Agent</b>';
+        el.append(pointer);
+        animate(
+          pointer,
+          [
+            { opacity: 0, transform: `translate(${dx}px,${dy}px)` },
+            { opacity: 1, offset: 0.2 },
+            { opacity: 1, transform: 'none', offset: 0.5 },
+            { transform: 'scale(.8)', offset: 0.58 },
+            { opacity: 1, transform: 'none', offset: 0.75 },
+            { opacity: 0, transform: 'none' },
+          ],
+          1810,
+          delay
+        );
+        animate(
+          el,
+          [
+            { boxShadow: 'inset 0 0 0 2px var(--ink)' },
+            { boxShadow: 'inset 0 0 0 2px transparent' },
+          ],
+          915,
+          delay + 930
+        );
+        stage.querySelectorAll('.reveal,.entry.target strong').forEach(item =>
+          animate(
+            item,
+            [
+              { opacity: 0, transform: 'translateY(5px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            775,
+            delay + 957
+          )
+        );
+      }
+
+      function quiz() {
+        const review = reviews[page];
+        const checks = review.questions;
+        const answers = (responses[page] ??= []);
+        const q = checks[step];
+        $('choices').replaceChildren();
+        const title = 'Checkpoint ' + (Object.keys(reviews).indexOf(String(page)) + 1) + ' · ';
+        if (!q) {
+          const points = answers.filter((a, i) => a === checks[i][2]).length;
+          $('quizTitle').textContent = title + review.name;
+          $('prompt').textContent = points + ' / ' + checks.length + ' correct answers';
+          $('why').textContent = review.summary;
+          const retry = document.createElement('button');
+          retry.textContent = '↻　Retry checkpoint';
+          retry.onclick = () => {
+            responses[page] = [];
+            go(page, 0);
+          };
+          $('choices').append(retry);
+          return;
+        }
+        $('quizTitle').textContent = title + (step + 1) + ' / ' + checks.length;
+        $('prompt').textContent = q[0];
+        function feedback() {
+          const chosen = answers[step],
+            key = q[2];
+          $('why').textContent =
+            chosen === undefined
+              ? 'Choose an answer to continue.'
+              : (chosen === key ? 'Correct. ' : 'Incorrect. ') + q[3];
+          if (chosen === undefined) return;
+          [...$('choices').children].forEach((b, i) => {
+            b.setAttribute('aria-disabled', 'true');
+            if (i === key || i === chosen) {
+              b.className = i === key ? 'right' : 'wrong';
+              b.firstChild.textContent = i === key ? '✓' : '×';
+            }
+          });
+        }
+        q[1].forEach((choice, i) => {
+          const b = document.createElement('button');
+          const mark = document.createElement('i');
+          mark.textContent = String.fromCharCode(65 + i);
+          b.append(mark, choice);
+          b.onclick = () => {
+            if (answers[step] !== undefined) return;
+            answers[step] = i;
+            feedback();
+            $('next').disabled = false;
+          };
+          $('choices').append(b);
+        });
+        feedback();
+      }
+      document.querySelector('main').addEventListener('click', e => {
+        const item = e.target.closest('[data-index],[data-map]');
+        if (!item) return;
+        const i = Number(item.dataset.index ?? item.dataset.map);
+        const n = phases[i][3];
+        if (item.hasAttribute('data-index') && page === n && (i || step)) next();
+        else go(n, i ? 0 : 1);
+      });
+      function go(n, s) {
+        const prev = slides[page],
+          x = slides[n];
+        const changed = n !== page,
+          dir = Math.sign(changed ? n - page : s - step);
+        const stage = $('stage');
+        const oldPage = page;
+        const oldPane = stage.querySelector('.viewport > .pane');
+        if (oldPane) oldPane.getAnimations({ subtree: true }).forEach(a => a.cancel());
+        $('details').hidden = x.kind === 'open';
+        const origin = center(stage.querySelector('.here .tile, .target'));
+        const oldCards = [...stage.querySelectorAll('.ticket')].map(center);
+        page = n;
+        step = s;
+        const node = opening[n] ?? (reviews[n] ? $('quiz') : stage);
+        for (const el of [...opening, stage, $('quiz')]) el.hidden = el !== node;
+        if (node !== stage) stage.replaceChildren();
+        node.dataset.step = s;
+        if (changed || reviews[n]) window.scrollTo(0, 0);
+        if (reviews[n]) {
+          $('quizCrumb').innerHTML = crumb(x);
+          quiz();
+          $('prompt').focus({ preventScroll: true });
+          enter(node, dir);
+        } else if (x.kind === 'map') {
+          mapView(x, prev);
+        } else if (x.kind === 'open') {
+          const caption = node.querySelector('.caption');
+          if (n) caption.innerHTML = x.words[s];
+          if (n === 2 && s === 0 && document.activeElement === $('browse'))
+            $('next').focus({ preventScroll: true });
+          if (n === 2)
+            node.querySelectorAll('.tree div').forEach((el, i) => {
+              el.classList.toggle('focus', i === s + 1);
+              el.classList.toggle('pending', i > s + 1);
+              if (i === s + 1 && dir) enter(el, dir);
+            });
+          if (dir) enter(changed ? node : caption, dir);
+        } else {
+          stage.className = 'drill';
+          stage.innerHTML =
+            crumb(x) +
+            '<div class="viewport">' +
+            screenFor(x) +
+            '</div>' +
+            `<p class="caption">${x.words[s]}</p>`;
+          const pane = stage.querySelector('.pane');
+          const from = oldPane?.querySelector('.titlebar strong').textContent;
+          const to = pane.querySelector('.titlebar strong').textContent;
+          const hop = from && from !== to && (Math.abs(n - oldPage) === 1 || !changed);
+          const cargo = (dir < 0 ? prev : x).cargo || x.meta[0];
+          let delay = 0;
+          if (hop) {
+            const path = from + ' → ' + to + ' · ' + cargo;
+            pane.setAttribute('aria-label', path);
+            pane.setAttribute('role', 'group');
+            if (reduced.matches) pane.querySelector('.titlebar span').textContent = path;
+            else delay = transfer(pane, oldPane, from, to, cargo);
+          } else if (prev.kind === 'map' && origin) {
+            const [cx, cy] = center(pane);
+            animate(
+              pane,
+              [
+                {
+                  opacity: 0.14,
+                  transform: `translate(${origin[0] - cx}px,${origin[1] - cy}px) scale(.11)`,
+                },
+                { opacity: 1, transform: 'none' },
+              ],
+              1320
+            );
+            delay = 1000;
+          } else if (changed) enter(pane, dir);
+          animate(
+            stage.querySelector('p'),
+            [
+              { opacity: 0, transform: 'translateY(7px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            560,
+            Math.max(0, delay - 410)
+          );
+          if (!reduced.matches)
+            operate(pane, changed ? null : origin, changed ? [] : oldCards, delay);
+        }
+        $('back').disabled = n === 0;
+        const end = n === last && s === steps[n] - 1;
+        $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
+        const label = end ? 'Restart' : reviews[n + 1] && s === steps[n] - 1 ? 'Quiz' : 'Next';
+        $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
+        $('sample').innerHTML =
+          '<span class="nm">/design-system</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
+        $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
+        $('meter').setAttribute('aria-valuenow', n + 1);
+        $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
+        [...$('links').children].forEach((el, i) => {
+          if (n === i) el.setAttribute('aria-current', 'page');
+          else el.removeAttribute('aria-current');
+        });
+        $('announce').textContent =
+          titles[n] +
+          ', ' +
+          (n + 1) +
+          ' / ' +
+          slides.length +
+          '. ' +
+          (reviews[n] ? $('prompt').textContent : node.querySelector('p').textContent);
+      }
+      function next() {
+        if ($('next').disabled) return;
+        if (step + 1 < steps[page]) go(page, step + 1);
+        else if (page === last) {
+          for (const k in responses) delete responses[k];
+          go(0, 0);
+          type(0);
+        } else go(page + 1, 0);
+      }
+      function back() {
+        if (step) go(page, step - 1);
+        else if (page) {
+          const i = page - 1;
+          go(i, reviews[i] ? Math.min(responses[i]?.length || 0, steps[i] - 1) : steps[i] - 1);
+        }
+      }
+      $('demo').onclick = next;
+      $('next').onclick = next;
+      $('back').onclick = back;
+      const outline = document.querySelector('dialog');
+      $('contents').onclick = () => {
+        outline.showModal();
+        $('links').children[page].focus();
+      };
+      $('close').onclick = () => outline.close();
+      $('browse').onclick = () => $('files').showModal();
+      $('dismiss').onclick = () => $('files').close();
+      $('links').onclick = e => {
+        const link = e.target.closest('button');
+        if (link) {
+          outline.close();
+          go(Number(link.dataset.page), 0);
+        }
+      };
+      $('theme').onclick = () => document.body.classList.toggle('light');
+      addEventListener('keydown', e => {
+        if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+        if (
+          e.key === 'ArrowRight' ||
+          e.key === 'PageDown' ||
+          (e.key === ' ' && !e.target.closest('button'))
+        ) {
+          e.preventDefault();
+          next();
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          back();
+        }
+        if (e.key === 'Home') {
+          e.preventDefault();
+          go(0, 0);
+        }
+        if (e.key === 'End') {
+          e.preventDefault();
+          go(last, 0);
+        }
+        if (e.key === 't') $('theme').click();
+      });
+      go(0, 0);
+      type(0);
+    </script>
+  </body>
+</html>
