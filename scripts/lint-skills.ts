@@ -125,6 +125,7 @@ import type { VolatileKind } from './lib/volatile-facts';
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { HARNESS_FILES } from '../cli/lib/harness-selection.ts';
 import { ADOPT_UPSTREAM_SKILLS_DIR, isToolingSkill, readUpstreamOwned } from '../cli/lib/tooling-scope.ts';
 import { maskPreservedAppInstructions } from '../cli/lib/updater-adopt.ts';
 import { isVolatileExemptPath, scanVolatile, volatileRemedy } from './lib/volatile-facts';
@@ -585,6 +586,8 @@ const STALE_PATH_DEFERRED_ALLOWLIST = new Set<string>([
   '.agents/jira-workflows.json',
 ]);
 
+const HARNESS_FILE_PATHS = new Set<string>(Object.values(HARNESS_FILES).flat());
+
 function checkInlineStalePaths(
   skillSlug: string,
   skillDir: string,
@@ -598,6 +601,7 @@ function checkInlineStalePaths(
     if (path.startsWith('/')) { continue; }
     if (path.endsWith('/')) { continue; } // directory-shape illustration, not a file ref
     if (STALE_PATH_DEFERRED_ALLOWLIST.has(path)) { continue; }
+    if (HARNESS_FILE_PATHS.has(path)) { continue; } // a harness the project dropped takes its files with it (ADR-0013)
     // Skill-dir-first resolution: shorthand like `scripts/foo.ts` inside a skill
     // body resolves against the skill's own directory; fall back to repo root.
     if (existsSync(join(skillDir, path))) { continue; }

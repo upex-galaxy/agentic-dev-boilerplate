@@ -128,7 +128,7 @@ export const COMPATIBILITY_GROUP_LABEL: Record<CompatibilityErrorGroup, string> 
   alias: 'Claude skills alias (.claude/skills)',
   commands: 'Commands shadowing a skill (.claude/commands, .opencode/commands)',
   hooks: 'Hook adapters',
-  mcp: 'MCP parity (.mcp.json, opencode.jsonc, .codex/config.toml, .pi/mcp.json)',
+  mcp: 'MCP parity (.mcp.json, opencode.jsonc, .codex/config.toml, .pi/mcp.json, .agents/mcp_config.json)',
   lint: 'Lint config wiring (eslint.config.js <- eslint.config.base.js, .oxlintrc.json <- .oxlintrc.base.json)',
 };
 
