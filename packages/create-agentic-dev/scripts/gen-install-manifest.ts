@@ -264,7 +264,7 @@ function prerequisites(mcpsWithKeys: string[]): PrerequisiteSpec[] {
       required: true,
       purpose: 'One instruction body (AGENTS.md) and one skill store (.agents/skills/) serve every agent; bun setup configures only the agents you pick, and does not start when none is installed. Codex loads the project .codex/ config only in a trusted repository.',
       installHint: 'https://github.com/upex-galaxy/agentic-dev-boilerplate#readme',
-      binaryNames: ['claude', 'opencode', 'codex', 'pi'],
+      binaryNames: ['claude', 'opencode', 'codex', 'pi', 'agy'],
       preflight: ['harness'],
     },
     {
