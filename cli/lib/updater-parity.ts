@@ -287,6 +287,7 @@ const MCP_HOST_FILE: Record<string, string> = {
   opencode: 'opencode.jsonc',
   codex: '.codex/config.toml',
   pi: '.pi/mcp.json',
+  copilot: '.github/mcp.json',
 };
 
 /** Order of the surfaces in every table. */
@@ -1001,7 +1002,7 @@ export function harnessLevelMcpNote(filePath: string, project: string, upstream:
       `Upstream no longer commits ${listNames(ids)}: a remote MCP server whose only project-side content is an API key is the harness's business, and the skills resolve it by capability whatever the server prefix (ADR-0005; .agents/skills/agentic-dev-core/references/mcp-capabilities.md).`,
       'Two valid answers for this project:',
       `  - keep project: the server stays a project-only entry in ${filePath} and in the other host files, and its key stays in your .env, which no sync touches (the synced .env.example and the variable manifest no longer list ${listNames(vars)}, so document it wherever this project keeps its own keys).`,
-      `  - remove it here (and from the other host files) and connect it at user level: Claude Code \`claude mcp add --scope user\` or a claude.ai connector; OpenCode ~/.config/opencode/opencode.json; Codex \`codex mcp add\`; Pi \`pi mcp add\`. Then drop ${listNames(vars)} from .env.`,
+      `  - remove it here (and from the other host files) and connect it at user level: Claude Code \`claude mcp add --scope user\` or a claude.ai connector; OpenCode ~/.config/opencode/opencode.json; Codex \`codex mcp add\`; Pi \`pi mcp add\`; Copilot CLI \`copilot mcp add\`. Then drop ${listNames(vars)} from .env.`,
       'bun run setup:doctor reports which of these servers your user-level configs already declare.',
     ].join('\n'),
   };
@@ -1016,7 +1017,7 @@ export function harnessLevelMcpNote(filePath: string, project: string, upstream:
  * and never deletes a project's copy: the launcher is in the updater's
  * `excludePaths`, so not even `--force` removes it. One informational row each.
  */
-export const RETIRED_HARNESS_SCRIPTS = ['claude', 'codex', 'opencode', 'pi'] as const;
+export const RETIRED_HARNESS_SCRIPTS = ['claude', 'codex', 'opencode', 'pi', 'copilot'] as const;
 export const RETIRED_HARNESS_LAUNCHER = 'scripts/launch.ts';
 
 /** A script that starts its harness with the env files loaded: the launcher, varlock, dotenv, or a sourced `.env`. */
@@ -1184,7 +1185,7 @@ export function compatErrorSuggestion(message: string): ParitySuggestion {
 function compatErrorPath(message: string): string {
   const m = /(?:^|\s|:)((?:\.[\w-]+|[\w-]+)(?:\/[\w.-]+)+\.\w+)/.exec(message);
   if (m) { return m[1]; }
-  const host = /\b(claude|opencode|codex|pi)\b/i.exec(message);
+  const host = /\b(claude|opencode|codex|pi|copilot)\b/i.exec(message);
   if (host && /MCP/.test(message)) { return MCP_HOST_FILE[host[1].toLowerCase()]; }
   if (/skills alias|\.claude\/skills/.test(message)) { return '.claude/skills'; }
   const eslint = /^(eslint\.config(?:\.tooling)?\.m?js) /.exec(message);
@@ -1308,7 +1309,7 @@ function readIfExists(filePath: string): string | null {
 }
 
 function watchedSurface(filePath: string, source: 'upstream' | 'project' = 'upstream'): ParitySurface {
-  if (filePath === '.mcp.json' || filePath === 'opencode.jsonc' || filePath === '.codex/config.toml' || filePath === '.pi/mcp.json') { return 'mcp'; }
+  if (filePath === '.mcp.json' || filePath === 'opencode.jsonc' || filePath === '.codex/config.toml' || filePath === '.pi/mcp.json' || filePath === '.github/mcp.json') { return 'mcp'; }
   if (filePath === '.claude/settings.json') { return 'hooks'; }
   if (filePath.startsWith('.agents/skills/')) { return 'skills'; }
   // Synced component files kept as the project's own (.husky hooks, a declared path).
