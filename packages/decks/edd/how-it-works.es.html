@@ -2330,7 +2330,12 @@
 
 
       .rowline .chip { white-space: nowrap; flex: none; }
+      .drow.chk { grid-template-columns: 0.9fr 1.25fr 1.6fr 1.5fr; }
+      @media (max-width: 720px) { .drow.chk { grid-template-columns: 1.3fr 1.4fr 1.3fr; } .drow.chk > :nth-child(1) { display: none; } }
       @media (max-width: 720px) { .app-gh .entry.base { display: none; } }
+      #topic { width: 0; flex: 1 1 0; max-width: 100%; text-overflow: ellipsis; }
+      .refSelect > :is(button) { flex: none; }
+      #reader { overflow-x: hidden; }
         </style>
   </head>
   <body>
@@ -2958,7 +2963,7 @@ bash $W wake &lt;repo&gt;-pr-&lt;n&gt;   # como llamada de shell en segundo plan
     </template>
     <script>
       const $ = id => document.getElementById(id);
-      const L = {"lang": "es", "title": "/edd · Cómo funciona", "tagline": "El agente entrega un cambio con evidencia: planifica, empuja por la compuerta, deja que CI lo juzgue y fusiona cuando pasa.", "example": "Ejemplo", "details": "Detalle", "backMap": "Volver al mapa", "checkpoint": "Repaso", "skill": "EDD", "skillMap": "Mapa de la skill", "phase": "Fase", "mapTitle": "Del cambio listo a la <span>entrega verificada</span>", "overview": "El agente sigue esta ruta alrededor de una entrega. Planifica, empuja por la compuerta, deja que CI juzgue la evidencia y solo entonces fusiona.", "correctAnswers": "respuestas correctas", "retry": "↻　Repetir el repaso", "choose": "Elige una respuesta para continuar.", "correct": "Correcto. ", "incorrect": "Respuesta incorrecta. ", "restart": "Al inicio", "quiz": "Repaso", "next": "Siguiente", "agent": "Agente", "message": "Mensaje", "terminal": "Terminal", "dashApp": "Pull request", "nav": ["Code", "Pull requests", "Actions", "Settings"], "ids": ["ID del proyecto", "ID del equipo (orgId)", "Rama de producción", "Rama de integración", "Deploy de producción"], "intVal": "staging · null en solo-main", "depHead": ["Entorno", "Commit", "Rama", "Estado", "Edad"], "promHead": ["Sirviendo", "Commit", "Rama", "Estado", "Edad"], "envHead": ["Clave", "Production", "Preview", "Development"], "cli": "CLI", "filter": "Filtro", "none": "ninguno", "hidden": "valor oculto", "serving": "Sirviendo", "menu": ["Redeploy", "Promote to Production", "Copiar URL"], "logHead": ["Hora", "Estado", "Petición", "Mensaje"], "hero": {"from": "Persona", "to": "/git-flow-master"}, "files": {"intro": "El agente abre la guía que necesita en cada paso.", "items": [["deployment-verification.md", "Esperar READY por SHA del commit"], ["env-vars.md", "Scopes y sincronización de claves"], ["debugging.md", "Fallos de build y de ejecución"], ["rollback.md", "Promover un deploy anterior"], ["linking.md", "project.json y repo.json"], ["gotchas.md", "Comportamientos sorprendentes de la CLI"]]}, "prompts": ["/vercel-cli verifica el deploy de a1b2c3d", "Usa vercel-cli para verificar el deploy de a1b2c3d", "Usa vercel-cli para verificar el deploy de a1b2c3d", "/skill:vercel-cli verifica el deploy de a1b2c3d"], "ghApp": "Pull request", "ghBase": "Base ← rama", "ghMerge": "Estado del merge", "chkHead": ["Origen", "Estado", "Check", "Detalle"]};
+      const L = {"lang": "es", "title": "/edd · Cómo funciona", "tagline": "El agente entrega un cambio con evidencia: planifica, empuja por la compuerta, deja que CI lo juzgue y fusiona cuando pasa.", "example": "Ejemplo", "details": "Detalle", "backMap": "Volver al mapa", "checkpoint": "Repaso", "skill": "EDD", "skillMap": "Mapa de la skill", "phase": "Fase", "mapTitle": "Del cambio listo a la <span>entrega verificada</span>", "overview": "El agente sigue esta ruta alrededor de una entrega. Planifica, empuja por la compuerta, deja que CI juzgue la evidencia y solo entonces fusiona.", "correctAnswers": "respuestas correctas", "retry": "↻　Repetir el repaso", "choose": "Elige una respuesta para continuar.", "correct": "Correcto. ", "incorrect": "Respuesta incorrecta. ", "restart": "Al inicio", "quiz": "Repaso", "next": "Siguiente", "agent": "Agente", "message": "Mensaje", "terminal": "Terminal", "dashApp": "Pull request", "nav": ["Code", "Pull requests", "Actions", "Settings"], "hero": {"from": "Persona", "to": "/git-flow-master"}, "ghApp": "Pull request", "ghBase": "Base ← rama", "ghMerge": "Estado del merge", "chkHead": ["Origen", "Estado", "Check", "Detalle"]};
       const slides = [
  {
   "title": "La skill",
@@ -3903,9 +3908,9 @@ bash $W wake &lt;repo&gt;-pr-&lt;n&gt;   # como llamada de shell en segundo plan
             ];
             const list = checks.map(
               (r, i) =>
-                `<div class="drow log ${i === hl ? 'target' : ''}"><span>${r[0]}</span>${status(r[1])}<code>${r[2]}</code><span>${escapeText(r[3])}</span></div>`
+                `<div class="drow chk ${i === hl ? 'target' : ''}"><span>${r[0]}</span>${status(r[1])}<code>${r[2]}</code><span>${escapeText(r[3])}</span></div>`
             );
-            const body = `<div class="document compact"><div class="rowline"><h3>#42 feat: profile card <span>demo-app</span></h3>${status(pr)}</div><div class="entry base"><span>${L.ghBase}</span><strong>main ← feat/profile</strong></div><div class="entry ${hl === 4 ? 'target' : ''}"><span>${L.ghMerge}</span><strong>${escapeText(merge)}</strong></div>${table(L.chkHead, 'log', list)}</div>`;
+            const body = `<div class="document compact"><div class="rowline"><h3>#42 feat: profile card <span>demo-app</span></h3>${status(pr)}</div><div class="entry base"><span>${L.ghBase}</span><strong>main ← feat/profile</strong></div><div class="entry ${hl === 4 ? 'target' : ''}"><span>${L.ghMerge}</span><strong>${escapeText(merge)}</strong></div>${table(L.chkHead, 'chk', list)}</div>`;
             view = nav(1) + body;
             break;
           }

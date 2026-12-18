@@ -2330,7 +2330,12 @@
 
 
       .rowline .chip { white-space: nowrap; flex: none; }
+      .drow.chk { grid-template-columns: 0.9fr 1.25fr 1.6fr 1.5fr; }
+      @media (max-width: 720px) { .drow.chk { grid-template-columns: 1.3fr 1.4fr 1.3fr; } .drow.chk > :nth-child(1) { display: none; } }
       @media (max-width: 720px) { .app-gh .entry.base { display: none; } }
+      #topic { width: 0; flex: 1 1 0; max-width: 100%; text-overflow: ellipsis; }
+      .refSelect > :is(button) { flex: none; }
+      #reader { overflow-x: hidden; }
         </style>
   </head>
   <body>
@@ -2958,7 +2963,7 @@ bash $W wake &lt;repo&gt;-pr-&lt;n&gt;   # as a background shell call; it return
     </template>
     <script>
       const $ = id => document.getElementById(id);
-      const L = {"lang": "en", "title": "/edd · How it works", "tagline": "The agent delivers a change on evidence: it plans, pushes through the gate, lets CI judge it and merges when it passes.", "example": "Example", "details": "Details", "backMap": "Back to map", "checkpoint": "Checkpoint", "skill": "EDD", "skillMap": "Skill map", "phase": "Phase", "mapTitle": "From a ready change to a <span>verified delivery</span>", "overview": "The agent follows this path around a delivery. It plans, pushes through the gate, lets CI judge the evidence and only then merges.", "correctAnswers": "correct answers", "retry": "↻　Retry checkpoint", "choose": "Choose an answer to continue.", "correct": "Correct. ", "incorrect": "Incorrect. ", "restart": "Restart", "quiz": "Quiz", "next": "Next", "agent": "Agent", "message": "Message", "terminal": "Terminal", "dashApp": "Pull request", "nav": ["Code", "Pull requests", "Actions", "Settings"], "ids": ["Project ID", "Team ID (orgId)", "Production branch", "Integration branch", "Production deployment"], "intVal": "staging · null under solo-main", "depHead": ["Env", "Commit", "Branch", "Status", "Age"], "promHead": ["Serving", "Commit", "Branch", "Status", "Age"], "envHead": ["Key", "Production", "Preview", "Development"], "cli": "CLI", "filter": "Filter", "none": "none", "hidden": "value hidden", "serving": "Serving", "menu": ["Redeploy", "Promote to Production", "Copy URL"], "logHead": ["Time", "Status", "Request", "Message"], "hero": {"from": "Person", "to": "/git-flow-master"}, "files": {"intro": "The agent opens the relevant guide for each step.", "items": [["deployment-verification.md", "Wait for READY by commit SHA"], ["env-vars.md", "Scopes and key sync"], ["debugging.md", "Build and runtime failures"], ["rollback.md", "Promote an earlier deploy"], ["linking.md", "project.json and repo.json"], ["gotchas.md", "Surprising CLI behavior"]]}, "prompts": ["/vercel-cli verify the deploy of a1b2c3d", "Use vercel-cli to verify the deploy of a1b2c3d", "Use vercel-cli to verify the deploy of a1b2c3d", "/skill:vercel-cli verify the deploy of a1b2c3d"], "ghApp": "Pull request", "ghBase": "Base ← branch", "ghMerge": "Merge state", "chkHead": ["Source", "Status", "Check", "Detail"]};
+      const L = {"lang": "en", "title": "/edd · How it works", "tagline": "The agent delivers a change on evidence: it plans, pushes through the gate, lets CI judge it and merges when it passes.", "example": "Example", "details": "Details", "backMap": "Back to map", "checkpoint": "Checkpoint", "skill": "EDD", "skillMap": "Skill map", "phase": "Phase", "mapTitle": "From a ready change to a <span>verified delivery</span>", "overview": "The agent follows this path around a delivery. It plans, pushes through the gate, lets CI judge the evidence and only then merges.", "correctAnswers": "correct answers", "retry": "↻　Retry checkpoint", "choose": "Choose an answer to continue.", "correct": "Correct. ", "incorrect": "Incorrect. ", "restart": "Restart", "quiz": "Quiz", "next": "Next", "agent": "Agent", "message": "Message", "terminal": "Terminal", "dashApp": "Pull request", "nav": ["Code", "Pull requests", "Actions", "Settings"], "hero": {"from": "Person", "to": "/git-flow-master"}, "ghApp": "Pull request", "ghBase": "Base ← branch", "ghMerge": "Merge state", "chkHead": ["Source", "Status", "Check", "Detail"]};
       const slides = [
  {
   "title": "The skill",
@@ -3903,9 +3908,9 @@ bash $W wake &lt;repo&gt;-pr-&lt;n&gt;   # as a background shell call; it return
             ];
             const list = checks.map(
               (r, i) =>
-                `<div class="drow log ${i === hl ? 'target' : ''}"><span>${r[0]}</span>${status(r[1])}<code>${r[2]}</code><span>${escapeText(r[3])}</span></div>`
+                `<div class="drow chk ${i === hl ? 'target' : ''}"><span>${r[0]}</span>${status(r[1])}<code>${r[2]}</code><span>${escapeText(r[3])}</span></div>`
             );
-            const body = `<div class="document compact"><div class="rowline"><h3>#42 feat: profile card <span>demo-app</span></h3>${status(pr)}</div><div class="entry base"><span>${L.ghBase}</span><strong>main ← feat/profile</strong></div><div class="entry ${hl === 4 ? 'target' : ''}"><span>${L.ghMerge}</span><strong>${escapeText(merge)}</strong></div>${table(L.chkHead, 'log', list)}</div>`;
+            const body = `<div class="document compact"><div class="rowline"><h3>#42 feat: profile card <span>demo-app</span></h3>${status(pr)}</div><div class="entry base"><span>${L.ghBase}</span><strong>main ← feat/profile</strong></div><div class="entry ${hl === 4 ? 'target' : ''}"><span>${L.ghMerge}</span><strong>${escapeText(merge)}</strong></div>${table(L.chkHead, 'chk', list)}</div>`;
             view = nav(1) + body;
             break;
           }
