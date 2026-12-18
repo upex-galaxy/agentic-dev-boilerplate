@@ -1,0 +1,4 @@
+# cloud log github-projects
+- step0 install start 2026-12-18T00:23:43Z
+- step0 done 2026-12-18T00:24:01Z
+- step1 read done 2026-12-18T00:26:26Z (brief, standard, LESSONS 1-39, skill folder, vercel-cli deck used as the dev-repo base)
