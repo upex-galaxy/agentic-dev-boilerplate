@@ -12,6 +12,7 @@ The boilerplate runs on every harness in `HARNESSES` (`cli/lib/harness-selection
 | OpenCode            | `opencode.jsonc`     | the same loader, same filter                            | `opencode`                    |
 | Codex CLI + Desktop | `.codex/config.toml` | the same loader, same filter, `startup_timeout_sec = 30` | `codex`, or Codex Desktop     |
 | Pi                  | `.pi/mcp.json`       | the same loader, same filter                            | `pi` (then `/trust`)          |
+| Copilot CLI         | `.github/mcp.json`   | the same loader, same filter, `"type": "local"`, `"tools": ["*"]` | `copilot` (trust the folder)  |
 
 `bun run agents:compat:check` normalizes the files of the harnesses in use into one shape (transport, command, args, url, env vars, enabled) and compares them; a server behind the loader is read as its own command, with its `--filter` as its `.env` dependencies. The canonical set is whatever `.mcp.json` declares: a server missing from another host, present in one host only, or depending on a different set of `.env` variables, fails the check (it runs inside `repo:check` and the pre-push hook). The servers the boilerplate ships (`KNOWN_MCP_IDS` in `cli/lib/agent-compatibility-contracts.ts`) additionally get a strict per-host shape check when the project declares them; a project that declares a different set passes on the generic check alone. `.codex/config.toml` is read only in a repository Codex trusts; `bun run setup:doctor` warns about that.
 
@@ -23,6 +24,18 @@ Open it bare in the repo folder: `pi`. Pi's project trust gates `.agents/skills`
 - **Engram** is connected by hand once per machine, because `engram setup` does not name Pi: `pi mcp add engram --exposure deferred -- engram mcp --tools=agent`.
 - **Runtime state:** Pi packages write loops, tasks and subagents under `.pi/`. `.gitignore` ignores `.pi/*` and allowlists `mcp.json`, `settings.json`, `SYSTEM.md`, `APPEND_SYSTEM.md`, `extensions/`, `skills/`, `prompts/` and `themes/`.
 - **Secret block:** a seatbelt, not a boundary. Pi has no deny config and no approvals; the adapter `.pi/extensions/agentic-dev.js` refuses direct reads of `.env*` (except `.env.example` and `*.schema`), `.auth/**` and `.claude/settings.local.json`, the commands `printenv`, bare `env` and `varlock printenv|reveal`, and drops secret-file lines from `grep` output. `cat .env` and other shell variants pass, and an untrusted session has no block. Critical Rule #1 is what binds. Design record: `.context/ADR/ADR-0022-pi-as-a-declared-harness.md`.
+
+### Copilot CLI
+
+Open it bare in the repo folder: `copilot`. Copilot asks to trust the folder on first run, and project MCP loads only in a trusted folder (`trustedFolders` in `~/.copilot/config.json`; `bun run setup:doctor` reads it and warns). `.github/mcp.json` is Claude's `mcpServers` shape with `"type": "local"` and `"tools": ["*"]` on every server (the CLI reference marks `tools` required, so parity demands it on a shipped server). A root `.mcp.json` server of the same name may take precedence in Copilot; both launch the same loader, so either works.
+
+- **Sign in** with `/login`, or with a fine-grained token that has the "Copilot Requests" permission in `COPILOT_GITHUB_TOKEN`, set in your own shell and never in the repo. **Install** with `npm install -g @github/copilot` (Node 22+), `brew install --cask copilot-cli` or `winget install GitHub.Copilot`.
+- **User-level servers:** `copilot mcp add <name>` (or the `/mcp add` command inside a session) stores the server in `~/.copilot/mcp-config.json`; claude.ai connectors do not exist on Copilot CLI.
+- **Engram** is connected by hand once per machine, because `engram setup` does not name Copilot CLI: add `{"mcpServers":{"engram":{"type":"local","command":"engram","args":["mcp","--tools=agent"],"tools":["*"]}}}` to `~/.copilot/mcp-config.json`.
+- **Hooks:** `.github/hooks/agentic-dev.json` runs the shared emitters. Per-prompt routes ride `userPromptTransformed`, because `userPromptSubmitted` cannot inject anything. Copilot also runs the hooks of `.claude/settings.json`, so the emitters stay silent when Claude's registration runs inside a checkout that has the Copilot adapter.
+- **Secret block:** a seatbelt, not a boundary. Copilot has no deny config (only `--deny-tool`, `--excluded-tools` and `--deny-url` flags), so a `preToolUse` hook (`.agents/hooks/secret-block.mjs`, shared with Pi) refuses direct reads of secrets; shell variants can pass. Critical Rule #1 is what binds.
+- **Cloud agent (optional, not shipped):** a project that wants it adds `.github/workflows/copilot-setup-steps.yml` with one job named `copilot-setup-steps`, and configures cloud MCP servers in the repository's Settings > Copilot > MCP servers with `COPILOT_MCP_*` secrets (never a value in a file).
+- Facts checked against docs.github.com on 2026-12-18, not measured live; the tool names the `postToolUse` matcher assumes are unverified.
 
 ### Getting `.env` into the MCP servers
 
@@ -64,7 +77,7 @@ Vocabulary, suffixes and the stop procedure: `.agents/skills/agentic-dev-core/re
 
 Never `cp` a template over a committed config: it would replace the parity-checked server set. Copy single blocks instead.
 
-1. Copy the server's block from each template into `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`. Pi has no template of its own: it takes the Claude block as is (same `mcpServers` shape) and adds `"exposure": "deferred"` and a one-line `description`. A server added to one host only fails `bun run agents:compat:check`.
+1. Copy the server's block from each template into `.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json` and `.github/mcp.json`. Pi has no template of its own: it takes the Claude block as is (same `mcpServers` shape) and adds `"exposure": "deferred"` and a one-line `description`; Copilot CLI takes the same block with `"type": "local"` and `"tools": ["*"]`. A server added to one host only fails `bun run agents:compat:check`.
 2. Replace each `{{VAR}}` (see below). A stdio block that needs secrets already starts through the `.env` loader: its `--filter` lists the exact names the server reads, and those names go in `.env` as they are.
 3. Declare the variables in `.env.schema` (`@sensitive` on a secret), add them with an empty value to `.env.example`, and set them in `.env`.
 4. Run `bun run agents:compat:check`.
@@ -107,13 +120,13 @@ Full syntax per host: [`mcp-configuration-guide.md`](./mcp-configuration-guide.m
 ## Security
 
 - **Templates** (this folder) are safe for git: `{{VAR}}` placeholders only.
-- **Committed configs** (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`) hold variable names only; values live in `.env` (gitignored), and no plaintext copy is written anywhere else.
+- **Committed configs** (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.github/mcp.json`) hold variable names only; values live in `.env` (gitignored), and no plaintext copy is written anywhere else.
 - **DBHub:** a project that adds it commits `dbhub.toml` with `${VAR}` references only, filled by the `sql` block's loader filter; literal overrides go in `dbhub.local.toml`, which `.gitignore` already covers.
 
 ## Atlassian MCP (opt-in)
 
 The Atlassian MCP server is **not enabled by default**: the boilerplate uses `acli` for all Jira and Confluence work. If you need MCP-level access to Atlassian (tools `acli` does not expose), enable it on every host:
 
-1. Copy the `atlassian` block from each template into `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`. It is the same server everywhere, Atlassian's remote MCP through `mcp-remote`, and it launches bare: no `.env` loader, no variable.
+1. Copy the `atlassian` block from each template into `.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json` and `.github/mcp.json`. It is the same server everywhere, Atlassian's remote MCP through `mcp-remote`, and it launches bare: no `.env` loader, no variable.
 2. Run `bun run agents:compat:check`, then restart the session.
 3. On the first tool call, `mcp-remote` opens the Atlassian OAuth consent in the browser. It reads neither `ATLASSIAN_EMAIL` nor `ATLASSIAN_API_TOKEN`, so those stay `acli`'s alone.

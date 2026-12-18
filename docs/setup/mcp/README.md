@@ -282,6 +282,7 @@ Este boilerplate corre sobre varios harnesses desde una sola fuente de instrucci
 | OpenCode            | `opencode.jsonc` (commiteada)                            | loader de `.env` (`--filter`)                     | `opencode`                    |
 | Codex CLI + Desktop | `.codex/config.toml` (commiteada; requiere repo trusted) | loader de `.env` (`--filter`) + `startup_timeout_sec` | `codex` o Codex Desktop       |
 | Pi                  | `.pi/mcp.json` (commiteada; requiere carpeta trusted: `/trust`) | loader de `.env` (`--filter`) + `"exposure": "deferred"` | `pi`                          |
+| Copilot CLI         | `.github/mcp.json` (commiteada; requiere carpeta trusted) | loader de `.env` (`--filter`) + `"type": "local"` y `"tools": ["*"]` | `copilot`                     |
 
 Ningún lanzamiento usa un script envoltorio: el binario pelado, la app de escritorio y un worker supervisado no cargan `.env` en el proceso del agente (ADR-0016), y el loader lo lee igual para cada MCP. Después de un cambio de `.env`, reiniciá la sesión (OpenCode: también `opencode service restart`).
 
@@ -290,6 +291,7 @@ Ningún lanzamiento usa un script envoltorio: el binario pelado, la app de escri
 - [Claude Code](./claude-code.md)
 - [Codex CLI + Desktop](./codex.md)
 - Pi: la sección Pi de [`docs/mcp/mcp-configuration-guide.md`](../../mcp/mcp-configuration-guide.md) y [`docs/mcp/README.md`](../../mcp/README.md#pi) (`pi mcp add <nombre> --url <url>` para un server de usuario, en `~/.pi/agent/mcp.json`)
+- Copilot CLI: la sección Copilot CLI de [`docs/mcp/mcp-configuration-guide.md`](../../mcp/mcp-configuration-guide.md) y [`docs/mcp/README.md`](../../mcp/README.md#copilot-cli) (`copilot mcp add <nombre>` para un server de usuario, en `~/.copilot/mcp-config.json`)
 - OpenCode: los comentarios de `opencode.jsonc` y la sección OpenCode de [`docs/mcp/mcp-configuration-guide.md`](../../mcp/mcp-configuration-guide.md)
 - Templates opt-in y cómo sumar un servidor: [`docs/mcp/README.md`](../../mcp/README.md)
 
