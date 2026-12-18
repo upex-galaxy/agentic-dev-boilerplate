@@ -134,6 +134,17 @@
         font-size: 0.9rem;
         letter-spacing: 0.035em;
         font-weight: 500;
+        min-width: 0;
+        display: flex;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
       }
       #next {
         color: var(--ink);
@@ -356,7 +367,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 8.6vw);
+        font-size: min(6.4rem, calc(148vw / var(--len)));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -822,7 +833,7 @@
       .route {
         --size: clamp(5rem, 8vw, 7rem);
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(var(--n, 4), 1fr);
         width: 100%;
         margin: 1.3rem 0 3.8rem;
       }
@@ -896,13 +907,13 @@
           0 0.72rem var(--edge),
           0 1.5rem 2rem var(--shadow);
       }
-      .station:nth-child(2) .tile {
+      .station:nth-child(4n + 2) .tile {
         --accent: var(--violet);
       }
-      .station:nth-child(3) .tile {
+      .station:nth-child(4n + 3) .tile {
         --accent: var(--aqua);
       }
-      .station:nth-child(4) .tile {
+      .station:nth-child(4n + 4) .tile {
         --accent: var(--good);
       }
       .here .tile {
@@ -1531,6 +1542,16 @@
         .titlebar small {
           font-size: 0.72rem;
         }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
         .workspace {
           min-height: 23rem;
         }
@@ -1758,6 +1779,7 @@
       #topic {
         flex: 1;
         min-width: 0;
+        max-width: 100%;
         background: var(--tint);
         color: var(--text);
         border: 1px solid var(--edge);
@@ -1903,9 +1925,14 @@
         header:has(#details:not([hidden])) #sample {
           font-size: clamp(10px, 2.9vw, 12px);
           letter-spacing: 0;
+          margin-right: 0.9rem;
         }
         #reader {
           width: 100vw;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
         }
         #reading {
           padding: 1.1em;
@@ -2127,14 +2154,16 @@
         transform: rotate(45deg);
       }
       .wire span {
-        max-width: 80%;
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         color: var(--sky);
         background: var(--violet);
         box-shadow: 0 0.5rem 1.6rem var(--shadow);
         font: 600 1.1rem var(--mono);
         border-radius: 1.8rem;
         padding: 0.7em 1.05em;
-        overflow-wrap: anywhere;
       }
       @media (max-width: 720px) {
         .bridge {
@@ -2172,17 +2201,19 @@
           font-size: 0.88rem;
         }
       }
-      .titlebar strong,
-      .titlebar small,
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
+      }
       .chip {
         white-space: nowrap;
         flex: none;
-      }
-      .titlebar span {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
       .compare div {
         min-width: 0;
@@ -2192,6 +2223,19 @@
       }
       .compare div:first-child code {
         overflow-wrap: anywhere;
+      }
+      @media (max-width: 720px) {
+        .compare code {
+          padding: 0.3rem;
+          font-size: 0.86rem;
+        }
+        .compare span {
+          min-width: 0;
+          flex: 0 1 0.2rem;
+        }
+        .compare b {
+          font-size: 1rem;
+        }
       }
     </style>
   </head>
@@ -2374,7 +2418,7 @@
             </g>
           </svg>
         </div>
-        <h1>/testability-<span>guide</span></h1>
+        <h1 style="--len: 18">/testability-<span>guide</span></h1>
         <p>El agente crea la página /qa de la app y las credenciales para quienes la prueban.</p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Forma de invocar">
@@ -2571,8 +2615,14 @@
       </div>
       <p>El agente abre la guía que necesita en cada paso.</p>
       <ul>
-        <li>credentials-content-template.md<span>Cuerpo único del artefacto de credenciales</span></li>
-        <li>decision-questions.md<span>Preguntas Q1 a Q8, valores por defecto y camino sin nadie</span></li>
+        <li>
+          credentials-content-template.md<span>Cuerpo único del artefacto de credenciales</span>
+        </li>
+        <li>
+          decision-questions.md<span
+            >Preguntas Q1 a Q8, valores por defecto y camino sin nadie</span
+          >
+        </li>
         <li>idempotency-snapshot.md<span>Formato del snapshot y reglas de re-ejecución</span></li>
         <li>mcp-and-env-setup.md<span>MCP y variables de entorno de las secciones 3 a 6</span></li>
         <li>page-craft.md<span>Objetivo visual y archivo de referencia de la página</span></li>
@@ -2582,7 +2632,11 @@
         <li>security-rules.md<span>Rechazos duros y reglas de la página y el artefacto</span></li>
         <li>testability-assessment.md<span>Puntuación de UI, API y DB</span></li>
         <li>verification-checklist.md<span>Los ocho puntos de verificación</span></li>
-        <li>publishers/<span>Un adaptador por destino: Jira, Confluence, Notion, MCP, CLI y pegado a mano</span></li>
+        <li>
+          publishers/<span
+            >Un adaptador por destino: Jira, Confluence, Notion, MCP, CLI y pegado a mano</span
+          >
+        </li>
       </ul>
     </dialog>
     <dialog id="reader" aria-labelledby="refTitle" closedby="any">
@@ -2597,2133 +2651,2069 @@
       </div>
       <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
     </dialog>
-        <template id="doc1" data-phase="0" data-doc="1" data-label="Portada">
+    <template id="doc1" data-phase="0" data-doc="1" data-label="Portada">
+      <p class="ref-ref-kicker">la app, lista para testear</p>
+      <h4 class="ref-ref-h2 ref-ref-md">
+        Una página que explica <em>cómo</em> testear la app, y un lugar
+        <span class="ref-sig">cerrado</span>
+        donde viven las credenciales.
+      </h4>
+      <p>
+        <span class="ref-mono">/testability-guide</span> genera dentro de la app una página pública
+        <span class="ref-mono">/qa</span>, la <b>Software Testability Guide for QA</b>, y arma
+        aparte un artefacto de credenciales que se publica donde elijas. La página enseña a probar
+        la app en las capas de base de datos, API e interfaz; el artefacto guarda los valores
+        reales. Al volver a correrla, detecta qué cambió en el stack y parcha solo eso.
+      </p>
 
-        <p class="ref-ref-kicker">la app, lista para testear</p>
-        <h4 class="ref-ref-h2 ref-ref-md">
-          Una página que explica <em>cómo</em> testear la app, y un lugar <span class="ref-sig">cerrado</span>
-          donde viven las credenciales.
-        </h4>
-        <p>
-          <span class="ref-mono">/testability-guide</span> genera dentro de la app una página pública
-          <span class="ref-mono">/qa</span>, la <b>Software Testability Guide for QA</b>, y arma aparte un
-          artefacto de credenciales que se publica donde elijas. La página enseña a probar la app en
-          las capas de base de datos, API e interfaz; el artefacto guarda los valores reales. Al
-          volver a correrla, detecta qué cambió en el stack y parcha solo eso.
-        </p>
+      <div class="ref-hero-meta">
+        <span class="ref-chip"
+          ><span class="ref-dot"></span> para quien <b>codea</b> y quien <b>lidera</b></span
+        >
+        <span class="ref-chip"
+          ><span class="ref-dot"></span> corre <b>después</b> de que la app existe</span
+        >
+        <span class="ref-chip ref-agent"
+          ><span class="ref-dot"></span> la página <b>nunca</b> lleva un secreto</span
+        >
+      </div>
 
-        <div class="ref-hero-meta">
-          <span class="ref-chip"><span class="ref-dot"></span> para quien <b>codea</b> y quien <b>lidera</b></span>
-          <span class="ref-chip"><span class="ref-dot"></span> corre <b>después</b> de que la app existe</span>
-          <span class="ref-chip ref-agent"
-            ><span class="ref-dot"></span> la página <b>nunca</b> lleva un secreto</span
-          >
+      <div class="ref-pipe ref-five">
+        <div class="ref-card">
+          <div class="ref-chip">Fases 0-2</div>
+          <h4>Detecta</h4>
+          <p>Lee el repo sin tocarlo, puntúa la testeabilidad y compara contra el snapshot.</p>
+          <div class="ref-arw">→</div>
         </div>
-
-        <div class="ref-pipe ref-five">
-          <div class="ref-card">
-            <div class="ref-chip">Fases 0-2</div>
-            <h4>Detecta</h4>
-            <p>Lee el repo sin tocarlo, puntúa la testeabilidad y compara contra el snapshot.</p>
-            <div class="ref-arw">→</div>
-          </div>
-          <div class="ref-card">
-            <div class="ref-chip">Fase 3</div>
-            <h4>Tú decides</h4>
-            <p>Un solo mensaje con las preguntas que la detección no pudo responder.</p>
-            <div class="ref-arw">→</div>
-          </div>
-          <div class="ref-card">
-            <div class="ref-chip">Fases 4-6</div>
-            <h4>Genera y publica</h4>
-            <p>La página <span class="ref-mono">/qa</span> y el artefacto de credenciales, en paralelo.</p>
-            <div class="ref-arw">→</div>
-          </div>
-          <div class="ref-card">
-            <div class="ref-chip">Fases 7-8</div>
-            <h4>Audita y verifica</h4>
-            <p>Reglas de seguridad antes de publicar; tipos, build, lint y navegador después.</p>
-            <div class="ref-arw">→</div>
-          </div>
-          <div class="ref-card">
-            <div class="ref-chip">Fase 9</div>
-            <h4>Abre el PR</h4>
-            <p>Por <span class="ref-mono">/git-flow-master</span>. La skill nunca hace push por su cuenta.</p>
-          </div>
+        <div class="ref-card">
+          <div class="ref-chip">Fase 3</div>
+          <h4>Tú decides</h4>
+          <p>Un solo mensaje con las preguntas que la detección no pudo responder.</p>
+          <div class="ref-arw">→</div>
         </div>
-      
+        <div class="ref-card">
+          <div class="ref-chip">Fases 4-6</div>
+          <h4>Genera y publica</h4>
+          <p>
+            La página <span class="ref-mono">/qa</span> y el artefacto de credenciales, en paralelo.
+          </p>
+          <div class="ref-arw">→</div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-chip">Fases 7-8</div>
+          <h4>Audita y verifica</h4>
+          <p>Reglas de seguridad antes de publicar; tipos, build, lint y navegador después.</p>
+          <div class="ref-arw">→</div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-chip">Fase 9</div>
+          <h4>Abre el PR</h4>
+          <p>
+            Por <span class="ref-mono">/git-flow-master</span>. La skill nunca hace push por su
+            cuenta.
+          </p>
+        </div>
+      </div>
     </template>
     <template id="doc2" data-phase="0" data-doc="2" data-label="Cuándo usarla">
+      <p class="ref-ref-kicker">cuándo usarla</p>
+      <h4 class="ref-ref-h2 ref-ref-md">Cuando hay una app real que alguien tiene que probar</h4>
+      <p>
+        Describe una app que ya funciona. Contra un scaffold hueco hay poco que documentar, y la
+        skill te lo avisa antes de seguir.
+      </p>
 
-        <p class="ref-ref-kicker">cuándo usarla</p>
-<h4 class="ref-ref-h2 ref-ref-md">Cuando hay una app real que alguien tiene que probar</h4>
-<p>
-            Describe una app que ya funciona. Contra un scaffold hueco hay poco que documentar, y la
-            skill te lo avisa antes de seguir.
-          </p>
-
-        <div class="ref-planes">
-          <div class="ref-card">
-            <div class="ref-chip">Úsala cuando</div>
-            <h4>QA necesita una puerta de entrada</h4>
-            <ul>
-              <li>
-                Testers humanos o agentes de IA necesitan <b>una sola página</b> dentro del producto
-                que explique cómo probarlo.
-              </li>
-              <li>
-                Quieres crear o refrescar el <b>artefacto de credenciales</b> que respalda el botón de
-                la página.
-              </li>
-              <li>
-                El stack se movió (cambió el auth, se mudó la base, apareció un MCP nuevo) y la
-                <span class="ref-mono">/qa</span> quedó desactualizada.
-              </li>
-              <li>
-                Pides "guía de testeabilidad", "credenciales para testing" o "update /qa page".
-              </li>
-            </ul>
-          </div>
-          <div class="ref-card ref-sig">
-            <div class="ref-chip">No la uses para</div>
-            <h4>Lo que es de otra skill</h4>
-            <ul>
-              <li><b>Definir el producto</b> (PRD, journeys, arquitectura): <span class="ref-mono">/project-foundation</span>.</li>
-              <li>
-                <b>Montar backend, frontend, OpenAPI, auth o env</b>:
-                <span class="ref-mono">/project-bootstrap</span>. Esta skill puede correr cuando esa
-                termina.
-              </li>
-              <li><b>Implementar una historia</b>: <span class="ref-mono">/sprint-development</span>.</li>
-              <li><b>Unit tests</b>: <span class="ref-mono">/unit-testing</span>.</li>
-              <li><b>Casos de prueba formales o un sistema de gestión de tests</b>: fuera de alcance.</li>
-            </ul>
-          </div>
+      <div class="ref-planes">
+        <div class="ref-card">
+          <div class="ref-chip">Úsala cuando</div>
+          <h4>QA necesita una puerta de entrada</h4>
+          <ul>
+            <li>
+              Testers humanos o agentes de IA necesitan <b>una sola página</b> dentro del producto
+              que explique cómo probarlo.
+            </li>
+            <li>
+              Quieres crear o refrescar el <b>artefacto de credenciales</b> que respalda el botón de
+              la página.
+            </li>
+            <li>
+              El stack se movió (cambió el auth, se mudó la base, apareció un MCP nuevo) y la
+              <span class="ref-mono">/qa</span> quedó desactualizada.
+            </li>
+            <li>Pides "guía de testeabilidad", "credenciales para testing" o "update /qa page".</li>
+          </ul>
         </div>
-      
+        <div class="ref-card ref-sig">
+          <div class="ref-chip">No la uses para</div>
+          <h4>Lo que es de otra skill</h4>
+          <ul>
+            <li>
+              <b>Definir el producto</b> (PRD, journeys, arquitectura):
+              <span class="ref-mono">/project-foundation</span>.
+            </li>
+            <li>
+              <b>Montar backend, frontend, OpenAPI, auth o env</b>:
+              <span class="ref-mono">/project-bootstrap</span>. Esta skill puede correr cuando esa
+              termina.
+            </li>
+            <li>
+              <b>Implementar una historia</b>: <span class="ref-mono">/sprint-development</span>.
+            </li>
+            <li><b>Unit tests</b>: <span class="ref-mono">/unit-testing</span>.</li>
+            <li>
+              <b>Casos de prueba formales o un sistema de gestión de tests</b>: fuera de alcance.
+            </li>
+          </ul>
+        </div>
+      </div>
     </template>
     <template id="doc3" data-phase="0" data-doc="3" data-label="Dos artefactos">
+      <p class="ref-ref-kicker">dos artefactos</p>
+      <h4 class="ref-ref-h2 ref-ref-md">
+        Una página pública y un artefacto cerrado que se apuntan entre sí
+      </h4>
+      <p>
+        Nunca se duplican. El botón de la página abre el destino de las credenciales, y el pie del
+        artefacto vuelve a <span class="ref-mono">/qa</span>.
+      </p>
 
-        <p class="ref-ref-kicker">dos artefactos</p>
-<h4 class="ref-ref-h2 ref-ref-md">Una página pública y un artefacto cerrado que se apuntan entre sí</h4>
-<p>
-            Nunca se duplican. El botón de la página abre el destino de las credenciales, y el pie
-            del artefacto vuelve a <span class="ref-mono">/qa</span>.
-          </p>
+      <div class="ref-tablewrap">
+        <table class="ref-cmp">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Página <span class="ref-mono">/qa</span> (en la app)</th>
+              <th>Artefacto de credenciales</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Guarda</th>
+              <td>Placeholders y el procedimiento</td>
+              <td>Los valores reales y bloques <span class="ref-mono">.env</span> para copiar</td>
+            </tr>
+            <tr>
+              <th>Quién lo ve</th>
+              <td>Legible para cualquiera que llegue a la página</td>
+              <td>Solo el grupo de QA, con el permiso nativo del destino</td>
+            </tr>
+            <tr>
+              <th>Responde</th>
+              <td>"Cómo testeo?"</td>
+              <td>"Qué pego?"</td>
+            </tr>
+            <tr>
+              <th>Dónde vive</th>
+              <td>
+                En el repo, en la ruta que elijas (por defecto <span class="ref-mono">/qa</span>)
+              </td>
+              <td>
+                Epic de Jira por defecto, o Confluence, Notion, otra herramienta, o pegado a mano.
+                Nunca en el repo.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-        <div class="ref-tablewrap">
-          <table class="ref-cmp">
-            <thead>
-              <tr>
-                <th></th>
-                <th>Página <span class="ref-mono">/qa</span> (en la app)</th>
-                <th>Artefacto de credenciales</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th>Guarda</th>
-                <td>Placeholders y el procedimiento</td>
-                <td>Los valores reales y bloques <span class="ref-mono">.env</span> para copiar</td>
-              </tr>
-              <tr>
-                <th>Quién lo ve</th>
-                <td>Legible para cualquiera que llegue a la página</td>
-                <td>Solo el grupo de QA, con el permiso nativo del destino</td>
-              </tr>
-              <tr>
-                <th>Responde</th>
-                <td>"Cómo testeo?"</td>
-                <td>"Qué pego?"</td>
-              </tr>
-              <tr>
-                <th>Dónde vive</th>
-                <td>En el repo, en la ruta que elijas (por defecto <span class="ref-mono">/qa</span>)</td>
-                <td>
-                  Epic de Jira por defecto, o Confluence, Notion, otra herramienta, o pegado a mano.
-                  Nunca en el repo.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ref-notes ref-blue">
-          <b>"Pública" quiere decir documentación pública, no credenciales públicas.</b> Si el
-          producto es una herramienta interna o un producto de clientes donde una página operativa
-          filtraría información, la skill cierra <span class="ref-mono">/qa</span> en producción. Si es
-          una plataforma de práctica donde la página <i>es</i> la puerta de entrada de testers
-          externos, la deja abierta a propósito. Lo detecta en el discovery; si no está claro, te
-          pregunta.
-        </div>
-      
+      <div class="ref-notes ref-blue">
+        <b>"Pública" quiere decir documentación pública, no credenciales públicas.</b> Si el
+        producto es una herramienta interna o un producto de clientes donde una página operativa
+        filtraría información, la skill cierra <span class="ref-mono">/qa</span> en producción. Si
+        es una plataforma de práctica donde la página <i>es</i> la puerta de entrada de testers
+        externos, la deja abierta a propósito. Lo detecta en el discovery; si no está claro, te
+        pregunta.
+      </div>
     </template>
     <template id="doc4" data-phase="0" data-doc="4" data-label="El mapa de fases">
+      <p class="ref-ref-kicker">el mapa</p>
+      <h4 class="ref-ref-h2 ref-ref-md">De la fase 0 a la 9, casi todas en fila</h4>
+      <p>
+        Una vez que las decisiones quedan fijas, la página y el artefacto son independientes y
+        corren en dos subagentes en paralelo. La verificación y el PR van después de los dos.
+      </p>
 
-        <p class="ref-ref-kicker">el mapa</p>
-<h4 class="ref-ref-h2 ref-ref-md">De la fase 0 a la 9, casi todas en fila</h4>
-<p>
-            Una vez que las decisiones quedan fijas, la página y el artefacto son independientes y
-            corren en dos subagentes en paralelo. La verificación y el PR van después de los dos.
-          </p>
-
-        <div class="ref-lanes">
-          <div class="ref-card">
-            <div class="ref-lane-head">Antes de escribir · inline</div>
-            <a class="ref-card"
-              ><span class="ref-chip">0</span
-              ><span><b>Reanudar</b><span>Quedó una corrida a medias? Retomar, reiniciar o abortar.</span></span></a
-            >
-            <a class="ref-card"
-              ><span class="ref-chip">1</span
-              ><span><b>Discovery + testeabilidad</b><span>Solo lectura. Puntúa UI, API y DB.</span></span></a
-            >
-            <a class="ref-card"
-              ><span class="ref-chip">2</span
-              ><span><b>Chequeo de idempotencia</b><span>No-op, parche quirúrgico o scaffold nuevo.</span></span></a
-            >
-            <a class="ref-card"
-              ><span class="ref-chip ref-sig">3</span
-              ><span><b>Decisiones en un mensaje</b><span>Después se escribe y aprueba el <span class="ref-mono">plan.md</span>.</span></span></a
-            >
-          </div>
-          <div class="ref-card">
-            <div class="ref-lane-head">En paralelo · subagentes A y B</div>
-            <a class="ref-card"
-              ><span class="ref-chip ref-agent">4</span
-              ><span><b>A · Página /qa</b><span>Código, ruta y redirect de la ruta vieja.</span></span></a
-            >
-            <a class="ref-card"
-              ><span class="ref-chip ref-agent">5</span
-              ><span><b>B · Contenido de credenciales</b><span>Un solo cuerpo markdown, fuente de verdad.</span></span></a
-            >
-            <a class="ref-card"
-              ><span class="ref-chip ref-sig">7</span
-              ><span><b>Auditoría de seguridad</b><span>Se numera después, pero corre antes de que B publique.</span></span></a
-            >
-            <a class="ref-card"
-              ><span class="ref-chip ref-agent">6</span
-              ><span><b>B · Publicar</b><span>Por el adaptador del destino elegido.</span></span></a
-            >
-          </div>
-          <div class="ref-card">
-            <div class="ref-lane-head">Cierre · en secuencia</div>
-            <a class="ref-card"
-              ><span class="ref-chip">8</span
-              ><span><b>Verificación</b><span>Subagente C: tipos, build, lint, navegador, destino.</span></span></a
-            >
-            <a class="ref-card"
-              ><span class="ref-chip">9</span
-              ><span><b>Commit + PR</b><span>Delegado a <span class="ref-mono">/git-flow-master</span>.</span></span></a
-            >
-          </div>
+      <div class="ref-lanes">
+        <div class="ref-card">
+          <div class="ref-lane-head">Antes de escribir · inline</div>
+          <a class="ref-card"
+            ><span class="ref-chip">0</span
+            ><span
+              ><b>Reanudar</b
+              ><span>Quedó una corrida a medias? Retomar, reiniciar o abortar.</span></span
+            ></a
+          >
+          <a class="ref-card"
+            ><span class="ref-chip">1</span
+            ><span
+              ><b>Discovery + testeabilidad</b><span>Solo lectura. Puntúa UI, API y DB.</span></span
+            ></a
+          >
+          <a class="ref-card"
+            ><span class="ref-chip">2</span
+            ><span
+              ><b>Chequeo de idempotencia</b
+              ><span>No-op, parche quirúrgico o scaffold nuevo.</span></span
+            ></a
+          >
+          <a class="ref-card"
+            ><span class="ref-chip ref-sig">3</span
+            ><span
+              ><b>Decisiones en un mensaje</b
+              ><span
+                >Después se escribe y aprueba el <span class="ref-mono">plan.md</span>.</span
+              ></span
+            ></a
+          >
         </div>
-        <p class="ref-figcap">
-          cada fase deja una entrada en <span class="ref-mono">.session/testability-guide/progress.md</span>
-          · la fase 2 la deja como <span class="ref-mono">skipped</span> cuando no hay drift, para que el
-          no-op también quede auditado
-        </p>
-      
+        <div class="ref-card">
+          <div class="ref-lane-head">En paralelo · subagentes A y B</div>
+          <a class="ref-card"
+            ><span class="ref-chip ref-agent">4</span
+            ><span
+              ><b>A · Página /qa</b><span>Código, ruta y redirect de la ruta vieja.</span></span
+            ></a
+          >
+          <a class="ref-card"
+            ><span class="ref-chip ref-agent">5</span
+            ><span
+              ><b>B · Contenido de credenciales</b
+              ><span>Un solo cuerpo markdown, fuente de verdad.</span></span
+            ></a
+          >
+          <a class="ref-card"
+            ><span class="ref-chip ref-sig">7</span
+            ><span
+              ><b>Auditoría de seguridad</b
+              ><span>Se numera después, pero corre antes de que B publique.</span></span
+            ></a
+          >
+          <a class="ref-card"
+            ><span class="ref-chip ref-agent">6</span
+            ><span><b>B · Publicar</b><span>Por el adaptador del destino elegido.</span></span></a
+          >
+        </div>
+        <div class="ref-card">
+          <div class="ref-lane-head">Cierre · en secuencia</div>
+          <a class="ref-card"
+            ><span class="ref-chip">8</span
+            ><span
+              ><b>Verificación</b
+              ><span>Subagente C: tipos, build, lint, navegador, destino.</span></span
+            ></a
+          >
+          <a class="ref-card"
+            ><span class="ref-chip">9</span
+            ><span
+              ><b>Commit + PR</b
+              ><span>Delegado a <span class="ref-mono">/git-flow-master</span>.</span></span
+            ></a
+          >
+        </div>
+      </div>
+      <p class="ref-figcap">
+        cada fase deja una entrada en
+        <span class="ref-mono">.session/testability-guide/progress.md</span> · la fase 2 la deja
+        como <span class="ref-mono">skipped</span> cuando no hay drift, para que el no-op también
+        quede auditado
+      </p>
     </template>
     <template id="doc5" data-phase="0" data-doc="5" data-label="Reanudar y snapshot">
+      <p class="ref-ref-kicker">fase 0</p>
+      <h4 class="ref-ref-h2 ref-ref-md">Dos memorias distintas: la sesión y el snapshot</h4>
+      <p>
+        La skill guarda estado en dos lugares que resuelven problemas distintos. Confundirlos es el
+        error más fácil de cometer.
+      </p>
 
-        <p class="ref-ref-kicker">fase 0</p>
-<h4 class="ref-ref-h2 ref-ref-md">Dos memorias distintas: la sesión y el snapshot</h4>
-<p>
-            La skill guarda estado en dos lugares que resuelven problemas distintos. Confundirlos es
-            el error más fácil de cometer.
-          </p>
-
-        <div class="ref-planes">
-          <div class="ref-card">
-            <div class="ref-chip">Dentro de una corrida</div>
-            <h4><span class="ref-mono">.session/testability-guide/</span></h4>
-            <ul>
-              <li>
-                Guarda <span class="ref-mono">plan.md</span> y <span class="ref-mono">progress.md</span>.
-                Detecta una corrida <b>interrumpida</b>: por ejemplo, la IA se cortó entre la página y
-                la publicación.
-              </li>
-              <li>
-                La fase 0 lo lee primero. Si existe, te muestra el objetivo, la última fase completa y
-                la próxima, y espera: <b>reanudar</b>, <b>reiniciar</b> (lo archiva) o
-                <b>abortar</b>.
-              </li>
-              <li>Al terminar bien, la carpeta se mueve a <span class="ref-mono">.session/.archive/</span>.</li>
-            </ul>
-          </div>
-          <div class="ref-card ref-agent">
-            <div class="ref-chip">Entre corridas</div>
-            <h4>El comentario <span class="ref-mono">qa-guide-snapshot</span></h4>
-            <ul>
-              <li>
-                Vive arriba de todo en el archivo de la página generada y queda commiteado.
-              </li>
-              <li>
-                Detecta <b>drift del código</b>: el stack cambió entre dos corridas completas.
-              </li>
-              <li>
-                La fase 2 lo lee. Sobrevive al archivado de la sesión: es la señal para la
-                <i>próxima</i> invocación.
-              </li>
-            </ul>
-          </div>
+      <div class="ref-planes">
+        <div class="ref-card">
+          <div class="ref-chip">Dentro de una corrida</div>
+          <h4><span class="ref-mono">.session/testability-guide/</span></h4>
+          <ul>
+            <li>
+              Guarda <span class="ref-mono">plan.md</span> y
+              <span class="ref-mono">progress.md</span>. Detecta una corrida <b>interrumpida</b>:
+              por ejemplo, la IA se cortó entre la página y la publicación.
+            </li>
+            <li>
+              La fase 0 lo lee primero. Si existe, te muestra el objetivo, la última fase completa y
+              la próxima, y espera: <b>reanudar</b>, <b>reiniciar</b> (lo archiva) o <b>abortar</b>.
+            </li>
+            <li>
+              Al terminar bien, la carpeta se mueve a
+              <span class="ref-mono">.session/.archive/</span>.
+            </li>
+          </ul>
         </div>
-      
+        <div class="ref-card ref-agent">
+          <div class="ref-chip">Entre corridas</div>
+          <h4>El comentario <span class="ref-mono">qa-guide-snapshot</span></h4>
+          <ul>
+            <li>Vive arriba de todo en el archivo de la página generada y queda commiteado.</li>
+            <li>Detecta <b>drift del código</b>: el stack cambió entre dos corridas completas.</li>
+            <li>
+              La fase 2 lo lee. Sobrevive al archivado de la sesión: es la señal para la
+              <i>próxima</i> invocación.
+            </li>
+          </ul>
+        </div>
+      </div>
     </template>
     <template id="doc6" data-phase="0" data-doc="6" data-label="Discovery">
+      <p class="ref-ref-kicker">fase 1</p>
+      <h4 class="ref-ref-h2 ref-ref-md">Discovery: todo se detecta, nada se adivina</h4>
+      <p>
+        El mismo generador corre contra proyectos muy distintos: uno con Supabase Auth y Redoc, otro
+        con un login JWT propio y Swagger UI. Una ruta escrita a mano sale mal en la mayoría.
+      </p>
 
-        <p class="ref-ref-kicker">fase 1</p>
-<h4 class="ref-ref-h2 ref-ref-md">Discovery: todo se detecta, nada se adivina</h4>
-<p>
-            El mismo generador corre contra proyectos muy distintos: uno con Supabase Auth y Redoc,
-            otro con un login JWT propio y Swagger UI. Una ruta escrita a mano sale mal en la mayoría.
+      <div class="ref-trio">
+        <div>
+          <span class="ref-k">La IA detecta</span>
+          <p>
+            Framework y versión, kit de UI, iconos, tema claro/oscuro, idioma, <b>modelo de auth</b>
+            (todos los que expone), endpoint de login y forma del token, UI de docs y ruta del spec
+            OpenAPI.
           </p>
-
-        <div class="ref-trio">
-          <div>
-            <span class="ref-k">La IA detecta</span>
-            <p>
-              Framework y versión, kit de UI, iconos, tema claro/oscuro, idioma, <b>modelo de auth</b>
-              (todos los que expone), endpoint de login y forma del token, UI de docs y ruta del spec
-              OpenAPI.
-            </p>
-            <p>
-              Motor de base y rol de QA, archivos de config MCP por agente, cómo se activa el
-              <span class="ref-mono">.env</span>, repos mono o poly, rama por defecto y de dónde sale el
-              SHA del deploy.
-            </p>
-          </div>
-          <div class="ref-hum">
-            <span class="ref-k">Nunca hace</span>
-            <p>
-              Leer <span class="ref-mono">.env</span> ni archivos de credenciales. Del
-              <span class="ref-mono">.env.example</span> enumera <b>nombres</b> de variables, nunca
-              valores.
-            </p>
-            <p>Instalar nada, levantar el dev server ni correr la suite: eso es la fase 8.</p>
-          </div>
-          <div class="ref-out">
-            <span class="ref-k">Sale</span>
-            <p>
-              Un párrafo corto que alimenta el snapshot, el objeto <span class="ref-mono">qaConfig</span>
-              de la página y el diff de idempotencia.
-            </p>
-            <p>
-              Lo que no se detectó queda como hueco explícito
-              (<span class="ref-mono">&lt;detected: none&gt;</span>), y la página dice "pregúntale a tu
-              lead". Nunca un valor inventado.
-            </p>
-          </div>
-        </div>
-
-        <div class="ref-sec-head">
-          <h4>En la misma fase: qué tan testeable es el producto?</h4>
-          <p class="ref-sub">
-            Puntúa tres capas. La página se construye igual con cualquier puntaje; lo que cambia es
-            la bandera y la recomendación que te llevas.
+          <p>
+            Motor de base y rol de QA, archivos de config MCP por agente, cómo se activa el
+            <span class="ref-mono">.env</span>, repos mono o poly, rama por defecto y de dónde sale
+            el SHA del deploy.
           </p>
         </div>
-
-        <div class="ref-tablewrap">
-          <table class="ref-cmp">
-            <thead>
-              <tr>
-                <th>Capa</th>
-                <th>Testeable cuando…</th>
-                <th>Si falta</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th>UI</th>
-                <td>Los flujos críticos (login como mínimo) tienen selectores estables, <span class="ref-mono">data-testid</span> o rol.</td>
-                <td>Bandera y recomendación de una convención de selectores.</td>
-              </tr>
-              <tr>
-                <th>API</th>
-                <td>
-                  Hay un camino <b>programático</b> a un token para
-                  <span class="ref-mono">Authorization: Bearer</span>, con expiración, y un contrato
-                  descubrible.
-                </td>
-                <td>
-                  Bandera alta. Recomienda un login normal con contraseña <b>más</b> un endpoint que
-                  emita un token con expiración.
-                </td>
-              </tr>
-              <tr>
-                <th>DB</th>
-                <td>Existe un rol de QA de solo lectura para inspeccionar sin la app en el medio.</td>
-                <td>Bandera. Si solo hay un superusuario, la corrida se detiene (ver seguridad).</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="ref-hum">
+          <span class="ref-k">Nunca hace</span>
+          <p>
+            Leer <span class="ref-mono">.env</span> ni archivos de credenciales. Del
+            <span class="ref-mono">.env.example</span> enumera <b>nombres</b> de variables, nunca
+            valores.
+          </p>
+          <p>Instalar nada, levantar el dev server ni correr la suite: eso es la fase 8.</p>
         </div>
-
-        <div class="ref-notes ref-agent">
-          <b>Recomienda, no construye.</b> El endpoint de token, los <span class="ref-mono">data-testid</span>
-          o el rol de QA son trabajo de <span class="ref-mono">/project-bootstrap</span> o
-          <span class="ref-mono">/sprint-development</span>. Y un login sin contraseña no es deficiente
-          por sí solo: si además hay un emisor de tokens personales, la API cuenta como testeable.
+        <div class="ref-out">
+          <span class="ref-k">Sale</span>
+          <p>
+            Un párrafo corto que alimenta el snapshot, el objeto
+            <span class="ref-mono">qaConfig</span>
+            de la página y el diff de idempotencia.
+          </p>
+          <p>
+            Lo que no se detectó queda como hueco explícito (<span class="ref-mono"
+              >&lt;detected: none&gt;</span
+            >), y la página dice "pregúntale a tu lead". Nunca un valor inventado.
+          </p>
         </div>
-      
+      </div>
+
+      <div class="ref-sec-head">
+        <h4>En la misma fase: qué tan testeable es el producto?</h4>
+        <p class="ref-sub">
+          Puntúa tres capas. La página se construye igual con cualquier puntaje; lo que cambia es la
+          bandera y la recomendación que te llevas.
+        </p>
+      </div>
+
+      <div class="ref-tablewrap">
+        <table class="ref-cmp">
+          <thead>
+            <tr>
+              <th>Capa</th>
+              <th>Testeable cuando…</th>
+              <th>Si falta</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>UI</th>
+              <td>
+                Los flujos críticos (login como mínimo) tienen selectores estables,
+                <span class="ref-mono">data-testid</span> o rol.
+              </td>
+              <td>Bandera y recomendación de una convención de selectores.</td>
+            </tr>
+            <tr>
+              <th>API</th>
+              <td>
+                Hay un camino <b>programático</b> a un token para
+                <span class="ref-mono">Authorization: Bearer</span>, con expiración, y un contrato
+                descubrible.
+              </td>
+              <td>
+                Bandera alta. Recomienda un login normal con contraseña <b>más</b> un endpoint que
+                emita un token con expiración.
+              </td>
+            </tr>
+            <tr>
+              <th>DB</th>
+              <td>Existe un rol de QA de solo lectura para inspeccionar sin la app en el medio.</td>
+              <td>Bandera. Si solo hay un superusuario, la corrida se detiene (ver seguridad).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ref-notes ref-agent">
+        <b>Recomienda, no construye.</b> El endpoint de token, los
+        <span class="ref-mono">data-testid</span> o el rol de QA son trabajo de
+        <span class="ref-mono">/project-bootstrap</span> o
+        <span class="ref-mono">/sprint-development</span>. Y un login sin contraseña no es
+        deficiente por sí solo: si además hay un emisor de tokens personales, la API cuenta como
+        testeable.
+      </div>
     </template>
     <template id="doc7" data-phase="0" data-doc="7" data-label="Idempotencia">
+      <p class="ref-ref-kicker">fase 2</p>
+      <h4 class="ref-ref-h2 ref-ref-md">
+        Idempotencia: re-correrla nunca reescribe de cero lo que no cambió
+      </h4>
+      <p>
+        Si <span class="ref-mono">/qa</span> ya existe, la IA lee el snapshot, repite el discovery y
+        compara campo por campo. Te muestra el diff <b>antes</b> de tocar nada.
+      </p>
 
-        <p class="ref-ref-kicker">fase 2</p>
-<h4 class="ref-ref-h2 ref-ref-md">Idempotencia: re-correrla nunca reescribe de cero lo que no cambió</h4>
-<p>
-            Si <span class="ref-mono">/qa</span> ya existe, la IA lee el snapshot, repite el discovery y
-            compara campo por campo. Te muestra el diff <b>antes</b> de tocar nada.
-          </p>
-
-        <pre class="ref-code"><span class="ref-c">/* qa-guide-snapshot</span>
+      <pre class="ref-code"><span class="ref-c">/* qa-guide-snapshot</span>
 <span class="ref-c">   skill-version=…  stack=…  ui-kit=…  auth-method=…  docs-route=…  openapi-spec=…</span>
 <span class="ref-c">   db=…  repos-shape=…  mcp-config-files=…  page-features=…</span>
 <span class="ref-c">   language=…  publisher=…  credentials-source=…  default-branch=…</span>
 <span class="ref-c">   build-sha-source=…  testability=…  generated=…  content-hash=…</span>
 <span class="ref-c">*/</span></pre>
-        <p class="ref-figcap">
-          forma del comentario, con los valores omitidos · la lista canónica de campos vive en
-          <span class="ref-mono">references/idempotency-snapshot.md</span>
-        </p>
+      <p class="ref-figcap">
+        forma del comentario, con los valores omitidos · la lista canónica de campos vive en
+        <span class="ref-mono">references/idempotency-snapshot.md</span>
+      </p>
 
-        <div class="ref-tablewrap">
-          <table class="ref-cmp">
-            <thead>
-              <tr>
-                <th>Resultado del diff</th>
-                <th>Qué pasa</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th>No-op</th>
-                <td>Solo cambió la fecha o una versión menor. Reporta "está al día" y sale.</td>
-              </tr>
-              <tr>
-                <th>Parche quirúrgico</th>
-                <td>
-                  Cambió un campo que afecta código (stack, auth, base, idioma…). Se regeneran
-                  <b>solo</b> las secciones que ese campo maneja; el resto queda byte a byte igual.
-                </td>
-              </tr>
-              <tr>
-                <th>Solo re-publicar</th>
-                <td>Cambió el destino de las credenciales; la página no se toca.</td>
-              </tr>
-              <tr>
-                <th>Mejora de página</th>
-                <td>
-                  La página es de una versión más plana (sin resaltado, sin tarjetas de request).
-                  <b>Te la ofrece</b>; nunca la aplica sola.
-                </td>
-              </tr>
-              <tr>
-                <th>Re-scaffold completo</th>
-                <td>
-                  Salto mayor en <span class="ref-mono">skill-version</span> o tres o más campos de código
-                  movidos a la vez. Solo con tu OK, y guarda una copia de la página anterior.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="ref-tablewrap">
+        <table class="ref-cmp">
+          <thead>
+            <tr>
+              <th>Resultado del diff</th>
+              <th>Qué pasa</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>No-op</th>
+              <td>Solo cambió la fecha o una versión menor. Reporta "está al día" y sale.</td>
+            </tr>
+            <tr>
+              <th>Parche quirúrgico</th>
+              <td>
+                Cambió un campo que afecta código (stack, auth, base, idioma…). Se regeneran
+                <b>solo</b> las secciones que ese campo maneja; el resto queda byte a byte igual.
+              </td>
+            </tr>
+            <tr>
+              <th>Solo re-publicar</th>
+              <td>Cambió el destino de las credenciales; la página no se toca.</td>
+            </tr>
+            <tr>
+              <th>Mejora de página</th>
+              <td>
+                La página es de una versión más plana (sin resaltado, sin tarjetas de request).
+                <b>Te la ofrece</b>; nunca la aplica sola.
+              </td>
+            </tr>
+            <tr>
+              <th>Re-scaffold completo</th>
+              <td>
+                Salto mayor en <span class="ref-mono">skill-version</span> o tres o más campos de
+                código movidos a la vez. Solo con tu OK, y guarda una copia de la página anterior.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-        <div class="ref-planes">
-          <div class="ref-card">
-            <div class="ref-chip">Tus ediciones a mano</div>
-            <h4>Se respetan</h4>
-            <ul>
-              <li>
-                Lo que esté entre <span class="ref-mono">qa-guide:user-region:start</span> y
-                <span class="ref-mono">:end</span> sobrevive a cada parche.
-              </li>
-              <li>Si un parche cae encima de una región tuya, la IA te muestra el conflicto antes de escribir.</li>
-            </ul>
-          </div>
-          <div class="ref-card ref-sig">
-            <div class="ref-chip">Sin snapshot</div>
-            <h4>Pregunta antes de pisar</h4>
-            <ul>
-              <li>
-                Una <span class="ref-mono">/qa</span> sin comentario (o con uno ilegible) se trata como
-                hecha a mano: "la tomo y la regenero con snapshot?"
-              </li>
-              <li>
-                El <span class="ref-mono">content-hash</span> se escribe en dos pasadas: un placeholder al
-                generar la página y el hash real después de publicar.
-              </li>
-            </ul>
-          </div>
+      <div class="ref-planes">
+        <div class="ref-card">
+          <div class="ref-chip">Tus ediciones a mano</div>
+          <h4>Se respetan</h4>
+          <ul>
+            <li>
+              Lo que esté entre <span class="ref-mono">qa-guide:user-region:start</span> y
+              <span class="ref-mono">:end</span> sobrevive a cada parche.
+            </li>
+            <li>
+              Si un parche cae encima de una región tuya, la IA te muestra el conflicto antes de
+              escribir.
+            </li>
+          </ul>
         </div>
-      
+        <div class="ref-card ref-sig">
+          <div class="ref-chip">Sin snapshot</div>
+          <h4>Pregunta antes de pisar</h4>
+          <ul>
+            <li>
+              Una <span class="ref-mono">/qa</span> sin comentario (o con uno ilegible) se trata
+              como hecha a mano: "la tomo y la regenero con snapshot?"
+            </li>
+            <li>
+              El <span class="ref-mono">content-hash</span> se escribe en dos pasadas: un
+              placeholder al generar la página y el hash real después de publicar.
+            </li>
+          </ul>
+        </div>
+      </div>
     </template>
     <template id="doc8" data-phase="0" data-doc="8" data-label="Cómo invocarla">
+      <p class="ref-ref-kicker">qué le dices a la IA</p>
+      <h4 class="ref-ref-h2 ref-ref-md">Invocarla en cada terminal</h4>
+      <p>
+        Esta skill no tiene modos con nombre: la misma invocación crea la página la primera vez y la
+        actualiza las siguientes. Nombras la skill y dices qué quieres, en español o en inglés. Sin
+        nombrarla, el agente también la reconoce por su descripción.
+      </p>
 
-        <p class="ref-ref-kicker">qué le dices a la IA</p>
-<h4 class="ref-ref-h2 ref-ref-md">Invocarla en cada terminal</h4>
-<p>
-            Esta skill no tiene modos con nombre: la misma invocación crea la página la primera vez y
-            la actualiza las siguientes. Nombras la skill y dices qué quieres, en español o en inglés. Sin nombrarla, el agente también la reconoce por su descripción.
+      <div class="ref-hosts">
+        <div class="ref-card">
+          <h4>Claude Code</h4>
+          <span class="ref-mono">/testability-guide create the QA guide page</span>
+          <p>La barra carga la skill; el resto de la frase adelanta respuestas.</p>
+        </div>
+        <div class="ref-card">
+          <h4>OpenCode</h4>
+          <span class="ref-mono">/testability-guide guía de testeabilidad</span>
+          <p>Con barra, igual que en Claude Code.</p>
+        </div>
+        <div class="ref-card">
+          <h4>Codex</h4>
+          <span class="ref-mono">$testability-guide update /qa page</span>
+          <p>Codex usa <span class="ref-mono">$</span> en lugar de la barra, en CLI o en la app.</p>
+        </div>
+        <div class="ref-card">
+          <h4>Pi</h4>
+          <span class="ref-mono">/skill:testability-guide create the QA guide page</span>
+          <p>
+            Barra con el prefijo <span class="ref-mono">/skill:</span>. En una carpeta nueva,
+            <span class="ref-mono">/trust</span> una vez.
           </p>
-
-        <div class="ref-hosts">
-          <div class="ref-card">
-            <h4>Claude Code</h4>
-            <span class="ref-mono">/testability-guide create the QA guide page</span>
-            <p>La barra carga la skill; el resto de la frase adelanta respuestas.</p>
-          </div>
-          <div class="ref-card">
-            <h4>OpenCode</h4>
-            <span class="ref-mono">/testability-guide guía de testeabilidad</span>
-            <p>Con barra, igual que en Claude Code.</p>
-          </div>
-          <div class="ref-card">
-            <h4>Codex</h4>
-            <span class="ref-mono">$testability-guide update /qa page</span>
-            <p>Codex usa <span class="ref-mono">$</span> en lugar de la barra, en CLI o en la app.</p>
-          </div>
-          <div class="ref-card">
-            <h4>Pi</h4>
-            <span class="ref-mono">/skill:testability-guide create the QA guide page</span>
-            <p>Barra con el prefijo <span class="ref-mono">/skill:</span>. En una carpeta nueva, <span class="ref-mono">/trust</span> una vez.</p>
-          </div>
         </div>
+      </div>
 
-        <div class="ref-notes ref-blue">
-          <b>Lo que digas en el pedido ya cuenta como respuesta.</b> "Publica las credenciales como
-          Epic de Jira, página en <span class="ref-mono">/qa</span>, texto en español" fija Q1, Q3 y Q5:
-          la IA te confirma lo fijado y solo pregunta lo que falta.
-        </div>
-      
+      <div class="ref-notes ref-blue">
+        <b>Lo que digas en el pedido ya cuenta como respuesta.</b> "Publica las credenciales como
+        Epic de Jira, página en <span class="ref-mono">/qa</span>, texto en español" fija Q1, Q3 y
+        Q5: la IA te confirma lo fijado y solo pregunta lo que falta.
+      </div>
     </template>
     <template id="doc9" data-phase="1" data-doc="9" data-label="Decisiones">
+      <p class="ref-ref-kicker">fase 3</p>
+      <h4 class="ref-ref-h2 ref-ref-md">Tus decisiones, en un solo mensaje</h4>
+      <p>
+        Las preguntas llegan juntas, cada una con su default y su costo. Puedes contestar "todo por
+        defecto". Lo que ya dijiste en tu pedido inicial queda fijado y no se vuelve a preguntar.
+      </p>
 
-        <p class="ref-ref-kicker">fase 3</p>
-<h4 class="ref-ref-h2 ref-ref-md">Tus decisiones, en un solo mensaje</h4>
-<p>
-            Las preguntas llegan juntas, cada una con su default y su costo. Puedes contestar "todo
-            por defecto". Lo que ya dijiste en tu pedido inicial queda fijado y no se vuelve a
-            preguntar.
-          </p>
+      <div class="ref-tablewrap">
+        <table class="ref-cmp">
+          <thead>
+            <tr>
+              <th>Pregunta</th>
+              <th>Default</th>
+              <th>Lo que hay que saber</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Q1 · destino de credenciales</th>
+              <td>Epic de Jira</td>
+              <td>El cuerpo es portable: cambiar de destino después es barato.</td>
+            </tr>
+            <tr>
+              <th>Q2 · rol de base para testers</th>
+              <td>Rol <span class="ref-mono">qa_*</span> de solo lectura</td>
+              <td>Las escrituras pasan por la API. Un superusuario se rechaza siempre.</td>
+            </tr>
+            <tr>
+              <th>Q3 · ruta de la página</th>
+              <td><span class="ref-mono">/qa</span></td>
+              <td>Salvo que choque con la arquitectura de rutas del host.</td>
+            </tr>
+            <tr>
+              <th>Q4 · redirect de una ruta vieja</th>
+              <td>Sí, si hay una página hermana</td>
+              <td>
+                Redirect del lado del servidor; la ruta vieja sigue viva un ciclo de release. Sin
+                hermana, se saltea.
+              </td>
+            </tr>
+            <tr>
+              <th>Q5 · idioma del texto visible</th>
+              <td>El del host</td>
+              <td>
+                Sigue la señal de idioma de la app. Sin señal, te pregunta; si nadie puede
+                contestar, escribe en inglés y lo reporta. Identificadores y
+                <span class="ref-mono">data-testid</span> quedan en inglés.
+              </td>
+            </tr>
+            <tr>
+              <th>Q6 · resaltado de código</th>
+              <td rowspan="3">Pre-respondidas por la detección</td>
+              <td>Reusa el del host; si no hay, Shiki del lado del servidor.</td>
+            </tr>
+            <tr>
+              <th>Q7 · driver de UI para agentes</th>
+              <td>
+                <span class="ref-mono">playwright-cli</span> si su skill está; el MCP de Playwright
+                como alternativa.
+              </td>
+            </tr>
+            <tr>
+              <th>Q8 · visor de requests</th>
+              <td>Tarjetas estilo Postman; bloques curl si el kit no puede.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-        <div class="ref-tablewrap">
-          <table class="ref-cmp">
-            <thead>
-              <tr>
-                <th>Pregunta</th>
-                <th>Default</th>
-                <th>Lo que hay que saber</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th>Q1 · destino de credenciales</th>
-                <td>Epic de Jira</td>
-                <td>El cuerpo es portable: cambiar de destino después es barato.</td>
-              </tr>
-              <tr>
-                <th>Q2 · rol de base para testers</th>
-                <td>Rol <span class="ref-mono">qa_*</span> de solo lectura</td>
-                <td>Las escrituras pasan por la API. Un superusuario se rechaza siempre.</td>
-              </tr>
-              <tr>
-                <th>Q3 · ruta de la página</th>
-                <td><span class="ref-mono">/qa</span></td>
-                <td>Salvo que choque con la arquitectura de rutas del host.</td>
-              </tr>
-              <tr>
-                <th>Q4 · redirect de una ruta vieja</th>
-                <td>Sí, si hay una página hermana</td>
-                <td>
-                  Redirect del lado del servidor; la ruta vieja sigue viva un ciclo de release. Sin
-                  hermana, se saltea.
-                </td>
-              </tr>
-              <tr>
-                <th>Q5 · idioma del texto visible</th>
-                <td>El del host</td>
-                <td>
-                  Sigue la señal de idioma de la app. Sin señal, te pregunta; si nadie puede contestar,
-                  escribe en inglés y lo reporta. Identificadores y
-                  <span class="ref-mono">data-testid</span> quedan en inglés.
-                </td>
-              </tr>
-              <tr>
-                <th>Q6 · resaltado de código</th>
-                <td rowspan="3">Pre-respondidas por la detección</td>
-                <td>Reusa el del host; si no hay, Shiki del lado del servidor.</td>
-              </tr>
-              <tr>
-                <th>Q7 · driver de UI para agentes</th>
-                <td><span class="ref-mono">playwright-cli</span> si su skill está; el MCP de Playwright como alternativa.</td>
-              </tr>
-              <tr>
-                <th>Q8 · visor de requests</th>
-                <td>Tarjetas estilo Postman; bloques curl si el kit no puede.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ref-card">
-          <b>Gate</b> con las respuestas se escribe <span class="ref-mono">.session/testability-guide/plan.md</span>;
-          cuando lo aceptas pasa de <span class="ref-mono">draft</span> a
-          <span class="ref-mono">approved</span> y recién ahí empieza la fase 4. En un parche
-          quirúrgico, solo vuelven las preguntas cuyo valor cambió.
-        </div>
-      
+      <div class="ref-card">
+        <b>Gate</b> con las respuestas se escribe
+        <span class="ref-mono">.session/testability-guide/plan.md</span>; cuando lo aceptas pasa de
+        <span class="ref-mono">draft</span> a <span class="ref-mono">approved</span> y recién ahí
+        empieza la fase 4. En un parche quirúrgico, solo vuelven las preguntas cuyo valor cambió.
+      </div>
     </template>
     <template id="doc10" data-phase="1" data-doc="10" data-label="La página /qa">
+      <p class="ref-ref-kicker">fase 4</p>
+      <h4 class="ref-ref-h2 ref-ref-md">
+        La página: secciones §1 a §7, un objeto de configuración
+      </h4>
+      <p>
+        Layout propio con índice fijo y hero, no una lista de acordeones. Todo valor que la página
+        muestra sale de <span class="ref-mono">qaConfig</span>, el puente entre la detección y el
+        render.
+      </p>
 
-        <p class="ref-ref-kicker">fase 4</p>
-<h4 class="ref-ref-h2 ref-ref-md">La página: secciones §1 a §7, un objeto de configuración</h4>
-<p>
-            Layout propio con índice fijo y hero, no una lista de acordeones. Todo valor que la
-            página muestra sale de <span class="ref-mono">qaConfig</span>, el puente entre la detección y
-            el render.
+      <div class="ref-steps">
+        <div class="ref-card">
+          <h4>§1 · Credenciales, arriba de todo</h4>
+          <p>
+            Lo primero que ve un tester: un botón que abre el destino de las credenciales en otra
+            pestaña. Sin destino detectado, un hueco y ningún botón.
           </p>
-
-        <div class="ref-steps">
-          <div class="ref-card">
-            <h4>§1 · Credenciales, arriba de todo</h4>
-            <p>
-              Lo primero que ve un tester: un botón que abre el destino de las credenciales en otra
-              pestaña. Sin destino detectado, un hueco y ningún botón.
-            </p>
-          </div>
-          <div class="ref-card">
-            <h4>§2 · Arquitectura y repos</h4>
-            <p>
-              Frontend → API → base con el stack detectado, la capa MCP debajo, y los repos
-              oficiales (uno si es monorepo, dos si es polyrepo).
-            </p>
-          </div>
-          <div class="ref-card">
-            <h4>§3 · La trifuerza y el <span class="ref-mono">.env</span></h4>
-            <p>
-              UI + API + DB, y cómo se cargan las variables: el agente abre sin ellas, cada MCP lee
-              su <span class="ref-mono">.env</span> al arrancar y un comando que necesita un valor corre con
-              <span class="ref-mono">bunx varlock run</span>. Si una no carga, el MCP devuelve 401/403 y
-              hay que salir, corregir y volver a entrar.
-            </p>
-          </div>
-          <div class="ref-card">
-            <h4>§4 · Base de datos, dos caminos</h4>
-            <p>
-              El MCP de base o una URI para la extensión SQL del editor, con el mismo rol de solo
-              lectura. El MCP sale del bloque <span class="ref-mono">stack:</span> de
-              <span class="ref-mono">.agents/project.yaml</span>: DBHub por defecto, y una app Supabase suma
-              además la pestaña del MCP de Supabase, también de solo lectura. Roles, columnas revocadas o la prueba de RLS, solo si el proyecto los
-              tiene.
-            </p>
-          </div>
-          <div class="ref-card">
-            <h4>§5 · API, dos caminos</h4>
-            <p>
-              Las requests de auth reales del proyecto, el MCP de OpenAPI o el de Postman, y el link a
-              la UI de docs detectada. El MCP de OpenAPI solo lista endpoints y lee sus esquemas: las
-              requests con auth corren con curl y el token personal de cada tester. Sin camino a un
-              token, lo dice: nunca inventa un endpoint.
-            </p>
-          </div>
-          <div class="ref-card">
-            <h4>§6 · UI con Playwright</h4>
-            <p>
-              Un fixture que puentea UI y API según la forma del auth detectada, y el recetario de
-              <span class="ref-mono">playwright-cli</span> para exploración con agentes.
-            </p>
-          </div>
-          <div class="ref-card">
-            <h4>§7 · Referencia rápida</h4>
-            <p>Usuarios demo, tabla de endpoints sacada del spec y los errores más comunes.</p>
-          </div>
         </div>
-
-        <div class="ref-planes">
-          <div class="ref-card">
-            <div class="ref-chip">Se adapta al host</div>
-            <h4>Usa lo que la app ya tiene</h4>
-            <ul>
-              <li>Kit de UI, iconos y mecanismo de tema claro/oscuro del host. Ningún sistema paralelo.</li>
-              <li>
-                Ruta idiomática del framework (App Router, Pages, Remix, Astro, SvelteKit, Nuxt, Vite
-                con React Router). Otro framework: se detiene y te pregunta.
-              </li>
-              <li>Un <span class="ref-mono">data-testid</span> en cada elemento interactivo, uno por nodo.</li>
-            </ul>
-          </div>
-          <div class="ref-card ref-sig">
-            <div class="ref-chip">Dependencias</div>
-            <h4>Una sola excepción</h4>
-            <ul>
-              <li>No agrega dependencias. Falta un componente: lo crea local, en el estilo del host.</li>
-              <li>
-                La excepción es un resaltador de sintaxis que corre en el servidor (Shiki o el que el
-                host ya use): cero JavaScript en el cliente. Y se saltea si el host prohíbe
-                dependencias nuevas.
-              </li>
-            </ul>
-          </div>
+        <div class="ref-card">
+          <h4>§2 · Arquitectura y repos</h4>
+          <p>
+            Frontend → API → base con el stack detectado, la capa MCP debajo, y los repos oficiales
+            (uno si es monorepo, dos si es polyrepo).
+          </p>
         </div>
-      
+        <div class="ref-card">
+          <h4>§3 · La trifuerza y el <span class="ref-mono">.env</span></h4>
+          <p>
+            UI + API + DB, y cómo se cargan las variables: el agente abre sin ellas, cada MCP lee su
+            <span class="ref-mono">.env</span> al arrancar y un comando que necesita un valor corre
+            con <span class="ref-mono">bunx varlock run</span>. Si una no carga, el MCP devuelve
+            401/403 y hay que salir, corregir y volver a entrar.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>§4 · Base de datos, dos caminos</h4>
+          <p>
+            El MCP de base o una URI para la extensión SQL del editor, con el mismo rol de solo
+            lectura. El MCP sale del bloque <span class="ref-mono">stack:</span> de
+            <span class="ref-mono">.agents/project.yaml</span>: DBHub por defecto, y una app
+            Supabase suma además la pestaña del MCP de Supabase, también de solo lectura. Roles,
+            columnas revocadas o la prueba de RLS, solo si el proyecto los tiene.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>§5 · API, dos caminos</h4>
+          <p>
+            Las requests de auth reales del proyecto, el MCP de OpenAPI o el de Postman, y el link a
+            la UI de docs detectada. El MCP de OpenAPI solo lista endpoints y lee sus esquemas: las
+            requests con auth corren con curl y el token personal de cada tester. Sin camino a un
+            token, lo dice: nunca inventa un endpoint.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>§6 · UI con Playwright</h4>
+          <p>
+            Un fixture que puentea UI y API según la forma del auth detectada, y el recetario de
+            <span class="ref-mono">playwright-cli</span> para exploración con agentes.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>§7 · Referencia rápida</h4>
+          <p>Usuarios demo, tabla de endpoints sacada del spec y los errores más comunes.</p>
+        </div>
+      </div>
+
+      <div class="ref-planes">
+        <div class="ref-card">
+          <div class="ref-chip">Se adapta al host</div>
+          <h4>Usa lo que la app ya tiene</h4>
+          <ul>
+            <li>
+              Kit de UI, iconos y mecanismo de tema claro/oscuro del host. Ningún sistema paralelo.
+            </li>
+            <li>
+              Ruta idiomática del framework (App Router, Pages, Remix, Astro, SvelteKit, Nuxt, Vite
+              con React Router). Otro framework: se detiene y te pregunta.
+            </li>
+            <li>
+              Un <span class="ref-mono">data-testid</span> en cada elemento interactivo, uno por
+              nodo.
+            </li>
+          </ul>
+        </div>
+        <div class="ref-card ref-sig">
+          <div class="ref-chip">Dependencias</div>
+          <h4>Una sola excepción</h4>
+          <ul>
+            <li>
+              No agrega dependencias. Falta un componente: lo crea local, en el estilo del host.
+            </li>
+            <li>
+              La excepción es un resaltador de sintaxis que corre en el servidor (Shiki o el que el
+              host ya use): cero JavaScript en el cliente. Y se saltea si el host prohíbe
+              dependencias nuevas.
+            </li>
+          </ul>
+        </div>
+      </div>
     </template>
     <template id="doc11" data-phase="1" data-doc="11" data-label="Sello de build">
+      <p class="ref-ref-kicker">el sello de build</p>
+      <h4 class="ref-ref-h2 ref-ref-md">Qué deploy estoy mirando? La página lo dice</h4>
+      <p>
+        Bajo el subtítulo, la página muestra el SHA corto del commit desplegado, con link al commit
+        cuando hay un repo detectado. Un hallazgo queda atado a un commit, y "ya está mi fix?" se
+        contesta en la misma página.
+      </p>
 
-        <p class="ref-ref-kicker">el sello de build</p>
-<h4 class="ref-ref-h2 ref-ref-md">Qué deploy estoy mirando? La página lo dice</h4>
-<p>
-            Bajo el subtítulo, la página muestra el SHA corto del commit desplegado, con link al
-            commit cuando hay un repo detectado. Un hallazgo queda atado a un commit, y "ya está mi
-            fix?" se contesta en la misma página.
+      <div class="ref-trio">
+        <div>
+          <span class="ref-k">Cómo lo lee</span>
+          <p>
+            En <b>runtime</b>, en el servidor, desde la variable de plataforma cuyo
+            <b>nombre</b> anotó la detección en <span class="ref-mono">qaConfig.build</span>. En
+            Vercel es <span class="ref-mono">VERCEL_GIT_COMMIT_SHA</span>.
           </p>
-
-        <div class="ref-trio">
-          <div>
-            <span class="ref-k">Cómo lo lee</span>
-            <p>
-              En <b>runtime</b>, en el servidor, desde la variable de plataforma cuyo
-              <b>nombre</b> anotó la detección en <span class="ref-mono">qaConfig.build</span>. En Vercel
-              es <span class="ref-mono">VERCEL_GIT_COMMIT_SHA</span>.
-            </p>
-          </div>
-          <div class="ref-hum">
-            <span class="ref-k">Lo que nunca hace</span>
-            <p>
-              Escribir el SHA en el código de <span class="ref-mono">/qa</span>: quedaría viejo en el
-              próximo deploy.
-            </p>
-            <p>Mostrar otras variables de plataforma al lado (mensaje del commit, autor, secretos).</p>
-          </div>
-          <div class="ref-out">
-            <span class="ref-k">Sin SHA</span>
-            <p>
-              En local, o en un deploy sin metadata de git, el mismo nodo muestra una línea visible:
-              <span class="ref-mono">build local, sin SHA de despliegue</span>.
-            </p>
-            <p>
-              El nodo <span class="ref-mono">qa-build-sha</span> siempre está, con el SHA completo en
-              <span class="ref-mono">data-sha</span> (vacío en el fallback), para que la automatización lo
-              lea.
-            </p>
-          </div>
         </div>
-
-        <div class="ref-notes ref-blue">
-          <b>Un redeploy nunca es drift.</b> El snapshot guarda solo el nombre de la variable
-          (<span class="ref-mono">build-sha-source</span>), y el <span class="ref-mono">content-hash</span>
-          cubre el cuerpo de credenciales, que no lleva el SHA. Cuando el cambio llega a un entorno
-          desplegado, la verificación compara <span class="ref-mono">data-sha</span> con el commit que ese
-          entorno debería correr y confirma que existe un deploy para él. Un
-          <span class="ref-mono">data-sha</span> vacío ahí significa que falta la fuente: se arregla la
-          fuente, nunca se escribe el valor a mano.
+        <div class="ref-hum">
+          <span class="ref-k">Lo que nunca hace</span>
+          <p>
+            Escribir el SHA en el código de <span class="ref-mono">/qa</span>: quedaría viejo en el
+            próximo deploy.
+          </p>
+          <p>
+            Mostrar otras variables de plataforma al lado (mensaje del commit, autor, secretos).
+          </p>
         </div>
-      
+        <div class="ref-out">
+          <span class="ref-k">Sin SHA</span>
+          <p>
+            En local, o en un deploy sin metadata de git, el mismo nodo muestra una línea visible:
+            <span class="ref-mono">build local, sin SHA de despliegue</span>.
+          </p>
+          <p>
+            El nodo <span class="ref-mono">qa-build-sha</span> siempre está, con el SHA completo en
+            <span class="ref-mono">data-sha</span> (vacío en el fallback), para que la
+            automatización lo lea.
+          </p>
+        </div>
+      </div>
+
+      <div class="ref-notes ref-blue">
+        <b>Un redeploy nunca es drift.</b> El snapshot guarda solo el nombre de la variable (<span
+          class="ref-mono"
+          >build-sha-source</span
+        >), y el <span class="ref-mono">content-hash</span> cubre el cuerpo de credenciales, que no
+        lleva el SHA. Cuando el cambio llega a un entorno desplegado, la verificación compara
+        <span class="ref-mono">data-sha</span> con el commit que ese entorno debería correr y
+        confirma que existe un deploy para él. Un <span class="ref-mono">data-sha</span> vacío ahí
+        significa que falta la fuente: se arregla la fuente, nunca se escribe el valor a mano.
+      </div>
     </template>
     <template id="doc12" data-phase="2" data-doc="12" data-label="Credenciales">
+      <p class="ref-ref-kicker">fases 5 y 6</p>
+      <h4 class="ref-ref-h2 ref-ref-md">
+        Credenciales: se escribe una vez, se publica donde elijas
+      </h4>
+      <p>
+        El cuerpo markdown de
+        <span class="ref-mono">references/credentials-content-template.md</span>
+        es la única fuente de verdad. Cada destino es un adaptador fino que cambia el envoltorio,
+        nunca el contenido.
+      </p>
 
-        <p class="ref-ref-kicker">fases 5 y 6</p>
-<h4 class="ref-ref-h2 ref-ref-md">Credenciales: se escribe una vez, se publica donde elijas</h4>
-<p>
-            El cuerpo markdown de <span class="ref-mono">references/credentials-content-template.md</span>
-            es la única fuente de verdad. Cada destino es un adaptador fino que cambia el envoltorio,
-            nunca el contenido.
-          </p>
-
-        <div class="ref-planes">
-          <div class="ref-card">
-            <div class="ref-chip">Qué lleva</div>
-            <h4>Directo al punto</h4>
-            <ul>
-              <li>Quién es la audiencia y el recuadro de "qué vive aquí y qué vive en <span class="ref-mono">/qa</span>".</li>
-              <li>Tabla de entornos, desde <span class="ref-mono">environments</span> de <span class="ref-mono">.agents/project.yaml</span>.</li>
-              <li>
-                Auth en la UI: cada tester se crea su usuario (default con alta self-service o magic
-                link) o una tabla de cuentas demo compartidas, cuando no hay alta propia.
-              </li>
-              <li>Auth en la DB: la URI cruda para un editor SQL y los campos separados que lee el MCP. No son intercambiables.</li>
-              <li>Auth en la API: un bloque <span class="ref-mono">.env</span> con la URL base y la URL del spec, sin ranura para el token; cada tester genera el suyo y lo usa por nombre con curl.</li>
-              <li>Cómo activar los MCPs, seguridad y un pie que apunta a <span class="ref-mono">/qa</span>.</li>
-            </ul>
-          </div>
-          <div class="ref-card ref-sig">
-            <div class="ref-chip">Qué nunca lleva</div>
-            <h4>Un secreto escrito por la IA</h4>
-            <ul>
-              <li>
-                Todo valor sensible sale como el literal <span class="ref-mono">&lt;see secrets store&gt;</span>.
-                Lo completa una persona <b>dentro</b> del destino, donde queda la auditoría.
-              </li>
-              <li>El cuerpo no se escribe en ningún archivo del repo del host.</li>
-              <li>Ni siquiera al pegarlo a mano: un chat se puede capturar o loguear.</li>
-            </ul>
-          </div>
+      <div class="ref-planes">
+        <div class="ref-card">
+          <div class="ref-chip">Qué lleva</div>
+          <h4>Directo al punto</h4>
+          <ul>
+            <li>
+              Quién es la audiencia y el recuadro de "qué vive aquí y qué vive en
+              <span class="ref-mono">/qa</span>".
+            </li>
+            <li>
+              Tabla de entornos, desde <span class="ref-mono">environments</span> de
+              <span class="ref-mono">.agents/project.yaml</span>.
+            </li>
+            <li>
+              Auth en la UI: cada tester se crea su usuario (default con alta self-service o magic
+              link) o una tabla de cuentas demo compartidas, cuando no hay alta propia.
+            </li>
+            <li>
+              Auth en la DB: la URI cruda para un editor SQL y los campos separados que lee el MCP.
+              No son intercambiables.
+            </li>
+            <li>
+              Auth en la API: un bloque <span class="ref-mono">.env</span> con la URL base y la URL
+              del spec, sin ranura para el token; cada tester genera el suyo y lo usa por nombre con
+              curl.
+            </li>
+            <li>
+              Cómo activar los MCPs, seguridad y un pie que apunta a
+              <span class="ref-mono">/qa</span>.
+            </li>
+          </ul>
         </div>
-
-        <div class="ref-tablewrap">
-          <table class="ref-cmp">
-            <thead>
-              <tr>
-                <th>Destino (Q1)</th>
-                <th>Herramienta</th>
-                <th>Detalle</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th>Epic de Jira (default)</th>
-                <td><span class="ref-mono">/acli</span></td>
-                <td>
-                  Markdown → ADF con el conversor de la skill <span class="ref-mono">acli</span>; cada
-                  snippet sale con botón de copiar. Las tablas se arman a mano y se verifican leyendo
-                  el Epic de vuelta.
-                </td>
-              </tr>
-              <tr>
-                <th>Página de Confluence</th>
-                <td><span class="ref-mono">/acli</span> o el MCP de Atlassian</td>
-                <td>Restricción de página al grupo de QA.</td>
-              </tr>
-              <tr>
-                <th>Página de Notion</th>
-                <td>MCP de Notion si está</td>
-                <td>Compartida solo con personas puntuales.</td>
-              </tr>
-              <tr>
-                <th>Otra herramienta con MCP o CLI</th>
-                <td>El MCP o la CLI detectados</td>
-                <td>Por ejemplo un gestor de secretos o una wiki interna.</td>
-              </tr>
-              <tr>
-                <th>Pegado a mano</th>
-                <td>Ninguna</td>
-                <td>
-                  Te entrega el cuerpo y los pasos; tú le devuelves la URL final. Avisa si la URL
-                  parece pública.
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="ref-card ref-sig">
+          <div class="ref-chip">Qué nunca lleva</div>
+          <h4>Un secreto escrito por la IA</h4>
+          <ul>
+            <li>
+              Todo valor sensible sale como el literal
+              <span class="ref-mono">&lt;see secrets store&gt;</span>. Lo completa una persona
+              <b>dentro</b> del destino, donde queda la auditoría.
+            </li>
+            <li>El cuerpo no se escribe en ningún archivo del repo del host.</li>
+            <li>Ni siquiera al pegarlo a mano: un chat se puede capturar o loguear.</li>
+          </ul>
         </div>
+      </div>
 
-        <div class="ref-planes">
-          <div class="ref-card">
-            <div class="ref-chip">Si no hay herramienta</div>
-            <h4>Cae a pegado a mano</h4>
-            <ul>
-              <li>
-                Destino elegido pero sin MCP o CLI disponible: el cuerpo nunca se pierde. Te dice qué
-                instalar o dónde pegar.
-              </li>
-            </ul>
-          </div>
-          <div class="ref-card ref-sig">
-            <div class="ref-chip">Si la herramienta falla el auth</div>
-            <h4>Se detiene</h4>
-            <ul>
-              <li>
-                Un 401/403 no dispara el fallback: esconde el problema real. Te nombra la variable de
-                <span class="ref-mono">.env</span> y te pide reiniciar la sesión del agente, porque el MCP
-                lee el entorno al arrancar.
-              </li>
-            </ul>
-          </div>
-        </div>
+      <div class="ref-tablewrap">
+        <table class="ref-cmp">
+          <thead>
+            <tr>
+              <th>Destino (Q1)</th>
+              <th>Herramienta</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Epic de Jira (default)</th>
+              <td><span class="ref-mono">/acli</span></td>
+              <td>
+                Markdown → ADF con el conversor de la skill <span class="ref-mono">acli</span>; cada
+                snippet sale con botón de copiar. Las tablas se arman a mano y se verifican leyendo
+                el Epic de vuelta.
+              </td>
+            </tr>
+            <tr>
+              <th>Página de Confluence</th>
+              <td><span class="ref-mono">/acli</span> o el MCP de Atlassian</td>
+              <td>Restricción de página al grupo de QA.</td>
+            </tr>
+            <tr>
+              <th>Página de Notion</th>
+              <td>MCP de Notion si está</td>
+              <td>Compartida solo con personas puntuales.</td>
+            </tr>
+            <tr>
+              <th>Otra herramienta con MCP o CLI</th>
+              <td>El MCP o la CLI detectados</td>
+              <td>Por ejemplo un gestor de secretos o una wiki interna.</td>
+            </tr>
+            <tr>
+              <th>Pegado a mano</th>
+              <td>Ninguna</td>
+              <td>
+                Te entrega el cuerpo y los pasos; tú le devuelves la URL final. Avisa si la URL
+                parece pública.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-        <div class="ref-notes ref-agent">
-          <b>Después de la primera publicación, el artefacto es de una persona.</b> El lead completa
-          los valores reales dentro del destino. Por eso una re-corrida primero lee el cuerpo actual:
-          si está curado a mano, no lo pisa. Te ofrece dejarlo intacto con un comentario que apunte a
-          la <span class="ref-mono">/qa</span> refrescada (recomendado), un merge guiado, o sobrescribir
-          aceptando perder lo curado. Dejarlo intacto es un resultado exitoso.
+      <div class="ref-planes">
+        <div class="ref-card">
+          <div class="ref-chip">Si no hay herramienta</div>
+          <h4>Cae a pegado a mano</h4>
+          <ul>
+            <li>
+              Destino elegido pero sin MCP o CLI disponible: el cuerpo nunca se pierde. Te dice qué
+              instalar o dónde pegar.
+            </li>
+          </ul>
         </div>
-      
+        <div class="ref-card ref-sig">
+          <div class="ref-chip">Si la herramienta falla el auth</div>
+          <h4>Se detiene</h4>
+          <ul>
+            <li>
+              Un 401/403 no dispara el fallback: esconde el problema real. Te nombra la variable de
+              <span class="ref-mono">.env</span> y te pide reiniciar la sesión del agente, porque el
+              MCP lee el entorno al arrancar.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ref-notes ref-agent">
+        <b>Después de la primera publicación, el artefacto es de una persona.</b> El lead completa
+        los valores reales dentro del destino. Por eso una re-corrida primero lee el cuerpo actual:
+        si está curado a mano, no lo pisa. Te ofrece dejarlo intacto con un comentario que apunte a
+        la <span class="ref-mono">/qa</span> refrescada (recomendado), un merge guiado, o
+        sobrescribir aceptando perder lo curado. Dejarlo intacto es un resultado exitoso.
+      </div>
     </template>
     <template id="doc13" data-phase="2" data-doc="13" data-label="Auditoría de seguridad">
+      <p class="ref-ref-kicker">fase 7</p>
+      <h4 class="ref-ref-h2 ref-ref-md">Auditoría de seguridad, antes de que salga nada</h4>
+      <p>
+        Corre antes de cualquier llamada de publicación y aplica a todos los adaptadores: ninguno
+        puede saltearla. Si un punto no se cumple, no se publica.
+      </p>
 
-        <p class="ref-ref-kicker">fase 7</p>
-<h4 class="ref-ref-h2 ref-ref-md">Auditoría de seguridad, antes de que salga nada</h4>
-<p>
-            Corre antes de cualquier llamada de publicación y aplica a todos los adaptadores: ninguno
-            puede saltearla. Si un punto no se cumple, no se publica.
-          </p>
-
-        <div class="ref-check">
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span
-              ><b>Nunca una credencial de superusuario o dueño del esquema.</b> Si es la única que
-              hay, se detiene y te entrega el SQL para crear un rol <span class="ref-mono">qa_*</span> de
-              solo lectura. Aunque insistas, no la escribe en el artefacto.</span
-            >
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span
-              ><b>Nunca secretos que firman sesiones</b> (<span class="ref-mono">NEXTAUTH_SECRET</span>,
-              claves JWT, secretos OAuth de servidor). Si aparecen con valor en
-              <span class="ref-mono">.env.example</span>, frena y recomienda rotarlos.</span
-            >
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span><b>Nunca credenciales de escritura de producción.</b> Solo el rol de lectura; las escrituras van por la API.</span>
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span
-              ><b>Nunca re-publica algo que ya se filtró en el historial de git</b> sin rotarlo
-              antes.</span
-            >
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span
-              ><b>En la página:</b> ni credenciales, ni hostnames privados, ni analytics o scripts de
-              terceros. Las cuentas demo de alcance intencionalmente público pueden mostrar su
-              contraseña; las de cada tester, nunca. Ante la duda, solo emails.</span
-            >
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span
-              ><b>En el destino:</b> acceso cerrado con el permiso nativo (vista restringida del
-              Epic, restricción de página, compartir con personas puntuales).</span
-            >
-          </div>
+      <div class="ref-check">
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>Nunca una credencial de superusuario o dueño del esquema.</b> Si es la única que
+            hay, se detiene y te entrega el SQL para crear un rol
+            <span class="ref-mono">qa_*</span> de solo lectura. Aunque insistas, no la escribe en el
+            artefacto.</span
+          >
         </div>
-        <p class="ref-figcap">
-          al final de cada corrida queda un rastro de auditoría: destino, URL del artefacto, ruta, si
-          se rechazó un superusuario, si hace falta rotar y las banderas de testeabilidad
-        </p>
-      
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>Nunca secretos que firman sesiones</b> (<span class="ref-mono">NEXTAUTH_SECRET</span
+            >, claves JWT, secretos OAuth de servidor). Si aparecen con valor en
+            <span class="ref-mono">.env.example</span>, frena y recomienda rotarlos.</span
+          >
+        </div>
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>Nunca credenciales de escritura de producción.</b> Solo el rol de lectura; las
+            escrituras van por la API.</span
+          >
+        </div>
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>Nunca re-publica algo que ya se filtró en el historial de git</b> sin rotarlo
+            antes.</span
+          >
+        </div>
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>En la página:</b> ni credenciales, ni hostnames privados, ni analytics o scripts de
+            terceros. Las cuentas demo de alcance intencionalmente público pueden mostrar su
+            contraseña; las de cada tester, nunca. Ante la duda, solo emails.</span
+          >
+        </div>
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>En el destino:</b> acceso cerrado con el permiso nativo (vista restringida del Epic,
+            restricción de página, compartir con personas puntuales).</span
+          >
+        </div>
+      </div>
+      <p class="ref-figcap">
+        al final de cada corrida queda un rastro de auditoría: destino, URL del artefacto, ruta, si
+        se rechazó un superusuario, si hace falta rotar y las banderas de testeabilidad
+      </p>
     </template>
     <template id="doc14" data-phase="2" data-doc="14" data-label="Lo que nunca hace">
+      <p class="ref-ref-kicker">rieles de seguridad</p>
+      <h4 class="ref-ref-h2 ref-ref-md">Lo que la skill nunca hace</h4>
+      <p>
+        Las reglas completas viven en el frontmatter de
+        <span class="ref-mono">SKILL.md</span> (<span class="ref-mono">compact_rules</span>) y
+        viajan en el registro compacto que reciben los subagentes (<span class="ref-mono"
+          >.agents/skills/REGISTRY.md</span
+        >).
+      </p>
 
-        <p class="ref-ref-kicker">rieles de seguridad</p>
-<h4 class="ref-ref-h2 ref-ref-md">Lo que la skill nunca hace</h4>
-<p>
-            Las reglas completas viven en el frontmatter de <span class="ref-mono">SKILL.md</span>
-            (<span class="ref-mono">compact_rules</span>) y viajan en el registro compacto que reciben los
-            subagentes (<span class="ref-mono">.agents/skills/REGISTRY.md</span>).
-          </p>
-
-        <div class="ref-check">
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span
-              ><b>No escribe valores de credenciales</b> ni en la página ni en el cuerpo del
-              artefacto: referencia variables por nombre.</span
-            >
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span
-              ><b>No se saltea la detección de drift</b> ni regenera de cero cuando alcanza un parche
-              puntual.</span
-            >
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span
-              ><b>No cierra <span class="ref-mono">/qa</span> en producción por reflejo</b>: solo cuando
-              una página operativa filtraría; una plataforma de práctica la deja abierta.</span
-            >
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span><b>No usa datos reales</b>: nada de PII ni datos de producción. Solo usuarios demo y fixtures saneados.</span>
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span><b>No duplica el cuerpo de credenciales</b> entre destinos: una fuente, adaptadores finos.</span>
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span
-              ><b>No asume que nada cambió</b> sin volver a leer el snapshot y compararlo con el stack
-              actual.</span
-            >
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span><b>No escribe el SHA del deploy en el código</b>: se lee en runtime.</span>
-          </div>
-          <div class="ref-card">
-            <span class="ref-bx"></span
-            ><span
-              ><b>No sigue sin la herramienta que necesita</b>: si falta la documentación de
-              librerías o la búsqueda web en el paso que la requiere, se detiene y te dice cuál
-              falta, sin un sustituto silencioso.</span
-            >
-          </div>
+      <div class="ref-check">
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>No escribe valores de credenciales</b> ni en la página ni en el cuerpo del
+            artefacto: referencia variables por nombre.</span
+          >
         </div>
-      
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>No se saltea la detección de drift</b> ni regenera de cero cuando alcanza un parche
+            puntual.</span
+          >
+        </div>
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>No cierra <span class="ref-mono">/qa</span> en producción por reflejo</b>: solo
+            cuando una página operativa filtraría; una plataforma de práctica la deja abierta.</span
+          >
+        </div>
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>No usa datos reales</b>: nada de PII ni datos de producción. Solo usuarios demo y
+            fixtures saneados.</span
+          >
+        </div>
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>No duplica el cuerpo de credenciales</b> entre destinos: una fuente, adaptadores
+            finos.</span
+          >
+        </div>
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>No asume que nada cambió</b> sin volver a leer el snapshot y compararlo con el stack
+            actual.</span
+          >
+        </div>
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span><b>No escribe el SHA del deploy en el código</b>: se lee en runtime.</span>
+        </div>
+        <div class="ref-card">
+          <span class="ref-bx"></span
+          ><span
+            ><b>No sigue sin la herramienta que necesita</b>: si falta la documentación de librerías
+            o la búsqueda web en el paso que la requiere, se detiene y te dice cuál falta, sin un
+            sustituto silencioso.</span
+          >
+        </div>
+      </div>
     </template>
     <template id="doc15" data-phase="3" data-doc="15" data-label="Verificar y abrir el PR">
+      <p class="ref-ref-kicker">fases 8 y 9</p>
+      <h4 class="ref-ref-h2 ref-ref-md">Verificar en orden, y que el trabajo entre por un PR</h4>
+      <p>
+        "Terminado" quiere decir que pasó cada chequeo de
+        <span class="ref-mono">references/verification-checklist.md</span>. Si uno falla, se arregla
+        y se vuelve a empezar desde el primero.
+      </p>
 
-        <p class="ref-ref-kicker">fases 8 y 9</p>
-<h4 class="ref-ref-h2 ref-ref-md">Verificar en orden, y que el trabajo entre por un PR</h4>
-<p>
-            "Terminado" quiere decir que pasó cada chequeo de
-            <span class="ref-mono">references/verification-checklist.md</span>. Si uno falla, se arregla y
-            se vuelve a empezar desde el primero.
+      <div class="ref-steps">
+        <div class="ref-card">
+          <h4>Tipos, build y lint</h4>
+          <p>
+            Con los scripts que declare el <span class="ref-mono">package.json</span> del host,
+            nunca uno supuesto. Las reglas de lint no se apagan: se corrige la página.
           </p>
-
-        <div class="ref-steps">
-          <div class="ref-card">
-            <h4>Tipos, build y lint</h4>
-            <p>
-              Con los scripts que declare el <span class="ref-mono">package.json</span> del host, nunca
-              uno supuesto. Las reglas de lint no se apagan: se corrige la página.
-            </p>
-          </div>
-          <div class="ref-card">
-            <h4>Smoke en el navegador</h4>
-            <p>
-              Con <span class="ref-mono">/playwright-cli</span> contra el dev server: carga, título,
-              sello de build, el botón abre el destino en otra pestaña, los bloques de código, el
-              redirect si lo hubo, y una captura para el PR.
-            </p>
-          </div>
-          <div class="ref-card">
-            <h4>El destino se ve bien</h4>
-            <p>
-              Esto lo confirma una persona: snippets con botón de copiar, acceso cerrado y el link de
-              vuelta a <span class="ref-mono">/qa</span>.
-            </p>
-          </div>
-          <div class="ref-card">
-            <h4>El diff no tiene secretos</h4>
-            <p>
-              Ni contraseñas, ni tokens, ni hostnames privados, ni un SHA literal dentro de
-              <span class="ref-mono">app/qa/</span>.
-            </p>
-          </div>
-          <div class="ref-card">
-            <h4>Snapshot completo y autochequeo</h4>
-            <p>
-              El placeholder del hash ya se reemplazó por el real. Y las preguntas de cierre: leyó
-              el código antes de escribir?, las credenciales arriba de todo?, el PR contra la rama
-              por defecto detectada?
-            </p>
-          </div>
         </div>
-
-        <div class="ref-trio">
-          <div>
-            <span class="ref-k">Commit + PR</span>
-            <p>
-              Se delegan a <span class="ref-mono">/git-flow-master</span> con el nombre de rama, los
-              mensajes de commit y el título del PR. La skill nunca hace push, ni abre el PR, ni toca
-              ramas por su cuenta.
-            </p>
-          </div>
-          <div class="ref-hum">
-            <span class="ref-k">La política de push</span>
-            <p>
-              Si algo puede ir directo a una rama protegida no lo decide esta skill: lo resuelve
-              <span class="ref-mono">/git-flow-master</span> con
-              <span class="ref-mono">git_strategy.policy.direct_push_to_protected</span> de
-              <span class="ref-mono">.agents/project.yaml</span>.
-            </p>
-          </div>
-          <div class="ref-out">
-            <span class="ref-k">Al terminar</span>
-            <p>
-              La sesión se archiva en <span class="ref-mono">.session/.archive/</span>. El snapshot queda
-              en la página: es la señal para la próxima corrida.
-            </p>
-          </div>
+        <div class="ref-card">
+          <h4>Smoke en el navegador</h4>
+          <p>
+            Con <span class="ref-mono">/playwright-cli</span> contra el dev server: carga, título,
+            sello de build, el botón abre el destino en otra pestaña, los bloques de código, el
+            redirect si lo hubo, y una captura para el PR.
+          </p>
         </div>
-      
+        <div class="ref-card">
+          <h4>El destino se ve bien</h4>
+          <p>
+            Esto lo confirma una persona: snippets con botón de copiar, acceso cerrado y el link de
+            vuelta a <span class="ref-mono">/qa</span>.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>El diff no tiene secretos</h4>
+          <p>
+            Ni contraseñas, ni tokens, ni hostnames privados, ni un SHA literal dentro de
+            <span class="ref-mono">app/qa/</span>.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Snapshot completo y autochequeo</h4>
+          <p>
+            El placeholder del hash ya se reemplazó por el real. Y las preguntas de cierre: leyó el
+            código antes de escribir?, las credenciales arriba de todo?, el PR contra la rama por
+            defecto detectada?
+          </p>
+        </div>
+      </div>
+
+      <div class="ref-trio">
+        <div>
+          <span class="ref-k">Commit + PR</span>
+          <p>
+            Se delegan a <span class="ref-mono">/git-flow-master</span> con el nombre de rama, los
+            mensajes de commit y el título del PR. La skill nunca hace push, ni abre el PR, ni toca
+            ramas por su cuenta.
+          </p>
+        </div>
+        <div class="ref-hum">
+          <span class="ref-k">La política de push</span>
+          <p>
+            Si algo puede ir directo a una rama protegida no lo decide esta skill: lo resuelve
+            <span class="ref-mono">/git-flow-master</span> con
+            <span class="ref-mono">git_strategy.policy.direct_push_to_protected</span> de
+            <span class="ref-mono">.agents/project.yaml</span>.
+          </p>
+        </div>
+        <div class="ref-out">
+          <span class="ref-k">Al terminar</span>
+          <p>
+            La sesión se archiva en <span class="ref-mono">.session/.archive/</span>. El snapshot
+            queda en la página: es la señal para la próxima corrida.
+          </p>
+        </div>
+      </div>
     </template>
     <template id="doc16" data-phase="3" data-doc="16" data-label="Archivos dueños de cada dato">
+      <p class="ref-ref-kicker">qué lee y qué deja</p>
+      <h4 class="ref-ref-h2 ref-ref-md">Los archivos dueños de cada dato</h4>
+      <p>
+        El orden de lectura para una IA que arranca en frío. Corta antes cuando la corrida es chica,
+        por ejemplo un no-op del snapshot.
+      </p>
 
-        <p class="ref-ref-kicker">qué lee y qué deja</p>
-<h4 class="ref-ref-h2 ref-ref-md">Los archivos dueños de cada dato</h4>
-<p>
-            El orden de lectura para una IA que arranca en frío. Corta antes cuando la corrida es
-            chica, por ejemplo un no-op del snapshot.
-          </p>
+      <div class="ref-tablewrap">
+        <table class="ref-cmp">
+          <thead>
+            <tr>
+              <th>Archivo</th>
+              <th>Para qué</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th><span class="ref-mono">.agents/project.yaml</span></th>
+              <td>Identidad del proyecto, URLs de entornos, repos, clave de Jira.</td>
+            </tr>
+            <tr>
+              <th><span class="ref-mono">.mcp.json</span></th>
+              <td>Qué servidores MCP hay: decide qué destinos de publicación están al alcance.</td>
+            </tr>
+            <tr>
+              <th>La página <span class="ref-mono">/qa</span> existente</th>
+              <td>Su snapshot, para el chequeo de drift.</td>
+            </tr>
+            <tr>
+              <th>El contrato del destino</th>
+              <td>
+                Depende de Q1: el adaptador en <span class="ref-mono">references/publishers/</span>.
+              </td>
+            </tr>
+            <tr>
+              <th><span class="ref-mono">.env.example</span></th>
+              <td>Los nombres de las variables que el artefacto referencia. Nunca los valores.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-        <div class="ref-tablewrap">
-          <table class="ref-cmp">
-            <thead>
-              <tr>
-                <th>Archivo</th>
-                <th>Para qué</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th><span class="ref-mono">.agents/project.yaml</span></th>
-                <td>Identidad del proyecto, URLs de entornos, repos, clave de Jira.</td>
-              </tr>
-              <tr>
-                <th><span class="ref-mono">.mcp.json</span></th>
-                <td>Qué servidores MCP hay: decide qué destinos de publicación están al alcance.</td>
-              </tr>
-              <tr>
-                <th>La página <span class="ref-mono">/qa</span> existente</th>
-                <td>Su snapshot, para el chequeo de drift.</td>
-              </tr>
-              <tr>
-                <th>El contrato del destino</th>
-                <td>Depende de Q1: el adaptador en <span class="ref-mono">references/publishers/</span>.</td>
-              </tr>
-              <tr>
-                <th><span class="ref-mono">.env.example</span></th>
-                <td>Los nombres de las variables que el artefacto referencia. Nunca los valores.</td>
-              </tr>
-            </tbody>
-          </table>
+      <div class="ref-planes">
+        <div class="ref-card">
+          <div class="ref-chip">Deja en el repo</div>
+          <h4>Vía un PR</h4>
+          <ul>
+            <li>La página en la ruta idiomática del framework, con su snapshot arriba.</li>
+            <li>El redirect de la ruta vieja, si elegiste uno.</li>
+          </ul>
         </div>
-
-        <div class="ref-planes">
-          <div class="ref-card">
-            <div class="ref-chip">Deja en el repo</div>
-            <h4>Vía un PR</h4>
-            <ul>
-              <li>La página en la ruta idiomática del framework, con su snapshot arriba.</li>
-              <li>El redirect de la ruta vieja, si elegiste uno.</li>
-            </ul>
-          </div>
-          <div class="ref-card ref-agent">
-            <div class="ref-chip">Deja afuera del repo</div>
-            <h4>Donde corresponde</h4>
-            <ul>
-              <li>El artefacto de credenciales, en el destino elegido.</li>
-              <li>
-                El estado de la corrida en <span class="ref-mono">.session/testability-guide/</span>, que
-                se archiva al terminar.
-              </li>
-            </ul>
-          </div>
+        <div class="ref-card ref-agent">
+          <div class="ref-chip">Deja afuera del repo</div>
+          <h4>Donde corresponde</h4>
+          <ul>
+            <li>El artefacto de credenciales, en el destino elegido.</li>
+            <li>
+              El estado de la corrida en <span class="ref-mono">.session/testability-guide/</span>,
+              que se archiva al terminar.
+            </li>
+          </ul>
         </div>
-      
+      </div>
     </template>
     <template id="doc17" data-phase="3" data-doc="17" data-label="A quién le pasa la posta">
+      <p class="ref-ref-kicker">alrededor de esta skill</p>
+      <h4 class="ref-ref-h2 ref-ref-md">A quién le pasa la posta</h4>
 
-        <p class="ref-ref-kicker">alrededor de esta skill</p>
-<h4 class="ref-ref-h2 ref-ref-md">A quién le pasa la posta</h4>
-
-        <div class="ref-alts">
-          <div class="ref-card">
-            <div class="ref-chip">Antes · base técnica</div>
-            <h4>/project-bootstrap</h4>
-            <p>
-              Deja la app montada; esta skill corre después. También es la dueña de los arreglos de
-              testeabilidad de infraestructura, como un endpoint de token. Deck:
-              <a href="../project-bootstrap/how-it-works.es.html">Project bootstrap</a>.
-            </p>
-          </div>
-          <div class="ref-card">
-            <div class="ref-chip">Después · bugs de la página</div>
-            <h4>/sprint-development</h4>
-            <p>
-              Un bug que QA encuentra en la propia página se vuelve una historia normal. También
-              recibe los arreglos de testeabilidad a nivel feature.
-            </p>
-          </div>
-          <div class="ref-card">
-            <div class="ref-chip">Después · mapa de features</div>
-            <h4>/project-context features</h4>
-            <p>
-              Registra <span class="ref-mono">/qa</span> como página operativa interna, que no necesita
-              cobertura en el PRD.
-            </p>
-          </div>
-          <div class="ref-card">
-            <div class="ref-chip">Después · docs</div>
-            <h4>Seguimiento de docs</h4>
-            <p>
-              Suma la página y la ubicación del artefacto a las rutas clave de
-              <span class="ref-mono">.agents/instructions/agent-project.md</span>, para que otras skills
-              sepan que existen.
-            </p>
-          </div>
-          <div class="ref-card">
-            <div class="ref-chip">Durante · git y Jira</div>
-            <h4>/git-flow-master · /acli</h4>
-            <p>
-              Uno lleva el commit y el PR; el otro publica el Epic de credenciales cuando ese es el
-              destino.
-            </p>
-          </div>
-        </div>
-
-        <div class="ref-notes ref-blue">
-          <b>Para leer más:</b>
-          <a
-            href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/.agents/skills/testability-guide/SKILL.md"
-            >.agents/skills/testability-guide/SKILL.md</a
-          >
-          y su carpeta <span class="ref-mono">references/</span>: una referencia por fase, más un
-          adaptador por destino en <span class="ref-mono">references/publishers/</span>.
-        </div>
-      
-<p>
-            <b>La idea de fondo.</b> Testear bien empieza por saber cómo
-            entrar. La página enseña el camino sin un solo secreto; el artefacto guarda los secretos
-            detrás de una puerta con permisos. Y cada vez que el stack cambia, la skill parcha lo que
-            se movió y deja tus ediciones donde estaban.
+      <div class="ref-alts">
+        <div class="ref-card">
+          <div class="ref-chip">Antes · base técnica</div>
+          <h4>/project-bootstrap</h4>
+          <p>
+            Deja la app montada; esta skill corre después. También es la dueña de los arreglos de
+            testeabilidad de infraestructura, como un endpoint de token. Deck:
+            <a href="../project-bootstrap/how-it-works.es.html">Project bootstrap</a>.
           </p>
+        </div>
+        <div class="ref-card">
+          <div class="ref-chip">Después · bugs de la página</div>
+          <h4>/sprint-development</h4>
+          <p>
+            Un bug que QA encuentra en la propia página se vuelve una historia normal. También
+            recibe los arreglos de testeabilidad a nivel feature.
+          </p>
+        </div>
+        <div class="ref-card">
+          <div class="ref-chip">Después · mapa de features</div>
+          <h4>/project-context features</h4>
+          <p>
+            Registra <span class="ref-mono">/qa</span> como página operativa interna, que no
+            necesita cobertura en el PRD.
+          </p>
+        </div>
+        <div class="ref-card">
+          <div class="ref-chip">Después · docs</div>
+          <h4>Seguimiento de docs</h4>
+          <p>
+            Suma la página y la ubicación del artefacto a las rutas clave de
+            <span class="ref-mono">.agents/instructions/agent-project.md</span>, para que otras
+            skills sepan que existen.
+          </p>
+        </div>
+        <div class="ref-card">
+          <div class="ref-chip">Durante · git y Jira</div>
+          <h4>/git-flow-master · /acli</h4>
+          <p>
+            Uno lleva el commit y el PR; el otro publica el Epic de credenciales cuando ese es el
+            destino.
+          </p>
+        </div>
+      </div>
+
+      <div class="ref-notes ref-blue">
+        <b>Para leer más:</b>
+        <a
+          href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/.agents/skills/testability-guide/SKILL.md"
+          >.agents/skills/testability-guide/SKILL.md</a
+        >
+        y su carpeta <span class="ref-mono">references/</span>: una referencia por fase, más un
+        adaptador por destino en <span class="ref-mono">references/publishers/</span>.
+      </div>
+
+      <p>
+        <b>La idea de fondo.</b> Testear bien empieza por saber cómo entrar. La página enseña el
+        camino sin un solo secreto; el artefacto guarda los secretos detrás de una puerta con
+        permisos. Y cada vez que el stack cambia, la skill parcha lo que se movió y deja tus
+        ediciones donde estaban.
+      </p>
     </template>
     <script>
       const $ = id => document.getElementById(id);
       const slides = [
-  {
-    "title": "La skill",
-    "words": [
-      ""
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Invocación",
-    "words": [
-      "<b>Directa.</b> La persona pide la guía de testeo de su app. El agente usa <code>/testability-guide</code> para crear la página <code>/qa</code> y el artefacto de credenciales.",
-      "<b>Implícita.</b> Cuando la infraestructura ya está lista, <code>/project-bootstrap</code> recomienda esta skill como paso opcional. <code>/project-adoption</code> y <code>/agentic-dev-onboard</code> también la señalan. El agente decide cuándo ejecutarla.",
-      "<b>Lo que ya existe.</b> El agente lee <code>.agents/project.yaml</code> (el bloque <code>stack:</code>), <code>.mcp.json</code>, la página <code>/qa</code> si ya está y <code>.env.example</code>, solo para anotar nombres de variables."
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Archivos",
-    "words": [
-      "El agente lee <b>SKILL.md</b>: las reglas T1 a T8, las fases y los puntos donde espera una decisión.",
-      "En <b>references/</b> consulta solo la guía de la fase. Por ejemplo, <code>security-rules.md</code> se lee una vez antes de publicar, y <code>publishers/</code> tiene un adaptador por destino.",
-      "La carpeta <b>evals/</b> permite comprobar cuándo debería activarse la skill y qué debe producir.",
-      "<b>evals.json</b> reúne pedidos y salidas esperadas. Por ejemplo, un andamiaje nuevo con Epic de Jira, o una re-ejecución sin cambios que termina en no-op."
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Mapa · Detectar",
-    "kind": "map",
-    "phase": 0,
-    "words": [
-      "",
-      "El agente lee el repositorio sin tocarlo, puntúa qué tan testeable es y decide si hay que crear, parchar o no hacer nada."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Alcance",
-    "meta": [
-      "Dev · Chat",
-      "/testability-guide"
-    ],
-    "frames": [
-      [
-        "Primera vez",
-        "/testability-guide copy en español, Epic de Jira",
-        "No existe /qa. El agente prepara una página nueva."
-      ],
-      [
-        "Otra vez",
-        "/testability-guide",
-        "Existe /qa. El agente compara su snapshot con el stack actual."
-      ],
-      [
-        "Sin app",
-        "/testability-guide",
-        "Faltan backend, frontend o auth. El agente lo dice antes de seguir."
-      ]
-    ],
-    "words": [
-      "Lo que la persona ya dijo cuenta como respuesta. Aquí fija el idioma y el destino de las credenciales, y el agente no lo vuelve a preguntar.",
-      "En una re-ejecución el agente no empieza de cero. Lee el snapshot que dejó la corrida anterior y lo contrasta con lo que detecte hoy.",
-      "La página describe una app real. Contra una estructura hueca aporta poco, así que el agente avisa antes de seguir. Una rutina lo reporta y se detiene."
-    ],
-    "phase": 0,
-    "doc": 2,
-    "cargo": "/qa"
-  },
-  {
-    "kind": "edit",
-    "title": "Reanudar",
-    "meta": [
-      ".session/testability-guide",
-      "project"
-    ],
-    "frames": [
-      [
-        "plan.md",
-        "# Plan · testability-guide",
-        "status: approved",
-        "Q1  Jira Epic",
-        "Q3  /qa",
-        "2"
-      ],
-      [
-        "progress.md",
-        "# Progress",
-        "✓  1 · Discovery",
-        "✓  3 · Decisions",
-        "→  6 · Publish",
-        "4"
-      ],
-      [
-        "progress.md",
-        "# Progress",
-        "✓  4 · Page",
-        "✓  5 · Body",
-        "⏸  6 · Publish: acli sin sesión",
-        "4"
-      ]
-    ],
-    "words": [
-      "Antes de nada, el agente busca <code>progress.md</code> en <code>.session/testability-guide/</code>. Si existe, lee el plan completo y las últimas tres entradas.",
-      "Informa el objetivo, la última fase terminada con su hora y la siguiente prevista, y retoma desde ahí. Reiniciar o abortar solo ocurre si la persona lo dice.",
-      "Un aviso de bloqueo queda anotado en la entrada. Así una sesión nueva sabe que falta autenticar <code>acli</code> y no repite el trabajo anterior."
-    ],
-    "phase": 0,
-    "doc": 5,
-    "cargo": "progress.md"
-  },
-  {
-    "kind": "term",
-    "title": "Pre-flight",
-    "meta": [
-      "qa / pre-flight"
-    ],
-    "frames": [
-      [
-        "grep -A4 \"^stack:\" .agents/project.yaml",
-        "framework: nextjs-app-router · hosting: vercel"
-      ],
-      [
-        "ls app/qa",
-        "page.tsx"
-      ],
-      [
-        "git log -p -- .env.example",
-        "✓ sin secretos reales en el historial"
-      ]
-    ],
-    "words": [
-      "Empieza por el bloque <code>stack:</code> y lo confirma contra el código: framework, kit de UI, auth, base de datos, MCPs, idioma y ubicación de OpenAPI. Todo es solo lectura.",
-      "Busca páginas parecidas (<code>/qa</code>, <code>/guide</code>, <code>/docs</code>, <code>/integration</code>). Si hay una, la pregunta del redirect se activa más adelante.",
-      "Revisa el historial de git en busca de un secreto real. Si aparece uno, recomienda rotarlo antes de publicar nada."
-    ],
-    "phase": 0,
-    "doc": 6,
-    "cargo": "stack:"
-  },
-  {
-    "kind": "chat",
-    "title": "Testeabilidad",
-    "meta": [
-      "Dev · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "UI",
-        "Pre-flight · capa UI",
-        "Débil. El login no tiene data-testid. Recomienda agregarlos."
-      ],
-      [
-        "API",
-        "Pre-flight · capa API",
-        "Deficiente. Solo hay enlace mágico y ningún token programático."
-      ],
-      [
-        "DB",
-        "Pre-flight · capa DB",
-        "Testeable. Existe un rol qa_* de solo lectura."
-      ]
-    ],
-    "words": [
-      "El agente puntúa cada capa justo después de detectar. Una capa débil no frena la página: levanta un aviso con una corrección concreta.",
-      "La capa API es la de mayor efecto. Sin forma de pedir un token, un agente no puede autenticarse. Recomienda un login con contraseña y un endpoint que emita tokens con vencimiento.",
-      "El agente solo señala la brecha. Construir el endpoint le toca a <code>/project-bootstrap</code> o a <code>/sprint-development</code>."
-    ],
-    "phase": 0,
-    "doc": 6,
-    "cargo": "testability:"
-  },
-  {
-    "kind": "edit",
-    "title": "Snapshot",
-    "meta": [
-      "app/qa",
-      "page.tsx"
-    ],
-    "frames": [
-      [
-        "page.tsx",
-        "/* qa-guide-snapshot",
-        "stack=next-15.5.4",
-        "auth-method=password+bearer",
-        "build-sha-source=VERCEL_GIT_COMMIT_SHA",
-        "2"
-      ],
-      [
-        "page.tsx",
-        "/* qa-guide-snapshot",
-        "stack=next-15.5.4",
-        "auth-method=password+bearer",
-        "build-sha-source=VERCEL_GIT_COMMIT_SHA",
-        "3"
-      ],
-      [
-        "page.tsx",
-        "/* qa-guide-snapshot",
-        "stack=next-15.5.4",
-        "auth-method=password+bearer",
-        "build-sha-source=VERCEL_GIT_COMMIT_SHA",
-        "4"
-      ]
-    ],
-    "words": [
-      "El comentario <code>qa-guide-snapshot</code> abre la página. El agente lo lee y lo compara campo por campo con el stack que acaba de detectar.",
-      "Si un campo cambió, por ejemplo el método de auth, hay deriva. El agente propone un parche quirúrgico y no regenera la página entera.",
-      "El snapshot guarda solo el <b>nombre</b> de la variable que trae el SHA del deploy, nunca su valor. Por eso un redeploy no cuenta como deriva."
-    ],
-    "phase": 0,
-    "doc": 7,
-    "cargo": "Snapshot"
-  },
-  {
-    "kind": "chat",
-    "title": "Veredicto",
-    "meta": [
-      "Dev · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Sin cambios",
-        "stack == snapshot",
-        "No-op. El agente informa y no toca nada."
-      ],
-      [
-        "Deriva",
-        "auth-method: password+bearer → sso",
-        "Parche quirúrgico. Cambia solo la sección afectada."
-      ],
-      [
-        "Sin /qa",
-        "no hay snapshot",
-        "Andamiaje nuevo. Genera la página completa."
-      ]
-    ],
-    "words": [
-      "Un stack idéntico termina aquí con un informe de no-op. Es el resultado más barato y más seguro de una re-ejecución.",
-      "La deriva sigue adelante marcada como parche. Se re-preguntan solo las decisiones cuyo valor cambió en el snapshot.",
-      "Sin página previa, el agente no tiene snapshot con qué comparar y arma todo desde cero. Cualquiera de los tres caminos pasa a las decisiones."
-    ],
-    "phase": 0,
-    "doc": 7,
-    "cargo": "Veredicto"
-  },
-  {
-    "title": "Repaso · Detectar",
-    "kind": "quiz",
-    "name": "Detectar",
-    "phase": 0,
-    "questions": [
-      [
-        "El snapshot coincide con el stack detectado. Qué hace el agente?",
-        [
-          "Regenera la página para asegurarse",
-          "Informa un no-op y no toca nada",
-          "Parcha la sección de auth"
+          {
+            title: 'La skill',
+            words: [''],
+            kind: 'open',
+          },
+          {
+            title: 'Invocación',
+            words: [
+              '<b>Directa.</b> La persona pide la guía de testeo de su app. El agente usa <code>/testability-guide</code> para crear la página <code>/qa</code> y el artefacto de credenciales.',
+              '<b>Implícita.</b> Cuando la infraestructura ya está lista, <code>/project-bootstrap</code> recomienda esta skill como paso opcional. <code>/project-adoption</code> y <code>/agentic-dev-onboard</code> también la señalan. El agente decide cuándo ejecutarla.',
+              '<b>Lo que ya existe.</b> El agente lee <code>.agents/project.yaml</code> (el bloque <code>stack:</code>), <code>.mcp.json</code>, la página <code>/qa</code> si ya está y <code>.env.example</code>, solo para anotar nombres de variables.',
+            ],
+            kind: 'open',
+          },
+          {
+            title: 'Archivos',
+            words: [
+              'El agente lee <b>SKILL.md</b>: las reglas T1 a T8, las fases y los puntos donde espera una decisión.',
+              'En <b>references/</b> consulta solo la guía de la fase. Por ejemplo, <code>security-rules.md</code> se lee una vez antes de publicar, y <code>publishers/</code> tiene un adaptador por destino.',
+              'La carpeta <b>evals/</b> permite comprobar cuándo debería activarse la skill y qué debe producir.',
+              '<b>evals.json</b> reúne pedidos y salidas esperadas. Por ejemplo, un andamiaje nuevo con Epic de Jira, o una re-ejecución sin cambios que termina en no-op.',
+            ],
+            kind: 'open',
+          },
+          {
+            title: 'Mapa · Detectar',
+            kind: 'map',
+            phase: 0,
+            words: [
+              '',
+              'El agente lee el repositorio sin tocarlo, puntúa qué tan testeable es y decide si hay que crear, parchar o no hacer nada.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Alcance',
+            meta: ['Dev · Chat', '/testability-guide'],
+            frames: [
+              [
+                'Primera vez',
+                '/testability-guide copy en español, Epic de Jira',
+                'No existe /qa. El agente prepara una página nueva.',
+              ],
+              [
+                'Otra vez',
+                '/testability-guide',
+                'Existe /qa. El agente compara su snapshot con el stack actual.',
+              ],
+              [
+                'Sin app',
+                '/testability-guide',
+                'Faltan backend, frontend o auth. El agente lo dice antes de seguir.',
+              ],
+            ],
+            words: [
+              'Lo que la persona ya dijo cuenta como respuesta. Aquí fija el idioma y el destino de las credenciales, y el agente no lo vuelve a preguntar.',
+              'En una re-ejecución el agente no empieza de cero. Lee el snapshot que dejó la corrida anterior y lo contrasta con lo que detecte hoy.',
+              'La página describe una app real. Contra una estructura hueca aporta poco, así que el agente avisa antes de seguir. Una rutina lo reporta y se detiene.',
+            ],
+            phase: 0,
+            doc: 2,
+            cargo: '/qa',
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Reanudar',
+            meta: ['.session', 'testability-guide'],
+            frames: [
+              [
+                'plan.md',
+                '# Plan · testability-guide',
+                'status: approved',
+                'Q1  Jira Epic',
+                'Q3  /qa',
+                '2',
+              ],
+              [
+                'progress.md',
+                '# Progress',
+                '✓  1 · Discovery',
+                '✓  3 · Decisions',
+                '→  6 · Publish',
+                '4',
+              ],
+              [
+                'progress.md',
+                '# Progress',
+                '✓  4 · Page',
+                '✓  5 · Body',
+                '⏸  6 · Publish: acli sin sesión',
+                '4',
+              ],
+            ],
+            words: [
+              'Antes de nada, el agente busca <code>progress.md</code> en <code>.session/testability-guide/</code>. Si existe, lee el plan completo y las últimas tres entradas.',
+              'Informa el objetivo, la última fase terminada con su hora y la siguiente prevista, y retoma desde ahí. Reiniciar o abortar solo ocurre si la persona lo dice.',
+              'Un aviso de bloqueo queda anotado en la entrada. Así una sesión nueva sabe que falta autenticar <code>acli</code> y no repite el trabajo anterior.',
+            ],
+            phase: 0,
+            doc: 5,
+            cargo: 'progress.md',
+          },
+          {
+            kind: 'term',
+            title: 'Pre-flight',
+            meta: ['qa / pre-flight'],
+            frames: [
+              [
+                'grep -A4 "^stack:" .agents/project.yaml',
+                'framework: nextjs-app-router · hosting: vercel',
+              ],
+              ['ls app/qa', 'page.tsx'],
+              ['git log -p -- .env.example', '✓ sin secretos reales en el historial'],
+            ],
+            words: [
+              'Empieza por el bloque <code>stack:</code> y lo confirma contra el código: framework, kit de UI, auth, base de datos, MCPs, idioma y ubicación de OpenAPI. Todo es solo lectura.',
+              'Busca páginas parecidas (<code>/qa</code>, <code>/guide</code>, <code>/docs</code>, <code>/integration</code>). Si hay una, la pregunta del redirect se activa más adelante.',
+              'Revisa el historial de git en busca de un secreto real. Si aparece uno, recomienda rotarlo antes de publicar nada.',
+            ],
+            phase: 0,
+            doc: 6,
+            cargo: 'stack:',
+          },
+          {
+            kind: 'chat',
+            title: 'Testeabilidad',
+            meta: ['Dev · Chat', 'Agente'],
+            frames: [
+              [
+                'UI',
+                'Pre-flight · capa UI',
+                'Débil. El login no tiene data-testid. Recomienda agregarlos.',
+              ],
+              [
+                'API',
+                'Pre-flight · capa API',
+                'Deficiente. Solo hay enlace mágico y ningún token programático.',
+              ],
+              ['DB', 'Pre-flight · capa DB', 'Testeable. Existe un rol qa_* de solo lectura.'],
+            ],
+            words: [
+              'El agente puntúa cada capa justo después de detectar. Una capa débil no frena la página: levanta un aviso con una corrección concreta.',
+              'La capa API es la de mayor efecto. Sin forma de pedir un token, un agente no puede autenticarse. Recomienda un login con contraseña y un endpoint que emita tokens con vencimiento.',
+              'El agente solo señala la brecha. Construir el endpoint le toca a <code>/project-bootstrap</code> o a <code>/sprint-development</code>.',
+            ],
+            phase: 0,
+            doc: 6,
+            cargo: 'testability:',
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Snapshot',
+            meta: ['app/qa', 'qa'],
+            frames: [
+              [
+                'page.tsx',
+                '/* qa-guide-snapshot',
+                'stack=next-15.5.4',
+                'auth-method=password+bearer',
+                'build-sha-source=VERCEL_GIT_COMMIT_SHA',
+                '2',
+              ],
+              [
+                'page.tsx',
+                '/* qa-guide-snapshot',
+                'stack=next-15.5.4',
+                'auth-method=password+bearer',
+                'build-sha-source=VERCEL_GIT_COMMIT_SHA',
+                '3',
+              ],
+              [
+                'page.tsx',
+                '/* qa-guide-snapshot',
+                'stack=next-15.5.4',
+                'auth-method=password+bearer',
+                'build-sha-source=VERCEL_GIT_COMMIT_SHA',
+                '4',
+              ],
+            ],
+            words: [
+              'El comentario <code>qa-guide-snapshot</code> abre la página. El agente lo lee y lo compara campo por campo con el stack que acaba de detectar.',
+              'Si un campo cambió, por ejemplo el método de auth, hay deriva. El agente propone un parche quirúrgico y no regenera la página entera.',
+              'El snapshot guarda solo el <b>nombre</b> de la variable que trae el SHA del deploy, nunca su valor. Por eso un redeploy no cuenta como deriva.',
+            ],
+            phase: 0,
+            doc: 7,
+            cargo: 'Snapshot',
+          },
+          {
+            kind: 'chat',
+            title: 'Veredicto',
+            meta: ['Dev · Chat', 'Agente'],
+            frames: [
+              ['Sin cambios', 'stack == snapshot', 'No-op. El agente informa y no toca nada.'],
+              [
+                'Deriva',
+                'auth-method: password+bearer → sso',
+                'Parche quirúrgico. Cambia solo la sección afectada.',
+              ],
+              ['Sin /qa', 'no hay snapshot', 'Andamiaje nuevo. Genera la página completa.'],
+            ],
+            words: [
+              'Un stack idéntico termina aquí con un informe de no-op. Es el resultado más barato y más seguro de una re-ejecución.',
+              'La deriva sigue adelante marcada como parche. Se re-preguntan solo las decisiones cuyo valor cambió en el snapshot.',
+              'Sin página previa, el agente no tiene snapshot con qué comparar y arma todo desde cero. Cualquiera de los tres caminos pasa a las decisiones.',
+            ],
+            phase: 0,
+            doc: 7,
+            cargo: 'Veredicto',
+          },
+          {
+            title: 'Repaso · Detectar',
+            kind: 'quiz',
+            name: 'Detectar',
+            phase: 0,
+            questions: [
+              [
+                'El snapshot coincide con el stack detectado. Qué hace el agente?',
+                [
+                  'Regenera la página para asegurarse',
+                  'Informa un no-op y no toca nada',
+                  'Parcha la sección de auth',
+                ],
+                1,
+                'La idempotencia se comprueba, no se asume. Hay parche solo si algo cambió y andamiaje nuevo solo si no existe /qa.',
+              ],
+              [
+                'La app solo tiene login por enlace mágico. Qué recomienda?',
+                [
+                  'Ignorar la capa API',
+                  'Login con contraseña y un endpoint que emita tokens con vencimiento',
+                  'Publicar el token personal de alguien',
+                ],
+                1,
+                'Es la corrección de testeabilidad de mayor efecto. La skill la señala; otra skill la construye.',
+              ],
+              [
+                'Para qué sirve .session/testability-guide/ frente al snapshot?',
+                [
+                  'Retoma una corrida interrumpida; el snapshot detecta cambios entre corridas',
+                  'Son el mismo archivo con dos nombres',
+                  'Guarda las credenciales de QA',
+                ],
+                0,
+                'Dos mecanismos separados: la sesión cubre una corrida cortada, el snapshot cubre el cambio entre dos corridas terminadas.',
+              ],
+            ],
+            summary:
+              'El agente lee el repositorio sin tocarlo, puntúa qué tan testeable es y decide si hay que crear, parchar o no hacer nada.',
+          },
+          {
+            title: 'Mapa · Decidir y generar',
+            kind: 'map',
+            phase: 1,
+            words: [
+              'El agente reúne las decisiones en un solo mensaje y escribe la página <code>/qa</code> con lo que detectó.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Decisiones',
+            meta: ['Dev · Chat', 'Agente'],
+            frames: [
+              [
+                'Un solo mensaje',
+                'Q1 a Q5, cada una con su valor por defecto',
+                'Q1 Epic de Jira · Q2 rol qa_* · Q3 /qa · Q4 redirigir /guide · Q5 idioma del host',
+              ],
+              [
+                'Ya respondido',
+                'Epic de Jira, copy en español',
+                'Fija Q1 y Q5. Pregunta solo Q2 a Q4.',
+              ],
+              [
+                'Sin nadie',
+                'Rutina o worker',
+                'Usa el brief o el valor por defecto y lo reporta como DECIDED.',
+              ],
+            ],
+            words: [
+              'Q1 a Q5 viajan en un único mensaje con valores por defecto. La persona puede responder "todo por defecto" y seguir.',
+              'Si el pedido ya respondía algo, el agente lo confirma en una línea y pregunta solo lo que falta. Volver a preguntar todo sería no haber leído el pedido.',
+              'Q6 a Q8 (resaltador de código, driver de UI agéntico, visor de peticiones) los responde la detección. Se preguntan solo si hay ambigüedad. Una rutina nunca espera.',
+            ],
+            phase: 1,
+            doc: 9,
+            cargo: 'Q1 a Q5',
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Plan',
+            meta: ['.session', 'testability-guide'],
+            frames: [
+              [
+                'plan.md',
+                '# Plan · testability-guide',
+                'status: draft',
+                '## Goal',
+                '## Phase breakdown',
+                '2',
+              ],
+              [
+                'plan.md',
+                '# Plan · testability-guide',
+                'status: approved',
+                '## Goal',
+                '## Phase breakdown',
+                '2',
+              ],
+              [
+                'progress.md',
+                '# Progress',
+                '✓  1 · Discovery',
+                '✓  3 · Decisions',
+                '→  4 · Page',
+                '4',
+              ],
+            ],
+            words: [
+              'Con las respuestas, el agente escribe <code>plan.md</code> como borrador: objetivo, entradas, enfoque, fases con su patrón de despacho y riesgos.',
+              'Cuando la persona acepta el plan, el estado pasa a <code>approved</code>. Sin esa aceptación (o un brief que la cubra), una rutina hace solo el trabajo local.',
+              'Tras cada fase el orquestador agrega una entrada a <code>progress.md</code>. Esa entrada es la que usará Reanudar si la sesión se corta.',
+            ],
+            phase: 1,
+            doc: 9,
+            cargo: 'plan.md',
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Página /qa',
+            meta: ['app/qa', 'qa'],
+            frames: [
+              [
+                'page.tsx',
+                '/* qa-guide-snapshot … */',
+                'qaConfig = detect(stack)',
+                '<CredentialsCta href={qaConfig.credentials} />',
+                '<Db /> <Api /> <Ui />',
+                '3',
+              ],
+              [
+                'page.tsx',
+                '/* qa-guide-snapshot … */',
+                'qaConfig = detect(stack)',
+                '<CredentialsCta href={qaConfig.credentials} />',
+                '<Db /> <Api /> <Ui />',
+                '4',
+              ],
+              [
+                'page.tsx',
+                '/* qa-guide-snapshot … */',
+                'LOCAL_USER_EMAIL',
+                'STAGING_USER_PASSWORD',
+                '<Db /> <Api /> <Ui />',
+                '3',
+              ],
+            ],
+            words: [
+              'La página va en la ubicación habitual del framework y reutiliza el kit de UI y los iconos de la app. Arriba de todo, el botón que abre las credenciales.',
+              'Cada endpoint, host, ruta de documentación y bloque de MCP sale del objeto <code>qaConfig</code> que llenó la detección. No hay nada escrito a mano.',
+              'La página nombra los espacios (<code>LOCAL_USER_EMAIL</code>, <code>STAGING_USER_PASSWORD</code>) y nunca un valor. Los <code>data-testid</code> y los identificadores quedan en inglés.',
+            ],
+            phase: 1,
+            doc: 10,
+            cargo: 'qaConfig',
+          },
+          {
+            kind: 'web',
+            title: 'Sello de build',
+            meta: ['qa'],
+            frames: [
+              ['Hero', '/qa', '200 OK', 'Build · a91c2e7'],
+              ['Hero', '/qa', '200 OK', 'Sin dato de build en este entorno'],
+              ['Hero', '/qa', '200 OK', 'Build · b30f421'],
+            ],
+            words: [
+              'El hero muestra el SHA corto del deploy que se está viendo. Lo lee en runtime de la variable de la plataforma, por ejemplo <code>VERCEL_GIT_COMMIT_SHA</code> en Vercel.',
+              'Si la variable no existe en ese entorno, la página muestra una línea visible de respaldo en lugar de dejar un hueco.',
+              'Un redeploy cambia el SHA mostrado sin cambiar una línea de código. El valor no está en el código ni en el snapshot, así que no es deriva.',
+            ],
+            phase: 1,
+            doc: 11,
+            cargo: 'Build',
+          },
+          {
+            title: 'Repaso · Decidir y generar',
+            kind: 'quiz',
+            name: 'Decidir y generar',
+            phase: 1,
+            questions: [
+              [
+                'Qué se resuelve por detección y no se pregunta?',
+                [
+                  'Q1 a Q5',
+                  'Q6 a Q8: resaltador, driver de UI y visor de peticiones',
+                  'Solo el idioma',
+                ],
+                1,
+                'Q1 a Q5 van en un mensaje. Q6 a Q8 se preguntan solo cuando la detección es ambigua.',
+              ],
+              [
+                'De dónde salen los endpoints y los bloques de MCP de la página?',
+                [
+                  'De texto fijo de la plantilla',
+                  'Del objeto qaConfig que llena la detección',
+                  'De lo que recuerde el agente',
+                ],
+                1,
+                'Cero valores escritos a mano: todo viene de la detección del repositorio.',
+              ],
+              [
+                'Dónde vive el SHA del deploy?',
+                [
+                  'En el código de /qa',
+                  'En el snapshot',
+                  'Se lee en runtime de la variable de plataforma',
+                ],
+                2,
+                'El valor nunca entra en el código, el snapshot ni el hash. Por eso un redeploy no es deriva.',
+              ],
+            ],
+            summary:
+              'El agente reúne las decisiones en un solo mensaje y escribe la página /qa con lo que detectó.',
+          },
+          {
+            title: 'Mapa · Credenciales y auditoría',
+            kind: 'map',
+            phase: 2,
+            words: [
+              'El agente arma un cuerpo único de credenciales, lo audita y lo publica en el destino elegido.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Cuerpo único',
+            meta: ['Dev · Chat', 'Agente'],
+            frames: [
+              [
+                'Plantilla',
+                'credentials-content-template.md',
+                'Un solo cuerpo markdown. Cada destino solo cambia el envoltorio.',
+              ],
+              [
+                'Valores',
+                'DB_URL=&lt;see secrets store&gt;',
+                'El marcador cubre lo que el agente no transmite. La persona lo completa en el destino.',
+              ],
+              [
+                'Enlace de vuelta',
+                'Pie del cuerpo',
+                'Vuelve a /qa. El botón de la página abre este destino.',
+              ],
+            ],
+            words: [
+              'El cuerpo vive en una sola plantilla. Los adaptadores de cada destino son finos y nunca copian el cuerpo en varios sitios.',
+              'El cuerpo sale con el marcador <code>&lt;see secrets store&gt;</code> en lo que el agente no debe transmitir. El valor real se completa dentro del destino, donde queda el rastro de auditoría.',
+              'Las dos piezas se apuntan entre sí: el botón de <code>/qa</code> abre las credenciales y el pie de las credenciales vuelve a <code>/qa</code>.',
+            ],
+            phase: 2,
+            doc: 12,
+            cargo: 'Credenciales',
+          },
+          {
+            kind: 'term',
+            title: 'Auditoría',
+            meta: ['qa / security'],
+            frames: [
+              ['git log -p -- .env.example', '✓ sin valores reales'],
+              [
+                'grep -n "NEXTAUTH_SECRET" .env.example',
+                '✕ valor no vacío · rotar antes de publicar',
+              ],
+              ['grep -rn "PASSWORD" app/qa', '✓ solo nombres: STAGING_USER_PASSWORD'],
+            ],
+            words: [
+              'Antes de cualquier publicación, el agente aplica <code>security-rules.md</code>. Empieza por el historial: una credencial ya expuesta no se vuelve a publicar sin rotarla.',
+              'Un secreto de firma de sesión, como <code>NEXTAUTH_SECRET</code> o una clave JWT, nunca se publica. Si aparece con valor, el agente se detiene y recomienda rotarlo.',
+              'En la página solo pueden aparecer nombres de variable. Los hosts privados y las contraseñas de personas reales quedan en el artefacto, nunca en el código.',
+            ],
+            phase: 2,
+            doc: 13,
+            cargo: 'Auditoría',
+          },
+          {
+            kind: 'chat',
+            title: 'Rol de la base',
+            meta: ['Dev · Chat', 'Agente'],
+            frames: [
+              [
+                'Superusuario',
+                'Solo hay credenciales del rol postgres',
+                'Se detiene. Entrega el SQL de un rol qa_* de solo lectura y no aplica nada.',
+              ],
+              [
+                'Solo lectura',
+                'qa_user',
+                'El artefacto lleva solo ese rol. Las escrituras pasan por la API.',
+              ],
+              [
+                'Sin nadie',
+                'Rutina',
+                'Se detiene y reporta con el SQL. Vale siempre, también sin nadie delante.',
+              ],
+            ],
+            words: [
+              'Con solo un superusuario o dueño del esquema, el agente rechaza publicarlo. Pide a la persona un rol <code>qa_*</code> y entrega el SQL por la ruta de cambios de base de datos del proyecto.',
+              'Con el rol de solo lectura, los testers pueden consultar la base. Cualquier escritura pasa por la API, que aplica el aislamiento por inquilino.',
+              'Crear el rol es un cambio de base de datos y esta skill no lo aplica. La persona fija la contraseña fuera del historial de migraciones.',
+            ],
+            phase: 2,
+            doc: 13,
+            cargo: 'qa_user',
+          },
+          {
+            kind: 'jira',
+            title: 'Epic de Jira',
+            meta: ['DEMO-310', 'Credenciales de QA', 'Epic'],
+            frames: [
+              ['Epic', 'DEMO · QA Testing Credentials (DB / API / UI)'],
+              ['Descripción', 'Markdown convertido a ADF · un bloque por credencial'],
+              ['Acceso', 'Vista restringida al grupo de QA'],
+            ],
+            words: [
+              'Es el destino por defecto. El agente toma la clave del proyecto de <code>.agents/project.yaml</code> y crea el Epic con <code>acli</code>. Si el snapshot ya nombra uno, lo actualiza.',
+              'El Markdown se convierte a ADF y cada credencial queda en su propio bloque, con botón de copiar. La clave del Epic se guarda en el snapshot como <code>credentials-source</code>.',
+              'El agente restringe la vista al grupo de QA si el proyecto lo declara. Después de la primera publicación, el artefacto pasa a ser de quien lo mantiene.',
+            ],
+            phase: 2,
+            doc: 12,
+            cargo: 'DEMO-310',
+          },
+          {
+            kind: 'chat',
+            title: 'Otros destinos',
+            meta: ['Dev · Chat', 'Agente'],
+            frames: [
+              ['Confluence', 'Q1 = Confluence', 'Página con acceso restringido al grupo de QA.'],
+              [
+                'Notion',
+                'Q1 = Notion',
+                'Usa la MCP de Notion y comparte solo con personas concretas.',
+              ],
+              [
+                'Pegado a mano',
+                'Q1 = pegado a mano',
+                'Entrega el markdown y la URL de destino. La URL debe tener acceso restringido.',
+              ],
+            ],
+            words: [
+              'Confluence se publica con <code>acli</code> o con la MCP de Atlassian. El cuerpo es el mismo; solo cambia el adaptador.',
+              'Para Notion, el agente usa la MCP si está instalada. Cualquier otra herramienta con MCP o CLI tiene su adaptador genérico.',
+              'El pegado a mano es una elección de Q1, no una salida de emergencia. Si el destino no se puede alcanzar, el agente entrega el cuerpo y dice qué herramienta instalar, para no perderlo.',
+            ],
+            phase: 2,
+            doc: 12,
+            cargo: 'Destino',
+          },
+          {
+            kind: 'term',
+            title: 'Fallo de MCP',
+            meta: ['qa / publish'],
+            frames: [
+              ['acli jira workitem create --type Epic', '✕ 403 · credencial rechazada'],
+              ['acli jira auth status', '✓ Jira   ·   authenticated'],
+            ],
+            words: [
+              'Ante un <code>401</code> o <code>403</code>, el agente se detiene. No cae al pegado a mano, porque eso escondería el fallo. Nombra la variable de entorno exacta que hay que corregir.',
+              'La persona corrige <code>.env</code> y reinicia la sesión: las variables se cachean cuando arranca la MCP. Sin nadie delante, el reporte nombra la variable y el reinicio.',
+            ],
+            phase: 2,
+            doc: 13,
+            cargo: 'MCP 403',
+          },
+          {
+            title: 'Repaso · Credenciales y auditoría',
+            kind: 'quiz',
+            name: 'Credenciales y auditoría',
+            phase: 2,
+            questions: [
+              [
+                'Qué lleva el cuerpo para lo que el agente no debe transmitir?',
+                [
+                  'La contraseña en claro',
+                  'El marcador <see secrets store>',
+                  'Un enlace al historial de git',
+                ],
+                1,
+                'El valor real se completa dentro del destino, donde está el rastro de auditoría. Nunca viaja por el agente.',
+              ],
+              [
+                'Solo existe una credencial de superusuario. Qué sigue?',
+                [
+                  'La publica con un aviso',
+                  'Se detiene y entrega el SQL de un rol qa_* de solo lectura',
+                  'Crea el rol por su cuenta',
+                ],
+                1,
+                'Es un rechazo duro. El rol es un cambio de base de datos que la skill no aplica.',
+              ],
+              [
+                'La publicación devuelve 403. Qué hace?',
+                [
+                  'Pega el cuerpo a mano',
+                  'Se detiene, indica la variable y pide reiniciar la sesión',
+                  'Reintenta en otro destino',
+                ],
+                1,
+                'El pegado a mano es una elección, no un manejador de errores. Las variables se cachean al arrancar la MCP.',
+              ],
+            ],
+            summary:
+              'El agente arma un cuerpo único de credenciales, lo audita y lo publica en el destino elegido.',
+          },
+          {
+            title: 'Mapa · Verificar y entregar',
+            kind: 'map',
+            phase: 3,
+            words: [
+              'El agente verifica la página y el destino, y entrega el trabajo por un PR que arma otra skill.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Tipos, build y lint',
+            meta: ['qa / verify'],
+            frames: [
+              ['bun run types:check', '✓ 0 errores'],
+              ['npx next build', '✓ build completo'],
+              ['bun run lint:check', '✓ sin hallazgos'],
+            ],
+            words: [
+              'Primero los chequeos del propio proyecto. El agente lee el comando real en <code>package.json</code> en vez de suponerlo.',
+              'El build comprueba que la página nueva compila junto con el resto de la app.',
+              'Si algo falla, el agente lo corrige y vuelve a correr desde el primer chequeo. Un fallo nunca se tapa.',
+            ],
+            phase: 3,
+            doc: 15,
+            cargo: 'Página /qa',
+          },
+          {
+            kind: 'web',
+            title: 'Navegador',
+            meta: ['qa'],
+            frames: [
+              ['Página', '/qa', '200 OK', 'Software Testability Guide for QA'],
+              ['Botón', '/qa', '200 OK', 'Abre el Epic en otra pestaña'],
+              ['Redirección', '/guide', '308', 'Redirige a /qa'],
+            ],
+            words: [
+              'El agente abre la página con <code>/playwright-cli</code> y comprueba que carga el título esperado.',
+              'El botón de credenciales debe abrir el destino en una pestaña nueva. También prueba los acordeones y los botones de copiar.',
+              'Si la persona eligió redirigir una ruta vieja, el agente comprueba que la redirección funciona. Después abre el destino publicado para ver que sus bloques de código se muestran.',
+            ],
+            phase: 3,
+            doc: 15,
+            cargo: '/qa',
+          },
+          {
+            kind: 'diff',
+            route: 'demo / app / main',
+            label: 'Agente',
+            title: 'Diff sin secretos',
+            meta: ['git diff', 'Revisión de secretos'],
+            frames: [
+              ['STAGING_USER_PASSWORD=(valor real)', 'Un valor real no puede quedar en el diff.'],
+              [
+                'STAGING_USER_PASSWORD="<see secrets store>"',
+                'La línea nombra el espacio, no el valor.',
+              ],
+              [
+                'content-hash=sha256:8a2f',
+                'El snapshot queda al día. Con los ocho puntos cumplidos, la sesión se archiva.',
+              ],
+            ],
+            words: [
+              'El agente busca secretos en <code>git diff</code>. Un valor real que se hubiera colado se quita antes de seguir.',
+              'Lo que debe quedar son nombres de variable y el marcador. Es la regla T1 comprobada sobre el cambio real, no sobre lo que el agente cree haber escrito.',
+              'Último control: el snapshot refleja el stack y el autochequeo pasa. Con los ocho puntos de la lista cumplidos, archiva la sesión en <code>.session/.archive/</code>.',
+            ],
+            phase: 3,
+            doc: 15,
+            cargo: 'git diff',
+          },
+          {
+            kind: 'gh',
+            title: 'Pull request',
+            meta: ['feat(qa): add Software Testability Guide for QA at /qa', '212'],
+            frames: [
+              [
+                'OPEN',
+                'feat/testability-guide',
+                'main',
+                'ahead',
+                'La skill entrega rama, mensajes y título a /git-flow-master. No hace push.',
+                'feat(qa): add Software Testability Guide for QA at /qa',
+              ],
+              [
+                'OPEN',
+                'fix/testability-guide-drift-2026-12-17',
+                'main',
+                'ahead',
+                'Con deriva, la rama y el título pasan a fix.',
+                'fix(qa): refresh testability guide after stack drift',
+              ],
+            ],
+            words: [
+              'Esta skill no ejecuta <code>git push</code> ni crea el PR. Entrega a <code>/git-flow-master</code> el nombre de la rama, los mensajes de commit y el título.',
+              'Para un parche por deriva, el nombre y el título cambian a <code>fix</code>. Si se puede ir directo a una rama protegida lo decide <code>/git-flow-master</code> con la política del proyecto.',
+            ],
+            phase: 3,
+            doc: 15,
+            cargo: 'PR #212',
+          },
+          {
+            kind: 'chat',
+            title: 'Siguientes skills',
+            meta: ['Dev · Chat', 'Agente'],
+            frames: [
+              [
+                'Bugs de la página',
+                '/sprint-development',
+                'Un bug que QA encuentra en /qa se vuelve una historia normal.',
+              ],
+              [
+                'Mapa de features',
+                '/project-context features',
+                'Registra /qa como página operativa interna, sin cobertura de PRD.',
+              ],
+              [
+                'Rutas clave',
+                'Seguimiento de docs',
+                'Suma la página y el destino de las credenciales a agent-project.md.',
+              ],
+            ],
+            words: [
+              'Los bugs que los testers encuentran en la propia página pasan a <code>/sprint-development</code>, que también recibe los arreglos de testeabilidad a nivel de feature.',
+              '<code>/project-context features</code> anota <code>/qa</code> como página operativa interna, así las próximas actualizaciones del mapa no exigen cobertura de PRD.',
+              'El seguimiento de docs añade la página y la ubicación del artefacto a <code>.agents/instructions/agent-project.md</code>, para que otras skills sepan que existen. Después, esta skill termina.',
+            ],
+            phase: 3,
+            doc: 17,
+            cargo: '/qa',
+          },
+          {
+            title: 'Repaso · Verificar y entregar',
+            kind: 'quiz',
+            name: 'Verificar y entregar',
+            phase: 3,
+            questions: [
+              [
+                'Falla un chequeo. Qué hace?',
+                [
+                  'Lo corrige y vuelve a correr desde el primero',
+                  'Lo anota y sigue',
+                  'Omite ese chequeo',
+                ],
+                0,
+                'Un fallo nunca se tapa. La skill termina solo cuando los ocho puntos están cumplidos.',
+              ],
+              [
+                'Quién hace el push y arma el PR?',
+                ['La propia skill', '/git-flow-master', 'El Epic de Jira'],
+                1,
+                'La skill no hace push ni decide la política de push: eso resuelve /git-flow-master.',
+              ],
+              [
+                'Qué pasa con un bug que QA halla en la página?',
+                [
+                  'Se corrige dentro de esta skill',
+                  'Se vuelve una historia en /sprint-development',
+                  'Se descarta',
+                ],
+                1,
+                'La página es parte del producto: sus defectos siguen el flujo normal de historias.',
+              ],
+            ],
+            summary:
+              'El agente verifica la página y el destino, y entrega el trabajo por un PR que arma otra skill.',
+          },
         ],
-        1,
-        "La idempotencia se comprueba, no se asume. Hay parche solo si algo cambió y andamiaje nuevo solo si no existe /qa."
-      ],
-      [
-        "La app solo tiene login por enlace mágico. Qué recomienda?",
-        [
-          "Ignorar la capa API",
-          "Login con contraseña y un endpoint que emita tokens con vencimiento",
-          "Publicar el token personal de alguien"
-        ],
-        1,
-        "Es la corrección de testeabilidad de mayor efecto. La skill la señala; otra skill la construye."
-      ],
-      [
-        "Para qué sirve .session/testability-guide/ frente al snapshot?",
-        [
-          "Retoma una corrida interrumpida; el snapshot detecta cambios entre corridas",
-          "Son el mismo archivo con dos nombres",
-          "Guarda las credenciales de QA"
-        ],
-        0,
-        "Dos mecanismos separados: la sesión cubre una corrida cortada, el snapshot cubre el cambio entre dos corridas terminadas."
-      ]
-    ],
-    "summary": "El agente lee el repositorio sin tocarlo, puntúa qué tan testeable es y decide si hay que crear, parchar o no hacer nada."
-  },
-  {
-    "title": "Mapa · Decidir y generar",
-    "kind": "map",
-    "phase": 1,
-    "words": [
-      "El agente reúne las decisiones en un solo mensaje y escribe la página <code>/qa</code> con lo que detectó."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Decisiones",
-    "meta": [
-      "Dev · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Un solo mensaje",
-        "Q1 a Q5, cada una con su valor por defecto",
-        "Q1 Epic de Jira · Q2 rol qa_* · Q3 /qa · Q4 redirigir /guide · Q5 idioma del host"
-      ],
-      [
-        "Ya respondido",
-        "Epic de Jira, copy en español",
-        "Fija Q1 y Q5. Pregunta solo Q2 a Q4."
-      ],
-      [
-        "Sin nadie",
-        "Rutina o worker",
-        "Usa el brief o el valor por defecto y lo reporta como DECIDED."
-      ]
-    ],
-    "words": [
-      "Q1 a Q5 viajan en un único mensaje con valores por defecto. La persona puede responder \"todo por defecto\" y seguir.",
-      "Si el pedido ya respondía algo, el agente lo confirma en una línea y pregunta solo lo que falta. Volver a preguntar todo sería no haber leído el pedido.",
-      "Q6 a Q8 (resaltador de código, driver de UI agéntico, visor de peticiones) los responde la detección. Se preguntan solo si hay ambigüedad. Una rutina nunca espera."
-    ],
-    "phase": 1,
-    "doc": 9,
-    "cargo": "Q1 a Q5"
-  },
-  {
-    "kind": "edit",
-    "title": "Plan",
-    "meta": [
-      ".session/testability-guide",
-      "project"
-    ],
-    "frames": [
-      [
-        "plan.md",
-        "# Plan · testability-guide",
-        "status: draft",
-        "## Goal",
-        "## Phase breakdown",
-        "2"
-      ],
-      [
-        "plan.md",
-        "# Plan · testability-guide",
-        "status: approved",
-        "## Goal",
-        "## Phase breakdown",
-        "2"
-      ],
-      [
-        "progress.md",
-        "# Progress",
-        "✓  1 · Discovery",
-        "✓  3 · Decisions",
-        "→  4 · Page",
-        "4"
-      ]
-    ],
-    "words": [
-      "Con las respuestas, el agente escribe <code>plan.md</code> como borrador: objetivo, entradas, enfoque, fases con su patrón de despacho y riesgos.",
-      "Cuando la persona acepta el plan, el estado pasa a <code>approved</code>. Sin esa aceptación (o un brief que la cubra), una rutina hace solo el trabajo local.",
-      "Tras cada fase el orquestador agrega una entrada a <code>progress.md</code>. Esa entrada es la que usará Reanudar si la sesión se corta."
-    ],
-    "phase": 1,
-    "doc": 9,
-    "cargo": "plan.md"
-  },
-  {
-    "kind": "edit",
-    "title": "Página /qa",
-    "meta": [
-      "app/qa",
-      "page.tsx"
-    ],
-    "frames": [
-      [
-        "page.tsx",
-        "/* qa-guide-snapshot … */",
-        "const qaConfig = detect(stack)",
-        "<CredentialsCta href={qaConfig.credentials} />",
-        "<Db /> <Api /> <Ui />",
-        "3"
-      ],
-      [
-        "page.tsx",
-        "/* qa-guide-snapshot … */",
-        "const qaConfig = detect(stack)",
-        "<CredentialsCta href={qaConfig.credentials} />",
-        "<Db /> <Api /> <Ui />",
-        "4"
-      ],
-      [
-        "page.tsx",
-        "/* qa-guide-snapshot … */",
-        "LOCAL_USER_EMAIL",
-        "STAGING_USER_PASSWORD",
-        "<Db /> <Api /> <Ui />",
-        "3"
-      ]
-    ],
-    "words": [
-      "La página va en la ubicación habitual del framework y reutiliza el kit de UI y los iconos de la app. Arriba de todo, el botón que abre las credenciales.",
-      "Cada endpoint, host, ruta de documentación y bloque de MCP sale del objeto <code>qaConfig</code> que llenó la detección. No hay nada escrito a mano.",
-      "La página nombra los espacios (<code>LOCAL_USER_EMAIL</code>, <code>STAGING_USER_PASSWORD</code>) y nunca un valor. Los <code>data-testid</code> y los identificadores quedan en inglés."
-    ],
-    "phase": 1,
-    "doc": 10,
-    "cargo": "qaConfig"
-  },
-  {
-    "kind": "web",
-    "title": "Sello de build",
-    "meta": [
-      "qa"
-    ],
-    "frames": [
-      [
-        "Hero",
-        "/qa",
-        "200 OK",
-        "Build · a91c2e7"
-      ],
-      [
-        "Hero",
-        "/qa",
-        "200 OK",
-        "Sin dato de build en este entorno"
-      ],
-      [
-        "Hero",
-        "/qa",
-        "200 OK",
-        "Build · b30f421"
-      ]
-    ],
-    "words": [
-      "El hero muestra el SHA corto del deploy que se está viendo. Lo lee en runtime de la variable de la plataforma, por ejemplo <code>VERCEL_GIT_COMMIT_SHA</code> en Vercel.",
-      "Si la variable no existe en ese entorno, la página muestra una línea visible de respaldo en lugar de dejar un hueco.",
-      "Un redeploy cambia el SHA mostrado sin cambiar una línea de código. El valor no está en el código ni en el snapshot, así que no es deriva."
-    ],
-    "phase": 1,
-    "doc": 11,
-    "cargo": "Build"
-  },
-  {
-    "title": "Repaso · Decidir y generar",
-    "kind": "quiz",
-    "name": "Decidir y generar",
-    "phase": 1,
-    "questions": [
-      [
-        "Qué se resuelve por detección y no se pregunta?",
-        [
-          "Q1 a Q5",
-          "Q6 a Q8: resaltador, driver de UI y visor de peticiones",
-          "Solo el idioma"
-        ],
-        1,
-        "Q1 a Q5 van en un mensaje. Q6 a Q8 se preguntan solo cuando la detección es ambigua."
-      ],
-      [
-        "De dónde salen los endpoints y los bloques de MCP de la página?",
-        [
-          "De texto fijo de la plantilla",
-          "Del objeto qaConfig que llena la detección",
-          "De lo que recuerde el agente"
-        ],
-        1,
-        "Cero valores escritos a mano: todo viene de la detección del repositorio."
-      ],
-      [
-        "Dónde vive el SHA del deploy?",
-        [
-          "En el código de /qa",
-          "En el snapshot",
-          "Se lee en runtime de la variable de plataforma"
-        ],
-        2,
-        "El valor nunca entra en el código, el snapshot ni el hash. Por eso un redeploy no es deriva."
-      ]
-    ],
-    "summary": "El agente reúne las decisiones en un solo mensaje y escribe la página /qa con lo que detectó."
-  },
-  {
-    "title": "Mapa · Credenciales y auditoría",
-    "kind": "map",
-    "phase": 2,
-    "words": [
-      "El agente arma un cuerpo único de credenciales, lo audita y lo publica en el destino elegido."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Cuerpo único",
-    "meta": [
-      "Dev · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Plantilla",
-        "credentials-content-template.md",
-        "Un solo cuerpo markdown. Cada destino solo cambia el envoltorio."
-      ],
-      [
-        "Valores",
-        "DB_URL=&lt;see secrets store&gt;",
-        "El marcador cubre lo que el agente no transmite. La persona lo completa en el destino."
-      ],
-      [
-        "Enlace de vuelta",
-        "Pie del cuerpo",
-        "Vuelve a /qa. El botón de la página abre este destino."
-      ]
-    ],
-    "words": [
-      "El cuerpo vive en una sola plantilla. Los adaptadores de cada destino son finos y nunca copian el cuerpo en varios sitios.",
-      "El cuerpo sale con el marcador <code>&lt;see secrets store&gt;</code> en lo que el agente no debe transmitir. El valor real se completa dentro del destino, donde queda el rastro de auditoría.",
-      "Las dos piezas se apuntan entre sí: el botón de <code>/qa</code> abre las credenciales y el pie de las credenciales vuelve a <code>/qa</code>."
-    ],
-    "phase": 2,
-    "doc": 12,
-    "cargo": "Credenciales"
-  },
-  {
-    "kind": "term",
-    "title": "Auditoría",
-    "meta": [
-      "qa / security"
-    ],
-    "frames": [
-      [
-        "git log -p -- .env.example",
-        "✓ sin valores reales"
-      ],
-      [
-        "grep -n \"NEXTAUTH_SECRET\" .env.example",
-        "✕ valor no vacío · rotar antes de publicar"
-      ],
-      [
-        "grep -rn \"PASSWORD\" app/qa",
-        "✓ solo nombres: STAGING_USER_PASSWORD"
-      ]
-    ],
-    "words": [
-      "Antes de cualquier publicación, el agente aplica <code>security-rules.md</code>. Empieza por el historial: una credencial ya expuesta no se vuelve a publicar sin rotarla.",
-      "Un secreto de firma de sesión, como <code>NEXTAUTH_SECRET</code> o una clave JWT, nunca se publica. Si aparece con valor, el agente se detiene y recomienda rotarlo.",
-      "En la página solo pueden aparecer nombres de variable. Los hosts privados y las contraseñas de personas reales quedan en el artefacto, nunca en el código."
-    ],
-    "phase": 2,
-    "doc": 13,
-    "cargo": "Auditoría"
-  },
-  {
-    "kind": "chat",
-    "title": "Rol de la base",
-    "meta": [
-      "Dev · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Superusuario",
-        "Solo hay credenciales del rol postgres",
-        "Se detiene. Entrega el SQL de un rol qa_* de solo lectura y no aplica nada."
-      ],
-      [
-        "Solo lectura",
-        "qa_user",
-        "El artefacto lleva solo ese rol. Las escrituras pasan por la API."
-      ],
-      [
-        "Sin nadie",
-        "Rutina",
-        "Se detiene y reporta con el SQL. Vale siempre, también sin nadie delante."
-      ]
-    ],
-    "words": [
-      "Con solo un superusuario o dueño del esquema, el agente rechaza publicarlo. Pide a la persona un rol <code>qa_*</code> y entrega el SQL por la ruta de cambios de base de datos del proyecto.",
-      "Con el rol de solo lectura, los testers pueden consultar la base. Cualquier escritura pasa por la API, que aplica el aislamiento por inquilino.",
-      "Crear el rol es un cambio de base de datos y esta skill no lo aplica. La persona fija la contraseña fuera del historial de migraciones."
-    ],
-    "phase": 2,
-    "doc": 13,
-    "cargo": "qa_user"
-  },
-  {
-    "kind": "jira",
-    "title": "Epic de Jira",
-    "meta": [
-      "DEMO-310",
-      "Credenciales de QA",
-      "Epic"
-    ],
-    "frames": [
-      [
-        "Epic",
-        "DEMO · QA Testing Credentials (DB / API / UI)"
-      ],
-      [
-        "Descripción",
-        "Markdown convertido a ADF · un bloque por credencial"
-      ],
-      [
-        "Acceso",
-        "Vista restringida al grupo de QA"
-      ]
-    ],
-    "words": [
-      "Es el destino por defecto. El agente toma la clave del proyecto de <code>.agents/project.yaml</code> y crea el Epic con <code>acli</code>. Si el snapshot ya nombra uno, lo actualiza.",
-      "El Markdown se convierte a ADF y cada credencial queda en su propio bloque, con botón de copiar. La clave del Epic se guarda en el snapshot como <code>credentials-source</code>.",
-      "El agente restringe la vista al grupo de QA si el proyecto lo declara. Después de la primera publicación, el artefacto pasa a ser de quien lo mantiene."
-    ],
-    "phase": 2,
-    "doc": 12,
-    "cargo": "DEMO-310"
-  },
-  {
-    "kind": "chat",
-    "title": "Otros destinos",
-    "meta": [
-      "Dev · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Confluence",
-        "Q1 = Confluence",
-        "Página con acceso restringido al grupo de QA."
-      ],
-      [
-        "Notion",
-        "Q1 = Notion",
-        "Usa la MCP de Notion y comparte solo con personas concretas."
-      ],
-      [
-        "Pegado a mano",
-        "Q1 = pegado a mano",
-        "Entrega el markdown y la URL de destino. La URL debe tener acceso restringido."
-      ]
-    ],
-    "words": [
-      "Confluence se publica con <code>acli</code> o con la MCP de Atlassian. El cuerpo es el mismo; solo cambia el adaptador.",
-      "Para Notion, el agente usa la MCP si está instalada. Cualquier otra herramienta con MCP o CLI tiene su adaptador genérico.",
-      "El pegado a mano es una elección de Q1, no una salida de emergencia. Si el destino no se puede alcanzar, el agente entrega el cuerpo y dice qué herramienta instalar, para no perderlo."
-    ],
-    "phase": 2,
-    "doc": 12,
-    "cargo": "Destino"
-  },
-  {
-    "kind": "term",
-    "title": "Fallo de MCP",
-    "meta": [
-      "qa / publish"
-    ],
-    "frames": [
-      [
-        "acli jira workitem create --type Epic",
-        "✕ 403 · credencial rechazada"
-      ],
-      [
-        "acli jira auth status",
-        "✓ Jira   ·   authenticated"
-      ]
-    ],
-    "words": [
-      "Ante un <code>401</code> o <code>403</code>, el agente se detiene. No cae al pegado a mano, porque eso escondería el fallo. Nombra la variable de entorno exacta que hay que corregir.",
-      "La persona corrige <code>.env</code> y reinicia la sesión: las variables se cachean cuando arranca la MCP. Sin nadie delante, el reporte nombra la variable y el reinicio."
-    ],
-    "phase": 2,
-    "doc": 13,
-    "cargo": "MCP 403"
-  },
-  {
-    "title": "Repaso · Credenciales y auditoría",
-    "kind": "quiz",
-    "name": "Credenciales y auditoría",
-    "phase": 2,
-    "questions": [
-      [
-        "Qué lleva el cuerpo para lo que el agente no debe transmitir?",
-        [
-          "La contraseña en claro",
-          "El marcador <see secrets store>",
-          "Un enlace al historial de git"
-        ],
-        1,
-        "El valor real se completa dentro del destino, donde está el rastro de auditoría. Nunca viaja por el agente."
-      ],
-      [
-        "Solo existe una credencial de superusuario. Qué sigue?",
-        [
-          "La publica con un aviso",
-          "Se detiene y entrega el SQL de un rol qa_* de solo lectura",
-          "Crea el rol por su cuenta"
-        ],
-        1,
-        "Es un rechazo duro. El rol es un cambio de base de datos que la skill no aplica."
-      ],
-      [
-        "La publicación devuelve 403. Qué hace?",
-        [
-          "Pega el cuerpo a mano",
-          "Se detiene, indica la variable y pide reiniciar la sesión",
-          "Reintenta en otro destino"
-        ],
-        1,
-        "El pegado a mano es una elección, no un manejador de errores. Las variables se cachean al arrancar la MCP."
-      ]
-    ],
-    "summary": "El agente arma un cuerpo único de credenciales, lo audita y lo publica en el destino elegido."
-  },
-  {
-    "title": "Mapa · Verificar y entregar",
-    "kind": "map",
-    "phase": 3,
-    "words": [
-      "El agente verifica la página y el destino, y entrega el trabajo por un PR que arma otra skill."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Tipos, build y lint",
-    "meta": [
-      "qa / verify"
-    ],
-    "frames": [
-      [
-        "bun run types:check",
-        "✓ 0 errores"
-      ],
-      [
-        "bun run build",
-        "✓ build completo"
-      ],
-      [
-        "bun run lint:check",
-        "✓ sin hallazgos"
-      ]
-    ],
-    "words": [
-      "Primero los chequeos del propio proyecto. El agente lee el comando real en <code>package.json</code> en vez de suponerlo.",
-      "El build comprueba que la página nueva compila junto con el resto de la app.",
-      "Si algo falla, el agente lo corrige y vuelve a correr desde el primer chequeo. Un fallo nunca se tapa."
-    ],
-    "phase": 3,
-    "doc": 15,
-    "cargo": "Página /qa"
-  },
-  {
-    "kind": "web",
-    "title": "Navegador",
-    "meta": [
-      "qa"
-    ],
-    "frames": [
-      [
-        "Página",
-        "/qa",
-        "200 OK",
-        "Software Testability Guide for QA"
-      ],
-      [
-        "Botón",
-        "/qa",
-        "200 OK",
-        "Abre el Epic en otra pestaña"
-      ],
-      [
-        "Redirección",
-        "/guide",
-        "308",
-        "Redirige a /qa"
-      ]
-    ],
-    "words": [
-      "El agente abre la página con <code>/playwright-cli</code> y comprueba que carga el título esperado.",
-      "El botón de credenciales debe abrir el destino en una pestaña nueva. También prueba los acordeones y los botones de copiar.",
-      "Si la persona eligió redirigir una ruta vieja, el agente comprueba que la redirección funciona. Después abre el destino publicado para ver que sus bloques de código se muestran."
-    ],
-    "phase": 3,
-    "doc": 15,
-    "cargo": "/qa"
-  },
-  {
-    "kind": "diff",
-    "title": "Diff sin secretos",
-    "meta": [
-      "git diff",
-      "Revisión de secretos"
-    ],
-    "frames": [
-      [
-        "STAGING_USER_PASSWORD=(valor real)",
-        "Un valor real no puede quedar en el diff."
-      ],
-      [
-        "STAGING_USER_PASSWORD=\"<see secrets store>\"",
-        "La línea nombra el espacio, no el valor."
-      ],
-      [
-        "content-hash=sha256:8a2f",
-        "El snapshot queda al día. Con los ocho puntos cumplidos, la sesión se archiva."
-      ]
-    ],
-    "words": [
-      "El agente busca secretos en <code>git diff</code>. Un valor real que se hubiera colado se quita antes de seguir.",
-      "Lo que debe quedar son nombres de variable y el marcador. Es la regla T1 comprobada sobre el cambio real, no sobre lo que el agente cree haber escrito.",
-      "Último control: el snapshot refleja el stack y el autochequeo pasa. Con los ocho puntos de la lista cumplidos, archiva la sesión en <code>.session/.archive/</code>."
-    ],
-    "phase": 3,
-    "doc": 15,
-    "cargo": "git diff"
-  },
-  {
-    "kind": "gh",
-    "title": "Pull request",
-    "meta": [
-      "feat(qa): add Software Testability Guide for QA at /qa",
-      "212"
-    ],
-    "frames": [
-      [
-        "OPEN",
-        "feat/testability-guide",
-        "main",
-        "ahead",
-        "La skill entrega rama, mensajes y título a /git-flow-master. No hace push.",
-        "feat(qa): add Software Testability Guide for QA at /qa"
-      ],
-      [
-        "OPEN",
-        "fix/testability-guide-drift-2026-12-17",
-        "main",
-        "ahead",
-        "Con deriva, la rama y el título pasan a fix.",
-        "fix(qa): refresh testability guide after stack drift"
-      ]
-    ],
-    "words": [
-      "Esta skill no ejecuta <code>git push</code> ni crea el PR. Entrega a <code>/git-flow-master</code> el nombre de la rama, los mensajes de commit y el título.",
-      "Para un parche por deriva, el nombre y el título cambian a <code>fix</code>. Si se puede ir directo a una rama protegida lo decide <code>/git-flow-master</code> con la política del proyecto."
-    ],
-    "phase": 3,
-    "doc": 15,
-    "cargo": "PR #212"
-  },
-  {
-    "kind": "chat",
-    "title": "Siguientes skills",
-    "meta": [
-      "Dev · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Bugs de la página",
-        "/sprint-development",
-        "Un bug que QA encuentra en /qa se vuelve una historia normal."
-      ],
-      [
-        "Mapa de features",
-        "/project-context features",
-        "Registra /qa como página operativa interna, sin cobertura de PRD."
-      ],
-      [
-        "Rutas clave",
-        "Seguimiento de docs",
-        "Suma la página y el destino de las credenciales a agent-project.md."
-      ]
-    ],
-    "words": [
-      "Los bugs que los testers encuentran en la propia página pasan a <code>/sprint-development</code>, que también recibe los arreglos de testeabilidad a nivel de feature.",
-      "<code>/project-context features</code> anota <code>/qa</code> como página operativa interna, así las próximas actualizaciones del mapa no exigen cobertura de PRD.",
-      "El seguimiento de docs añade la página y la ubicación del artefacto a <code>.agents/instructions/agent-project.md</code>, para que otras skills sepan que existen. Después, esta skill termina."
-    ],
-    "phase": 3,
-    "doc": 17,
-    "cargo": "/qa"
-  },
-  {
-    "title": "Repaso · Verificar y entregar",
-    "kind": "quiz",
-    "name": "Verificar y entregar",
-    "phase": 3,
-    "questions": [
-      [
-        "Falla un chequeo. Qué hace?",
-        [
-          "Lo corrige y vuelve a correr desde el primero",
-          "Lo anota y sigue",
-          "Omite ese chequeo"
-        ],
-        0,
-        "Un fallo nunca se tapa. La skill termina solo cuando los ocho puntos están cumplidos."
-      ],
-      [
-        "Quién hace el push y arma el PR?",
-        [
-          "La propia skill",
-          "/git-flow-master",
-          "El Epic de Jira"
-        ],
-        1,
-        "La skill no hace push ni decide la política de push: eso resuelve /git-flow-master."
-      ],
-      [
-        "Qué pasa con un bug que QA halla en la página?",
-        [
-          "Se corrige dentro de esta skill",
-          "Se vuelve una historia en /sprint-development",
-          "Se descarta"
-        ],
-        1,
-        "La página es parte del producto: sus defectos siguen el flujo normal de historias."
-      ]
-    ],
-    "summary": "El agente verifica la página y el destino, y entrega el trabajo por un PR que arma otra skill."
-  }
-],
         phases = [
-  [
-    "Detectar",
-    "Stack, testeabilidad y snapshot",
-    "El agente lee el repositorio sin tocarlo, puntúa qué tan testeable es y decide si hay que crear, parchar o no hacer nada.",
-    3
-  ],
-  [
-    "Decidir y generar",
-    "Decisiones y página /qa",
-    "El agente reúne las decisiones en un solo mensaje y escribe la página /qa con lo que detectó.",
-    11
-  ],
-  [
-    "Credenciales y auditoría",
-    "Cuerpo, seguridad y destino",
-    "El agente arma un cuerpo único de credenciales, lo audita y lo publica en el destino elegido.",
-    17
-  ],
-  [
-    "Verificar y entregar",
-    "Chequeos, PR y siguientes skills",
-    "El agente verifica la página y el destino, y entrega el trabajo por un PR que arma otra skill.",
-    25
-  ]
-];
+          [
+            'Detectar',
+            'Stack, testeabilidad y snapshot',
+            'El agente lee el repositorio sin tocarlo, puntúa qué tan testeable es y decide si hay que crear, parchar o no hacer nada.',
+            3,
+          ],
+          [
+            'Decidir y generar',
+            'Decisiones y página /qa',
+            'El agente reúne las decisiones en un solo mensaje y escribe la página /qa con lo que detectó.',
+            11,
+          ],
+          [
+            'Credenciales y auditoría',
+            'Cuerpo, seguridad y destino',
+            'El agente arma un cuerpo único de credenciales, lo audita y lo publica en el destino elegido.',
+            17,
+          ],
+          [
+            'Verificar y entregar',
+            'Chequeos, PR y siguientes skills',
+            'El agente verifica la página y el destino, y entrega el trabajo por un PR que arma otra skill.',
+            25,
+          ],
+        ];
       const opening = [...document.querySelectorAll('main section')].slice(0, 3);
       const last = slides.length - 1;
       const titles = slides.map(x => x.title);
@@ -4761,8 +4751,9 @@
         Pi: '/skill:testability-guide copy en español, Epic de Jira',
       };
       const implicit = {
-        sentence: "Necesito una página en la app que explique cómo probarla, con las credenciales en un Epic de Jira",
-        via: "El agente reconoce el pedido por la descripción de la skill. Otras skills también la activan así: /project-bootstrap la recomienda al terminar la infraestructura.",
+        sentence:
+          'Necesito una página en la app que explique cómo probarla, con las credenciales en un Epic de Jira',
+        via: 'El agente reconoce el pedido por la descripción de la skill. Otras skills también la activan así: /project‑bootstrap la recomienda al terminar la infraestructura.',
       };
       let mode = 0,
         at = 0;
@@ -4782,7 +4773,8 @@
         const ticket = document.createElement('bdi');
         const cut = text.trimEnd().lastIndexOf(' ') + 1;
         ticket.textContent = text.slice(cut);
-        run.append(text.slice(0, cut), ticket);
+        if (cut > 0) run.append(text.slice(0, cut), ticket);
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -4871,12 +4863,13 @@
       }
       function mapView(x, prev) {
         const active = page === 3 && !step ? -1 : x.phase;
-        const title = "Del repositorio a la <span>guía de testeo</span>";
-        const overview = "El agente sigue esta ruta en cada corrida. Si nada cambió desde la anterior, termina en la primera fase con un informe de no-op.";
+        const title = 'Del repositorio a la <span>guía de testeo</span>';
+        const overview =
+          'El agente sigue esta ruta en cada corrida. Si nada cambió desde la anterior, termina en la primera fase con un informe de no-op.';
         const stage = $('stage');
         stage.className = 'map';
-        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
- <div class="route">${phases
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>
+ <div class="route" style="--n: ${phases.length}">${phases
    .map(
      (
        [label, topic],
@@ -5020,7 +5013,7 @@
           view = '';
         const sidebar = `<aside><strong><i class="diamond"></i> DEMO</strong><span>Roadmap</span><span>Backlog</span><span class="selected">Board</span><span>Reports</span><span>Issues</span></aside>`;
         const status = v =>
-          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|200|merged|Automated/.test(v) ? 'ok' : ''}">${v}</span>`;
+          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|\b200\b|merged|Automated/.test(v) ? 'ok' : ''}">${v}</span>`;
         switch (kind) {
           case 'jira':
             view =
@@ -5059,7 +5052,7 @@
             break;
           case 'gh':
             app = github;
-            route = 'demo / product';
+            route = 'demo / app';
             view = `<div class="document"><div class="tabs">〈 〉 Code　 ◉ Issues <b>⑂ Pull requests</b></div>
  <h3>${f ?? m[0]} <span>#${m[1]}</span></h3>
  <div class="rowline">${status(a)} <small>${automation ? 'Git' : 'Deployments'}　⌄</small></div>
@@ -5068,14 +5061,14 @@
             break;
           case 'diff':
             app = 'VS Code';
-            route = 'demo / app / qa';
+            route = x.route || 'demo / app / main';
             view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
  <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
    .map(([line], i) => {
      const minus = i === 0 && frames.length === 3;
      return `<div class="line ${minus ? 'minus' : 'plus'} ${active(i)}"><span>${i + 32} ${minus ? '−' : '+'}</span><code>${highlight(line)}</code></div>`;
    })
-   .join('')}</div><div class="comment reveal"><b>QA</b>　${b}</div></div>`;
+   .join('')}</div><div class="comment reveal"><b>${x.label || 'Agente'}</b>　${b}</div></div>`;
             break;
           case 'edit': {
             app = 'VS Code';
@@ -5090,13 +5083,13 @@
        `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
    )
    .join('')}
- <div class="statusbar">⑂　qa　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+ <div class="statusbar">⑂　${x.branch || 'main'}　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
             break;
           }
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];
@@ -5105,8 +5098,8 @@
             break;
           case 'db':
             app = 'DBHub';
-            route = 'staging / public';
-            view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
+            route = x.route || 'qa / public';
+            view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM users WHERE id = 42')}</code>
  <table><thead><tr><th>id</th><th>state</th></tr></thead><tbody><tr><td>42</td><td class="reveal">${a}</td></tr></tbody></table><small>1 row　·　${b}</small></div>`;
             break;
           case 'form':
@@ -5374,7 +5367,12 @@
             ? 'Repaso'
             : 'Siguiente';
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/testability-guide　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('sample').innerHTML =
+          '<span class="nm">/testability-guide</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
         $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);

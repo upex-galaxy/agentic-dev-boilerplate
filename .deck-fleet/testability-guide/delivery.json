@@ -5,7 +5,8 @@
     "packages/decks/testability-guide/how-it-works.en.html"
   ],
   "duration_min": 20,
-  "checks": "pass: prettier, eslint, docs:check (2 warnings: example bun run build)",
+  "checks": "pass: eslint, docs:check (no warnings); deck files formatted with prettier --ignore-path /dev/null; review.cjs clean at 1440, 768, 390 in ES and EN",
   "verified_widths": [1440, 768, 390],
-  "blocked": null
+  "blocked": null,
+  "notes": "Audit fix: diff route and editor branch now come from per-slide route/branch (demo / app / main, main); lessons 12 to 39 applied; rebuilt from the updated pilot."
 }
