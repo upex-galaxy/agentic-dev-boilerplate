@@ -13,8 +13,10 @@ import { describe, expect, test } from 'bun:test';
 import {
   buildInitialState,
   detectEngram,
+  ENGRAM_COPILOT_MANUAL,
   ENGRAM_PI_MANUAL,
   ENGRAM_PLUGIN_COMMAND_LINE,
+  engramCopilotNotice,
   engramPiNotice,
   engramSetupArgs,
   offerEngramClaudePlugin,
@@ -84,6 +86,14 @@ describe('engram setup per agent', () => {
     expect(engramPiNotice(['claude-code', 'pi'])).toContain(ENGRAM_PI_MANUAL);
     expect(engramPiNotice(['pi'])).toContain(ENGRAM_PI_MANUAL);
     expect(engramPiNotice(['claude-code', 'codex'])).toBeNull();
+    expect(engramPiNotice(['copilot'])).toBeNull();
+  });
+
+  test('the Copilot Engram line is owed to every run with a Copilot agent, and only to those', () => {
+    expect(engramCopilotNotice(['claude-code', 'copilot'])).toContain(ENGRAM_COPILOT_MANUAL);
+    expect(engramCopilotNotice(['copilot'])).toContain('~/.copilot/mcp-config.json');
+    expect(engramCopilotNotice(['claude-code', 'codex', 'pi'])).toBeNull();
+    expect(JSON.parse(ENGRAM_COPILOT_MANUAL)).toEqual({ mcpServers: { engram: { type: 'local', command: 'engram', args: ['mcp', '--tools=agent'], tools: ['*'] } } });
   });
 
   test('runs the engram binary, never gentle-ai, and surfaces the failure reason', () => {
