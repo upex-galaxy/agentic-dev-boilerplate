@@ -1,5 +1,0 @@
-# Brief: readme-dev
-
-- Repository: agentic-dev-boilerplate. Branch: `docs/deck-readme-dev`.
-- **Kind: README update (decision D3).** File: `packages/decks/README.md`. It describes the deck look as "Planos". Per-skill `how-it-works.{es,en}.html` decks now follow the presentation standard of the QA boilerplate (`packages/decks/presentation-standard.md` in https://github.com/upex-galaxy/agentic-qa-boilerplate, branch `skill-presentation-lead` until it merges) and its pilot player. Update the README so it says which decks follow that standard and which pages keep Planos (read the README and the decks to tell; the docs home may keep Planos). Summarize the per-skill deck shape in a few lines: cover with the Explicit / Implicit toggle, origin, folder tree, phase map, tool walkthroughs with handoffs, checkpoints, optional Detail panel, ES and EN twins, verified at 1440, 768 and 390. Do not restate values that change.
-- No deck to build: skip runbook steps 0-6 and the grids. Run step 7 (`bun run docs:check`, `bun run format:check`) and steps 8-10 in `.deck-fleet/readme-dev/`.
