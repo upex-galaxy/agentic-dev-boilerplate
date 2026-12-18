@@ -19,6 +19,7 @@ Una skill de flujo nueva sin deck es la próxima fila `todo`. La lista real de s
 
 | Deck                                                      | Archivo                                        | Estado    | Nota |
 | --------------------------------------------------------- | ---------------------------------------------- | --------- | ---- |
+| La skill `agentic-dev-core`: la biblioteca de doctrina y cómo se consulta | `agentic-dev-core/how-it-works.es.html`       | **hecho** | recorrido de las cuatro fases (elegir, delegar, decidir, cerrar); cada archivo de `references/` tiene su tema en Detalle |
 | La capa comportamental (Butler, PM Voice, Visual Mapping) | `agentic-dev-core/capa-comportamental.es.html` | **hecho** | |
 | El backlog no se commitea — PBI como caché de Jira        | `agentic-dev-core/pbi-jira-cache.es.html`      | **hecho** | |
 | GUARD: la arquitectura de producto para agentes           | `agentic-dev-core/guard.es.html`               | **hecho** | doctrina en `guard-architecture.md`; decisión en ADR-0023 |
