@@ -12,6 +12,7 @@ The boilerplate runs on every harness in `HARNESSES` (`cli/lib/harness-selection
 | OpenCode            | `opencode.jsonc`     | the same loader, same filter                            | `opencode`                    |
 | Codex CLI + Desktop | `.codex/config.toml` | the same loader, same filter, `startup_timeout_sec = 30` | `codex`, or Codex Desktop     |
 | Pi                  | `.pi/mcp.json`       | the same loader, same filter                            | `pi` (then `/trust`)          |
+| Antigravity         | `.agents/mcp_config.json` | the same loader, same filter, no `type` key, a remote server uses `serverUrl` | `agy` (trust the workspace)   |
 
 `bun run agents:compat:check` normalizes the files of the harnesses in use into one shape (transport, command, args, url, env vars, enabled) and compares them; a server behind the loader is read as its own command, with its `--filter` as its `.env` dependencies. The canonical set is whatever `.mcp.json` declares: a server missing from another host, present in one host only, or depending on a different set of `.env` variables, fails the check (it runs inside `repo:check` and the pre-push hook). The servers the boilerplate ships (`KNOWN_MCP_IDS` in `cli/lib/agent-compatibility-contracts.ts`) additionally get a strict per-host shape check when the project declares them; a project that declares a different set passes on the generic check alone. `.codex/config.toml` is read only in a repository Codex trusts; `bun run setup:doctor` warns about that.
 
@@ -23,6 +24,18 @@ Open it bare in the repo folder: `pi`. Pi's project trust gates `.agents/skills`
 - **Engram** is connected by hand once per machine, because `engram setup` does not name Pi: `pi mcp add engram --exposure deferred -- engram mcp --tools=agent`.
 - **Runtime state:** Pi packages write loops, tasks and subagents under `.pi/`. `.gitignore` ignores `.pi/*` and allowlists `mcp.json`, `settings.json`, `SYSTEM.md`, `APPEND_SYSTEM.md`, `extensions/`, `skills/`, `prompts/` and `themes/`.
 - **Secret block:** a seatbelt, not a boundary. Pi has no deny config and no approvals; the adapter `.pi/extensions/agentic-dev.js` refuses direct reads of `.env*` (except `.env.example` and `*.schema`), `.auth/**` and `.claude/settings.local.json`, the commands `printenv`, bare `env` and `varlock printenv|reveal`, and drops secret-file lines from `grep` output. `cat .env` and other shell variants pass, and an untrusted session has no block. Critical Rule #1 is what binds. Design record: `.context/ADR/ADR-0022-pi-as-a-declared-harness.md`.
+
+### Antigravity
+
+Open it bare in the repo folder: `agy` (the CLI), the desktop App or an ACP client. Antigravity reads `AGENTS.md` and `.agents/skills/` natively, and it reads neither `CLAUDE.md` nor `.claude/`. `.agents/mcp_config.json` is Claude's `mcpServers` shape with no `type` key; a remote server uses `serverUrl` (streamable HTTP only), and `.mcp.json` is not read. The CLI asks to trust the workspace before indexing it, and the App blocks the workspace MCP and hooks until it is trusted (`trustedWorkspaces` in `~/.gemini/antigravity-cli/settings.json`; the CLI behavior is unverified, `bun run setup:doctor` reports the state apart from file correctness).
+
+- **Install** with `curl -fsSL https://antigravity.google/cli/install.sh | bash` (macOS and Linux) or `irm https://antigravity.google/cli/install.ps1 | iex` (Windows); the binary is `agy`. **Sign in** with `agy login`.
+- **User-level servers:** `agy mcp add <name> <command-or-url>` or an entry in `~/.gemini/config/mcp_config.json`; claude.ai connectors do not exist on Antigravity.
+- **Engram** is connected by hand once per machine, because `engram setup` does not name Antigravity: add `{"mcpServers":{"engram":{"command":"engram","args":["mcp","--tools=agent"]}}}` to `~/.gemini/config/mcp_config.json`.
+- **Hooks:** `.agents/hooks.json` (group `agentic-dev`) runs the shared emitter and the secret block on `SessionStart`, `PreInvocation`, `PostInvocation` and `PreToolUse`. Antigravity has no prompt-submit event, so the per-prompt routes ride `PreInvocation`. It has no compaction event and no doc-contracts adapter; the pre-push and CI gate cover the latter. Windows hooks are unverified.
+- **Secret block:** a seatbelt, not a boundary. A repo cannot commit a deny list for Antigravity (permissions live only in `~/.gemini/antigravity-cli/settings.json`), so the `PreToolUse` hook (`.agents/hooks/secret-block.mjs`) refuses direct reads of `.env*` (not `.env.example` or the schemas), `.auth/**`, `.claude/settings.local.json` and the `printenv`-style commands; shell variants such as `cat .env` pass. Critical Rule #1 is what binds.
+- **Antigravity Remote (optional, not shipped):** its setup script and per-project variables are set in the web app.
+- Facts checked against antigravity.google/docs on 2026-12-18, not measured live.
 
 ### Getting `.env` into the MCP servers
 
@@ -64,7 +77,7 @@ Vocabulary, suffixes and the stop procedure: `.agents/skills/agentic-dev-core/re
 
 Never `cp` a template over a committed config: it would replace the parity-checked server set. Copy single blocks instead.
 
-1. Copy the server's block from each template into `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`. Pi has no template of its own: it takes the Claude block as is (same `mcpServers` shape) and adds `"exposure": "deferred"` and a one-line `description`. A server added to one host only fails `bun run agents:compat:check`.
+1. Copy the server's block from each template into `.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json` and `.agents/mcp_config.json`. Pi has no template of its own: it takes the Claude block as is (same `mcpServers` shape) and adds `"exposure": "deferred"` and a one-line `description`; Antigravity takes the same block without any `type` key (a remote server uses `serverUrl`). A server added to one host only fails `bun run agents:compat:check`.
 2. Replace each `{{VAR}}` (see below). A stdio block that needs secrets already starts through the `.env` loader: its `--filter` lists the exact names the server reads, and those names go in `.env` as they are.
 3. Declare the variables in `.env.schema` (`@sensitive` on a secret), add them with an empty value to `.env.example`, and set them in `.env`.
 4. Run `bun run agents:compat:check`.
@@ -107,13 +120,13 @@ Full syntax per host: [`mcp-configuration-guide.md`](./mcp-configuration-guide.m
 ## Security
 
 - **Templates** (this folder) are safe for git: `{{VAR}}` placeholders only.
-- **Committed configs** (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`) hold variable names only; values live in `.env` (gitignored), and no plaintext copy is written anywhere else.
+- **Committed configs** (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json`) hold variable names only; values live in `.env` (gitignored), and no plaintext copy is written anywhere else.
 - **DBHub:** a project that adds it commits `dbhub.toml` with `${VAR}` references only, filled by the `sql` block's loader filter; literal overrides go in `dbhub.local.toml`, which `.gitignore` already covers.
 
 ## Atlassian MCP (opt-in)
 
 The Atlassian MCP server is **not enabled by default**: the boilerplate uses `acli` for all Jira and Confluence work. If you need MCP-level access to Atlassian (tools `acli` does not expose), enable it on every host:
 
-1. Copy the `atlassian` block from each template into `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`. It is the same server everywhere, Atlassian's remote MCP through `mcp-remote`, and it launches bare: no `.env` loader, no variable.
+1. Copy the `atlassian` block from each template into `.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json` and `.agents/mcp_config.json`. It is the same server everywhere, Atlassian's remote MCP through `mcp-remote`, and it launches bare: no `.env` loader, no variable.
 2. Run `bun run agents:compat:check`, then restart the session.
 3. On the first tool call, `mcp-remote` opens the Atlassian OAuth consent in the browser. It reads neither `ATLASSIAN_EMAIL` nor `ATLASSIAN_API_TOKEN`, so those stay `acli`'s alone.

@@ -2,7 +2,7 @@
 name: unit-testing
 description: 'Design and write unit tests: TDD, test naming, mocking, coverage. Use when asked to write unit tests, TDD a function, decide what to mock, name a test or pick a coverage target; also called mid-flight by sprint-development for a TDD slice. Not for E2E or integration tests, or whole-story delivery (sprint-development).'
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, codex, opencode, pi, antigravity]
 phase: implementation
 complementary_categories:
   - language

@@ -2,7 +2,7 @@
 name: jira-administration
 description: "Administer Jira in two approval-gated modes: Components reconciliation and instance migration. Use when syncing or reconciling Jira components (`jira-components`); when the Jira URL changed, the site migrated or Jira must be repointed (`jira-instance-migration`)."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, codex, opencode, pi, antigravity]
 complementary_categories: [issue-tracker, meta-skill]
 metadata:
   kind: workflow
@@ -14,7 +14,7 @@ Two jobs that change a live Jira or the repo's link to it. Both read first, prop
 
 ## Mode routing
 
-The first token of `$ARGUMENTS` that names a mode below is the mode, and the rest goes to the reference unchanged: `/jira-administration components BK ../bunkai` on Claude Code, `/skill:jira-administration components BK ../bunkai` on Pi, "load jira-administration, mode components" in prose on OpenCode and Codex. The former `jira-components` and `jira-instance-migration` command names are only phrases a user may still type.
+The first token of `$ARGUMENTS` that names a mode below is the mode, and the rest goes to the reference unchanged: `/jira-administration components BK ../bunkai` on Claude Code, `/skill:jira-administration components BK ../bunkai` on Pi, `/jira-administration components BK ../bunkai` on Antigravity, "load jira-administration, mode components" in prose on OpenCode and Codex. The former `jira-components` and `jira-instance-migration` command names are only phrases a user may still type.
 
 | Mode | When the user says | Reference |
 |---|---|---|

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { describe, expect, test } from 'bun:test';
 
-import { codexTrustStatus, envVarApplies, issueTrackerDiagnostic, legacyCredentialKeys, oneLsRemotePerSource, piTrustStatus, readOnlyGit, repoCheckRunsAppWideLegs, skillDrift, userSkillInstalled, worktreeSetupAction } from './doctor.ts';
+import { antigravityTrustStatus, codexTrustStatus, envVarApplies, issueTrackerDiagnostic, legacyCredentialKeys, oneLsRemotePerSource, piTrustStatus, readOnlyGit, repoCheckRunsAppWideLegs, skillDrift, userSkillInstalled, worktreeSetupAction } from './doctor.ts';
 import { VAR_MANIFEST } from './lib/variables-manifest.ts';
 
 describe('worktreeSetupAction', () => {
@@ -100,6 +100,45 @@ describe('codexTrustStatus', () => {
     mkdirSync(linked);
     expect(codexTrustStatus(linked, primary.env, '/nowhere', primary.project)).toBe('trusted');
     expect(codexTrustStatus(linked, primary.env, '/nowhere', null)).toBe('project-untrusted');
+  });
+});
+
+describe('antigravityTrustStatus', () => {
+  const workspace = (settings?: string): { root: string, home: string } => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'antigravity-trust-')));
+    const root = join(base, 'group', 'repo');
+    const home = join(base, 'home');
+    mkdirSync(root, { recursive: true });
+    mkdirSync(join(home, '.gemini', 'antigravity-cli'), { recursive: true });
+    if (settings !== undefined) { writeFileSync(join(home, '.gemini', 'antigravity-cli', 'settings.json'), settings.replaceAll('{base}', base)); }
+    return { root, home };
+  };
+
+  test('a workspace listed in trustedWorkspaces, or under a listed one, is trusted', () => {
+    const exact = workspace('{"trustedWorkspaces": ["{base}/group/repo"]}');
+    expect(antigravityTrustStatus(exact.root, exact.home)).toBe('trusted');
+    const parent = workspace('{"trustedWorkspaces": ["{base}/group"]}');
+    expect(antigravityTrustStatus(parent.root, parent.home)).toBe('trusted');
+  });
+
+  test('a readable settings file that does not list the workspace is untrusted', () => {
+    const other = workspace('{"trustedWorkspaces": ["{base}/elsewhere"]}');
+    expect(antigravityTrustStatus(other.root, other.home)).toBe('untrusted');
+    const none = workspace('{"trustedWorkspaces": []}');
+    expect(antigravityTrustStatus(none.root, none.home)).toBe('untrusted');
+  });
+
+  test('a missing, malformed or differently shaped file is unknown, never untrusted (the shape is UNVERIFIED)', () => {
+    const missing = workspace();
+    expect(antigravityTrustStatus(missing.root, missing.home)).toBe('unknown');
+    const broken = workspace('{ not json');
+    expect(antigravityTrustStatus(broken.root, broken.home)).toBe('unknown');
+    const otherShape = workspace('{"trustedWorkspaces": {"a": true}}');
+    expect(antigravityTrustStatus(otherShape.root, otherShape.home)).toBe('unknown');
+    const noKey = workspace('{"permissions": {}}');
+    expect(antigravityTrustStatus(noKey.root, noKey.home)).toBe('unknown');
+    const noHome = workspace('{}');
+    expect(antigravityTrustStatus(noHome.root, join(noHome.home, 'nowhere'))).toBe('unknown');
   });
 });
 
