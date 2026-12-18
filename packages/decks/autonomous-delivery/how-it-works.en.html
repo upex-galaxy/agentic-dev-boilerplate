@@ -134,6 +134,17 @@
         font-size: 0.9rem;
         letter-spacing: 0.035em;
         font-weight: 500;
+        min-width: 0;
+        display: flex;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
       }
       #next {
         color: var(--ink);
@@ -356,7 +367,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(5.6rem, 8vw);
+        font-size: min(6.4rem, calc(148vw / var(--len)));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -511,6 +522,10 @@
       [data-step='1'] .fork path {
         stroke-dashoffset: 0;
         stroke: var(--violet);
+      }
+      [data-step='2'] .fork path {
+        stroke-dashoffset: 0;
+        stroke: var(--edge);
       }
       [data-step='1'] .fork path:first-child {
         stroke: var(--edge);
@@ -819,7 +834,7 @@
       .route {
         --size: clamp(5rem, 8vw, 7rem);
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(var(--n, 4), 1fr);
         width: 100%;
         margin: 1.3rem 0 3.8rem;
       }
@@ -893,13 +908,13 @@
           0 0.72rem var(--edge),
           0 1.5rem 2rem var(--shadow);
       }
-      .station:nth-child(2) .tile {
+      .station:nth-child(4n + 2) .tile {
         --accent: var(--violet);
       }
-      .station:nth-child(3) .tile {
+      .station:nth-child(4n + 3) .tile {
         --accent: var(--aqua);
       }
-      .station:nth-child(4) .tile {
+      .station:nth-child(4n + 4) .tile {
         --accent: var(--good);
       }
       .here .tile {
@@ -1012,16 +1027,6 @@
         text-align: center;
         color: var(--body);
         font: 0.94rem var(--mono);
-      }
-      .titlebar strong,
-      .titlebar small {
-        white-space: nowrap;
-      }
-      .titlebar span {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
       .titlebar small {
         font-weight: 550;
@@ -1538,6 +1543,16 @@
         .titlebar small {
           font-size: 0.72rem;
         }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
         .workspace {
           min-height: 23rem;
         }
@@ -1765,6 +1780,7 @@
       #topic {
         flex: 1;
         min-width: 0;
+        max-width: 100%;
         background: var(--tint);
         color: var(--text);
         border: 1px solid var(--edge);
@@ -1910,9 +1926,14 @@
         header:has(#details:not([hidden])) #sample {
           font-size: clamp(10px, 2.9vw, 12px);
           letter-spacing: 0;
+          margin-right: 0.9rem;
         }
         #reader {
           width: 100vw;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
         }
         #reading {
           padding: 1.1em;
@@ -2134,14 +2155,16 @@
         transform: rotate(45deg);
       }
       .wire span {
-        max-width: 80%;
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         color: var(--sky);
         background: var(--violet);
         box-shadow: 0 0.5rem 1.6rem var(--shadow);
         font: 600 1.1rem var(--mono);
         border-radius: 1.8rem;
         padding: 0.7em 1.05em;
-        overflow-wrap: anywhere;
       }
       @media (max-width: 720px) {
         .bridge {
@@ -2177,6 +2200,16 @@
         .workspace small,
         .chip {
           font-size: 0.88rem;
+        }
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
         }
       }
     </style>
@@ -2360,7 +2393,7 @@
             </g>
           </svg>
         </div>
-        <h1>/autonomous-<span>delivery</span></h1>
+        <h1 style="--len: 20">/autonomous-<span>delivery</span></h1>
         <p>The agent delivers work with nobody watching and leaves a record for the next run.</p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Way to invoke">
@@ -2560,7 +2593,11 @@
         <li>audit-and-selection.md<span>Audit commands and selection recipes</span></li>
         <li>hazard-catalogue.md<span>Every hazard with its trigger and check</span></li>
         <li>run-report-format.md<span>Report, handoff, escalation log and progress.md</span></li>
-        <li>worker-dispatch.md<span>Splitting work with supervised workers, only if their gate passes</span></li>
+        <li>
+          worker-dispatch.md<span
+            >Splitting work with supervised workers, only if their gate passes</span
+          >
+        </li>
       </ul>
     </dialog>
     <dialog id="reader" aria-labelledby="refTitle" closedby="any">
@@ -2575,128 +2612,356 @@
       </div>
       <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
     </dialog>
-        <template id="doc1" data-phase="0" data-doc="1" data-label="The idea">
-      <p class="ref-kicker">runs with nobody watching</p><h3 class="ref-h2 ref-md">Deliver <em>overnight</em>, without guessing.</h3><p>
-<span class="ref-mono">/autonomous-delivery</span> is the layer between a scheduler and
-          <span class="ref-mono">/sprint-development</span>. An interactive pipeline assumes a human
-          picked the ticket, confirmed its state and is around if something goes sideways. With nobody
-          on the line, all three assumptions are false. <b>This skill implements nothing</b>:
-          it establishes what is true, picks work that is genuinely unblocked, hands it to the owning skill
-          and leaves a record the next run can start from.
-        </p><ul><li> for whoever <b>leads</b> the team and whoever is the
-            <b>product owner</b></li><li> fired by a <b>scheduler</b>, not a person</li><li> git is the <b>truth</b>, the tracker a <b>hint</b></li></ul>
+    <template id="doc1" data-phase="0" data-doc="1" data-label="The idea">
+      <p class="ref-kicker">runs with nobody watching</p>
+      <h3 class="ref-h2 ref-md">Deliver <em>overnight</em>, without guessing.</h3>
+      <p>
+        <span class="ref-mono">/autonomous-delivery</span> is the layer between a scheduler and
+        <span class="ref-mono">/sprint-development</span>. An interactive pipeline assumes a human
+        picked the ticket, confirmed its state and is around if something goes sideways. With nobody
+        on the line, all three assumptions are false. <b>This skill implements nothing</b>: it
+        establishes what is true, picks work that is genuinely unblocked, hands it to the owning
+        skill and leaves a record the next run can start from.
+      </p>
+      <ul>
+        <li>for whoever <b>leads</b> the team and whoever is the <b>product owner</b></li>
+        <li>fired by a <b>scheduler</b>, not a person</li>
+        <li>git is the <b>truth</b>, the tracker a <b>hint</b></li>
+      </ul>
     </template>
     <template id="doc2" data-phase="0" data-doc="2" data-label="Phase map">
-      <p class="ref-kicker">The five phases</p><h3 class="ref-h2 ref-md">Five phases, one record at the end</h3><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><p class="ref-lbl">Phase 0</p><h4>Isolate and take the lock</h4><p class="ref-small ref-mt-s">Its own worktree, one lock per mode. Live lock from another run: it exits cleanly.</p></div><div class="ref-card"><p class="ref-lbl">Phase 1</p><h4>Audit</h4><p class="ref-small ref-mt-s">Four sources of evidence in parallel. Ancestry in git decides.</p></div><div class="ref-card"><p class="ref-lbl">Phase 2</p><h4>Select</h4><p class="ref-small ref-mt-s">Only what is truly unblocked. An empty run is a correct result.</p></div><div class="ref-card"><p class="ref-lbl">Phase 3</p><h4>Execute</h4><p class="ref-small ref-mt-s">Dispatches the owning skill. Migrations gate, handoff on the go.</p></div><div class="ref-card"><p class="ref-lbl">Phase 4</p><h4>Close and report</h4><p class="ref-small ref-mt-s">Verifies the close, rescues records, releases the lock, writes the report.</p></div></div>
+      <p class="ref-kicker">The five phases</p>
+      <h3 class="ref-h2 ref-md">Five phases, one record at the end</h3>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">Phase 0</p>
+          <h4>Isolate and take the lock</h4>
+          <p class="ref-small ref-mt-s">
+            Its own worktree, one lock per mode. Live lock from another run: it exits cleanly.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Phase 1</p>
+          <h4>Audit</h4>
+          <p class="ref-small ref-mt-s">
+            Four sources of evidence in parallel. Ancestry in git decides.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Phase 2</p>
+          <h4>Select</h4>
+          <p class="ref-small ref-mt-s">
+            Only what is truly unblocked. An empty run is a correct result.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Phase 3</p>
+          <h4>Execute</h4>
+          <p class="ref-small ref-mt-s">
+            Dispatches the owning skill. Migrations gate, handoff on the go.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Phase 4</p>
+          <h4>Close and report</h4>
+          <p class="ref-small ref-mt-s">
+            Verifies the close, rescues records, releases the lock, writes the report.
+          </p>
+        </div>
+      </div>
     </template>
     <template id="doc3" data-phase="0" data-doc="3" data-label="When and prerequisites">
-      <p class="ref-kicker">when yes and when no</p><h3 class="ref-h2 ref-md">A scheduler fires it with a mode. That is its whole surface</h3><p>
-            A cron, a routine or a scheduled wake-up opens a session with no human present and hands it
-            the mode. If a person is on the line and named a ticket, this skill is redundant: its
-            only value is the audit, selection and handoff layer, and that layer is pure cost
-            when a human already chose.
-          </p><table class="ref-tt ref-sm ref-mt-m"><thead><tr><th>Situation</th><th>Goes to</th></tr></thead><tbody><tr><td>Per-ticket work with a human present</td><td><span class="ref-mono">/sprint-development</span>, directly</td></tr><tr><td>Seeding the backlog or refining criteria of a named ticket</td><td><span class="ref-mono">/product-management</span>, directly</td></tr><tr><td>Branches, pull requests, conflicts</td><td><span class="ref-mono">/git-flow-master</span></td></tr><tr><td>Defining the product from scratch</td><td><span class="ref-mono">/project-foundation</span></td></tr><tr><td>Infrastructure scaffolding</td><td><span class="ref-mono">/project-bootstrap</span></td></tr><tr><td>A TDD slice of unit tests</td><td><span class="ref-mono">/unit-testing</span></td></tr><tr><th>A scheduled, unattended run, with a mode</th><th><span class="ref-mono">/autonomous-delivery &lt;mode&gt;</span></th></tr></tbody></table><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><p class="ref-lbl">Preconditions</p><h4>If one is missing, it ends in phase 0</h4><ul><li>
-<span class="ref-mono">.agents/project.yaml</span> with the
-                <span class="ref-mono">autonomous_delivery:</span> block and
-                <span class="ref-mono">git_strategy.branches</span>: the branch every
-                ancestry check runs against is <span class="ref-mono">integration</span>, or
-                <span class="ref-mono">production</span> when <span class="ref-mono">integration</span>
-                is <span class="ref-mono">null</span> (<span class="ref-mono">solo-main</span>,
-                <span class="ref-mono">github-flow</span>, <span class="ref-mono">trunk-based</span>). An
-                <span class="ref-mono">integration: null</span> is valid and does not end the run: in
-                that case the PR into the production branch is the delivery and follows the
-                merge policy like any other: it merges on green after attest.
-              </li><li>
-<span class="ref-mono">.context/dev-roadmap.md</span> as the source of the dependency
-                edges.
-              </li><li>
-                A complete <span class="ref-mono">.env</span>: credentials are read by variable name,
-                and never go into a report.
-              </li><li>An identity with push permission, verified in phase 0 and not at the first push.</li></ul></div><div class="ref-card ref-card-accent"><p class="ref-lbl">No improvising</p><h4>The report names the file and the key</h4><ul><li>
-                A missing requirement is not worked around: the run stops and says exactly what is missing and
-                where. The dispatched skill's preconditions are verified by that skill, and this one
-                fails fast when told.
-              </li></ul></div></div>
+      <p class="ref-kicker">when yes and when no</p>
+      <h3 class="ref-h2 ref-md">A scheduler fires it with a mode. That is its whole surface</h3>
+      <p>
+        A cron, a routine or a scheduled wake-up opens a session with no human present and hands it
+        the mode. If a person is on the line and named a ticket, this skill is redundant: its only
+        value is the audit, selection and handoff layer, and that layer is pure cost when a human
+        already chose.
+      </p>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead>
+          <tr>
+            <th>Situation</th>
+            <th>Goes to</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Per-ticket work with a human present</td>
+            <td><span class="ref-mono">/sprint-development</span>, directly</td>
+          </tr>
+          <tr>
+            <td>Seeding the backlog or refining criteria of a named ticket</td>
+            <td><span class="ref-mono">/product-management</span>, directly</td>
+          </tr>
+          <tr>
+            <td>Branches, pull requests, conflicts</td>
+            <td><span class="ref-mono">/git-flow-master</span></td>
+          </tr>
+          <tr>
+            <td>Defining the product from scratch</td>
+            <td><span class="ref-mono">/project-foundation</span></td>
+          </tr>
+          <tr>
+            <td>Infrastructure scaffolding</td>
+            <td><span class="ref-mono">/project-bootstrap</span></td>
+          </tr>
+          <tr>
+            <td>A TDD slice of unit tests</td>
+            <td><span class="ref-mono">/unit-testing</span></td>
+          </tr>
+          <tr>
+            <th>A scheduled, unattended run, with a mode</th>
+            <th><span class="ref-mono">/autonomous-delivery &lt;mode&gt;</span></th>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">Preconditions</p>
+          <h4>If one is missing, it ends in phase 0</h4>
+          <ul>
+            <li>
+              <span class="ref-mono">.agents/project.yaml</span> with the
+              <span class="ref-mono">autonomous_delivery:</span> block and
+              <span class="ref-mono">git_strategy.branches</span>: the branch every ancestry check
+              runs against is <span class="ref-mono">integration</span>, or
+              <span class="ref-mono">production</span> when
+              <span class="ref-mono">integration</span> is <span class="ref-mono">null</span> (<span
+                class="ref-mono"
+                >solo-main</span
+              >, <span class="ref-mono">github-flow</span>,
+              <span class="ref-mono">trunk-based</span>). An
+              <span class="ref-mono">integration: null</span> is valid and does not end the run: in
+              that case the PR into the production branch is the delivery and follows the merge
+              policy like any other: it merges on green after attest.
+            </li>
+            <li>
+              <span class="ref-mono">.context/dev-roadmap.md</span> as the source of the dependency
+              edges.
+            </li>
+            <li>
+              A complete <span class="ref-mono">.env</span>: credentials are read by variable name,
+              and never go into a report.
+            </li>
+            <li>
+              An identity with push permission, verified in phase 0 and not at the first push.
+            </li>
+          </ul>
+        </div>
+        <div class="ref-card ref-card-accent">
+          <p class="ref-lbl">No improvising</p>
+          <h4>The report names the file and the key</h4>
+          <ul>
+            <li>
+              A missing requirement is not worked around: the run stops and says exactly what is
+              missing and where. The dispatched skill's preconditions are verified by that skill,
+              and this one fails fast when told.
+            </li>
+          </ul>
+        </div>
+      </div>
     </template>
     <template id="doc4" data-phase="0" data-doc="4" data-label="Modes and caps">
-      <p class="ref-kicker">modes and caps</p><h3 class="ref-h2 ref-md">Three modes, each with a cap that is not negotiable</h3><p>
-            Every story we measured ended up as a chain of thousands of lines: two do not fit in the
-            context of one run. The caps come from that measurement, not from caution.
-          </p><table class="ref-tt ref-sm ref-mt-m"><thead><tr><th>Mode</th><th>Picks</th><th>Cap</th><th>Dispatches to</th><th>Writes code</th></tr></thead><tbody><tr><td><span class="ref-mono">story</span></td><td>The highest-priority story that is truly unblocked</td><td><b>1 per run</b>, hard</td><td><span class="ref-mono">/sprint-development</span></td><td>yes</td></tr><tr><td><span class="ref-mono">bug</span></td><td>Unblocked defects, oldest and most severe first</td><td><b>up to 3</b>, strictly in sequence</td><td><span class="ref-mono">/sprint-development</span> (bug entry)</td><td>yes</td></tr><tr><td><span class="ref-mono">discovery</span></td><td>Refinement gaps, epics or backlog</td><td>definitions only, up to <span class="ref-mono">discovery_definitions</span></td><td><span class="ref-mono">/product-management</span></td><td><b>never</b></td></tr></tbody></table><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><p class="ref-lbl">No mode, no run</p><p class="ref-small ref-mt-s">The first token of the arguments is the mode. A missing or unknown one is a
-              fast-fail: nobody is there to answer, so it is never asked and never inferred from
-              prose, and it never falls back to a default mode.</p></div><div class="ref-card"><p class="ref-lbl">One bug at a time, fully closed</p><p class="ref-small ref-mt-s">The second bug is not claimed until the first has gone through the phase 4 close.
-              Three bugs are not three parallel threads.</p></div><div class="ref-card"><p class="ref-lbl">The master switch</p><p class="ref-small ref-mt-s"><span class="ref-mono">autonomous_delivery.enabled</span> en
-              <span class="ref-mono">false</span>, or a mode missing from
-              <span class="ref-mono">modes</span>, end the run in phase 0 with a one-line
-              report. That is not a failure.</p></div></div><div class="ref-callout">
-<b>Your project's values live in one place:</b> the
-          <span class="ref-mono">autonomous_delivery:</span> block of
-          <span class="ref-mono">.agents/project.yaml</span>. The skill's own block is an example with
-          the safe value for each axis; quoting it as the project's state is a
-          provenance error.
+      <p class="ref-kicker">modes and caps</p>
+      <h3 class="ref-h2 ref-md">Three modes, each with a cap that is not negotiable</h3>
+      <p>
+        Every story we measured ended up as a chain of thousands of lines: two do not fit in the
+        context of one run. The caps come from that measurement, not from caution.
+      </p>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead>
+          <tr>
+            <th>Mode</th>
+            <th>Picks</th>
+            <th>Cap</th>
+            <th>Dispatches to</th>
+            <th>Writes code</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">story</span></td>
+            <td>The highest-priority story that is truly unblocked</td>
+            <td><b>1 per run</b>, hard</td>
+            <td><span class="ref-mono">/sprint-development</span></td>
+            <td>yes</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">bug</span></td>
+            <td>Unblocked defects, oldest and most severe first</td>
+            <td><b>up to 3</b>, strictly in sequence</td>
+            <td><span class="ref-mono">/sprint-development</span> (bug entry)</td>
+            <td>yes</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">discovery</span></td>
+            <td>Refinement gaps, epics or backlog</td>
+            <td>definitions only, up to <span class="ref-mono">discovery_definitions</span></td>
+            <td><span class="ref-mono">/product-management</span></td>
+            <td><b>never</b></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">No mode, no run</p>
+          <p class="ref-small ref-mt-s">
+            The first token of the arguments is the mode. A missing or unknown one is a fast-fail:
+            nobody is there to answer, so it is never asked and never inferred from prose, and it
+            never falls back to a default mode.
+          </p>
         </div>
+        <div class="ref-card">
+          <p class="ref-lbl">One bug at a time, fully closed</p>
+          <p class="ref-small ref-mt-s">
+            The second bug is not claimed until the first has gone through the phase 4 close. Three
+            bugs are not three parallel threads.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">The master switch</p>
+          <p class="ref-small ref-mt-s">
+            <span class="ref-mono">autonomous_delivery.enabled</span> en
+            <span class="ref-mono">false</span>, or a mode missing from
+            <span class="ref-mono">modes</span>, end the run in phase 0 with a one-line report. That
+            is not a failure.
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout">
+        <b>Your project's values live in one place:</b> the
+        <span class="ref-mono">autonomous_delivery:</span> block of
+        <span class="ref-mono">.agents/project.yaml</span>. The skill's own block is an example with
+        the safe value for each axis; quoting it as the project's state is a provenance error.
+      </div>
     </template>
     <template id="doc5" data-phase="0" data-doc="5" data-label="Phase 0 · Worktree and lock">
-      <p class="ref-kicker">phase 0, isolation and lock</p><h3 class="ref-h2 ref-md">First its own worktree, then the mode's lock</h3><p>
-            The collision that cannot happen is two runs implementing the same ticket on two
-            branches. <span class="ref-mono">story</span> and <span class="ref-mono">bug</span> enter a
-            worktree of their own, created by hand so it can be closed by hand.
-            <span class="ref-mono">discovery</span> touches no code and creates no branches: it works in the
-            shared checkout and skips isolation entirely.
-          </p><div class="ref-mt-m"><div class="ref-step"><h4>Note the primary</h4><p>
-<span class="ref-mono">&lt;&lt;PRIMARY_ROOT&gt;&gt;</span> comes from
-              <span class="ref-mono">git rev-parse --git-common-dir</span>, never from
-              <span class="ref-mono">pwd</span>. It is the same value from the primary and from every
-              worktree. <span class="ref-mono">.session/</span> lives there for the whole run and is read and
-              written by absolute path.
-            </p></div><div class="ref-step"><h4>Create the worktree</h4><p>
-              With a generated name, never a fixed one. In Claude Code,
-              <span class="ref-mono">EnterWorktree</span>. In OpenCode, Codex and Pi, the portable route:
-              <span class="ref-mono">git worktree add</span> outside the primary, from
-              <span class="ref-mono">origin/&lt;integration-branch&gt;</span>.
-            </p></div><div class="ref-step"><h4>Provision</h4><p>
-<span class="ref-mono">bun run worktree:provision</span> copies
-              <span class="ref-mono">.env</span>, <span class="ref-mono">.vercel/</span> and the rest that git
-              ignores. <b>It does not copy <span class="ref-mono">.session/</span></b>: the lock only excludes
-              another run if both see the same file.
-            </p></div><div class="ref-step"><h4>Verify the base</h4><p>
-<span class="ref-mono">git fetch</span> and an ancestry check against the
-              integration branch (or against production when integration is
-              <span class="ref-mono">null</span>). If it is wrong, it is realigned with
-              <span class="ref-mono">git checkout -B</span>. Never
-              <span class="ref-mono">git reset --hard</span>: rule #13 forbids it.
-            </p></div></div><div class="ref-callout">
-<b>If the scheduler already assigned a worktree</b> (the "Worktree" option of a Claude
-          Code routine, the worktree mode of a Codex automation), the run does not create a second one:
-          it works there, notes in the report that this option should be off, and does not delete it at the end.
-          It is a degraded but working path. Under Orca, the file hook in
-          <span class="ref-mono">orca.yaml</span> audits it and removes it.
-        </div><h4>One lock per mode, never a queue</h4><p>
-            It is <span class="ref-mono">lock.json</span>, in
-            <span class="ref-mono">.session/autonomous-delivery/&lt;mode&gt;/</span> of the primary
-            checkout, with owner, machine, worktree, start and a heartbeat that is refreshed at every phase
-            boundary.
-          </p><table class="ref-tt ref-sm ref-mt-m"><thead><tr><th>Finds</th><th>Does</th></tr></thead><tbody><tr><td>No lock</td><td>Writes it and goes on.</td></tr><tr><td>A lock with a recent heartbeat</td><td>
-                  Another run owns the mode: it <b>exits cleanly</b> with a report that names it.
-                  It does not wait, retry or carry on anyway. The next trigger is the retry.
-                </td></tr><tr><td>A lock older than <span class="ref-mono">lock_staleness_minutes</span></td><td>
-                  Abandoned: it claims it and notes it in the escalation log. The dead run's worktree
-                  stays for a human to audit and remove.
-                </td></tr><tr><td>A lock from this same session</td><td>An earlier phase of this run: it goes on.</td></tr></tbody></table><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><p class="ref-lbl">The push identity is verified three times</p><p class="ref-small ref-mt-s"><span class="ref-mono">gh auth status</span> against
-              <span class="ref-mono">automation_gh_account</span>: in phase 0, right before the first
-              push and right before the merge. A CLI with several accounts can switch
-              identity in between, and the error only shows up at the merge, disguised as branch
-              protection.</p></div><div class="ref-card"><p class="ref-lbl">Resume without asking</p><p class="ref-small ref-mt-s">With no user, phase 0 resolves the previous <span class="ref-mono">progress.md</span> by
-              table: branch on the remote, resume; branch missing, escalate (work was lost and is not
-              silently redone); final phase complete, archive and start from zero.</p></div></div>
+      <p class="ref-kicker">phase 0, isolation and lock</p>
+      <h3 class="ref-h2 ref-md">First its own worktree, then the mode's lock</h3>
+      <p>
+        The collision that cannot happen is two runs implementing the same ticket on two branches.
+        <span class="ref-mono">story</span> and <span class="ref-mono">bug</span> enter a worktree
+        of their own, created by hand so it can be closed by hand.
+        <span class="ref-mono">discovery</span> touches no code and creates no branches: it works in
+        the shared checkout and skips isolation entirely.
+      </p>
+      <div class="ref-mt-m">
+        <div class="ref-step">
+          <h4>Note the primary</h4>
+          <p>
+            <span class="ref-mono">&lt;&lt;PRIMARY_ROOT&gt;&gt;</span> comes from
+            <span class="ref-mono">git rev-parse --git-common-dir</span>, never from
+            <span class="ref-mono">pwd</span>. It is the same value from the primary and from every
+            worktree. <span class="ref-mono">.session/</span> lives there for the whole run and is
+            read and written by absolute path.
+          </p>
+        </div>
+        <div class="ref-step">
+          <h4>Create the worktree</h4>
+          <p>
+            With a generated name, never a fixed one. In Claude Code,
+            <span class="ref-mono">EnterWorktree</span>. In OpenCode, Codex and Pi, the portable
+            route: <span class="ref-mono">git worktree add</span> outside the primary, from
+            <span class="ref-mono">origin/&lt;integration-branch&gt;</span>.
+          </p>
+        </div>
+        <div class="ref-step">
+          <h4>Provision</h4>
+          <p>
+            <span class="ref-mono">bun run worktree:provision</span> copies
+            <span class="ref-mono">.env</span>, <span class="ref-mono">.vercel/</span> and the rest
+            that git ignores. <b>It does not copy <span class="ref-mono">.session/</span></b
+            >: the lock only excludes another run if both see the same file.
+          </p>
+        </div>
+        <div class="ref-step">
+          <h4>Verify the base</h4>
+          <p>
+            <span class="ref-mono">git fetch</span> and an ancestry check against the integration
+            branch (or against production when integration is <span class="ref-mono">null</span>).
+            If it is wrong, it is realigned with <span class="ref-mono">git checkout -B</span>.
+            Never <span class="ref-mono">git reset --hard</span>: rule #13 forbids it.
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout">
+        <b>If the scheduler already assigned a worktree</b> (the "Worktree" option of a Claude Code
+        routine, the worktree mode of a Codex automation), the run does not create a second one: it
+        works there, notes in the report that this option should be off, and does not delete it at
+        the end. It is a degraded but working path. Under Orca, the file hook in
+        <span class="ref-mono">orca.yaml</span> audits it and removes it.
+      </div>
+      <h4>One lock per mode, never a queue</h4>
+      <p>
+        It is <span class="ref-mono">lock.json</span>, in
+        <span class="ref-mono">.session/autonomous-delivery/&lt;mode&gt;/</span> of the primary
+        checkout, with owner, machine, worktree, start and a heartbeat that is refreshed at every
+        phase boundary.
+      </p>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead>
+          <tr>
+            <th>Finds</th>
+            <th>Does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>No lock</td>
+            <td>Writes it and goes on.</td>
+          </tr>
+          <tr>
+            <td>A lock with a recent heartbeat</td>
+            <td>
+              Another run owns the mode: it <b>exits cleanly</b> with a report that names it. It
+              does not wait, retry or carry on anyway. The next trigger is the retry.
+            </td>
+          </tr>
+          <tr>
+            <td>A lock older than <span class="ref-mono">lock_staleness_minutes</span></td>
+            <td>
+              Abandoned: it claims it and notes it in the escalation log. The dead run's worktree
+              stays for a human to audit and remove.
+            </td>
+          </tr>
+          <tr>
+            <td>A lock from this same session</td>
+            <td>An earlier phase of this run: it goes on.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">The push identity is verified three times</p>
+          <p class="ref-small ref-mt-s">
+            <span class="ref-mono">gh auth status</span> against
+            <span class="ref-mono">automation_gh_account</span>: in phase 0, right before the first
+            push and right before the merge. A CLI with several accounts can switch identity in
+            between, and the error only shows up at the merge, disguised as branch protection.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Resume without asking</p>
+          <p class="ref-small ref-mt-s">
+            With no user, phase 0 resolves the previous <span class="ref-mono">progress.md</span> by
+            table: branch on the remote, resume; branch missing, escalate (work was lost and is not
+            silently redone); final phase complete, archive and start from zero.
+          </p>
+        </div>
+      </div>
     </template>
     <template id="doc6" data-phase="1" data-doc="6" data-label="Phase 1 · Audit">
-      <p class="ref-kicker">phase 1, audit</p><h3 class="ref-h2 ref-md">Git is the source of truth. The tracker is a hint</h3><p>
-            A tracker can say "ready for QA" with nothing on the integration branch: the
-            merge automation fires on any pull request, including the internal ones
-            of a chain. Every dependency decision in phase 2 rests on this, so it is
-            verified, never inferred.
-          </p><pre># from most trusted to least; when two clash, the one on top wins and the clash is recorded
+      <p class="ref-kicker">phase 1, audit</p>
+      <h3 class="ref-h2 ref-md">Git is the source of truth. The tracker is a hint</h3>
+      <p>
+        A tracker can say "ready for QA" with nothing on the integration branch: the merge
+        automation fires on any pull request, including the internal ones of a chain. Every
+        dependency decision in phase 2 rests on this, so it is verified, never inferred.
+      </p>
+      <pre>
+# from most trusted to least; when two clash, the one on top wins and the clash is recorded
 git ancestry against the integration branch            &lt;- decides
 open pull requests + branch state on the remote        &lt;- explains
 live tracker state                                     &lt;- hints
@@ -2705,128 +2970,344 @@ roadmap and design prose                               &lt;- edges only, never s
 
 # the most used check, always with a fetch immediately before
 git fetch origin
-git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;integration-branch&gt;   # exit 0 == it really landed</pre><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><p class="ref-lbl">Four sources, in parallel</p><h4>One verifier per source</h4><ul><li>Git ancestry, on every merge commit that contributes to a dependency.</li><li>Open pull requests and unmerged branches.</li><li>Live tracker state, with its changelog and its comments.</li><li>The queue file, board or claims, read <b>whole</b>, not just your own row.</li></ul></div><div class="ref-card ref-card-accent"><p class="ref-lbl">Why not a single agent</p><h4>Because it would smooth over the contradiction</h4><ul><li>
-                The four sources disagreeing is the normal case. A single agent reconciles them
-                into a tidy story and erases exactly the signal phase 2 needs to see.
-              </li></ul></div></div><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><p>The AI does</p><p>
-              Fetch, the four sources, the live migrations ledger with
-              <span class="ref-mono">[DB_TOOL]</span> and branch protection through both endpoints:
-              the classic one returns 404 when the protection is a ruleset. Without the
-              <span class="ref-mono">db</span> capability (or with
-              <span class="ref-mono">stack.database.engine: none</span>) the ledger is skipped, the report
-              says so and no ticket that touches the schema is claimed.
-            </p></div><div class="ref-card"><p class="ref-lbl">You decide</p><p>
-              Nothing to decide. Every discrepancy between tracker and git goes in the
-              escalation log, with evidence, so you can read it and so the next run knows
-              how this tracker lies.
-            </p></div><div class="ref-card"><p class="ref-lbl">Output</p><p>
-              A table, not a story: ticket, what the tracker says, merge commit, whether it is an
-              ancestor, open PR, branch state and a verdict (<b>merged</b>, claimed-only,
-              in-flight, not-started).
-            </p></div></div>
+git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;integration-branch&gt;   # exit 0 == it really landed</pre>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">Four sources, in parallel</p>
+          <h4>One verifier per source</h4>
+          <ul>
+            <li>Git ancestry, on every merge commit that contributes to a dependency.</li>
+            <li>Open pull requests and unmerged branches.</li>
+            <li>Live tracker state, with its changelog and its comments.</li>
+            <li>The queue file, board or claims, read <b>whole</b>, not just your own row.</li>
+          </ul>
+        </div>
+        <div class="ref-card ref-card-accent">
+          <p class="ref-lbl">Why not a single agent</p>
+          <h4>Because it would smooth over the contradiction</h4>
+          <ul>
+            <li>
+              The four sources disagreeing is the normal case. A single agent reconciles them into a
+              tidy story and erases exactly the signal phase 2 needs to see.
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p>The AI does</p>
+          <p>
+            Fetch, the four sources, the live migrations ledger with
+            <span class="ref-mono">[DB_TOOL]</span> and branch protection through both endpoints:
+            the classic one returns 404 when the protection is a ruleset. Without the
+            <span class="ref-mono">db</span> capability (or with
+            <span class="ref-mono">stack.database.engine: none</span>) the ledger is skipped, the
+            report says so and no ticket that touches the schema is claimed.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">You decide</p>
+          <p>
+            Nothing to decide. Every discrepancy between tracker and git goes in the escalation log,
+            with evidence, so you can read it and so the next run knows how this tracker lies.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Output</p>
+          <p>
+            A table, not a story: ticket, what the tracker says, merge commit, whether it is an
+            ancestor, open PR, branch state and a verdict (<b>merged</b>, claimed-only, in-flight,
+            not-started).
+          </p>
+        </div>
+      </div>
     </template>
     <template id="doc7" data-phase="1" data-doc="7" data-label="Phase 2 · Selection">
-      <p class="ref-kicker">phase 2, selection</p><h3 class="ref-h2 ref-md">It picks what is truly unblocked, or picks nothing</h3><p>
-            Four inputs, weighted and not averaged. The phase 1 verdict overrides the others
-            when they disagree.
-          </p><table class="ref-tt ref-sm ref-mt-m"><thead><tr><th>Input</th><th>Rules over</th><th>Never rules over</th></tr></thead><tbody><tr><td><span class="ref-mono">.context/dev-roadmap.md</span></td><td>dependency edges, mockup gates, order</td><td>the current state of anything</td></tr><tr><td>The tracker, queried now</td><td>live status, owner, changelog</td><td>whether the work merged</td></tr><tr><td>Phase 1 verdict</td><td>whether the work merged</td><td>what needs to be built</td></tr><tr><td>Queue, board or claims</td><td>who holds which row when you read it</td><td>whether a dependency shipped</td></tr></tbody></table><div class="ref-mt-m"><div class="ref-step"><h4>Ready is not a state</h4><p>
-              It reads the refinement trail: open blocking questions, practice answers
-              marked as drafts, edge cases left unticked, or a status change with no comment
-              explaining it. Any of them means not ready, whatever the field says. It is a
-              skip with a noted reason, not an escalation.
-            </p></div><div class="ref-step"><h4>Growth check</h4><p>
-              A high estimate, a UI story with no mockup where the design plan expects one, an
-              architecture decision implicit in the criteria, more than one migration or a new
-              authorization route: <b>it is not claimed without a human present</b>. It is noted and
-              the next one is taken.
-            </p></div><div class="ref-step"><h4>The claim protocol</h4><p>
-              It writes its name on the row, saves and <b>reads the file again</b>. If there is now
-              another name, a peer won: it backs off and takes the next candidate. It never fights over a
-              row or edits another run's.
-            </p></div></div><div class="ref-callout">
-<b>An empty run is a correct result.</b> If nothing survives, it exits cleanly with a
-          report that says what it considered and why it dropped each one. Picking marginal work to avoid
-          handing in an empty report is exactly the failure this phase exists to prevent.
+      <p class="ref-kicker">phase 2, selection</p>
+      <h3 class="ref-h2 ref-md">It picks what is truly unblocked, or picks nothing</h3>
+      <p>
+        Four inputs, weighted and not averaged. The phase 1 verdict overrides the others when they
+        disagree.
+      </p>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead>
+          <tr>
+            <th>Input</th>
+            <th>Rules over</th>
+            <th>Never rules over</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">.context/dev-roadmap.md</span></td>
+            <td>dependency edges, mockup gates, order</td>
+            <td>the current state of anything</td>
+          </tr>
+          <tr>
+            <td>The tracker, queried now</td>
+            <td>live status, owner, changelog</td>
+            <td>whether the work merged</td>
+          </tr>
+          <tr>
+            <td>Phase 1 verdict</td>
+            <td>whether the work merged</td>
+            <td>what needs to be built</td>
+          </tr>
+          <tr>
+            <td>Queue, board or claims</td>
+            <td>who holds which row when you read it</td>
+            <td>whether a dependency shipped</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-mt-m">
+        <div class="ref-step">
+          <h4>Ready is not a state</h4>
+          <p>
+            It reads the refinement trail: open blocking questions, practice answers marked as
+            drafts, edge cases left unticked, or a status change with no comment explaining it. Any
+            of them means not ready, whatever the field says. It is a skip with a noted reason, not
+            an escalation.
+          </p>
         </div>
+        <div class="ref-step">
+          <h4>Growth check</h4>
+          <p>
+            A high estimate, a UI story with no mockup where the design plan expects one, an
+            architecture decision implicit in the criteria, more than one migration or a new
+            authorization route: <b>it is not claimed without a human present</b>. It is noted and
+            the next one is taken.
+          </p>
+        </div>
+        <div class="ref-step">
+          <h4>The claim protocol</h4>
+          <p>
+            It writes its name on the row, saves and <b>reads the file again</b>. If there is now
+            another name, a peer won: it backs off and takes the next candidate. It never fights
+            over a row or edits another run's.
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout">
+        <b>An empty run is a correct result.</b> If nothing survives, it exits cleanly with a report
+        that says what it considered and why it dropped each one. Picking marginal work to avoid
+        handing in an empty report is exactly the failure this phase exists to prevent.
+      </div>
     </template>
     <template id="doc8" data-phase="2" data-doc="8" data-label="Phase 3 · Execution">
-      <p class="ref-kicker">phase 3, execution</p><h3 class="ref-h2 ref-md">It dispatches to the owning skill and does not repeat its stages</h3><p>
-            Every dispatch carries the seven-component briefing. Component 7 (rules) carries the
-            migrations gate, the worktree path, the ban on rebasing already
-            pushed branches and the context stop procedure: a rule that lives only in this
-            skill never reaches the executor.
-          </p><table class="ref-tt ref-sm ref-mt-m"><thead><tr><th>Mode</th><th>Dispatch</th><th>What this skill adds</th></tr></thead><tbody><tr><td><span class="ref-mono">story</span></td><td><span class="ref-mono">/sprint-development</span>, new story entry</td><td>
-                  ticket key, the phase 1 table, the claim, the worktree path, the migrations
-                  gate, the context budget
-                </td></tr><tr><td><span class="ref-mono">bug</span></td><td><span class="ref-mono">/sprint-development</span>, bug entry (root cause first)</td><td>the same, once per bug, in sequence</td></tr><tr><td><span class="ref-mono">discovery</span></td><td><span class="ref-mono">/product-management</span></td><td>the gap found in phase 2 and its evidence</td></tr></tbody></table><h4>The migrations gate</h4><p>
-            Writing the migration file is technical work and is always autonomous.
-            <b>Applying it</b> to a shared database is irreversible and hits every concurrent
-            agent: it is a different act, with a different gate, according to
-            <span class="ref-mono">autonomous_delivery.migrations</span>.
-          </p><table class="ref-tt ref-sm ref-mt-m"><thead><tr><th><span class="ref-mono">migrations:</span></th><th>Additive change</th><th>Destructive change (drop, rename, rewrite)</th></tr></thead><tbody><tr><td><span class="ref-mono">confirm</span> (default)</td><td>Escalates and ends with a clean stop. The escalation entry asks for approval: target, what it does, that it is additive.</td><td>Escalates all the same, with a second real option in the entry: defer it.</td></tr><tr><td><span class="ref-mono">autonomous</span></td><td>Goes on.</td><td><b>Still escalates and ends.</b> <span class="ref-mono">autonomous</span> never covers this.</td></tr><tr><td><span class="ref-mono">unrestricted</span></td><td>Goes on.</td><td>
-                  Goes on. Opt-in and dangerous on purpose: for a database with no production data to
-                  lose. It is never the default.
-                </td></tr></tbody></table><p>
-          A case the gate does not open: with
-          <span class="ref-mono">stack.database.migrations_tool</span> in
-          <span class="ref-mono">prisma</span> or <span class="ref-mono">drizzle</span>, the database change
-          doctrine says to consult the team before applying, and nobody is on the line. The
-          run writes the generated migration, pushes it and escalates, whatever
-          <span class="ref-mono">migrations:</span>.
-        </p><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><p class="ref-lbl">The number comes from the live ledger</p><p class="ref-small ref-mt-s">Immediately before writing the file, never from listing the local directory: the
-              ledger can be ahead of your branch because of a peer's unmerged migration.</p></div><div class="ref-card"><p class="ref-lbl">Re-read after every apply</p><p class="ref-small ref-mt-s">And compare the live definition against the committed file. A migration is never applied
-              just to make a local error go away.</p></div><div class="ref-card"><p class="ref-lbl">Green tests are not evidence</p><p class="ref-small ref-mt-s">At least one assertion has to go through a real production write path.
-              Fixtures that seed the column the code reads, and not the one production writes,
-              keep the suite green over a dead data path.</p></div></div><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><p class="ref-lbl">Phase 3.5, per ticket</p><h4>Cleanup right away, not at the end</h4><ul><li>Confirm the branch is pushed (or that there were no commits).</li><li>
-                Rescue the dispatched skill's local <span class="ref-mono">.session/</span> with
-                <span class="ref-mono">bun run worktree:audit &lt;path&gt; --rescue</span>; if it exits with an
-                error, it does not go on.
-              </li><li><span class="ref-mono">git worktree remove &lt;path&gt;</span> and a line in <span class="ref-mono">progress.md</span>.</li></ul></div><div class="ref-card ref-card-accent"><p class="ref-lbl">Optional</p><h4>One supervised worker per ticket</h4><ul><li>
-                When the orchestration gate passes (binary and reachable runtime), a
-                <span class="ref-mono">story</span> or <span class="ref-mono">bug</span> dispatch can go
-                to one worker per ticket. Lock, audit, selection, caps and gates stay
-                with this skill; the worker stops at an open PR and the merge stays with the run:
-                it merges on green after attest, per <span class="ref-mono">merge_mode</span> (host auto-merge under the <span class="ref-mono">forbidden</span> PR-flow default where the host requires the checks; its own merge once <span class="ref-mono">verify --merge</span> reads the checks green under the declared <span class="ref-mono">evidence</span> solo-main exception), and
-                waits for no one. With <span class="ref-mono">integration: null</span> the same holds
-                for the whole run: the PR into production follows the same policy.
-              </li></ul></div></div>
+      <p class="ref-kicker">phase 3, execution</p>
+      <h3 class="ref-h2 ref-md">
+        It dispatches to the owning skill and does not repeat its stages
+      </h3>
+      <p>
+        Every dispatch carries the seven-component briefing. Component 7 (rules) carries the
+        migrations gate, the worktree path, the ban on rebasing already pushed branches and the
+        context stop procedure: a rule that lives only in this skill never reaches the executor.
+      </p>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead>
+          <tr>
+            <th>Mode</th>
+            <th>Dispatch</th>
+            <th>What this skill adds</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">story</span></td>
+            <td><span class="ref-mono">/sprint-development</span>, new story entry</td>
+            <td>
+              ticket key, the phase 1 table, the claim, the worktree path, the migrations gate, the
+              context budget
+            </td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">bug</span></td>
+            <td><span class="ref-mono">/sprint-development</span>, bug entry (root cause first)</td>
+            <td>the same, once per bug, in sequence</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">discovery</span></td>
+            <td><span class="ref-mono">/product-management</span></td>
+            <td>the gap found in phase 2 and its evidence</td>
+          </tr>
+        </tbody>
+      </table>
+      <h4>The migrations gate</h4>
+      <p>
+        Writing the migration file is technical work and is always autonomous.
+        <b>Applying it</b> to a shared database is irreversible and hits every concurrent agent: it
+        is a different act, with a different gate, according to
+        <span class="ref-mono">autonomous_delivery.migrations</span>.
+      </p>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead>
+          <tr>
+            <th><span class="ref-mono">migrations:</span></th>
+            <th>Additive change</th>
+            <th>Destructive change (drop, rename, rewrite)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">confirm</span> (default)</td>
+            <td>
+              Escalates and ends with a clean stop. The escalation entry asks for approval: target,
+              what it does, that it is additive.
+            </td>
+            <td>Escalates all the same, with a second real option in the entry: defer it.</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">autonomous</span></td>
+            <td>Goes on.</td>
+            <td>
+              <b>Still escalates and ends.</b> <span class="ref-mono">autonomous</span> never covers
+              this.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">unrestricted</span></td>
+            <td>Goes on.</td>
+            <td>
+              Goes on. Opt-in and dangerous on purpose: for a database with no production data to
+              lose. It is never the default.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        A case the gate does not open: with
+        <span class="ref-mono">stack.database.migrations_tool</span> in
+        <span class="ref-mono">prisma</span> or <span class="ref-mono">drizzle</span>, the database
+        change doctrine says to consult the team before applying, and nobody is on the line. The run
+        writes the generated migration, pushes it and escalates, whatever
+        <span class="ref-mono">migrations:</span>.
+      </p>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">The number comes from the live ledger</p>
+          <p class="ref-small ref-mt-s">
+            Immediately before writing the file, never from listing the local directory: the ledger
+            can be ahead of your branch because of a peer's unmerged migration.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Re-read after every apply</p>
+          <p class="ref-small ref-mt-s">
+            And compare the live definition against the committed file. A migration is never applied
+            just to make a local error go away.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Green tests are not evidence</p>
+          <p class="ref-small ref-mt-s">
+            At least one assertion has to go through a real production write path. Fixtures that
+            seed the column the code reads, and not the one production writes, keep the suite green
+            over a dead data path.
+          </p>
+        </div>
+      </div>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">Phase 3.5, per ticket</p>
+          <h4>Cleanup right away, not at the end</h4>
+          <ul>
+            <li>Confirm the branch is pushed (or that there were no commits).</li>
+            <li>
+              Rescue the dispatched skill's local <span class="ref-mono">.session/</span> with
+              <span class="ref-mono">bun run worktree:audit &lt;path&gt; --rescue</span>; if it
+              exits with an error, it does not go on.
+            </li>
+            <li>
+              <span class="ref-mono">git worktree remove &lt;path&gt;</span> and a line in
+              <span class="ref-mono">progress.md</span>.
+            </li>
+          </ul>
+        </div>
+        <div class="ref-card ref-card-accent">
+          <p class="ref-lbl">Optional</p>
+          <h4>One supervised worker per ticket</h4>
+          <ul>
+            <li>
+              When the orchestration gate passes (binary and reachable runtime), a
+              <span class="ref-mono">story</span> or <span class="ref-mono">bug</span> dispatch can
+              go to one worker per ticket. Lock, audit, selection, caps and gates stay with this
+              skill; the worker stops at an open PR and the merge stays with the run: it merges on
+              green after attest, per <span class="ref-mono">merge_mode</span> (host auto-merge
+              under the <span class="ref-mono">forbidden</span> PR-flow default where the host
+              requires the checks; its own merge once
+              <span class="ref-mono">verify --merge</span> reads the checks green under the declared
+              <span class="ref-mono">evidence</span> solo-main exception), and waits for no one.
+              With <span class="ref-mono">integration: null</span> the same holds for the whole run:
+              the PR into production follows the same policy.
+            </li>
+          </ul>
+        </div>
+      </div>
     </template>
     <template id="doc9" data-phase="2" data-doc="9" data-label="Context budget">
-      <p class="ref-kicker">the budget contract</p><h3 class="ref-h2 ref-md">What runs out first is context, not the clock</h3><p>
-            In the run this skill came out of, every generation of workers retired because of
-            context, several in the middle of a ticket. It is designed for that.
-          </p><div class="ref-mt-m"><div class="ref-step"><h4>Handoff on the go</h4><p>
-<span class="ref-mono">handoff.md</span> is filled in at every phase boundary and after
-              every finished slice, per <span class="ref-mono">context_budget.handoff_checkpoint</span>.
-              A session that ran out of room cannot write down why.
-            </p></div><div class="ref-step"><h4>Measure its own budget</h4><p>
-              At every phase boundary. On reaching
-              <span class="ref-mono">context_budget.stop_at_remaining_pct</span> it stops taking work:
-              no new slice, no background agent, no scheduled wake-up.
-            </p></div><div class="ref-step"><h4>The clean stop, in this order</h4><p>
-              Push first. Then rescue records, the resume state in
-              <span class="ref-mono">handoff.md</span> (branch, SHA, PRs, the next concrete command), the
-              last entry of <span class="ref-mono">progress.md</span>, release the lock and report.
-            </p></div></div><pre># the clean-stop sequence
+      <p class="ref-kicker">the budget contract</p>
+      <h3 class="ref-h2 ref-md">What runs out first is context, not the clock</h3>
+      <p>
+        In the run this skill came out of, every generation of workers retired because of context,
+        several in the middle of a ticket. It is designed for that.
+      </p>
+      <div class="ref-mt-m">
+        <div class="ref-step">
+          <h4>Handoff on the go</h4>
+          <p>
+            <span class="ref-mono">handoff.md</span> is filled in at every phase boundary and after
+            every finished slice, per
+            <span class="ref-mono">context_budget.handoff_checkpoint</span>. A session that ran out
+            of room cannot write down why.
+          </p>
+        </div>
+        <div class="ref-step">
+          <h4>Measure its own budget</h4>
+          <p>
+            At every phase boundary. On reaching
+            <span class="ref-mono">context_budget.stop_at_remaining_pct</span> it stops taking work:
+            no new slice, no background agent, no scheduled wake-up.
+          </p>
+        </div>
+        <div class="ref-step">
+          <h4>The clean stop, in this order</h4>
+          <p>
+            Push first. Then rescue records, the resume state in
+            <span class="ref-mono">handoff.md</span> (branch, SHA, PRs, the next concrete command),
+            the last entry of <span class="ref-mono">progress.md</span>, release the lock and
+            report.
+          </p>
+        </div>
+      </div>
+      <pre>
+# the clean-stop sequence
 1. PUSH the branch         &lt;- always first: unpushed work in a disposable worktree
                                   is the only unrecoverable loss in this system
 2. rescue session records
 3. resume state in handoff.md, written for a stranger picking it up cold
 4. last entry of progress.md
 5. release the lock
-6. report</pre><div class="ref-callout">
-<b>A run that delivers a clean handoff is a success.</b> It is judged by whether the
-          next one can pick it up, not by whether it shipped. Dying mid-ticket with unpushed work
-          is the failure it is designed against.
-        </div>
+6. report</pre>
+      <div class="ref-callout">
+        <b>A run that delivers a clean handoff is a success.</b> It is judged by whether the next
+        one can pick it up, not by whether it shipped. Dying mid-ticket with unpushed work is the
+        failure it is designed against.
+      </div>
     </template>
     <template id="doc10" data-phase="2" data-doc="10" data-label="Autonomy">
-      <p class="ref-kicker">who decides what</p><h3 class="ref-h2 ref-md">It decides the technical calls alone. It escalates only four things</h3><p>
-            It follows <span class="ref-mono">agentic-dev-core/references/decision-protocol.md</span>: search
-            the record, follow what is already decided, a scored judge panel if the question is
-            truly new, and escalate only what warrants it. Everything is written where phase 1
-            of the next run will find it.
-          </p><pre>SEARCH THE RECORD -&gt; already decided? FOLLOW IT
+      <p class="ref-kicker">who decides what</p>
+      <h3 class="ref-h2 ref-md">
+        It decides the technical calls alone. It escalates only four things
+      </h3>
+      <p>
+        It follows <span class="ref-mono">agentic-dev-core/references/decision-protocol.md</span>:
+        search the record, follow what is already decided, a scored judge panel if the question is
+        truly new, and escalate only what warrants it. Everything is written where phase 1 of the
+        next run will find it.
+      </p>
+      <pre>
+SEARCH THE RECORD -&gt; already decided? FOLLOW IT
         |
         | not decided
         v
@@ -2835,142 +3316,1121 @@ git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;integration-branch&
         v                                      v
   SCORED JUDGE PANEL (3-5 lenses)           ESCALATE (informed)
         |                                      |
-        +---------&gt; WRITE IT DOWN &lt;------------+</pre><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><p class="ref-lbl">The record it reads first</p><h4>The escalation log, whole</h4><ul><li>
-<span class="ref-mono">.session/autonomous-delivery/escalation-log.md</span>, plus
-                <span class="ref-mono">.context/ADR/</span> and the sibling tickets. It looks for the shape of the
-                question, not its wording: a ruling that governs you may have been written an
-                hour ago by a run you never saw.
-              </li><li>
-                Escalating here is expensive: nobody is there to answer, and a stop over a technical question
-                costs a whole scheduled turn.
-              </li></ul></div><div class="ref-card ref-card-accent"><p class="ref-lbl">Product: it is configuration</p><h4><span class="ref-mono">decision_authority.product</span></h4><ul><li>
-<span class="ref-mono">escalate</span> (the right default): a product question
-                stops the run.
-              </li><li>
-<span class="ref-mono">decide</span>: there is no human PO. A decision subagent scores
-                the options, posts the ruling on the ticket under a heading with the profile that
-                decided, and the run goes on. It is never presented as a human signature.
-              </li><li>New security, irreversible and reserved items escalate under either setting.</li></ul></div></div><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><p class="ref-lbl">Escalating is a clean stop</p><p class="ref-small ref-mt-s">It writes the entry (what happened, why it is in this category, what the human has to decide,
-              what waiting costs), pushes, releases the lock, notifies and ends. It never leaves a
-              session parked waiting for an answer that cannot arrive.</p></div><div class="ref-card"><p class="ref-lbl">Two channels, two jobs</p><p class="ref-small ref-mt-s"><span class="ref-mono">escalation_channel</span> carries only escalations, something a
-              human has to resolve. <span class="ref-mono">report_channel</span> carries the
-              summaries. With <span class="ref-mono">null</span>, the report file is the
-              notification.</p></div><div class="ref-card"><p class="ref-lbl">Discovery creates, the operator vetoes</p><p class="ref-small ref-mt-s">There is no approval gate: it creates up to its cap, notes each key in
-              <span class="ref-mono">discovery/created-log.md</span> (append only) and reports it. On
-              start, it reads that log against the tracker: a closed or deleted ticket is a standing veto
-              and is not recreated, not even under another title.</p></div><div class="ref-card"><p class="ref-lbl">Three brakes when a fix run starts</p><p class="ref-small ref-mt-s">What a run produces passes three brakes: the app's own checks, the
-              Stage 3 review of <span class="ref-mono">/sprint-development</span> done by a reader
-              who did not write the work, and a person's review after the run
-              ends. None of them makes the run wait, and the merge follows the git policy. A fix run
-              never starts because another one failed (anti-pattern A23), and a failed ticket is
-              retried three times at most before it is reported <span class="ref-mono">BLOCKED</span>.</p></div><div class="ref-card"><p class="ref-lbl">Decision log</p><p class="ref-small ref-mt-s">Every decision made alone leaves a row in
-              <span class="ref-mono">decisions.tsv</span>, in the mode's session directory, with
-              six columns. If the <span class="ref-mono">show-me-your-work</span> skill is not installed,
-              the skill writes the same columns by hand. A failure to log is reported and the run
-              goes on.</p></div></div><div class="ref-callout">
-<b>For the product owner:</b> your control over <span class="ref-mono">discovery</span> is
-          the veto after the fact. Closing a story in Backlog costs one click. The skill forbids
-          reintroducing an approval wait, or a softer version of one, because an
-          unanswered proposal left several triggers in a row creating nothing, and the cap per run
-          is what bounds the damage.
+        +---------&gt; WRITE IT DOWN &lt;------------+</pre>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">The record it reads first</p>
+          <h4>The escalation log, whole</h4>
+          <ul>
+            <li>
+              <span class="ref-mono">.session/autonomous-delivery/escalation-log.md</span>, plus
+              <span class="ref-mono">.context/ADR/</span> and the sibling tickets. It looks for the
+              shape of the question, not its wording: a ruling that governs you may have been
+              written an hour ago by a run you never saw.
+            </li>
+            <li>
+              Escalating here is expensive: nobody is there to answer, and a stop over a technical
+              question costs a whole scheduled turn.
+            </li>
+          </ul>
         </div>
+        <div class="ref-card ref-card-accent">
+          <p class="ref-lbl">Product: it is configuration</p>
+          <h4><span class="ref-mono">decision_authority.product</span></h4>
+          <ul>
+            <li>
+              <span class="ref-mono">escalate</span> (the right default): a product question stops
+              the run.
+            </li>
+            <li>
+              <span class="ref-mono">decide</span>: there is no human PO. A decision subagent scores
+              the options, posts the ruling on the ticket under a heading with the profile that
+              decided, and the run goes on. It is never presented as a human signature.
+            </li>
+            <li>New security, irreversible and reserved items escalate under either setting.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">Escalating is a clean stop</p>
+          <p class="ref-small ref-mt-s">
+            It writes the entry (what happened, why it is in this category, what the human has to
+            decide, what waiting costs), pushes, releases the lock, notifies and ends. It never
+            leaves a session parked waiting for an answer that cannot arrive.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Two channels, two jobs</p>
+          <p class="ref-small ref-mt-s">
+            <span class="ref-mono">escalation_channel</span> carries only escalations, something a
+            human has to resolve. <span class="ref-mono">report_channel</span> carries the
+            summaries. With <span class="ref-mono">null</span>, the report file is the notification.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Discovery creates, the operator vetoes</p>
+          <p class="ref-small ref-mt-s">
+            There is no approval gate: it creates up to its cap, notes each key in
+            <span class="ref-mono">discovery/created-log.md</span> (append only) and reports it. On
+            start, it reads that log against the tracker: a closed or deleted ticket is a standing
+            veto and is not recreated, not even under another title.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Three brakes when a fix run starts</p>
+          <p class="ref-small ref-mt-s">
+            What a run produces passes three brakes: the app's own checks, the Stage 3 review of
+            <span class="ref-mono">/sprint-development</span> done by a reader who did not write the
+            work, and a person's review after the run ends. None of them makes the run wait, and the
+            merge follows the git policy. A fix run never starts because another one failed
+            (anti-pattern A23), and a failed ticket is retried three times at most before it is
+            reported <span class="ref-mono">BLOCKED</span>.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Decision log</p>
+          <p class="ref-small ref-mt-s">
+            Every decision made alone leaves a row in <span class="ref-mono">decisions.tsv</span>,
+            in the mode's session directory, with six columns. If the
+            <span class="ref-mono">show-me-your-work</span> skill is not installed, the skill writes
+            the same columns by hand. A failure to log is reported and the run goes on.
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout">
+        <b>For the product owner:</b> your control over <span class="ref-mono">discovery</span> is
+        the veto after the fact. Closing a story in Backlog costs one click. The skill forbids
+        reintroducing an approval wait, or a softer version of one, because an unanswered proposal
+        left several triggers in a row creating nothing, and the cap per run is what bounds the
+        damage.
+      </div>
     </template>
     <template id="doc11" data-phase="3" data-doc="11" data-label="Phase 4 · Close">
-      <p class="ref-kicker">phase 4, close and report</p><h3 class="ref-h2 ref-md">Each step can be lost with the one before it, hence the order</h3><p>
-            Nothing evaporates silently: every discrepancy, every autonomous decision and every check
-            the run could not do shows up named in the report.
-          </p><div class="ref-mt-m"><p><b>1 · The owning skill's close, verified.</b> That the automatic tracker
-              transition really happened, that the owner really changed, the handoff comment
-              and the cache sync. This skill does not reimplement it: it checks that it
-              happened.</p><p><b>2 · Rescue before deleting.</b> This skill's state already lives in
-              <span class="ref-mono">&lt;&lt;PRIMARY_ROOT&gt;&gt;</span>, but a dispatched skill
-              may have written a <span class="ref-mono">.session/</span> inside the worktree:
-              <span class="ref-mono">bun run worktree:audit &lt;worktree&gt; --rescue</span>.</p><p><b>3 · Release the lock.</b> Also if it escalated or stopped on budget: the lock belongs to
-              a running session, not to an unfinished ticket.</p><p><b>4 · Write the report</b> in
-              <span class="ref-mono">.session/autonomous-delivery/&lt;mode&gt;/run-report.md</span>,
-              also for the empty run.</p><p><b>5 · Post the summary</b> to <span class="ref-mono">report_channel</span> if one is
-              configured. Never an improvised destination.</p><p><b>6 · Archive the session</b> and close the memory with the archive path.</p><p><b>7 · Close its own worktree, the last step.</b>
-<span class="ref-mono">ExitWorktree(remove)</span> in Claude Code,
-              <span class="ref-mono">git worktree remove</span> from the primary on the portable route.
-              Never another run's, and never one the scheduler assigned.</p></div><table class="ref-tt ref-sm ref-mt-m"><thead><tr><th>Artifact</th><th>Scope and life</th><th>What for</th></tr></thead><tbody><tr><td><span class="ref-mono">run-report.md</span></td><td>one run; overwritten on every run and archived</td><td>what this run did, for a human catching up</td></tr><tr><td><span class="ref-mono">handoff.md</span></td><td>one run, written continuously; archived</td><td>what the next run cannot get from anywhere else</td></tr><tr><td><span class="ref-mono">escalation-log.md</span></td><td>all runs and modes; append only, never archived</td><td>every stop, every ruling, every discrepancy</td></tr><tr><td><span class="ref-mono">progress.md</span></td><td>one run; append only, archived</td><td>mechanical state for resuming, with what is left unpushed</td></tr></tbody></table><div class="ref-callout">
-<b>The first thing a lead reads:</b> the "Not verified by this run" section of the report. What
-          a scheduled run could not check is named exactly, so whoever can
-          knows where to start. It is never left implicit.
-        </div>
+      <p class="ref-kicker">phase 4, close and report</p>
+      <h3 class="ref-h2 ref-md">Each step can be lost with the one before it, hence the order</h3>
+      <p>
+        Nothing evaporates silently: every discrepancy, every autonomous decision and every check
+        the run could not do shows up named in the report.
+      </p>
+      <div class="ref-mt-m">
+        <p>
+          <b>1 · The owning skill's close, verified.</b> That the automatic tracker transition
+          really happened, that the owner really changed, the handoff comment and the cache sync.
+          This skill does not reimplement it: it checks that it happened.
+        </p>
+        <p>
+          <b>2 · Rescue before deleting.</b> This skill's state already lives in
+          <span class="ref-mono">&lt;&lt;PRIMARY_ROOT&gt;&gt;</span>, but a dispatched skill may
+          have written a <span class="ref-mono">.session/</span> inside the worktree:
+          <span class="ref-mono">bun run worktree:audit &lt;worktree&gt; --rescue</span>.
+        </p>
+        <p>
+          <b>3 · Release the lock.</b> Also if it escalated or stopped on budget: the lock belongs
+          to a running session, not to an unfinished ticket.
+        </p>
+        <p>
+          <b>4 · Write the report</b> in
+          <span class="ref-mono">.session/autonomous-delivery/&lt;mode&gt;/run-report.md</span>,
+          also for the empty run.
+        </p>
+        <p>
+          <b>5 · Post the summary</b> to <span class="ref-mono">report_channel</span> if one is
+          configured. Never an improvised destination.
+        </p>
+        <p><b>6 · Archive the session</b> and close the memory with the archive path.</p>
+        <p>
+          <b>7 · Close its own worktree, the last step.</b>
+          <span class="ref-mono">ExitWorktree(remove)</span> in Claude Code,
+          <span class="ref-mono">git worktree remove</span> from the primary on the portable route.
+          Never another run's, and never one the scheduler assigned.
+        </p>
+      </div>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead>
+          <tr>
+            <th>Artifact</th>
+            <th>Scope and life</th>
+            <th>What for</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">run-report.md</span></td>
+            <td>one run; overwritten on every run and archived</td>
+            <td>what this run did, for a human catching up</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">handoff.md</span></td>
+            <td>one run, written continuously; archived</td>
+            <td>what the next run cannot get from anywhere else</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">escalation-log.md</span></td>
+            <td>all runs and modes; append only, never archived</td>
+            <td>every stop, every ruling, every discrepancy</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">progress.md</span></td>
+            <td>one run; append only, archived</td>
+            <td>mechanical state for resuming, with what is left unpushed</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-callout">
+        <b>The first thing a lead reads:</b> the "Not verified by this run" section of the report.
+        What a scheduled run could not check is named exactly, so whoever can knows where to start.
+        It is never left implicit.
+      </div>
     </template>
     <template id="doc12" data-phase="3" data-doc="12" data-label="Hazards and rules">
-      <p class="ref-kicker">guardrails</p><h3 class="ref-h2 ref-md">What it never does, with nobody watching</h3><p>
-            The rules that have to bind the executor live in
-            <span class="ref-mono">## Compact Rules</span> and reach every briefing through
-            <span class="ref-mono">.agents/skills/REGISTRY.md</span>. Every observed hazard, with its
-            trigger and its check, is in
-            <span class="ref-mono">references/hazard-catalogue.md</span>.
-          </p><div class="ref-mt-m"><p><b>Never advances a dependency on a status change</b> in the tracker. Only
-              git ancestry decides whether something shipped.</p><p><b>Never rebases, force-pushes or rewrites pushed history.</b> On a branch
-              a subagent already pushed, it merges the base. And a denied operation is a signal to
-              stop and name the missing permission, never a puzzle.</p><p><b>Never touches its own permission configuration</b> to regain a capability.</p><p><b>Never improvises an identity or credential</b> when the declared one is missing. A
-              worktree without its <span class="ref-mono">.env</span> is the most common form of that
-              temptation: it fails closed and reports.</p><p><b>Never guesses a transition.</b> A slug missing from
-              <span class="ref-mono">.agents/jira-workflows.json</span> triggers nothing: it leaves the issue
-              where it is and the report recommends
-              <span class="ref-mono">bun run jira:sync-workflows</span>.</p><p><b>Never commits regenerated output without reading it.</b> Types or clients generated from
-              a shared instance absorb a peer's unmerged schema.</p><p><b>Never edits another run's row, branch or worktree</b>, except to
-              claim a free row per the protocol.</p><p><b>No AI attribution</b> in commits, pull requests or tracker comments
-              (Critical Rule #3).</p></div><div class="ref-callout">
-<b>Editing a rule changes nothing until the registry is regenerated</b> with
-          <span class="ref-mono">bun run skills:registry</span>. The registry is what reaches a
-          briefing: a rule that did not reach the briefing did not reach any executor.
-        </div>
+      <p class="ref-kicker">guardrails</p>
+      <h3 class="ref-h2 ref-md">What it never does, with nobody watching</h3>
+      <p>
+        The rules that have to bind the executor live in
+        <span class="ref-mono">## Compact Rules</span> and reach every briefing through
+        <span class="ref-mono">.agents/skills/REGISTRY.md</span>. Every observed hazard, with its
+        trigger and its check, is in <span class="ref-mono">references/hazard-catalogue.md</span>.
+      </p>
+      <div class="ref-mt-m">
+        <p>
+          <b>Never advances a dependency on a status change</b> in the tracker. Only git ancestry
+          decides whether something shipped.
+        </p>
+        <p>
+          <b>Never rebases, force-pushes or rewrites pushed history.</b> On a branch a subagent
+          already pushed, it merges the base. And a denied operation is a signal to stop and name
+          the missing permission, never a puzzle.
+        </p>
+        <p><b>Never touches its own permission configuration</b> to regain a capability.</p>
+        <p>
+          <b>Never improvises an identity or credential</b> when the declared one is missing. A
+          worktree without its <span class="ref-mono">.env</span> is the most common form of that
+          temptation: it fails closed and reports.
+        </p>
+        <p>
+          <b>Never guesses a transition.</b> A slug missing from
+          <span class="ref-mono">.agents/jira-workflows.json</span> triggers nothing: it leaves the
+          issue where it is and the report recommends
+          <span class="ref-mono">bun run jira:sync-workflows</span>.
+        </p>
+        <p>
+          <b>Never commits regenerated output without reading it.</b> Types or clients generated
+          from a shared instance absorb a peer's unmerged schema.
+        </p>
+        <p>
+          <b>Never edits another run's row, branch or worktree</b>, except to claim a free row per
+          the protocol.
+        </p>
+        <p>
+          <b>No AI attribution</b> in commits, pull requests or tracker comments (Critical Rule #3).
+        </p>
+      </div>
+      <div class="ref-callout">
+        <b>Editing a rule changes nothing until the registry is regenerated</b> with
+        <span class="ref-mono">bun run skills:registry</span>. The registry is what reaches a
+        briefing: a rule that did not reach the briefing did not reach any executor.
+      </div>
     </template>
     <template id="doc13" data-phase="3" data-doc="13" data-label="How to invoke it">
-      <p class="ref-kicker">what the scheduler tells the AI</p><h3 class="ref-h2 ref-md">Invoking it in every terminal</h3><p>
-            The routine's prompt writes it, not a person. The mode is always explicit:
-            <span class="ref-mono">story</span>, <span class="ref-mono">bug</span> or
-            <span class="ref-mono">discovery</span>, defined in the skill's
-            <span class="ref-mono">## Mode routing</span>.
-          </p><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><h4>Claude Code</h4><p><span class="ref-mono">/autonomous-delivery bug</span></p><p>The skill's slash command and the mode as the first argument.</p></div><div class="ref-card"><h4>OpenCode</h4><p><span class="ref-mono">/autonomous-delivery bug</span></p><p>The skill's slash command and the mode as the first argument. The routine's prompt can also say “load the autonomous-delivery skill, mode bug”.</p></div><div class="ref-card"><h4>Codex</h4><p><span class="ref-mono">$autonomous-delivery bug</span></p><p>The <span class="ref-mono">$</span> sign instead of the slash, in CLI or Desktop. The routine's prompt can also say “load the autonomous-delivery skill, mode bug”.</p></div><div class="ref-card"><h4>Pi</h4><p><span class="ref-mono">/skill:autonomous-delivery bug</span></p><p>Slash command with the <span class="ref-mono">/skill:</span> prefix. In a new folder, <span class="ref-mono">/trust</span> once.</p></div></div><div class="ref-callout">
-<b>When you set up the routine, leave the scheduler's worktree option off.</b> The skill creates
-          and closes its own isolation on every host: that way phase 4 can delete the run's worktree
-          instead of leaving it on disk for a human.
+      <p class="ref-kicker">what the scheduler tells the AI</p>
+      <h3 class="ref-h2 ref-md">Invoking it in every terminal</h3>
+      <p>
+        The routine's prompt writes it, not a person. The mode is always explicit:
+        <span class="ref-mono">story</span>, <span class="ref-mono">bug</span> or
+        <span class="ref-mono">discovery</span>, defined in the skill's
+        <span class="ref-mono">## Mode routing</span>.
+      </p>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <h4>Claude Code</h4>
+          <p><span class="ref-mono">/autonomous-delivery bug</span></p>
+          <p>The skill's slash command and the mode as the first argument.</p>
         </div>
+        <div class="ref-card">
+          <h4>OpenCode</h4>
+          <p><span class="ref-mono">/autonomous-delivery bug</span></p>
+          <p>
+            The skill's slash command and the mode as the first argument. The routine's prompt can
+            also say “load the autonomous-delivery skill, mode bug”.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Codex</h4>
+          <p><span class="ref-mono">$autonomous-delivery bug</span></p>
+          <p>
+            The <span class="ref-mono">$</span> sign instead of the slash, in CLI or Desktop. The
+            routine's prompt can also say “load the autonomous-delivery skill, mode bug”.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Pi</h4>
+          <p><span class="ref-mono">/skill:autonomous-delivery bug</span></p>
+          <p>
+            Slash command with the <span class="ref-mono">/skill:</span> prefix. In a new folder,
+            <span class="ref-mono">/trust</span> once.
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout">
+        <b>When you set up the routine, leave the scheduler's worktree option off.</b> The skill
+        creates and closes its own isolation on every host: that way phase 4 can delete the run's
+        worktree instead of leaving it on disk for a human.
+      </div>
     </template>
     <template id="doc14" data-phase="3" data-doc="14" data-label="Who it works with">
-      <p class="ref-kicker">around this skill</p><h3 class="ref-h2 ref-md">Who it works with</h3><p>
-            It selects and dispatches; every stage of the work is done by its owner. Out of scope are
-            QA verification, which starts from the ready-for-QA state, and choosing what to
-            build, which is product and escalates.
-          </p><div class="ref-grid ref-g2 ref-mt-m"><div class="ref-card"><p class="ref-lbl">Dispatched · story and bug</p><h4><a href="../sprint-development/how-it-works.en.html">/sprint-development</a></h4><p>
-              Implements, reviews and deploys each ticket. Its Stage 4 close is what phase 4
-              verifies.
-            </p></div><div class="ref-card"><p class="ref-lbl">Dispatched · discovery</p><h4><a href="../product-management/how-it-works.en.html">/product-management</a></h4><p>Refinement, epics and criteria: the only skill that calls the discovery mode.</p></div><div class="ref-card"><p class="ref-lbl">Alongside · git</p><h4><a href="../git-flow-master/how-it-works.en.html">/git-flow-master</a></h4><p>Branches, pull requests, merges, conflicts and the planning of PR chains.</p></div><div class="ref-card"><p class="ref-lbl">Upstream · edges</p><h4>/project-context dev-roadmap</h4><p>
-              When the edges or the order in <span class="ref-mono">.context/dev-roadmap.md</span>
-              are stale or missing.
-            </p></div><div class="ref-card"><p class="ref-lbl">Optional · workers and routines</p><h4><a href="https://upex-galaxy.github.io/agentic-dev-boilerplate/decks/user-level-skills/agent-orchestration/how-it-works.en.html">/agent-orchestration</a></h4><p>
-              Launches, supervises and closes the dispatched workers, and registers the run as a scheduled
-              routine. Only when it passes its gate; the what stays with this skill.
-            </p></div></div><div class="ref-callout">
-<b>To read more:</b>
-<a href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/.agents/skills/autonomous-delivery/SKILL.md">.agents/skills/autonomous-delivery/SKILL.md</a>
-          and its three references in <span class="ref-mono">references/</span>
-          (<span class="ref-mono">audit-and-selection.md</span>,
-          <span class="ref-mono">hazard-catalogue.md</span>,
-          <span class="ref-mono">run-report-format.md</span>). Related doctrine:
-          <span class="ref-mono">agentic-dev-core/references/decision-protocol.md</span> and
-          <span class="ref-mono">session-management.md</span>.
+      <p class="ref-kicker">around this skill</p>
+      <h3 class="ref-h2 ref-md">Who it works with</h3>
+      <p>
+        It selects and dispatches; every stage of the work is done by its owner. Out of scope are QA
+        verification, which starts from the ready-for-QA state, and choosing what to build, which is
+        product and escalates.
+      </p>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">Dispatched · story and bug</p>
+          <h4><a href="../sprint-development/how-it-works.en.html">/sprint-development</a></h4>
+          <p>
+            Implements, reviews and deploys each ticket. Its Stage 4 close is what phase 4 verifies.
+          </p>
         </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Dispatched · discovery</p>
+          <h4><a href="../product-management/how-it-works.en.html">/product-management</a></h4>
+          <p>Refinement, epics and criteria: the only skill that calls the discovery mode.</p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Alongside · git</p>
+          <h4><a href="../git-flow-master/how-it-works.en.html">/git-flow-master</a></h4>
+          <p>Branches, pull requests, merges, conflicts and the planning of PR chains.</p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Upstream · edges</p>
+          <h4>/project-context dev-roadmap</h4>
+          <p>
+            When the edges or the order in <span class="ref-mono">.context/dev-roadmap.md</span>
+            are stale or missing.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Optional · workers and routines</p>
+          <h4>
+            <a
+              href="https://upex-galaxy.github.io/agentic-dev-boilerplate/decks/user-level-skills/agent-orchestration/how-it-works.en.html"
+              >/agent-orchestration</a
+            >
+          </h4>
+          <p>
+            Launches, supervises and closes the dispatched workers, and registers the run as a
+            scheduled routine. Only when it passes its gate; the what stays with this skill.
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout">
+        <b>To read more:</b>
+        <a
+          href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/.agents/skills/autonomous-delivery/SKILL.md"
+          >.agents/skills/autonomous-delivery/SKILL.md</a
+        >
+        and its three references in <span class="ref-mono">references/</span> (<span
+          class="ref-mono"
+          >audit-and-selection.md</span
+        >, <span class="ref-mono">hazard-catalogue.md</span>,
+        <span class="ref-mono">run-report-format.md</span>). Related doctrine:
+        <span class="ref-mono">agentic-dev-core/references/decision-protocol.md</span> and
+        <span class="ref-mono">session-management.md</span>.
+      </div>
     </template>
     <template id="doc15" data-phase="3" data-doc="15" data-label="Underlying idea">
-      <p class="ref-kicker">Underlying idea</p><p>
-<b>The idea behind it.</b> Shipping is what goes out; a state
-            you can resume from is what is not negotiable. A run with nobody watching
-            is worth the record it leaves: what was true, what it chose and why, what it could not
-            check.
-          </p><p class="ref-small ref-dim">Source: <span class="ref-mono">.agents/skills/autonomous-delivery/</span></p>
+      <p class="ref-kicker">Underlying idea</p>
+      <p>
+        <b>The idea behind it.</b> Shipping is what goes out; a state you can resume from is what is
+        not negotiable. A run with nobody watching is worth the record it leaves: what was true,
+        what it chose and why, what it could not check.
+      </p>
+      <p class="ref-small ref-dim">
+        Source: <span class="ref-mono">.agents/skills/autonomous-delivery/</span>
+      </p>
     </template>
     <script>
       const $ = id => document.getElementById(id);
-      const slides = [{"title": "The skill", "words": [""], "kind": "open"}, {"title": "Invocation", "kind": "open", "words": ["<b>Direct.<\/b> A scheduler, a routine or a timed wake-up opens a session with nobody present and passes the mode: <code>/autonomous-delivery story<\/code>, <code>bug<\/code> or <code>discovery<\/code>. That is its whole activation surface.", "<b>Implicit.<\/b> It also activates when the request describes an unsupervised run that picks up the next unblocked ticket. <code>/agent-orchestration<\/code> can register that run as a routine.", "<b>Not with a person present.<\/b> If someone named the ticket and is on the line, the work goes straight to <code>/sprint-development<\/code>. This layer would be pure overhead."]}, {"title": "Files", "kind": "open", "words": ["The agent reads <b>SKILL.md<\/b>: modes, phases, compact rules, the migration gate and the list of observed hazards.", "In <b>references/<\/b> it opens only what it needs. For example, <code>audit-and-selection.md<\/code> holds the audit commands and their traps.", "The <b>evals/<\/b> folder helps check when the skill should activate, apart from product testing.", "<b>evals.json<\/b> pairs requests with expected behavior. A nightly routine activates the skill. A request with a person present and a named ticket goes to another one."]}, {"title": "Map · Trigger", "kind": "map", "phase": 0, "words": ["", "The agent validates the mode, enters its own worktree and takes the mode lock."]}, {"kind": "chat", "title": "Mode", "meta": ["Chat", "/autonomous-delivery"], "phase": 0, "doc": 4, "cargo": "story", "frames": [["With a mode", "/autonomous-delivery story", "The agent validates the mode and reads the autonomous_delivery block."], ["No mode", "/autonomous-delivery", "Without a valid first argument the run fails fast. Nobody can answer."], ["Switched off", "/autonomous-delivery bug", "With enabled: false the run ends in phase 0 with a one-line report."]], "words": ["The first argument is the mode: <code>story<\/code>, <code>bug<\/code> or <code>discovery<\/code>. The agent never asks for it or infers it from prose.", "A missing or unknown mode is a fast-fail. A default could run the wrong kind of work without anyone noticing.", "If <code>enabled<\/code> is false or the mode is not in <code>modes<\/code>, the run ends here with a report. That is not a failure."]}, {"kind": "edit", "title": "Configuration", "meta": [".agents", "autonomous_delivery"], "phase": 0, "doc": 3, "cargo": "project.yaml", "frames": [["project.yaml", "autonomous_delivery:", "  enabled: true", "  modes: [story, bug]", "  lock_staleness_minutes: 90", "4"], ["project.yaml", "autonomous_delivery:", "  caps:", "    story: 1", "    bug: 3", "3"], ["project.yaml", "git_strategy:", "  branches:", "    production: main", "    integration: null", "4"]], "words": ["The agent reads <code>autonomous_delivery<\/code> from <code>.agents/project.yaml<\/code>. It cites the project value, not the example the skill ships.", "The caps are hard: <code>story<\/code> 1 per run and <code>bug<\/code> up to 3, sequential. <code>discovery<\/code> never writes code.", "With <code>integration: null<\/code>, the production branch stands in for the integration branch in every ancestry check. That does not end the run."]}, {"kind": "term", "title": "Worktree", "meta": ["run / worktree"], "phase": 0, "doc": 5, "cargo": "run-story-a41", "frames": [["git rev-parse --path-format=absolute --git-common-dir", "~/demo/product/.git"], ["git worktree add ../run-story-a41 -b run/story-a41 origin/main", "HEAD at 8c1e2d4 · branch run/story-a41"], ["bun run worktree:provision", ".env copied · dependencies installed"], ["git merge-base --is-ancestor origin/main HEAD && echo \"base OK\"", "base OK"]], "words": ["The agent resolves the primary root from git, never with <code>pwd<\/code>. <code>.session/<\/code> lives there for the whole run, even while it works inside a worktree.", "<code>story<\/code> and <code>bug<\/code> enter their own worktree under a generated name, so the run can close it later. <code>discovery<\/code> creates no branch and skips this step.", "A fresh worktree does not carry what git ignores. The agent copies <code>.env<\/code> and the rest, but not <code>.session/<\/code>: the lock only excludes another run if both see the same file.", "It checks that the base is the integration branch. If not, it realigns with <code>git checkout -B<\/code>, never with <code>git reset --hard<\/code>."]}, {"kind": "edit", "title": "Lock", "meta": [".session", "story"], "phase": 0, "doc": 5, "cargo": "lock.json", "frames": [["lock.json", "{ \"mode\": \"story\",", "  \"owner\": \"run-a41\",", "  \"worktree\": \"run-story-a41\",", "  \"heartbeat_at\": \"02:10Z\" }", "4"], ["lock.json", "{ \"mode\": \"story\",", "  \"owner\": \"run-b07\",", "  \"heartbeat_at\": \"02:09Z\" }", "# live: this run exits cleanly", "3"], ["lock.json", "{ \"mode\": \"story\",", "  \"owner\": \"run-c02\",", "  \"heartbeat_at\": \"23:20Z\" }", "# over 90 min old: abandoned, reclaimed", "3"]], "words": ["With no lock, the agent writes one: owner, worktree, start time and a heartbeat refreshed at every phase boundary.", "If the heartbeat is recent, another run owns the mode. The agent exits cleanly with a report. It never queues or retries: the next fire is the retry.", "A heartbeat older than <code>lock_staleness_minutes<\/code> means the lock is abandoned. The agent reclaims it and logs whose it was and what the resume table decided."]}, {"title": "Checkpoint · Trigger", "kind": "quiz", "name": "Trigger", "phase": 0, "questions": [["What does the agent do if the first argument is not a valid mode?", ["Defaults to story", "Fails fast", "Asks which mode to run"], 1, "Nobody can answer, and a guessed mode could run the wrong work."], ["It finds a lock with a heartbeat from three minutes ago. What next?", ["Wait and retry", "Reclaim it", "Exit cleanly with a report"], 2, "A live run owns the mode. There is no queue: the next fire is the retry."], ["Why is .session/ not copied into the worktree?", ["The lock only excludes when both runs see the same file", "It is too large", "git removes it itself"], 0, "A copy would split the lock. State is read and written at the primary root."]], "summary": "The agent validates the mode, enters its own worktree and takes the mode lock."}, {"title": "Map · Audit", "kind": "map", "phase": 1, "words": ["The agent uses git to decide what really shipped and picks only unblocked work, or none."]}, {"kind": "term", "title": "Sources", "meta": ["run / audit"], "phase": 1, "doc": 6, "cargo": "run-story-a41", "frames": [["gh pr list --state open", "#184 run/story-a41 · #181 feat/DEMO-31"], ["git branch -r --no-merged origin/main", "origin/feat/DEMO-31 · origin/run/story-a41"], ["gh api repos/demo/product/rulesets", "1 ruleset · el endpoint clásico: 404"]], "words": ["Four verifiers work in parallel, one per source: git, PRs and branches, tracker and queue files. One agent merging them would smooth over the clash between sources.", "Open PRs and unmerged branches explain what is in flight and in what state.", "Branch protection is read from both endpoints. The classic one returns 404 when protection is a ruleset, which looks like \"unprotected\"."]}, {"kind": "term", "title": "Ancestry", "meta": ["run / audit"], "phase": 1, "doc": 6, "cargo": "DEMO-31", "frames": [["git fetch origin", "From origin · 3 refs updated"], ["git merge-base --is-ancestor 3f9a1c2 origin/main", "exit 0 · it really shipped"], ["git merge-base --is-ancestor b7e40d1 origin/main", "✕ exit 1 · it did not ship"]], "words": ["Before every check the agent runs <code>git fetch<\/code>. A merge through the host API moves the real branch at once, but the local ref only changes on the next fetch.", "For every merge commit of a dependency, ancestry on the integration branch decides whether it shipped. The ticket status does not count.", "If the commit is not an ancestor, the dependency did not ship, whatever the tracker says."]}, {"kind": "jira", "title": "Tracker", "meta": ["DEMO-31", "Ajustar los reintentos de cobro", "Ready for QA"], "phase": 1, "doc": 6, "cargo": "DEMO-31", "frames": [["Tracker status", "Ready for QA"], ["Merge commit", "b7e40d1 · not an ancestor"], ["Verdict", "claimed-only"]], "words": ["The tracker marks <code>DEMO-31<\/code> ready for QA. Merge automation fires on any merged PR, including a chain’s internal ones.", "The agent checks it against git. The merge commit is not an ancestor of integration, so nothing shipped.", "The table row reads <code>claimed-only<\/code>. Every tracker and git discrepancy goes to the escalation log with its evidence."]}, {"kind": "jira", "title": "Ready", "meta": ["DEMO-45", "Exportar el historial", "Ready for dev"], "phase": 1, "doc": 7, "cargo": "DEMO-45", "frames": [["Status", "Ready for dev"], ["Refinement questions", "2 blocking, unanswered"], ["Decision", "Dropped · moves to the next"]], "words": ["The status says ready-for-dev. The agent reads the refinement trail, not the status field.", "Unanswered blocking questions, answers marked as practice and unchecked edge-case lists all mean it is not ready.", "It is a drop with a reason, not an escalation. It is logged and the agent takes the next candidate."]}, {"kind": "jira", "title": "Scope", "meta": ["DEMO-52", "Permisos por equipo", "Ready for dev"], "phase": 1, "doc": 7, "cargo": "DEMO-52", "frames": [["Signal", "No mockup where the plan expects one"], ["Signal", "More than one migration"], ["AI Effort", "High · a note, never a skip"]], "words": ["A candidate bigger than usual is not claimed unattended. One signal is a missing mockup the design plan expects.", "Other signals: an architectural decision implied by the criteria, or more than one migration. It goes to a session with a person present.", "<b>AI Effort High<\/b> is not one of those signals. It is written in the plan and the PR, and the story is never skipped or escalated for it."]}, {"kind": "edit", "title": "Claim", "meta": [".context", "context"], "phase": 1, "doc": 7, "cargo": "queue.md", "frames": [["queue.md", "DEMO-52 · out: scope-growth", "DEMO-53 · claim: run-a41", "DEMO-54 · PENDING", "2"], ["queue.md", "DEMO-52 · out: scope-growth", "DEMO-53 · claim: run-c09", "DEMO-54 · PENDING", "2"], ["run-report.md", "Outcome: empty run", "Considered: 3 · dropped: 3", "Every drop with its reason", "2"]], "words": ["The agent writes its name in the queue row and saves. The cap applies here: one story per run.", "It re-reads the file. If another name is there, a peer won the race: it concedes the row and takes the next candidate. It never fights over a row.", "If nothing survives, it ends and says so. An empty run is a correct outcome. Picking marginal work to avoid an empty report is the failure this phase prevents."]}, {"title": "Checkpoint · Audit", "kind": "quiz", "name": "Audit", "phase": 1, "questions": [["A ticket shows Ready for QA. What proves it shipped?", ["The tracker status", "A merge commit that is an ancestor of integration", "A row in the claims file"], 1, "Only git ancestry decides. The status and the claims file are hints."], ["A candidate is ready-for-dev with two blocking questions open. What does the agent do?", ["Takes it anyway", "Escalates to a person", "Drops it with a reason and moves on"], 2, "Readiness is read from the refinement trail. A drop is not an escalation."], ["Nothing is unblocked. How does the run end?", ["Takes the least risky candidate", "With a report that explains the empty run", "Waits for someone to unblock work"], 1, "An empty run is correct. The report says what was considered and why each was dropped."]], "summary": "The agent uses git to decide what really shipped and picks only unblocked work, or none."}, {"title": "Map · Execute", "kind": "map", "phase": 2, "words": ["The agent dispatches the owning skill, guards the migration gate and writes the handoff as it goes."]}, {"kind": "chat", "title": "Dispatch", "meta": ["Chat", "Agente"], "phase": 2, "doc": 8, "cargo": "DEMO-53", "frames": [["story", "/sprint-development DEMO-53", "Seven-component briefing, own worktree and a one-story cap."], ["bug", "/sprint-development DEMO-61", "Each defect is fully closed before the next is claimed. Up to three."], ["discovery", "/product-management", "Creates backlog definitions up to its cap. Never writes code."]], "words": ["<code>story<\/code> dispatches to <code>/sprint-development<\/code>. Briefing component 7 carries the rules that must bind the executor: migration gate, worktree path and context stop.", "<code>bug<\/code> runs in sequence: the second is not claimed until the first went through the phase 4 close. Three defects are not three parallel threads.", "<code>discovery<\/code> dispatches to <code>/product-management<\/code>, creates within <code>discovery_definitions<\/code> and logs it in <code>created-log.md<\/code>. The operator vetoes by closing the ticket."]}, {"kind": "chat", "title": "Migration", "meta": ["Chat", "Agente"], "phase": 2, "doc": 8, "cargo": "DEMO-53", "frames": [["confirm · additive", "Migration: new table exports", "It escalates and stops. It pushes the branch and asks for approval, naming the target."], ["autonomous · additive", "Migration: new table exports", "It proceeds, after reading the live history through the database MCP."], ["autonomous · destructive", "Migration: drop a column", "It stops. autonomous never covers dropping, renaming or rewriting."]], "words": ["Applying a migration to a shared database is irreversible and hits every concurrent agent. With <code>migrations: confirm<\/code>, the default, the agent escalates and stops.", "With <code>autonomous<\/code> an additive migration proceeds. It first reads the history through the database MCP, never from the local file listing.", "A destructive migration stops under every setting except <code>unrestricted<\/code>, which is opt-in. Composing the change is always autonomous. Applying it is a separate decision."]}, {"kind": "term", "title": "Brakes", "meta": ["run / delivery"], "phase": 2, "doc": 8, "cargo": "DEMO-53", "frames": [["bun run lint:check && bun run types:check && bun run test", "✓ lint · types · tests green"], ["bun run edd attest", "✓ attest · tester other than the author"], ["bun run git:policy verify --merge main", "✓ contract checks green"], ["gh pr merge 184 --auto --merge --match-head-commit 3f9a1c2", "✓ merge scheduled on the host"]], "words": ["First brake: the app’s own lint, types and test scripts, as its <code>package.json<\/code> names them, green on the final tree.", "Second brake: a reader that did not write the work, the Stage 3 review of <code>/sprint-development<\/code>, and <code>attest<\/code> by a tester other than the author.", "Before merging, <code>verify --merge<\/code> reads the contract checks. Red or pending means wait and fix, not stop.", "The merge follows <code>merge_mode<\/code>. <code>--auto<\/code> only where the host requires the checks. The third brake is a person reviewing afterwards, without the run waiting."]}, {"kind": "edit", "title": "Handoff", "meta": [".session", "story"], "phase": 2, "doc": 9, "cargo": "handoff.md", "frames": [["handoff.md", "# Handoff · run-a41", "✓  Phase 2 · selection", "→  Phase 3 · slice 1", "○  Slice 2", "3"], ["handoff.md", "Context remaining   18 %", "→  Clean stop: no new work starts", "Branch   run/story-a41", "Next   bun run edd attest", "2"]], "words": ["The agent completes <code>handoff.md<\/code> at every phase boundary and after every slice. An exhausted context cannot write up why, so there is no end to defer it to.", "At <code>stop_at_remaining_pct<\/code> (20 by default) it takes no new work, dispatches no agent and begins the clean stop."]}, {"kind": "term", "title": "Clean stop", "meta": ["run / worktree"], "phase": 2, "doc": 9, "cargo": "run/story-a41", "frames": [["git push -u origin run/story-a41", "branch run/story-a41 tracks origin"], ["bun run worktree:audit ../run-story-a41 --rescue", "✓ .session/ copied to the primary root"], ["echo \"next: bun run edd attest\" >> handoff.md", "next command recorded"]], "words": ["The branch is pushed first. Unpushed work in a disposable worktree is the only unrecoverable loss.", "Then the session records a dispatched skill left inside the worktree are rescued, before they vanish with it.", "The resume state is recorded: branch, SHA, PRs, what is done and the next concrete command. Then the final <code>progress.md<\/code> entry, release the lock and report. A clean handoff is a success."]}, {"kind": "edit", "title": "Escalation", "meta": [".session", "escalation"], "phase": 2, "doc": 10, "cargo": "escalation-log", "frames": [["escalation-log.md", "## irreversible · DEMO-53", "Target   shared database", "Change   additive · table exports", "Decides   approve or defer", "4"], ["escalation-log.md", "## product · DEMO-58", "Question   who sees the history", "Cost of waiting   1 ticket held", "State   the run ends cleanly", "2"]], "words": ["The agent decides technical calls alone, after searching the record. It escalates only four things: product, a new security posture, irreversible actions and whatever the operator reserved.", "An escalation is a clean stop: it writes the entry with the question and the cost of waiting, pushes what is pending, releases the lock and ends. It never parks the session on an answer that cannot arrive."]}, {"title": "Checkpoint · Execute", "kind": "quiz", "name": "Execute", "phase": 2, "questions": [["With migrations: confirm and an additive migration, what does the agent do?", ["Applies it", "Escalates and stops", "Defers it silently"], 1, "Applying it is irreversible for every agent. Composing it is autonomous."], ["Remaining context reaches 20%. What comes first?", ["Continue the slice", "Write the report", "Push the branch"], 2, "Unpushed work is the only unrecoverable loss. Then rescue, record state and release the lock."], ["A fix fails a brake. What does the run do?", ["Reports and a person reviews it", "Starts another fix run", "Merges it anyway"], 0, "A fix never starts another fix. A failed ticket is retried at most three times, then reports BLOCKED."]], "summary": "The agent dispatches the owning skill, guards the migration gate and writes the handoff as it goes."}, {"title": "Map · Close", "kind": "map", "phase": 3, "words": ["The agent verifies the close-out, rescues the records, releases the lock and leaves the report for the next run."]}, {"kind": "jira", "title": "Close-out", "meta": ["DEMO-53", "Exportar el historial", "Ready For QA"], "phase": 3, "doc": 11, "cargo": "DEMO-53", "frames": [["Transition", "Ready For QA · read live"], ["Assignee", "QA assigned · read back"], ["DTU", "DTU cycle 1: +42 K (total 42 K)"]], "words": ["The owning skill performs the close-out. The agent only verifies it happened. The tracker’s automatic transition is inconsistent, so it reads it live.", "It moves the assignee to QA and reads it back: some CLI paths report success while clearing the field.", "The DTU adds this cycle’s measured delta. With no measured figure it stays N/A with the reason, never an estimate."]}, {"kind": "term", "title": "Rescue", "meta": ["run / close"], "phase": 3, "doc": 11, "cargo": "run-story-a41", "frames": [["bun run worktree:audit ../run-story-a41 --rescue", "✓ session records copied · no conflicts"], ["rm ~/demo/product/.session/autonomous-delivery/story/lock.json", "lock released"]], "words": ["Files git ignores die with the worktree. Before removing it, the agent rescues what a dispatched skill left in <code>.session/<\/code>. A conflict is resolved by hand.", "It releases the lock by deleting <code>lock.json<\/code>. A run that escalated or stopped on budget releases it too, because the lock belongs to a live session, not an unfinished ticket."]}, {"kind": "edit", "title": "Report", "meta": [".session", "story"], "phase": 3, "doc": 11, "cargo": "run-report.md", "frames": [["run-report.md", "# Run story · 02:10Z to 03:48Z", "## Outcome", "Shipped DEMO-53 · ancestor verified: yes", "4"], ["run-report.md", "## Autonomous decisions", "3 · log: decisions.tsv, 3 rows", "## Escalations", "None", "3"], ["run-report.md", "## Not verified by this run", "Migration ledger: no database MCP", "Flagged for whoever can check it", "2"]], "words": ["The report opens with the outcome in one sentence and names what shipped, with ancestry verified. An empty run writes it too.", "It names every autonomous decision and the <code>decisions.tsv<\/code> log. If there were none, it says “none”: an empty section reads as an omission.", "What an unattended run could not verify becomes an explicit flag for the people who can."]}, {"kind": "term", "title": "Own worktree", "meta": ["run / close"], "phase": 3, "doc": 11, "cargo": "run-report.md", "frames": [["mv .session/autonomous-delivery/story .session/.archive/date-autonomous-delivery-story", "session archived · the escalation log stays"], ["git worktree remove ../run-story-a41", "✓ worktree closed"]], "words": ["The mode directory is archived. The neighbouring <code>escalation-log.md<\/code> is never archived: phase 1 of the next run reads it.", "The run’s own worktree is closed last, because everything before it reads paths that stop existing. Another run’s worktree never. If the scheduler assigned one, its path is reported, not removed."]}, {"kind": "chat", "title": "Next skills", "meta": ["Chat", "Agente"], "phase": 3, "doc": 14, "cargo": "DEMO-53", "frames": [["Story or bug", "/sprint-development", "Implements, reviews and deploys. Its Stage 4 close-out is what phase 4 verifies."], ["Backlog", "/product-management", "Refines and creates definitions. The only skill discovery calls."], ["Branches and PRs", "/git-flow-master", "Branches, pull requests, merges and conflicts, under the project policy."], ["Work order", "/project-context dev-roadmap", "Missing dependency edges are regenerated there."], ["Fleet", "/agent-orchestration", "Optional: one supervised worker per ticket when its gate passes."]], "words": ["<code>/sprint-development<\/code> receives story and bug and owns every stage. This skill only selects and dispatches, then verifies the close-out.", "<code>/product-management<\/code> receives discovery. There is never code in that mode.", "<code>/git-flow-master<\/code> operates branches and PRs. Push and merge follow the project git policy, never the briefing.", "<code>/project-context dev-roadmap<\/code> fixes edges and ordering. QA verification is out of scope: another workflow starts from the ready-for-QA state.", "<code>/agent-orchestration<\/code> launches and closes workers only if its gate passes. If it fails, the report does not name it and the run follows the default path."]}, {"title": "Checkpoint · Close", "kind": "quiz", "name": "Close", "phase": 3, "questions": [["Before removing its own worktree, what does the agent do?", ["Forces the removal", "Rescues the session records", "Nothing, git keeps them"], 1, "Files git ignores die with the worktree. The rescue comes before the removal."], ["The scheduler assigned a worktree to the run. What happens at the end?", ["It is removed anyway", "It is reused next run", "It is not removed and the report names its path"], 2, "The run did not create it, so it does not close it. A person, or Orca’s archive hook, removes it."], ["It ran out of context with work half done and the branch already pushed. How is that judged?", ["As a clean handoff, a success", "As a failure", "As an empty run"], 0, "A run is judged by whether the next one can resume, not by whether it shipped."]], "summary": "The agent verifies the close-out, rescues the records, releases the lock and leaves the report for the next run."}],
-        phases = [["Trigger", "Mode, worktree and lock", "The agent validates the mode, enters its own worktree and takes the mode lock.", 3], ["Audit", "Git decides, then pick", "The agent uses git to decide what really shipped and picks only unblocked work, or none.", 9], ["Execute", "Dispatch and budget", "The agent dispatches the owning skill, guards the migration gate and writes the handoff as it goes.", 17], ["Close", "Report and handoff", "The agent verifies the close-out, rescues the records, releases the lock and leaves the report for the next run.", 25]];
+      const slides = [
+          { title: 'The skill', words: [''], kind: 'open' },
+          {
+            title: 'Invocation',
+            kind: 'open',
+            words: [
+              '<b>Direct.<\/b> A scheduler, a routine or a timed wake-up opens a session with nobody present and passes the mode: <code>/autonomous-delivery story<\/code>, <code>bug<\/code> or <code>discovery<\/code>. That is its whole activation surface.',
+              '<b>Implicit.<\/b> It also activates when the request describes an unsupervised run that picks up the next unblocked ticket. <code>/agent-orchestration<\/code> can register that run as a routine.',
+              '<b>Not with a person present.<\/b> If someone named the ticket and is on the line, the work goes straight to <code>/sprint-development<\/code>. This layer would be pure overhead.',
+            ],
+          },
+          {
+            title: 'Files',
+            kind: 'open',
+            words: [
+              'The agent reads <b>SKILL.md<\/b>: modes, phases, compact rules, the migration gate and the list of observed hazards.',
+              'In <b>references/<\/b> it opens only what it needs. For example, <code>audit-and-selection.md<\/code> holds the audit commands and their traps.',
+              'The <b>evals/<\/b> folder helps check when the skill should activate, apart from product testing.',
+              '<b>evals.json<\/b> pairs requests with expected behavior. A nightly routine activates the skill. A request with a person present and a named ticket goes to another one.',
+            ],
+          },
+          {
+            title: 'Map · Trigger',
+            kind: 'map',
+            phase: 0,
+            words: [
+              '',
+              'The agent validates the mode, enters its own worktree and takes the mode lock.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Mode',
+            meta: ['Dev · Chat', '/autonomous-delivery'],
+            phase: 0,
+            doc: 4,
+            cargo: 'story',
+            frames: [
+              [
+                'With a mode',
+                '/autonomous-delivery story',
+                'The agent validates the mode and reads the autonomous_delivery block.',
+              ],
+              [
+                'No mode',
+                '/autonomous-delivery',
+                'Without a valid first argument the run fails fast. Nobody can answer.',
+              ],
+              [
+                'Switched off',
+                '/autonomous-delivery bug',
+                'With enabled: false the run ends in phase 0 with a one-line report.',
+              ],
+            ],
+            words: [
+              'The first argument is the mode: <code>story<\/code>, <code>bug<\/code> or <code>discovery<\/code>. The agent never asks for it or infers it from prose.',
+              'A missing or unknown mode is a fast-fail. A default could run the wrong kind of work without anyone noticing.',
+              'If <code>enabled<\/code> is false or the mode is not in <code>modes<\/code>, the run ends here with a report. That is not a failure.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Configuration',
+            meta: ['project.yaml', '.agents'],
+            branch: 'main',
+            phase: 0,
+            doc: 3,
+            cargo: 'project.yaml',
+            frames: [
+              [
+                'project.yaml',
+                'autonomous_delivery:',
+                '  enabled: true',
+                '  modes: [story, bug]',
+                '  lock_staleness_minutes: 90',
+                '4',
+              ],
+              [
+                'project.yaml',
+                'autonomous_delivery:',
+                '  caps:',
+                '    story: 1',
+                '    bug: 3',
+                '3',
+              ],
+              [
+                'project.yaml',
+                'git_strategy:',
+                '  branches:',
+                '    production: main',
+                '    integration: null',
+                '4',
+              ],
+            ],
+            words: [
+              'The agent reads <code>autonomous_delivery<\/code> from <code>.agents/project.yaml<\/code>. It cites the project value, not the example the skill ships.',
+              'The caps are hard: <code>story<\/code> 1 per run and <code>bug<\/code> up to 3, sequential. <code>discovery<\/code> never writes code.',
+              'With <code>integration: null<\/code>, the production branch stands in for the integration branch in every ancestry check. That does not end the run.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Worktree',
+            meta: ['run / worktree'],
+            phase: 0,
+            doc: 5,
+            cargo: 'run-a41',
+            frames: [
+              ['git rev-parse --path-format=absolute --git-common-dir', '~/demo/product/.git'],
+              [
+                'git worktree add ../run-story-a41 -b run/story-a41 origin/main',
+                'HEAD at 8c1e2d4 · branch run/story-a41',
+              ],
+              ['bun run worktree:provision', '.env copied · dependencies installed'],
+              ['git merge-base --is-ancestor origin/main HEAD && echo "base OK"', 'base OK'],
+            ],
+            words: [
+              'The agent resolves the primary root from git, never with <code>pwd<\/code>. <code>.session/<\/code> lives there for the whole run, even while it works inside a worktree.',
+              '<code>story<\/code> and <code>bug<\/code> enter their own worktree under a generated name, so the run can close it later. <code>discovery<\/code> creates no branch and skips this step.',
+              'A fresh worktree does not carry what git ignores. The agent copies <code>.env<\/code> and the rest, but not <code>.session/<\/code>: the lock only excludes another run if both see the same file.',
+              'It checks that the base is the integration branch. If not, it realigns with <code>git checkout -B<\/code>, never with <code>git reset --hard<\/code>.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Lock',
+            meta: ['.session', 'story'],
+            branch: 'main',
+            phase: 0,
+            doc: 5,
+            cargo: 'lock.json',
+            frames: [
+              [
+                'lock.json',
+                '{ "mode": "story",',
+                '  "owner": "run-a41",',
+                '  "worktree": "run-story-a41",',
+                '  "heartbeat_at": "02:10Z" }',
+                '4',
+              ],
+              [
+                'lock.json',
+                '{ "mode": "story",',
+                '  "owner": "run-b07",',
+                '  "heartbeat_at": "02:09Z" }',
+                '# live: this run exits cleanly',
+                '3',
+              ],
+              [
+                'lock.json',
+                '{ "mode": "story",',
+                '  "owner": "run-c02",',
+                '  "heartbeat_at": "23:20Z" }',
+                '# over 90 min old: abandoned, reclaimed',
+                '3',
+              ],
+            ],
+            words: [
+              'With no lock, the agent writes one: owner, worktree, start time and a heartbeat refreshed at every phase boundary.',
+              'If the heartbeat is recent, another run owns the mode. The agent exits cleanly with a report. It never queues or retries: the next fire is the retry.',
+              'A heartbeat older than <code>lock_staleness_minutes<\/code> means the lock is abandoned. The agent reclaims it and logs whose it was and what the resume table decided.',
+            ],
+          },
+          {
+            title: 'Checkpoint · Trigger',
+            kind: 'quiz',
+            name: 'Trigger',
+            phase: 0,
+            questions: [
+              [
+                'What does the agent do if the first argument is not a valid mode?',
+                ['Defaults to story', 'Fails fast', 'Asks which mode to run'],
+                1,
+                'Nobody can answer, and a guessed mode could run the wrong work.',
+              ],
+              [
+                'It finds a lock with a heartbeat from three minutes ago. What next?',
+                ['Wait and retry', 'Reclaim it', 'Exit cleanly with a report'],
+                2,
+                'A live run owns the mode. There is no queue: the next fire is the retry.',
+              ],
+              [
+                'Why is .session/ not copied into the worktree?',
+                [
+                  'The lock only excludes when both runs see the same file',
+                  'It is too large',
+                  'git removes it itself',
+                ],
+                0,
+                'A copy would split the lock. State is read and written at the primary root.',
+              ],
+            ],
+            summary:
+              'The agent validates the mode, enters its own worktree and takes the mode lock.',
+          },
+          {
+            title: 'Map · Audit',
+            kind: 'map',
+            phase: 1,
+            words: [
+              'The agent uses git to decide what really shipped and picks only unblocked work, or none.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Sources',
+            meta: ['run / audit'],
+            phase: 1,
+            doc: 6,
+            cargo: 'run-a41',
+            frames: [
+              ['gh pr list --state open', '#184 run/story-a41 · #181 feat/DEMO-31'],
+              [
+                'git branch -r --no-merged origin/main',
+                'origin/feat/DEMO-31 · origin/run/story-a41',
+              ],
+              ['gh api repos/demo/product/rulesets', '1 ruleset · el endpoint clásico: 404'],
+            ],
+            words: [
+              'Four verifiers work in parallel, one per source: git, PRs and branches, tracker and queue files. One agent merging them would smooth over the clash between sources.',
+              'Open PRs and unmerged branches explain what is in flight and in what state.',
+              'Branch protection is read from both endpoints. The classic one returns 404 when protection is a ruleset, which looks like "unprotected".',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Ancestry',
+            meta: ['run / audit'],
+            phase: 1,
+            doc: 6,
+            cargo: 'DEMO-31',
+            frames: [
+              ['git fetch origin', 'From origin · 3 refs updated'],
+              ['git merge-base --is-ancestor 3f9a1c2 origin/main', 'exit 0 · it really shipped'],
+              ['git merge-base --is-ancestor b7e40d1 origin/main', '✕ exit 1 · it did not ship'],
+            ],
+            words: [
+              'Before every check the agent runs <code>git fetch<\/code>. A merge through the host API moves the real branch at once, but the local ref only changes on the next fetch.',
+              'For every merge commit of a dependency, ancestry on the integration branch decides whether it shipped. The ticket status does not count.',
+              'If the commit is not an ancestor, the dependency did not ship, whatever the tracker says.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Tracker',
+            meta: ['DEMO-31', 'Ajustar los reintentos de cobro', 'Ready for QA'],
+            phase: 1,
+            doc: 6,
+            cargo: 'DEMO-31',
+            frames: [
+              ['Tracker status', 'Ready for QA'],
+              ['Merge commit', 'b7e40d1 · not an ancestor'],
+              ['Verdict', 'claimed-only'],
+            ],
+            words: [
+              'The tracker marks <code>DEMO-31<\/code> ready for QA. Merge automation fires on any merged PR, including a chain’s internal ones.',
+              'The agent checks it against git. The merge commit is not an ancestor of integration, so nothing shipped.',
+              'The table row reads <code>claimed-only<\/code>. Every tracker and git discrepancy goes to the escalation log with its evidence.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Ready',
+            meta: ['DEMO-45', 'Exportar el historial', 'Ready for dev'],
+            phase: 1,
+            doc: 7,
+            cargo: 'DEMO-45',
+            frames: [
+              ['Status', 'Ready for dev'],
+              ['Refinement questions', '2 blocking, unanswered'],
+              ['Decision', 'Dropped · moves to the next'],
+            ],
+            words: [
+              'The status says ready-for-dev. The agent reads the refinement trail, not the status field.',
+              'Unanswered blocking questions, answers marked as practice and unchecked edge-case lists all mean it is not ready.',
+              'It is a drop with a reason, not an escalation. It is logged and the agent takes the next candidate.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Scope',
+            meta: ['DEMO-52', 'Permisos por equipo', 'Ready for dev'],
+            phase: 1,
+            doc: 7,
+            cargo: 'DEMO-52',
+            frames: [
+              ['Signal', 'No mockup where the plan expects one'],
+              ['Signal', 'More than one migration'],
+              ['AI Effort', 'High · a note, never a skip'],
+            ],
+            words: [
+              'A candidate bigger than usual is not claimed unattended. One signal is a missing mockup the design plan expects.',
+              'Other signals: an architectural decision implied by the criteria, or more than one migration. It goes to a session with a person present.',
+              '<b>AI Effort High<\/b> is not one of those signals. It is written in the plan and the PR, and the story is never skipped or escalated for it.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Claim',
+            meta: ['.context', 'context'],
+            branch: 'main',
+            phase: 1,
+            doc: 7,
+            cargo: 'queue.md',
+            frames: [
+              [
+                'queue.md',
+                'DEMO-52 · out: scope-growth',
+                'DEMO-53 · claim: run-a41',
+                'DEMO-54 · PENDING',
+                '2',
+              ],
+              [
+                'queue.md',
+                'DEMO-52 · out: scope-growth',
+                'DEMO-53 · claim: run-c09',
+                'DEMO-54 · PENDING',
+                '2',
+              ],
+              [
+                'run-report.md',
+                'Outcome: empty run',
+                'Considered: 3 · dropped: 3',
+                'Every drop with its reason',
+                '2',
+              ],
+            ],
+            words: [
+              'The agent writes its name in the queue row and saves. The cap applies here: one story per run.',
+              'It re-reads the file. If another name is there, a peer won the race: it concedes the row and takes the next candidate. It never fights over a row.',
+              'If nothing survives, it ends and says so. An empty run is a correct outcome. Picking marginal work to avoid an empty report is the failure this phase prevents.',
+            ],
+          },
+          {
+            title: 'Checkpoint · Audit',
+            kind: 'quiz',
+            name: 'Audit',
+            phase: 1,
+            questions: [
+              [
+                'A ticket shows Ready for QA. What proves it shipped?',
+                [
+                  'The tracker status',
+                  'A merge commit that is an ancestor of integration',
+                  'A row in the claims file',
+                ],
+                1,
+                'Only git ancestry decides. The status and the claims file are hints.',
+              ],
+              [
+                'A candidate is ready-for-dev with two blocking questions open. What does the agent do?',
+                ['Takes it anyway', 'Escalates to a person', 'Drops it with a reason and moves on'],
+                2,
+                'Readiness is read from the refinement trail. A drop is not an escalation.',
+              ],
+              [
+                'Nothing is unblocked. How does the run end?',
+                [
+                  'Takes the least risky candidate',
+                  'With a report that explains the empty run',
+                  'Waits for someone to unblock work',
+                ],
+                1,
+                'An empty run is correct. The report says what was considered and why each was dropped.',
+              ],
+            ],
+            summary:
+              'The agent uses git to decide what really shipped and picks only unblocked work, or none.',
+          },
+          {
+            title: 'Map · Execute',
+            kind: 'map',
+            phase: 2,
+            words: [
+              'The agent dispatches the owning skill, guards the migration gate and writes the handoff as it goes.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Dispatch',
+            meta: ['Dev · Chat', 'Agente'],
+            phase: 2,
+            doc: 8,
+            cargo: 'DEMO-53',
+            frames: [
+              [
+                'story',
+                '/sprint-development DEMO-53',
+                'Seven-component briefing, own worktree and a one-story cap.',
+              ],
+              [
+                'bug',
+                '/sprint-development DEMO-61',
+                'Each defect is fully closed before the next is claimed. Up to three.',
+              ],
+              [
+                'discovery',
+                '/product-management',
+                'Creates backlog definitions up to its cap. Never writes code.',
+              ],
+            ],
+            words: [
+              '<code>story<\/code> dispatches to <code>/sprint-development<\/code>. Briefing component 7 carries the rules that must bind the executor: migration gate, worktree path and context stop.',
+              '<code>bug<\/code> runs in sequence: the second is not claimed until the first went through the phase 4 close. Three defects are not three parallel threads.',
+              '<code>discovery<\/code> dispatches to <code>/product-management<\/code>, creates within <code>discovery_definitions<\/code> and logs it in <code>created-log.md<\/code>. The operator vetoes by closing the ticket.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Migration',
+            meta: ['Dev · Chat', 'Agente'],
+            phase: 2,
+            doc: 8,
+            cargo: 'DEMO-53',
+            frames: [
+              [
+                'confirm · additive',
+                'Migration: new table exports',
+                'It escalates and stops. It pushes the branch and asks for approval, naming the target.',
+              ],
+              [
+                'autonomous · additive',
+                'Migration: new table exports',
+                'It proceeds, after reading the live history through the database MCP.',
+              ],
+              [
+                'autonomous · destructive',
+                'Migration: drop a column',
+                'It stops. autonomous never covers dropping, renaming or rewriting.',
+              ],
+            ],
+            words: [
+              'Applying a migration to a shared database is irreversible and hits every concurrent agent. With <code>migrations: confirm<\/code>, the default, the agent escalates and stops.',
+              'With <code>autonomous<\/code> an additive migration proceeds. It first reads the history through the database MCP, never from the local file listing.',
+              'A destructive migration stops under every setting except <code>unrestricted<\/code>, which is opt-in. Composing the change is always autonomous. Applying it is a separate decision.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Brakes',
+            meta: ['run / delivery'],
+            phase: 2,
+            doc: 8,
+            cargo: 'DEMO-53',
+            frames: [
+              [
+                'bun run lint:check && bun run types:check && bun run test',
+                '✓ lint · types · tests green',
+              ],
+              ['bun run edd attest', '✓ attest · tester other than the author'],
+              ['bun run git:policy verify --merge main', '✓ contract checks green'],
+              [
+                'gh pr merge 184 --auto --merge --match-head-commit 3f9a1c2',
+                '✓ merge scheduled on the host',
+              ],
+            ],
+            words: [
+              'First brake: the app’s own lint, types and test scripts, as its <code>package.json<\/code> names them, green on the final tree.',
+              'Second brake: a reader that did not write the work, the Stage 3 review of <code>/sprint-development<\/code>, and <code>attest<\/code> by a tester other than the author.',
+              'Before merging, <code>verify --merge<\/code> reads the contract checks. Red or pending means wait and fix, not stop.',
+              'The merge follows <code>merge_mode<\/code>. <code>--auto<\/code> only where the host requires the checks. The third brake is a person reviewing afterwards, without the run waiting.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Handoff',
+            meta: ['.session', 'story'],
+            branch: 'main',
+            phase: 2,
+            doc: 9,
+            cargo: 'handoff.md',
+            frames: [
+              [
+                'handoff.md',
+                '# Handoff · run-a41',
+                '✓  Phase 2 · selection',
+                '→  Phase 3 · slice 1',
+                '○  Slice 2',
+                '3',
+              ],
+              [
+                'handoff.md',
+                'Context remaining   18 %',
+                '→  Clean stop: no new work starts',
+                'Branch   run/story-a41',
+                'Next   bun run edd attest',
+                '2',
+              ],
+            ],
+            words: [
+              'The agent completes <code>handoff.md<\/code> at every phase boundary and after every slice. An exhausted context cannot write up why, so there is no end to defer it to.',
+              'At <code>stop_at_remaining_pct<\/code> (20 by default) it takes no new work, dispatches no agent and begins the clean stop.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Clean stop',
+            meta: ['run / worktree'],
+            phase: 2,
+            doc: 9,
+            cargo: 'run/a41',
+            frames: [
+              ['git push -u origin run/story-a41', 'branch run/story-a41 tracks origin'],
+              [
+                'bun run worktree:audit ../run-story-a41 --rescue',
+                '✓ .session/ copied to the primary root',
+              ],
+              ['echo "next: bun run edd attest" >> handoff.md', 'next command recorded'],
+            ],
+            words: [
+              'The branch is pushed first. Unpushed work in a disposable worktree is the only unrecoverable loss.',
+              'Then the session records a dispatched skill left inside the worktree are rescued, before they vanish with it.',
+              'The resume state is recorded: branch, SHA, PRs, what is done and the next concrete command. Then the final <code>progress.md<\/code> entry, release the lock and report. A clean handoff is a success.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Escalation',
+            meta: ['.session', 'autonomous-delivery'],
+            branch: 'main',
+            phase: 2,
+            doc: 10,
+            cargo: 'escalation',
+            frames: [
+              [
+                'escalation-log.md',
+                '## irreversible · DEMO-53',
+                'Target   shared database',
+                'Change   additive · table exports',
+                'Decides   approve or defer',
+                '4',
+              ],
+              [
+                'escalation-log.md',
+                '## product · DEMO-58',
+                'Question   who sees the history',
+                'Cost of waiting   1 ticket held',
+                'State   the run ends cleanly',
+                '2',
+              ],
+            ],
+            words: [
+              'The agent decides technical calls alone, after searching the record. It escalates only four things: product, a new security posture, irreversible actions and whatever the operator reserved.',
+              'An escalation is a clean stop: it writes the entry with the question and the cost of waiting, pushes what is pending, releases the lock and ends. It never parks the session on an answer that cannot arrive.',
+            ],
+          },
+          {
+            title: 'Checkpoint · Execute',
+            kind: 'quiz',
+            name: 'Execute',
+            phase: 2,
+            questions: [
+              [
+                'With migrations: confirm and an additive migration, what does the agent do?',
+                ['Applies it', 'Escalates and stops', 'Defers it silently'],
+                1,
+                'Applying it is irreversible for every agent. Composing it is autonomous.',
+              ],
+              [
+                'Remaining context reaches 20%. What comes first?',
+                ['Continue the slice', 'Write the report', 'Push the branch'],
+                2,
+                'Unpushed work is the only unrecoverable loss. Then rescue, record state and release the lock.',
+              ],
+              [
+                'A fix fails a brake. What does the run do?',
+                ['Reports and a person reviews it', 'Starts another fix run', 'Merges it anyway'],
+                0,
+                'A fix never starts another fix. A failed ticket is retried at most three times, then reports BLOCKED.',
+              ],
+            ],
+            summary:
+              'The agent dispatches the owning skill, guards the migration gate and writes the handoff as it goes.',
+          },
+          {
+            title: 'Map · Close',
+            kind: 'map',
+            phase: 3,
+            words: [
+              'The agent verifies the close-out, rescues the records, releases the lock and leaves the report for the next run.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Close-out',
+            meta: ['DEMO-53', 'Exportar el historial', 'Ready For QA'],
+            phase: 3,
+            doc: 11,
+            cargo: 'DEMO-53',
+            frames: [
+              ['Transition', 'Ready For QA · read live'],
+              ['Assignee', 'QA assigned · read back'],
+              ['DTU', 'DTU cycle 1: +42 K (total 42 K)'],
+            ],
+            words: [
+              'The owning skill performs the close-out. The agent only verifies it happened. The tracker’s automatic transition is inconsistent, so it reads it live.',
+              'It moves the assignee to QA and reads it back: some CLI paths report success while clearing the field.',
+              'The DTU adds this cycle’s measured delta. With no measured figure it stays N/A with the reason, never an estimate.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Rescue',
+            meta: ['run / close'],
+            phase: 3,
+            doc: 11,
+            cargo: 'run-a41',
+            frames: [
+              [
+                'bun run worktree:audit ../run-story-a41 --rescue',
+                '✓ session records copied · no conflicts',
+              ],
+              ['rm ~/demo/product/.session/autonomous-delivery/story/lock.json', 'lock released'],
+            ],
+            words: [
+              'Files git ignores die with the worktree. Before removing it, the agent rescues what a dispatched skill left in <code>.session/<\/code>. A conflict is resolved by hand.',
+              'It releases the lock by deleting <code>lock.json<\/code>. A run that escalated or stopped on budget releases it too, because the lock belongs to a live session, not an unfinished ticket.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Report',
+            meta: ['.session', 'story'],
+            branch: 'main',
+            phase: 3,
+            doc: 11,
+            cargo: 'run-report',
+            frames: [
+              [
+                'run-report.md',
+                '# Run story · 02:10Z to 03:48Z',
+                '## Outcome',
+                'Shipped DEMO-53 · ancestor verified: yes',
+                '4',
+              ],
+              [
+                'run-report.md',
+                '## Autonomous decisions',
+                '3 · log: decisions.tsv, 3 rows',
+                '## Escalations',
+                'None',
+                '3',
+              ],
+              [
+                'run-report.md',
+                '## Not verified by this run',
+                'Migration ledger: no database MCP',
+                'Flagged for whoever can check it',
+                '2',
+              ],
+            ],
+            words: [
+              'The report opens with the outcome in one sentence and names what shipped, with ancestry verified. An empty run writes it too.',
+              'It names every autonomous decision and the <code>decisions.tsv<\/code> log. If there were none, it says “none”: an empty section reads as an omission.',
+              'What an unattended run could not verify becomes an explicit flag for the people who can.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Own worktree',
+            meta: ['run / close'],
+            phase: 3,
+            doc: 11,
+            cargo: 'run-report',
+            frames: [
+              [
+                'mv .session/autonomous-delivery/story .session/.archive/date-autonomous-delivery-story',
+                'session archived · the escalation log stays',
+              ],
+              ['git worktree remove ../run-story-a41', '✓ worktree closed'],
+            ],
+            words: [
+              'The mode directory is archived. The neighbouring <code>escalation-log.md<\/code> is never archived: phase 1 of the next run reads it.',
+              'The run’s own worktree is closed last, because everything before it reads paths that stop existing. Another run’s worktree never. If the scheduler assigned one, its path is reported, not removed.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Next skills',
+            meta: ['Dev · Chat', 'Agente'],
+            phase: 3,
+            doc: 14,
+            cargo: 'DEMO-53',
+            frames: [
+              [
+                'Story or bug',
+                '/sprint-development',
+                'Implements, reviews and deploys. Its Stage 4 close-out is what phase 4 verifies.',
+              ],
+              [
+                'Backlog',
+                '/product-management',
+                'Refines and creates definitions. The only skill discovery calls.',
+              ],
+              [
+                'Branches and PRs',
+                '/git-flow-master',
+                'Branches, pull requests, merges and conflicts, under the project policy.',
+              ],
+              [
+                'Work order',
+                '/project-context dev-roadmap',
+                'Missing dependency edges are regenerated there.',
+              ],
+              [
+                'Fleet',
+                '/agent-orchestration',
+                'Optional: one supervised worker per ticket when its gate passes.',
+              ],
+            ],
+            words: [
+              '<code>/sprint-development<\/code> receives story and bug and owns every stage. This skill only selects and dispatches, then verifies the close-out.',
+              '<code>/product-management<\/code> receives discovery. There is never code in that mode.',
+              '<code>/git-flow-master<\/code> operates branches and PRs. Push and merge follow the project git policy, never the briefing.',
+              '<code>/project-context dev-roadmap<\/code> fixes edges and ordering. QA verification is out of scope: another workflow starts from the ready-for-QA state.',
+              '<code>/agent-orchestration<\/code> launches and closes workers only if its gate passes. If it fails, the report does not name it and the run follows the default path.',
+            ],
+          },
+          {
+            title: 'Checkpoint · Close',
+            kind: 'quiz',
+            name: 'Close',
+            phase: 3,
+            questions: [
+              [
+                'Before removing its own worktree, what does the agent do?',
+                ['Forces the removal', 'Rescues the session records', 'Nothing, git keeps them'],
+                1,
+                'Files git ignores die with the worktree. The rescue comes before the removal.',
+              ],
+              [
+                'The scheduler assigned a worktree to the run. What happens at the end?',
+                [
+                  'It is removed anyway',
+                  'It is reused next run',
+                  'It is not removed and the report names its path',
+                ],
+                2,
+                'The run did not create it, so it does not close it. A person, or Orca’s archive hook, removes it.',
+              ],
+              [
+                'It ran out of context with work half done and the branch already pushed. How is that judged?',
+                ['As a clean handoff, a success', 'As a failure', 'As an empty run'],
+                0,
+                'A run is judged by whether the next one can resume, not by whether it shipped.',
+              ],
+            ],
+            summary:
+              'The agent verifies the close-out, rescues the records, releases the lock and leaves the report for the next run.',
+          },
+        ],
+        phases = [
+          [
+            'Trigger',
+            'Mode, worktree and lock',
+            'The agent validates the mode, enters its own worktree and takes the mode lock.',
+            3,
+          ],
+          [
+            'Audit',
+            'Git decides, then pick',
+            'The agent uses git to decide what really shipped and picks only unblocked work, or none.',
+            9,
+          ],
+          [
+            'Execute',
+            'Dispatch and budget',
+            'The agent dispatches the owning skill, guards the migration gate and writes the handoff as it goes.',
+            17,
+          ],
+          [
+            'Close',
+            'Report and handoff',
+            'The agent verifies the close-out, rescues the records, releases the lock and leaves the report for the next run.',
+            25,
+          ],
+        ];
       const opening = [...document.querySelectorAll('main section')].slice(0, 3);
       const last = slides.length - 1;
       const titles = slides.map(x => x.title);
@@ -3001,8 +4461,18 @@ git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;integration-branch&
           );
         }
       }
-      const prompts = {"Claude Code": "/autonomous-delivery story", "Codex": "$autonomous-delivery story", "OpenCode": "/autonomous-delivery story", "Pi": "/skill:autonomous-delivery story"};
-      const implicit = {"sentence": "Pick up the next unblocked ticket from the backlog yourself and deliver it, without waiting for anyone", "mark": "next unblocked ticket", "via": "The agent recognizes the request from the skill’s description. Other skills trigger it this way too: a scheduled routine fires it like this, and /agent-orchestration can register it as a routine."};
+      const prompts = {
+        'Claude Code': '/autonomous-delivery story',
+        Codex: '$autonomous-delivery story',
+        OpenCode: '/autonomous-delivery story',
+        Pi: '/skill:autonomous-delivery story',
+      };
+      const implicit = {
+        sentence:
+          'Pick up the next unblocked ticket from the backlog yourself and deliver it, without waiting for anyone',
+        mark: 'next unblocked ticket',
+        via: 'The agent recognizes the request from the skill’s description. Other skills trigger it this way too: a scheduled routine fires it like this, and /agent‑orchestration can register it as a routine.',
+      };
       let mode = 0,
         at = 0;
       const logos = [...document.querySelectorAll('.logos button')];
@@ -3021,7 +4491,9 @@ git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;integration-branch&
         const ticket = document.createElement('bdi');
         ticket.textContent = mode ? implicit.mark : 'story';
         const cut = text.indexOf(ticket.textContent);
-        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -3078,7 +4550,12 @@ git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;integration-branch&
 
       const automation = false;
       const skill = 'Autonomous delivery';
-      const icons = ["<circle cx=\"16\" cy=\"16\" r=\"13\"/><path d=\"M16 8v8l5 3\"/>", "<circle cx=\"14\" cy=\"14\" r=\"10\"/><path d=\"m22 22 7 7M9 14h10m-5-5v10\"/>", "<path d=\"m9 5 17 11L9 27Z\"/>", "<path d=\"M19 3H6v26h20V10Zm0 0v7h7M11 19l4 4 7-8\"/>"];
+      const icons = [
+        '<circle cx="16" cy="16" r="13"/><path d="M16 8v8l5 3"/>',
+        '<circle cx="14" cy="14" r="10"/><path d="m22 22 7 7M9 14h10m-5-5v10"/>',
+        '<path d="m9 5 17 11L9 27Z"/>',
+        '<path d="M19 3H6v26h20V10Zm0 0v7h7M11 19l4 4 7-8"/>',
+      ];
       function emblem(i) {
         return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
       }
@@ -3105,12 +4582,13 @@ git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;integration-branch&
       }
       function mapView(x, prev) {
         const active = page === 3 && !step ? -1 : x.phase;
-        const title = "From the routine to the <span>run report<\/span>";
-        const overview = "The agent follows this path on every run, in story, bug or discovery mode, with nobody present.";
+        const title = 'From the routine to the <span>run report<\/span>';
+        const overview =
+          'The agent follows this path on every run, in story, bug or discovery mode, with nobody present.';
         const stage = $('stage');
         stage.className = 'map';
-        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
- <div class="route">${phases
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>
+ <div class="route" style="--n: ${phases.length}">${phases
    .map(
      (
        [label, topic],
@@ -3302,14 +4780,14 @@ git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;integration-branch&
             break;
           case 'diff':
             app = 'VS Code';
-            route = 'demo / tests / profile';
+            route = x.route || 'demo / tests / profile';
             view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
  <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
    .map(([line], i) => {
      const minus = i === 0 && frames.length === 3;
      return `<div class="line ${minus ? 'minus' : 'plus'} ${active(i)}"><span>${i + 32} ${minus ? '−' : '+'}</span><code>${highlight(line)}</code></div>`;
    })
-   .join('')}</div><div class="comment reveal"><b>QA</b>　${b}</div></div>`;
+   .join('')}</div><div class="comment reveal"><b>${x.label || 'QA'}</b>　${b}</div></div>`;
             break;
           case 'edit': {
             app = 'VS Code';
@@ -3324,13 +4802,13 @@ git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;integration-branch&
        `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
    )
    .join('')}
- <div class="statusbar">⑂　qa　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+ <div class="statusbar">⑂　${x.branch || 'qa'}　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
             break;
           }
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];
@@ -3339,7 +4817,7 @@ git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;integration-branch&
             break;
           case 'db':
             app = 'DBHub';
-            route = 'staging / public';
+            route = x.route || 'staging / public';
             view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
  <table><thead><tr><th>id</th><th>state</th></tr></thead><tbody><tr><td>42</td><td class="reveal">${a}</td></tr></tbody></table><small>1 row　·　${b}</small></div>`;
             break;
@@ -3604,7 +5082,12 @@ git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;integration-branch&
         $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
         const label = end ? 'Restart' : reviews[n + 1] && s === steps[n] - 1 ? 'Quiz' : 'Next';
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/autonomous-delivery　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('sample').innerHTML =
+          '<span class="nm">/autonomous-delivery</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
         $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);

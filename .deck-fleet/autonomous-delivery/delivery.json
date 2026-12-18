@@ -4,8 +4,8 @@
     "packages/decks/autonomous-delivery/how-it-works.es.html",
     "packages/decks/autonomous-delivery/how-it-works.en.html"
   ],
-  "duration_min": 20,
-  "checks": "pass: prettier, eslint, docs:check, review tool (parity, no errors, no hscroll)",
+  "duration_min": 35,
+  "checks": "pass: prettier, eslint, docs:check, review tool (parity, no errors, no hscroll); header gap 13 px at 390, 94 px at 768, 374 px at 1440 (ES and EN)",
   "verified_widths": [1440, 768, 390],
   "blocked": null
 }
