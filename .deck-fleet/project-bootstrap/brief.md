@@ -1,9 +1,0 @@
-# Brief: project-bootstrap
-
-- Repository: agentic-dev-boilerplate. Branch: `docs/deck-project-bootstrap`.
-- Skill source: `.agents/skills/project-bootstrap/` (SKILL.md has 296 lines).
-- Deck files: `packages/decks/project-bootstrap/how-it-works.{es,en}.html`.
-- **Kind: rebuild.** The current deck is the production reference: its text goes into Detalle/Details topics as is (runbook, What you produce). Build the narrative on the pilot player per the standard.
-- The deck is already listed in the docs home and ROADMAP; keep those entries unchanged.
-- Checks to run (step 7): `bun run format:check`, `bun run lint:check`, `bun run docs:check` (if bun fails behind the proxy, `npx prettier --check` on your changed files). Never an E2E suite.
-- Evidence and feedback go to `.deck-fleet/project-bootstrap/` on this branch (the conductor removes the folder before merge).
