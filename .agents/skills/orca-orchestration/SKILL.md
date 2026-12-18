@@ -2,7 +2,7 @@
 name: orca-orchestration
 description: "Renamed: load agent-orchestration. Transition stub for the old fleet orchestration skill; use only when a session or an older instruction still names orca-orchestration."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, codex, opencode, pi, antigravity]
 metadata:
   kind: workflow
 ---

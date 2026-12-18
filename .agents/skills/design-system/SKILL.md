@@ -2,7 +2,7 @@
 name: design-system
 description: 'Writes DESIGN.md (Google Labs spec) for a product''s visual identity, and designs one story''s screen just in time. Use when defining or rebranding the design system; extracting DESIGN.md from an app''s code (extract); or when a story has no mockup (design brief, master design plan). Opt-in only. Not for frontend code (project-bootstrap).'
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, codex, opencode, pi, antigravity]
 phase: foundation
 complementary_categories:
   - frontend-ui

@@ -2,7 +2,7 @@
 name: session-handoff
 description: "Hand a whole session to a fresh successor through a handoff file, so work continues as if the context window had been extended. Use when the context window is filling up; when work must outlive this session (a PR mid-review, a deploy mid-verification); when the owner asks for a handoff or to continue in a fresh session. Not for delegating a task to a worker (agent-orchestration) or resuming one story's pipeline (sprint-development)."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, codex, opencode, pi, antigravity]
 metadata:
   kind: workflow
 ---

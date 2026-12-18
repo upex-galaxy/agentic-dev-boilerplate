@@ -2,7 +2,7 @@
 name: vercel-cli
 description: 'Vercel CLI cookbook for verifying deploys, syncing env vars, reading logs and rolling back. Use when checking that a deploy is READY by commit SHA, syncing `.env` keys to Vercel scopes, tailing build or runtime logs, rolling back or promoting a deploy, or detecting the `.vercel/` link. Choosing a deploy method or a first-time link belongs to /deploy-to-vercel.'
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, codex, opencode, pi, antigravity]
 allowed-tools: Bash(vercel:*)
 complementary_categories:
   - deploy
