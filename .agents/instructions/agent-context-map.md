@@ -34,6 +34,7 @@ When the request is a goal and not yet a skill name, pick by intent. The skill's
 | Fan work out to several sessions | `/agent-orchestration` |
 | Branch, commit, push or open a PR | `/git-flow-master` |
 | Create an issue, move a card, set up the GitHub Project or a release milestone (tracker `github`) | `/github-projects` |
+| Work, answer or close a GitHub issue on this repo | `issue-attention` |
 | Review someone's PR | `/pr-review-lead` |
 | Reconcile Jira Components, or repoint the Jira host | `/jira-administration` |
 | Continue in a fresh session | `/session-handoff` |
@@ -63,6 +64,7 @@ When the request is a goal and not yet a skill name, pick by intent. The skill's
 | Browser action | "screenshot", "trace", "record" | `/playwright-cli` | - | Playwright CLI |
 | Jira operation | "Jira issue", "transition the story" | `/acli` | `.agents/jira-required.yaml`, `.agents/jira-fields.json` | CLI |
 | GitHub issue or board operation | "create an issue", "move the card", "bootstrap the project", "define a release", "which milestone" | `/github-projects` | `issue_tracker.github` in `.agents/project.yaml`, `.context/releases/` | `gh` + `bun run github:project:bootstrap`, `bun run github:releases:sync` |
+| Attend a GitHub issue on this repo (start, PR, decision, merge, the weekly pass) | "work issue #N", "close the loop on the issue", "answer the issue author", "weekly issue pass" | `issue-attention` (loads by meaning) | the skill's `references/comment-templates.md` | `gh` |
 | Jira admin (components, instance move) | "sync jira components", "the Jira URL changed", "repoint jira" | `/jira-administration` (one mode per run) | `.agents/project.yaml`, `.agents/jira-required.yaml`, `.agents/jira-*.json` | `scripts/sync-jira-components.ts` + `jira:sync-*` |
 
 ### Key paths
