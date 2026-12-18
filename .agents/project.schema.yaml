@@ -299,6 +299,8 @@ orchestration:
 # copy changes. List a SYNCED file you merged by hand (the parity row "project edit
 # overwritten" names the path to add); repo-relative FILE paths only, no directories,
 # nothing under .git. An invalid entry is reported and ignored. Empty by default.
+# Optional `repo_only_patterns`: regular expressions (e.g. '^\.context/ADR/ADR-\d{4}-') for
+# upstream paths this project never wants delivered; see .agents/README.md.
 updater:
   protected_paths: [] # e.g. [scripts/lint-vars.ts, .agents/skills/acli/SKILL.md]
 
