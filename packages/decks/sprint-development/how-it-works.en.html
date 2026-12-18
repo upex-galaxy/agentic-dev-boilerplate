@@ -134,6 +134,17 @@
         font-size: 0.9rem;
         letter-spacing: 0.035em;
         font-weight: 500;
+        min-width: 0;
+        display: flex;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
       }
       #next {
         color: var(--ink);
@@ -356,7 +367,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 9vw);
+        font-size: min(6.4rem, calc(148vw / var(--len)));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -892,13 +903,13 @@
           0 0.72rem var(--edge),
           0 1.5rem 2rem var(--shadow);
       }
-      .station:nth-child(2) .tile {
+      .station:nth-child(4n + 2) .tile {
         --accent: var(--violet);
       }
-      .station:nth-child(3) .tile {
+      .station:nth-child(4n + 3) .tile {
         --accent: var(--aqua);
       }
-      .station:nth-child(4) .tile {
+      .station:nth-child(4n + 4) .tile {
         --accent: var(--good);
       }
       .station:nth-child(5) .tile {
@@ -1254,7 +1265,6 @@
         font: 1.08rem/1.48 var(--mono);
       }
       .line > span {
-        flex: none;
         min-width: 2rem;
         text-align: right;
         color: var(--dim);
@@ -1530,16 +1540,16 @@
         }
         .titlebar small {
           font-size: 0.72rem;
-          white-space: nowrap;
         }
-        .titlebar strong {
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
           white-space: nowrap;
         }
         .titlebar span {
           min-width: 0;
           overflow: hidden;
           text-overflow: ellipsis;
-          white-space: nowrap;
         }
         .workspace {
           min-height: 23rem;
@@ -1768,6 +1778,7 @@
       #topic {
         flex: 1;
         min-width: 0;
+        max-width: 100%;
         background: var(--tint);
         color: var(--text);
         border: 1px solid var(--edge);
@@ -1913,9 +1924,14 @@
         header:has(#details:not([hidden])) #sample {
           font-size: clamp(10px, 2.9vw, 12px);
           letter-spacing: 0;
+          margin-right: 0.9rem;
         }
         #reader {
           width: 100vw;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
         }
         #reading {
           padding: 1.1em;
@@ -2137,14 +2153,16 @@
         transform: rotate(45deg);
       }
       .wire span {
-        max-width: 80%;
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         color: var(--sky);
         background: var(--violet);
         box-shadow: 0 0.5rem 1.6rem var(--shadow);
         font: 600 1.1rem var(--mono);
         border-radius: 1.8rem;
         padding: 0.7em 1.05em;
-        overflow-wrap: anywhere;
       }
       @media (max-width: 720px) {
         .bridge {
@@ -2180,6 +2198,16 @@
         .workspace small,
         .chip {
           font-size: 0.88rem;
+        }
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
         }
       }
     </style>
@@ -2363,7 +2391,7 @@
             </g>
           </svg>
         </div>
-        <h1>/sprint-<span>development</span></h1>
+        <h1 style="--len: 19">/sprint-<span>development</span></h1>
         <p>The agent takes a story from the tracker to deployed code, on evidence.</p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Way to invoke">
@@ -4195,7 +4223,7 @@
     ],
     "phase": 1,
     "doc": 11,
-    "cargo": "3 verifiers",
+    "cargo": "3 checks",
     "frames": [
       [
         "bun run lint:check",
@@ -4224,7 +4252,7 @@
     ],
     "phase": 1,
     "doc": 12,
-    "cargo": "localhost:3000",
+    "cargo": "localhost",
     "frames": [
       [
         "Loading",
@@ -4259,7 +4287,7 @@
     ],
     "phase": 1,
     "doc": 13,
-    "cargo": "Session DEMO-42",
+    "cargo": "Session",
     "frames": [
       [
         "playwright-cli -s=DEMO-42 open localhost:3000/login",
@@ -4446,7 +4474,7 @@
     ],
     "phase": 2,
     "doc": 15,
-    "cargo": "Signed attest",
+    "cargo": "Attest",
     "frames": [
       [
         "bun run edd attest --tester dev-1/tester",
@@ -4523,7 +4551,7 @@
     ],
     "phase": 3,
     "doc": 16,
-    "cargo": "Merge a1b2c3d",
+    "cargo": "a1b2c3d",
     "frames": [
       [
         "AUTO-MERGE",
@@ -4979,7 +5007,7 @@
         }
       }
       const prompts = {"Claude Code": "/sprint-development DEMO-42", "Codex": "$sprint-development DEMO-42", "OpenCode": "/sprint-development DEMO-42", "Pi": "/skill:sprint-development DEMO-42"};
-      const implicit = {"sentence": "I need to implement story DEMO-42 and get it to staging", "via": "The agent recognizes the request from the skill’s description. Other skills trigger it this way too: /autonomous-delivery calls it like this."};
+      const implicit = {"sentence": "I need to implement story DEMO-42 and get it to staging", "via": "The agent recognizes the request from the skill’s description. Other skills trigger it this way too: /autonomous‑delivery calls it like this."};
       let mode = 0,
         at = 0;
       const logos = [...document.querySelectorAll('.logos button')];
@@ -4998,7 +5026,9 @@
         const ticket = document.createElement('bdi');
         ticket.textContent = 'DEMO-42';
         const cut = text.indexOf(ticket.textContent);
-        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -5093,8 +5123,8 @@
         const overview = 'The agent follows this path for each story: it plans, builds, has the work reviewed, delivers to staging and, only when the project asks, promotes to production.';
         const stage = $('stage');
         stage.className = 'map';
-        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / 05'}</div><h2>${title}</h2>
- <div class="route">${phases
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>
+ <div class="route" style="--n: ${phases.length}">${phases
    .map(
      (
        [label, topic],
@@ -5292,7 +5322,7 @@
             break;
           case 'diff':
             app = 'VS Code';
-            route = 'demo / tests / profile';
+            route = 'demo / pull / 184';
             view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
  <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
    .map(([line], i) => {
@@ -5314,13 +5344,13 @@
        `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
    )
    .join('')}
- <div class="statusbar">⑂　dev　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+ <div class="statusbar">⑂　main　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
             break;
           }
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |tail |mv |playwright-cli )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 |tail |playwright-cli )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];
@@ -5329,7 +5359,7 @@
             break;
           case 'db':
             app = 'DBHub';
-            route = 'staging / public';
+            route = x.route || 'demo / data';
             view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
  <table><thead><tr><th>id</th><th>state</th></tr></thead><tbody><tr><td>42</td><td class="reveal">${a}</td></tr></tbody></table><small>1 row　·　${b}</small></div>`;
             break;
@@ -5594,7 +5624,12 @@
         $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
         const label = end ? 'Restart' : reviews[n + 1] && s === steps[n] - 1 ? 'Quiz' : 'Next';
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/sprint-development　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('sample').innerHTML =
+          '<span class="nm">/sprint-development</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
         $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);

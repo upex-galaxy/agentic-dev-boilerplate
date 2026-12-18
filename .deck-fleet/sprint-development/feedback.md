@@ -10,3 +10,5 @@
 - LESSON: `sum.py` in the kit tools crashes with IndexError when a problem string is a single word. I used a local summarizer.
 - LESSON: `review.cjs` takes the two deck paths as arguments and prints JSON to stdout; it does not write /tmp/review.json.
 - DOUBT: the production ES topics keep English eyebrows ("Stage 2 · implementation"). Copied as is per lesson 5; the section numbers (`.num`) were dropped as decorative.
+- LESSON: the audit found the diff window route `demo / tests / profile` still showing (my grep was case-sensitive on `DEMO`). Fixed to `demo / pull / 184`, branch to `main`, the dead db route `staging / public` to `demo / data`.
+- STANDARD: after the kit pilot changed (lessons 18 to 25 folded in), the deck was rebuilt from the new pilot (lesson 38). Header counter gap measured 12.6 px at 390 and 360, no truncation.

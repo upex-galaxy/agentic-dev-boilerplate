@@ -11,3 +11,4 @@
 - step6 LESSONS re-read (17 lessons): applied 7, 9, 12, 13, 14, 16, 17 checks; no new defect
 - step7 format:check, lint:check, docs:check pass (bun install --frozen-lockfile first); prettier --write on production snapshot
 - step9 delivery.json written 2026-12-17T22:44:32Z
+- audit round: rebuilt from updated pilot, QA strings replaced, cargos shortened to 12 chars or fewer, via hyphen made non-breaking 2026-12-18T00:25:06Z
