@@ -35,6 +35,7 @@ Una skill de flujo nueva sin deck es la próxima fila `todo`. La lista real de s
 | Project foundation · cómo funciona                     | `project-foundation/how-it-works.es.html`        | **hecho**  | |
 | Del plano al producto — tokens y mockups con IA        | `design-system/flujo-mockups.es.html`             | **hecho**  | fase de tokens (con el modo `extract` de una app existente) y fase de pantallas en un solo deck; URL publicada sin cambios |
 | DESIGN.md · los 5 caminos                              | `design-system/design-md.es.html`                 | plegado    | dentro de `flujo-mockups.es.html` (fase de tokens) |
+| Design system · cómo funciona (how-it-works)          | `design-system/how-it-works.es.html`              | **hecho**  | walkthrough del skill: modos, caminos A–E, lint y fase de pantallas; convive con `flujo-mockups` |
 | Project bootstrap · cómo funciona                      | `project-bootstrap/how-it-works.es.html`         | **hecho**  | |
 | Project adoption · adoptar una app existente           | `project-adoption/how-it-works.es.html`          | **hecho**  | entrada de una app existente, en lugar de `project-bootstrap` |
 | Product management · cómo funciona                     | `product-management/how-it-works.es.html`        | **hecho**  | |

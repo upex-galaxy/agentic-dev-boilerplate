@@ -1,0 +1,13 @@
+{
+  "unit": "design-system",
+  "files": [
+    "packages/decks/design-system/how-it-works.es.html",
+    "packages/decks/design-system/how-it-works.en.html",
+    "packages/pages-home/index.html",
+    "packages/decks/ROADMAP.md"
+  ],
+  "duration_min": 19,
+  "checks": "pass: format:check (after prettier on pages-home), lint:check, docs:check",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}
