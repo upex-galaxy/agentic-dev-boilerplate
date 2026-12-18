@@ -1,0 +1,13 @@
+{
+  "unit": "agentic-dev-onboard",
+  "files": [
+    "packages/decks/agentic-dev-onboard/how-it-works.es.html",
+    "packages/decks/agentic-dev-onboard/how-it-works.en.html",
+    "packages/pages-home/index.html",
+    "packages/decks/ROADMAP.md"
+  ],
+  "duration_min": 16,
+  "checks": "pass: docs:check, lint:check, format:check, review.cjs parity and sizes",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}

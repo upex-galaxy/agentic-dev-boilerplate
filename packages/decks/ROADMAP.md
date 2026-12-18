@@ -9,7 +9,6 @@ No es un roadmap de producto: es la lista de qué doctrina/skill de este repo ti
 - **Una skill de flujo (`kind: workflow` en `.agents/skills/REGISTRY.md`) = un deck** `<skill>/how-it-works.es.html`, salvo que la tabla diga otra cosa y por qué.
 - **Una categoría = un deck**: las skills de contexto (`context-skills/`) y las de herramientas (`tooling/`) se explican juntas, porque comparten mecanismo.
 - **Doctrina transversal** (`agentic-dev-core/`) tiene deck cuando explica cómo piensa el repo y no cabe dentro de una skill.
-- **Sin deck**: `agentic-dev-onboard`. Su superficie es el hub y la página de inicio (`docs/onboarding.html`, publicada como `onboarding.html`); un tercer recorrido sería otra copia que mantener.
 
 Una skill de flujo nueva sin deck es la próxima fila `todo`. La lista real de skills la da `REGISTRY.md`; esta tabla no la copia, solo registra decisiones.
 
@@ -55,6 +54,7 @@ Una skill de flujo nueva sin deck es la próxima fila `todo`. La lista real de s
 | Autonomous delivery · cómo funciona            | `autonomous-delivery/how-it-works.es.html` | **hecho**  | |
 | Jira administration · cómo funciona            | `jira-administration/how-it-works.es.html` | **hecho**  | |
 | Herramientas: acli, vercel-cli y el arranque   | `tooling/how-it-works.es.html`             | **hecho**  | categoría: reemplaza los cookbooks separados de `acli` y `vercel-cli` |
+| Agentic dev onboard · cómo funciona                       | `agentic-dev-onboard/how-it-works.es.html` | **hecho**  | recorrido guiado de la skill `agentic-dev-onboard`: ruta nueva o adoptada, stack, instalación, flujo y siguiente skill |
 
 ## Próximo a construir
 

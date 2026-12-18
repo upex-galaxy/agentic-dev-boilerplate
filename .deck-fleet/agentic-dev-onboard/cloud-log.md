@@ -7,3 +7,5 @@
 - step2 plan start 2026-12-18T00:27:39Z
 - step2 end 2026-12-18T00:27:45Z
 - step3 build ok 2026-12-18T00:33:40Z (generated from scratchpad build.py over kit pilot e1a6302)
+- step5 verify ok (review.cjs parity true, no errors; hop ok; grids viewed) 2026-12-18T00:37:09Z; step7 checks start
+- step7 checks pass: docs:check, lint:check, format:check (prettier --write applied to pages-home/index.html) 2026-12-18T00:39:20Z
