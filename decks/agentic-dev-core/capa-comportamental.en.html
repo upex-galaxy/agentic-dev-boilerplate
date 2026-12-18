@@ -815,6 +815,12 @@
               </td>
             </tr>
             <tr>
+              <td>Antigravity</td>
+              <td>
+                <code>.agents/hooks.json</code> runs the same emitter and a secret block as command hooks. There is no prompt-submit event, so the <code>ROUTE:</code> lines ride <code>PreInvocation</code> and the emitter never repeats one in a conversation; <code>PostInvocation</code> gives <code>ROUTE-PENDING:</code> and <code>SessionStart</code> re-arms, since there is no compaction event. It only loads in a trusted workspace.
+              </td>
+            </tr>
+            <tr>
               <td>OpenCode</td>
               <td>
                 <code>.opencode/plugins/personality-reinject.js</code> imports the same lines and

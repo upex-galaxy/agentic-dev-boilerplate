@@ -2658,7 +2658,7 @@ dirname "$(git rev-parse --path-format=absolute --git-common-dir)"
 <div class="ref-card"><h4>With a reachable runtime</h4><ol><li><b>Three preconditions</b>. Runtime responds, file complete at its final path, same worktree and harness.</li><li><b>Warn you first</b>. Which terminal will carry it: a second session will show up on your board.</li><li><b>A plain terminal</b>. In the active worktree, with the launch line as the command. Never a supervised worker.</li></ol></div>
 <div class="ref-card"><h4>Without a runtime</h4><ol><li><b>Print the line</b>. And say where the handoff ended up.</li><li><b>You paste it</b>. In a new terminal opened in the same worktree.</li><li><b>Same prompt, byte for byte</b>. The path nobody exercises is the one that breaks silently.</li></ol></div>
 <pre># the bare binary: its MCPs read .env through the .env loader
-claude     # or: opencode · codex · pi, the same harness as the predecessor
+claude     # or: opencode · codex · pi · agy, the same harness as the predecessor
 
 # the first prompt, identical on both paths
 Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own terminal handle and register the handoff, close predecessor `&lt;predecessor-terminal-handle&gt;` per `session-handoff-close`, and continue that session exactly where it stopped.</pre>
@@ -3348,7 +3348,7 @@ Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own termi
       ]
     ],
     "words": [
-      "The launch line belongs to the harness: claude, opencode, codex or pi. It starts with the bare binary, with no varlock, dotenv or source .env in front, and carries the session name and the first prompt.",
+      "The launch line belongs to the harness: claude, opencode, codex, pi or agy. It starts with the bare binary, with no varlock, dotenv or source .env in front, and carries the session name and the first prompt.",
       "With a reachable runtime, the agent creates a plain terminal in the active worktree whose command is that line. It is not a supervised worker: nothing comes back to the predecessor.",
       "Without a runtime, it prints the same line, says where the file is and you paste it in a new terminal of the same worktree. The prompt is byte-identical on both paths."
     ]
