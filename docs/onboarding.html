@@ -791,8 +791,8 @@
             <p>
               El repo tiene una única fuente de reglas, <code>AGENTS.md</code> con sus secciones en
               <code>.agents/instructions/</code>, y una única carpeta de workflows,
-              <code>.agents/skills/</code>. Claude Code, OpenCode, Codex y Pi leen las dos.
-              <code>AGENTS.md</code> es el núcleo que carga en cada sesión; cada sección se lee
+              <code>.agents/skills/</code>. Claude Code, OpenCode, Codex, Pi y Copilot CLI leen las
+              dos. <code>AGENTS.md</code> es el núcleo que carga en cada sesión; cada sección se lee
               cuando el pedido la necesita. Claude Code entra por <code>CLAUDE.md</code>, que es
               solo un import de una línea (<code>@AGENTS.md</code>), y por
               <code>.claude/skills</code>, un alias generado. Nada se duplica: lo que difiere entre
@@ -1379,9 +1379,9 @@
               <code>automation-flows</code>, <code>diagrams</code>) y el agente la resuelve por el
               sufijo del nombre de la herramienta, con el prefijo que sea. Los servidores
               comprometidos en el repo son los que declara <code>.mcp.json</code>, con su
-              equivalente en <code>opencode.jsonc</code>, <code>.codex/config.toml</code> y
-              <code>.pi/mcp.json</code>. La búsqueda web se conecta a nivel del harness, nunca en
-              esos archivos.
+              equivalente en <code>opencode.jsonc</code>, <code>.codex/config.toml</code>,
+              <code>.pi/mcp.json</code> y <code>.github/mcp.json</code>. La búsqueda web se conecta
+              a nivel del harness, nunca en esos archivos.
             </p>
           </div>
           <div class="callout sig">

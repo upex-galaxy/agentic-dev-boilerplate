@@ -815,6 +815,12 @@
               </td>
             </tr>
             <tr>
+              <td>Copilot CLI</td>
+              <td>
+                <code>.github/hooks/agentic-dev.json</code> runs the same emitter as command hooks: <code>userPromptTransformed</code> rewrites the prompt the model sees with the <code>ROUTE:</code> lines, <code>sessionStart</code> and <code>postToolUse</code> return <code>additionalContext</code>, and <code>preCompact</code> re-arms. Copilot also runs the Claude hooks, so the emitter stays silent on that registration.
+              </td>
+            </tr>
+            <tr>
               <td>OpenCode</td>
               <td>
                 <code>.opencode/plugins/personality-reinject.js</code> imports the same lines and
