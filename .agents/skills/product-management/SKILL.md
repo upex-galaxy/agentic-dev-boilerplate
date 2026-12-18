@@ -2,7 +2,7 @@
 name: product-management
 description: "Manages the Jira product backlog after the PRD exists. Use when seeding the backlog, adding a feature or epic, refining a story (INVEST, 3-amigos), its Gherkin AC or edge cases, or reporting and sequencing the sprint. Not for the PRD (project-foundation), screens (design-system) or coding a story (sprint-development)."
 license: MIT
-compatibility: [claude-code, copilot, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 phase: management
 complementary_categories:
   - issue-tracker

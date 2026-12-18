@@ -2,7 +2,7 @@
 name: business-feature-context
 description: "Knowledge of what the product does for its users, feature by feature: catalog, CRUD matrix, UI inventory, cross-feature flows. Use when a task builds or changes a screen, form, CRUD action, navigation or role gate; places a story in the product; or asks what a user can do in the app. Not for per-screen design (the master design plan), entities (business-data-context) or routes (business-api-context)."
 license: MIT
-compatibility: [claude-code, copilot, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 metadata:
   kind: context
   writes: [references/]

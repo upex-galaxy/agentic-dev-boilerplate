@@ -4,9 +4,11 @@
  * The prompt hook (output contract plus the `AGENT IDENTITY:` line) has ONE
  * emitter (`.agents/hooks/personality-reinject.mjs`) and one adapter per harness
  * (`.claude/settings.json`, `.codex/hooks.json`,
- * `.opencode/plugins/personality-reinject.js`, `.pi/extensions/agentic-dev.js`).
+ * `.opencode/plugins/personality-reinject.js`, `.pi/extensions/agentic-dev.js`,
+ * `.agents/hooks.json`).
  * The MCP inventory has ONE meaning and one spelling per host (`.mcp.json`,
- * `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`). This module pins both
+ * `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`,
+ * `.agents/mcp_config.json`). This module pins both
  * contracts so a drift in any of these files fails `bun run agents:compat:check` instead of surfacing as a
  * harness that silently lost a server or a hook.
  *
@@ -179,7 +181,7 @@ export function unwrapEnvLoader(command: string, args: readonly string[]): Unwra
 }
 
 export type KnownMcpId = (typeof KNOWN_MCP_IDS)[number];
-export type McpHost = 'claude' | 'opencode' | 'codex' | 'pi' | 'copilot';
+export type McpHost = 'claude' | 'opencode' | 'codex' | 'pi' | 'antigravity' | 'copilot';
 type Transport = 'stdio' | 'http';
 
 /**
@@ -335,6 +337,7 @@ export const EXPECTED_MCP: Record<McpHost, Record<KnownMcpId, NormalizedMcpServe
   opencode: EVERY_HOST,
   codex: CODEX_SHAPE,
   pi: EVERY_HOST,
+  antigravity: EVERY_HOST,
   copilot: EVERY_HOST,
 };
 
@@ -520,12 +523,13 @@ function sorted(names: Iterable<string>): string[] {
  * (`exposure`, `toolExposure`, `description`) change how a tool reaches the
  * model, never which server runs, so they are not part of the comparison.
  */
-function normalizeMcpServers(root: JsonObject, file: string): NormalizedMcpConfig {
+function normalizeMcpServers(root: JsonObject, file: string, urlKeys: readonly string[] = ['url']): NormalizedMcpConfig {
   const servers = object(root.mcpServers, `${file} mcpServers`);
   return Object.fromEntries(Object.entries(servers).map(([id, raw]) => {
     const label = `${file} ${id}`;
     const server = object(raw, label);
-    const transport: Transport = server.type === 'http' || typeof server.url === 'string' ? 'http' : 'stdio';
+    const urlKey = urlKeys.find(key => typeof server[key] === 'string');
+    const transport: Transport = server.type === 'http' || urlKey !== undefined ? 'http' : 'stdio';
     const env = server.env === undefined ? undefined : object(server.env, `${label}.env`);
     const launch = transport === 'stdio'
       ? unwrapEnvLoader(stringValue(server.command, `${label}.command`), stringArray(server.args ?? [], `${label}.args`))
@@ -537,7 +541,7 @@ function normalizeMcpServers(root: JsonObject, file: string): NormalizedMcpConfi
       transport,
       command: launch?.command,
       args: launch?.args,
-      url: transport === 'http' ? stringValue(server.url, `${label}.url`) : undefined,
+      url: transport === 'http' ? stringValue(server[urlKey ?? urlKeys[0]], `${label}.${urlKey ?? urlKeys[0]}`) : undefined,
       dependsOn: sorted([...hostRefs, ...(launch?.filter ?? [])]),
       literalEnv: literalEntries(env, `${label}.env`),
       enabled: server.enabled !== false,
@@ -677,6 +681,7 @@ const MCP_CONFIG_FILE: Record<McpHost, string> = {
   opencode: 'opencode.jsonc',
   codex: '.codex/config.toml',
   pi: '.pi/mcp.json',
+  antigravity: '.agents/mcp_config.json',
   copilot: '.github/mcp.json',
 };
 
@@ -802,6 +807,7 @@ const NORMALIZE: Record<McpHost, (root: JsonObject) => NormalizedMcpConfig> = {
   opencode: normalizeOpenCode,
   codex: normalizeCodex,
   pi: root => markCommandValues(root, normalizeMcpServers(root, MCP_CONFIG_FILE.pi)),
+  antigravity: root => normalizeMcpServers(root, MCP_CONFIG_FILE.antigravity, ['serverUrl', 'url']),
   copilot: root => requireCopilotTools(root, normalizeMcpServers(root, MCP_CONFIG_FILE.copilot)),
 };
 const PARSE: Record<McpHost, (path: string) => JsonObject> = {
@@ -809,6 +815,7 @@ const PARSE: Record<McpHost, (path: string) => JsonObject> = {
   opencode: parseJsonc,
   codex: parseToml,
   pi: parseJson,
+  antigravity: parseJson,
   copilot: parseJson,
 };
 
@@ -896,7 +903,7 @@ function rawPiServers(root: string): JsonObject {
   return object(parseJson(join(root, MCP_CONFIG_FILE.pi)).mcpServers, `${MCP_CONFIG_FILE.pi} mcpServers`);
 }
 
-const SERVERS_KEY: Record<McpHost, string> = { claude: 'mcpServers', opencode: 'mcp', codex: 'mcp_servers', pi: 'mcpServers', copilot: 'mcpServers' };
+const SERVERS_KEY: Record<McpHost, string> = { claude: 'mcpServers', opencode: 'mcp', codex: 'mcp_servers', pi: 'mcpServers', antigravity: 'mcpServers', copilot: 'mcpServers' };
 
 /** A host's raw server table, read leniently: the scan below never adds a parse error. */
 function rawHostServers(root: string, host: McpHost): JsonObject {
@@ -1357,6 +1364,63 @@ export function validatePiAdapter(adapter: string): string[] {
   return errors;
 }
 
+export const ANTIGRAVITY_HOOK_EVENTS = ['SessionStart', 'PreInvocation', 'PostInvocation', 'PreToolUse'] as const;
+const ANTIGRAVITY_EMITTER = '.agents/hooks/personality-reinject.mjs';
+const ANTIGRAVITY_SECRET_BLOCK = '.agents/hooks/secret-block-antigravity.mjs';
+
+/**
+ * The Antigravity adapter is one JSON file of command hooks in a named group
+ * over the shared emitter and the secret block. `PreToolUse` takes matcher
+ * groups, every other event takes handlers directly; `PostToolUse` cannot
+ * inject context, so no doc-contract hook is registered. Event names and shape
+ * are antigravity.google/docs, 2026-12-18; no command here was run against a
+ * live Antigravity.
+ */
+export function validateAntigravityAdapter(adapter: string): string[] {
+  let parsed: unknown;
+  try { parsed = JSON.parse(adapter); }
+  catch { return ['Antigravity adapter .agents/hooks.json is not valid JSON.']; }
+  const file = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed as JsonObject : {};
+  const groups = Object.values(file).filter((group): group is JsonObject => typeof group === 'object' && group !== null && !Array.isArray(group));
+  if (groups.length === 0) {
+    return ['Antigravity adapter must wrap its events in a named group: {"<group>": {"<Event>": ...}}.'];
+  }
+  const errors: string[] = [];
+  const handlersOf = (event: string): JsonObject[] => groups.flatMap((group) => {
+    const entries = Array.isArray(group[event]) ? group[event] as unknown[] : [];
+    return entries.flatMap((entry) => {
+      const item = typeof entry === 'object' && entry !== null ? entry as JsonObject : {};
+      return event === 'PreToolUse' ? (Array.isArray(item.hooks) ? item.hooks as unknown[] : []) : [item];
+    }).filter((hook): hook is JsonObject => typeof hook === 'object' && hook !== null);
+  });
+  for (const event of ANTIGRAVITY_HOOK_EVENTS) {
+    const handlers = handlersOf(event);
+    if (handlers.length === 0) {
+      errors.push(`Antigravity adapter must register ${event}.`);
+      continue;
+    }
+    for (const hook of handlers) {
+      const command = typeof hook.command === 'string' ? hook.command : '';
+      if (hook.type !== 'command') {
+        errors.push(`Antigravity adapter ${event} handler must be {"type": "command", "command": ...}.`);
+      }
+      else if (!command.includes(ANTIGRAVITY_EMITTER) && !command.includes(ANTIGRAVITY_SECRET_BLOCK)) {
+        errors.push(`Antigravity adapter ${event} command must run a shared hook (${ANTIGRAVITY_EMITTER}, ${ANTIGRAVITY_SECRET_BLOCK}).`);
+      }
+      else if (command.includes(ANTIGRAVITY_EMITTER) && (!command.includes('--harness antigravity') || !command.includes(`--event ${event}`))) {
+        errors.push(`Antigravity adapter ${event} command must pass --harness antigravity --event ${event}: the emitter reads its payload by them.`);
+      }
+      else if (personalAbsolutePath(command)) {
+        errors.push(`Antigravity adapter ${event} command contains an absolute personal path.`);
+      }
+    }
+  }
+  if (!handlersOf('PreToolUse').some(hook => typeof hook.command === 'string' && hook.command.includes(ANTIGRAVITY_SECRET_BLOCK))) {
+    errors.push('Antigravity adapter must keep the secret block in PreToolUse: a repo cannot commit a deny list for Antigravity.');
+  }
+  return errors;
+}
+
 export const COPILOT_HOOK_EVENTS = ['sessionStart', 'userPromptTransformed', 'postToolUse', 'preCompact', 'preToolUse'] as const;
 const COPILOT_DOUBLE_RUN_GUARD = 'isCopilotRunningClaudeRegistration';
 const COPILOT_SHARED_HOOKS = ['personality-reinject.mjs', 'doc-contracts.mjs', 'secret-block.mjs'];
@@ -1422,6 +1486,7 @@ export const HOOK_ADAPTER_FILE: Record<Harness, string> = {
   opencode: '.opencode/plugins/personality-reinject.js',
   codex: '.codex/hooks.json',
   pi: '.pi/extensions/agentic-dev.js',
+  antigravity: '.agents/hooks.json',
   copilot: '.github/hooks/agentic-dev.json',
 };
 
@@ -1456,6 +1521,7 @@ export function validateHookCompatibility(root = process.cwd(), harnesses: reado
   const required = [
     '.agents/hooks/personality-reinject.mjs',
     ...HARNESSES.filter(uses).map(harness => HOOK_ADAPTER_FILE[harness]),
+    ...(uses('antigravity') ? ['.agents/hooks/secret-block.mjs', ANTIGRAVITY_SECRET_BLOCK] : []),
     ...(uses('copilot') || uses('pi') ? ['.agents/hooks/secret-block.mjs'] : []),
   ];
   for (const path of required) {
@@ -1528,6 +1594,13 @@ export function validateHookCompatibility(root = process.cwd(), harnesses: reado
       errors.push(...validatePiAdapter(adapter));
       if (personalAbsolutePath(adapter)) {
         errors.push('Shared hook Pi adapter contains an absolute personal path.');
+      }
+    }
+    if (uses('antigravity')) {
+      const adapter = readFileSync(join(resolvedRoot, HOOK_ADAPTER_FILE.antigravity), 'utf8');
+      errors.push(...validateAntigravityAdapter(adapter));
+      if (personalAbsolutePath(adapter)) {
+        errors.push('Shared hook Antigravity adapter contains an absolute personal path.');
       }
     }
     if (uses('copilot')) {
@@ -1858,6 +1931,9 @@ export function compatibilityContractPaths(root = process.cwd()): string[] {
     '.opencode/plugins/personality-reinject.js',
     '.agents/hooks/secret-block.mjs',
     '.pi/extensions/agentic-dev.js',
+    '.agents/hooks.json',
+    '.agents/hooks/secret-block.mjs',
+    ANTIGRAVITY_SECRET_BLOCK,
     '.github/hooks/agentic-dev.json',
     '.claude/settings.json',
     '.codex/hooks.json',
@@ -1865,6 +1941,7 @@ export function compatibilityContractPaths(root = process.cwd()): string[] {
     'opencode.jsonc',
     '.codex/config.toml',
     '.pi/mcp.json',
+    '.agents/mcp_config.json',
     '.github/mcp.json',
   ].map(path => relative(resolvedRoot, join(resolvedRoot, path)));
 }

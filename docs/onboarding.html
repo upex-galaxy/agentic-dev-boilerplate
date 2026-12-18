@@ -706,7 +706,9 @@
           qué piezas existen, cómo se invocan y dónde termina el trabajo del dev y empieza el de QA.
         </p>
         <div class="chips">
-          <span class="chip"><span class="dot"></span> Claude Code · OpenCode · Codex · Pi</span>
+          <span class="chip"
+            ><span class="dot"></span> Claude Code · OpenCode · Codex · Pi · Antigravity</span
+          >
           <span class="chip agent"
             ><span class="dot"></span> una skill se invoca por nombre + modo</span
           >
@@ -791,12 +793,12 @@
             <p>
               El repo tiene una única fuente de reglas, <code>AGENTS.md</code> con sus secciones en
               <code>.agents/instructions/</code>, y una única carpeta de workflows,
-              <code>.agents/skills/</code>. Claude Code, OpenCode, Codex, Pi y Copilot CLI leen las
-              dos. <code>AGENTS.md</code> es el núcleo que carga en cada sesión; cada sección se lee
-              cuando el pedido la necesita. Claude Code entra por <code>CLAUDE.md</code>, que es
-              solo un import de una línea (<code>@AGENTS.md</code>), y por
-              <code>.claude/skills</code>, un alias generado. Nada se duplica: lo que difiere entre
-              harnesses (formato de MCP, API de hooks) vive en adaptadores finos.
+              <code>.agents/skills/</code>. Claude Code, OpenCode, Codex, Pi, Antigravity y Copilot
+              CLI leen las dos. <code>AGENTS.md</code> es el núcleo que carga en cada sesión; cada
+              sección se lee cuando el pedido la necesita. Claude Code entra por
+              <code>CLAUDE.md</code>, que es solo un import de una línea (<code>@AGENTS.md</code>),
+              y por <code>.claude/skills</code>, un alias generado. Nada se duplica: lo que difiere
+              entre harnesses (formato de MCP, API de hooks) vive en adaptadores finos.
             </p>
             <p>
               La segunda idea es la del nombre de la casa, <b>Planos</b>: el agente escribe un plan
@@ -884,8 +886,8 @@
           <div class="callout sig">
             <p>
               Antes del primer <code>bun setup</code> necesitás Bun y al menos uno de Claude Code,
-              OpenCode, Codex o Pi. El resto, el instalador te lo señala cuando lo necesita. Guía de
-              problemas del instalador:
+              OpenCode, Codex, Pi o Antigravity. El resto, el instalador te lo señala cuando lo
+              necesita. Guía de problemas del instalador:
               <a
                 href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/INSTALLER.md"
                 >INSTALLER.md</a
@@ -942,6 +944,10 @@
                 <tr>
                   <td>Pi</td>
                   <td><code>/skill:project-context data</code></td>
+                </tr>
+                <tr>
+                  <td>Antigravity</td>
+                  <td><code>/project-context data</code></td>
                 </tr>
                 <tr>
                   <td>OpenCode, Codex</td>
@@ -1380,8 +1386,9 @@
               sufijo del nombre de la herramienta, con el prefijo que sea. Los servidores
               comprometidos en el repo son los que declara <code>.mcp.json</code>, con su
               equivalente en <code>opencode.jsonc</code>, <code>.codex/config.toml</code>,
-              <code>.pi/mcp.json</code> y <code>.github/mcp.json</code>. La búsqueda web se conecta
-              a nivel del harness, nunca en esos archivos.
+              <code>.pi/mcp.json</code>, <code>.agents/mcp_config.json</code> y
+              <code>.github/mcp.json</code>. La búsqueda web se conecta a nivel del harness, nunca
+              en esos archivos.
             </p>
           </div>
           <div class="callout sig">

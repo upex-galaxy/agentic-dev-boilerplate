@@ -2,7 +2,7 @@
 name: testability-guide
 description: 'Builds the in-app `/qa` page ("Software Testability Guide for QA") and a credentials artifact for testers and AI agents. Use when creating, updating or regenerating the QA testability guide, the `/qa` page or the credentials Epic; publishing the credentials to Jira, Confluence, Notion, an MCP or CLI tool, or by manual paste. Not for PRD, scaffolding, stories or unit tests.'
 license: MIT
-compatibility: [claude-code, copilot, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 phase: foundation-extension
 complementary_categories:
   - frontend-framework

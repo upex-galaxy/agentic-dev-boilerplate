@@ -110,7 +110,7 @@ Corré `bun run onboarding`: abre `onboarding.html`, el recorrido de empezá ac�
 
 ### 4. Usar Skills y Modos
 
-El comportamiento operativo (cómo crear historias, cómo planificar, cómo ejecutar el sprint) vive en skills bajo `.agents/skills/`, la única copia que leen Claude Code, OpenCode, Codex, Pi y Copilot CLI. Cada skill se invoca por su nombre, más un modo cuando tiene varios: `/project-context data` en Claude Code, `/skill:project-context data` en Pi, `/project-context data` en Copilot CLI, o "cargá `project-context`, modo `data`" en OpenCode y Codex. Una skill multi-modo lista sus modos en su propia sección `## Mode routing`. El catálogo de skills es `.agents/skills/REGISTRY.md` (lo genera `bun run skills:registry`).
+El comportamiento operativo (cómo crear historias, cómo planificar, cómo ejecutar el sprint) vive en skills bajo `.agents/skills/`, la única copia que leen Claude Code, OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI. Cada skill se invoca por su nombre, más un modo cuando tiene varios: `/project-context data` en Claude Code, `/skill:project-context data` en Pi, `/project-context data` en Antigravity, o "cargá `project-context`, modo `data`" en OpenCode y Codex. Una skill multi-modo lista sus modos en su propia sección `## Mode routing`. El catálogo de skills es `.agents/skills/REGISTRY.md` (lo genera `bun run skills:registry`).
 
 ---
 

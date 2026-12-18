@@ -1,6 +1,6 @@
 # Guía de Configuración MCP por host
 
-Referencia de sintaxis para los hosts del contrato (`HARNESSES` en `cli/lib/harness-selection.ts`, `.agents/instructions/agent-harnesses.md` §5.5): **Claude Code**, **OpenCode**, **Codex CLI + Desktop** y **Pi**. Qué servidores corre el repo, cómo llegan las credenciales y cómo sumar uno opt-in está en [`README.md`](./README.md); esta página es el detalle por host.
+Referencia de sintaxis para los hosts del contrato (`HARNESSES` en `cli/lib/harness-selection.ts`, `.agents/instructions/agent-harnesses.md` §5.5): **Claude Code**, **OpenCode**, **Codex CLI + Desktop**, **Pi** y **Antigravity**. Qué servidores corre el repo, cómo llegan las credenciales y cómo sumar uno opt-in está en [`README.md`](./README.md); esta página es el detalle por host.
 
 ---
 
@@ -28,6 +28,7 @@ Referencia de sintaxis para los hosts del contrato (`HARNESSES` en `cli/lib/harn
 | **OpenCode**        | `opencode.jsonc`     | `~/.config/opencode/opencode.json` | JSONC   |
 | **Codex CLI + Desktop** | `.codex/config.toml` (solo en un repo trusted) | `~/.codex/config.toml` | TOML |
 | **Pi**              | `.pi/mcp.json` (solo en una carpeta trusted) | `~/.pi/agent/mcp.json` | JSON    |
+| **Antigravity**     | `.agents/mcp_config.json` (solo en un workspace trusted) | `~/.gemini/config/mcp_config.json` | JSON    |
 | **Copilot CLI**     | `.github/mcp.json` (solo en una carpeta trusted) | `~/.copilot/mcp-config.json` | JSON    |
 
 **En este repo** los archivos de proyecto de cada host están commiteados con el mismo conjunto de servidores: el que declara `.mcp.json`. `bun run agents:compat:check` los normaliza y compara; un servidor que falte en un host, o que exista en uno solo, falla el gate. En un proyecto que declara `harnesses:` en `.agents/project.yaml`, solo se comparan los hosts en uso. Los servidores que trae el boilerplate (`KNOWN_MCP_IDS` en `cli/lib/agent-compatibility-contracts.ts`) reciben además un chequeo estricto de forma por host; cualquier otro, solo el chequeo genérico de variables de `.env`.
@@ -203,6 +204,29 @@ Pi guarda estado de runtime bajo `.pi/` (loops, tareas, subagentes): `.gitignore
 
 ---
 
+## Antigravity
+
+**Archivo de proyecto:** `.agents/mcp_config.json`, con la forma `mcpServers` de Claude pero sin clave `type`; un server remoto usa `serverUrl` (solo streamable HTTP), y `.mcp.json` no se lee. No hay template propio, se parte de `claude.template.json`. Abrilo sin wrapper en la carpeta del repo con `agy` (también la App de escritorio o un cliente ACP). Antigravity lee `AGENTS.md` y `.agents/skills/` de forma nativa, y no lee `CLAUDE.md` ni `.claude/`. Una skill se invoca como `/<skill> <modo>`. El CLI pide confiar en el workspace antes de indexarlo, y la App bloquea el MCP y los hooks del workspace hasta que lo confiés (`trustedWorkspaces` en `~/.gemini/antigravity-cli/settings.json`; el comportamiento del CLI no está verificado, y `bun run setup:doctor` reporta el estado aparte de la corrección de los archivos).
+
+El adapter `.agents/hooks.json` (grupo `agentic-dev`) corre el emisor compartido y el bloqueo de secretos en `SessionStart`, `PreInvocation`, `PostInvocation` y `PreToolUse`. Antigravity no tiene evento de prompt-submit, así que las rutas por prompt viajan por `PreInvocation`. No tiene evento de compactación ni adapter de doc-contracts; el gate de pre-push y CI cubre este último. Los hooks en Windows no están verificados. El bloqueo de secretos es un cinturón de seguridad, no un límite: un repo no puede commitear una lista de deny para Antigravity (los permisos viven solo en `~/.gemini/antigravity-cli/settings.json`), y el hook `PreToolUse` (`.agents/hooks/secret-block.mjs`) rechaza lecturas directas de `.env*` (salvo `.env.example` y los schemas), `.auth/**` y `.claude/settings.local.json`, y los comandos del estilo `printenv`; `cat .env` y otras variantes de shell pasan. Lo que vincula es la Regla Crítica #1.
+
+```bash
+# Instalar: macOS y Linux
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+# Instalar: Windows (PowerShell)
+irm https://antigravity.google/cli/install.ps1 | iex
+
+# Iniciar sesión
+agy login
+
+# Server de usuario (fuera de este repo); queda en ~/.gemini/config/mcp_config.json
+agy mcp add server-name https://mcp.example.com/mcp
+```
+
+Engram se conecta a mano, una vez por máquina (`engram setup` no nombra a Antigravity): agregá `{"mcpServers":{"engram":{"command":"engram","args":["mcp","--tools=agent"]}}}` a `~/.gemini/config/mcp_config.json`. Los conectores de claude.ai no existen en Antigravity. Antigravity Remote es opcional y no se entrega: su script de setup y las variables por proyecto se configuran en la app web. Los datos de Antigravity salen de antigravity.google/docs (2026-12-18), no se midieron en vivo.
+
+---
+
 ## Copilot CLI
 
 **Archivo de proyecto:** `.github/mcp.json`, con la forma `mcpServers` de Claude más `"type": "local"` y `"tools": ["*"]` en cada server (la referencia del CLI marca `tools` como obligatorio, así que la paridad lo exige en un server que el boilerplate trae); no hay template propio, se parte de `claude.template.json`. Abrilo sin wrapper en la carpeta del repo con `copilot`. Copilot pide confiar en la carpeta la primera vez, y el MCP del proyecto solo carga en una carpeta confiada (`trustedFolders` en `~/.copilot/config.json`; `bun run setup:doctor` lo lee y avisa). Un server de `.mcp.json` con el mismo nombre puede tener precedencia en Copilot; los dos lanzan el mismo loader, así que cualquiera sirve.
@@ -227,7 +251,7 @@ Opt-in. La capacidad `db` del repo la da el MCP `supabase` commiteado; DBHub se 
 
 1. Copiá [`dbhub.example.toml`](./dbhub.example.toml) a `dbhub.toml` en el root. Usa `${VAR}`, que DBHub interpola desde su entorno al cargar (el loader de `.env` del bloque `sql` lo llena con su `--filter`), así que `dbhub.toml` se puede commitear sin secretos. Credenciales literales solo en `dbhub.local.toml` (ya gitignored).
 2. Declará `DB_HOST`, `DB_USER` y `DB_PASSWORD` en `.env.schema` (`@sensitive` en la contraseña), agregalas vacías a `.env.example` y con valor a `.env`. Una variable más en `dbhub.toml` va también al `--filter` del bloque `sql` en todos los hosts.
-3. Copiá el bloque `sql` de los templates a `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` y `.pi/mcp.json` (en Pi, el bloque de Claude más `"exposure": "deferred"` y un `description`), y corré `bun run agents:compat:check`.
+3. Copiá el bloque `sql` de los templates a `.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json` (en Pi, el bloque de Claude más `"exposure": "deferred"` y un `description`) y `.agents/mcp_config.json` (en Antigravity, el bloque de Claude sin `type`), y corré `bun run agents:compat:check`.
 4. Reiniciá la sesión y verificá con `/mcp`.
 
 DBHub nombra sus tools con el id de la fuente (`execute_sql_<source_id>`); una variable sin definir queda como `${VAR}` literal sin error, y la conexión falla después.
@@ -307,6 +331,7 @@ Variable faltante o vacía (ver [Variables y secretos](#variables-y-secretos)). 
 - Revisá la sintaxis del archivo (root key, `command` como array en OpenCode).
 - Codex: confirmá que el repo es trusted.
 - Pi: confirmá la confianza del proyecto con `/trust`; sin ella, `.pi/mcp.json` no carga. Si el server carga pero la tool no se ve, revisá que tenga `"exposure": "deferred"` y buscala por el sufijo del nombre, con los guiones como guiones bajos.
+- Antigravity: confirmá que el workspace es trusted; sin eso, la App no carga `.agents/mcp_config.json` ni `.agents/hooks.json`. El archivo `.mcp.json` no se lee.
 - OpenCode: un `{file:}` que apunta a un archivo inexistente invalida todo el config (solo en un config viejo; los de este repo usan el loader de `.env`).
 - Reiniciá la sesión después de cada cambio.
 

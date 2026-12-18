@@ -2,7 +2,7 @@
 name: project-context
 description: "Generate or refresh project context: the business data, feature and API maps, the master implementation plan and the dev roadmap. Use when asked to map the domain, inventory features, explain how the API works, plan what to build first, find the next story, or refresh project context; also to scaffold an <aspect>-context skill."
 license: MIT
-compatibility: [claude-code, copilot, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 complementary_categories: [backend-db, issue-tracker, meta-skill]
 metadata:
   kind: workflow

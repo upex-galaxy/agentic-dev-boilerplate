@@ -22,6 +22,7 @@
 2. **Vas a usar Codex CLI o Codex Desktop?** → [mcp/codex.md](./mcp/codex.md)
 3. **Querés entender cómo se reparten los MCPs entre harnesses?** → [mcp/README.md](./mcp/README.md)
 4. **Vas a usar Pi?** → [mcp/README.md](./mcp/README.md#pi) (`.pi/mcp.json`, `/trust`, `pi mcp add`)
+5. **Vas a usar Google Antigravity?** → [mcp/README.md](./mcp/README.md#antigravity) (`.agents/mcp_config.json`, confianza del workspace, `agy mcp add`)
 5. **Vas a usar GitHub Copilot CLI?** → [mcp/README.md](./mcp/README.md#copilot-cli) (`.github/mcp.json`, confianza de carpeta, `copilot mcp add`)
 
 ---

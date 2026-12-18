@@ -2,7 +2,7 @@
 name: acli
 description: "Atlassian CLI (`acli`) for Jira, Confluence and org admin. Use when creating, viewing, searching, editing, transitioning, commenting on, linking or bulk-editing Jira work items; managing projects, boards, sprints, filters or field definitions; managing Confluence spaces, blogs or pages; activating org users; logging in or switching sites; publishing rich text to Jira or scripting it in CI. Not for the Atlassian MCP, Bitbucket or the Appfire acli."
 license: MIT
-compatibility: [claude-code, copilot, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 allowed-tools: Bash(acli:*)
 complementary_categories: [issue-tracker]
 # compact_rules reaches briefings verbatim through scripts/build-skill-registry.ts and is never
@@ -60,7 +60,7 @@ If the catalog is unavailable, skip the scan and log `skill_resolution: "fallbac
 
 ## Fallback: Atlassian MCP
 
-The Atlassian MCP is opt-in and absent from the default boilerplate. To use it, copy the atlassian block from `docs/mcp/<agent>.template.*` into `.mcp.json` or `opencode.jsonc` (Pi: the Claude block into `.pi/mcp.json`), make sure the `ATLASSIAN_*` values in `.env` are set, and restart the agent. Everything below applies only after that. Its tools carry the `mcp__atlassian__*` prefix or similar; check the MCP tool list for the exact one.
+The Atlassian MCP is opt-in and absent from the default boilerplate. To use it, copy the atlassian block from `docs/mcp/<agent>.template.*` into `.mcp.json` or `opencode.jsonc` (Pi: the Claude block into `.pi/mcp.json`; Antigravity: the Claude block, without `type`, into `.agents/mcp_config.json`), make sure the `ATLASSIAN_*` values in `.env` are set, and restart the agent. Everything below applies only after that. Its tools carry the `mcp__atlassian__*` prefix or similar; check the MCP tool list for the exact one.
 
 Prefer MCP over `acli` when:
 

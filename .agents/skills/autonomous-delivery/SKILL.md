@@ -2,7 +2,7 @@
 name: autonomous-delivery
 description: "Unattended delivery runs: audit git, pick genuinely unblocked work, dispatch the owning skill, report. Use when a scheduler or routine fires `/autonomous-delivery story|bug|discovery`, or when asked to pick up the next unblocked ticket yourself. Not for a named ticket with a person present (`/sprint-development`)."
 license: MIT
-compatibility: [claude-code, copilot, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 phase: implementation
 # compact_rules is consumed verbatim by scripts/build-skill-registry.ts (frontmatter first,
 # no truncation). Keep in sync with the "## Compact Rules" section in the body below.

@@ -83,6 +83,8 @@ function compatibilityFixture(): string {
   for (const path of [
     '.agents/hooks/personality-reinject.mjs',
     '.agents/hooks/secret-block.mjs',
+    '.agents/hooks/secret-block-antigravity.mjs',
+    '.agents/hooks/secret-block.mjs',
     '.claude/settings.json',
     '.opencode/plugins/personality-reinject.js',
     '.pi/extensions/agentic-dev.js',
@@ -91,6 +93,8 @@ function compatibilityFixture(): string {
     '.mcp.json',
     'opencode.jsonc',
     '.pi/mcp.json',
+    '.agents/mcp_config.json',
+    '.agents/hooks.json',
     '.github/mcp.json',
     '.github/hooks/agentic-dev.json',
   ].filter(path => existsSync(join(REPO_ROOT, path)))) { copyFromRepo(root, path); }
@@ -132,8 +136,25 @@ describe('installer harness detection', () => {
       codexCli: false,
       codexConfigured: false,
       pi: false,
+      antigravity: false,
       copilot: false,
     });
+  });
+
+  test('detects Antigravity by its agy binary or by ~/.gemini/antigravity-cli, and only then', async () => {
+    const root = temporaryRoot();
+    const base = { root, binaryExists: () => false };
+    expect((await detectAgents({ ...base, home: join(root, 'home') })).antigravity).toBe(false);
+    expect((await detectAgents({ ...base, home: join(root, 'home'), binaryExists: binary => binary === 'agy' })).antigravity).toBe(true);
+    mkdirSync(join(root, 'home', '.gemini', 'antigravity-cli'), { recursive: true });
+    expect((await detectAgents({ ...base, home: join(root, 'home') })).antigravity).toBe(true);
+  });
+
+  test('Antigravity is an agent id of its own, mapped to its own harness', () => {
+    expect(parseAgentsEnv('antigravity,claude-code,antigravity')).toEqual(['antigravity', 'claude-code']);
+    expect(migrateAgentIds(['antigravity', 'unknown', 'pi'])).toEqual(['antigravity', 'pi']);
+    expect(harnessOfAgent('antigravity')).toBe('antigravity');
+    expect(mergedHarnesses(['claude'], ['claude-code', 'antigravity'])).toEqual(['claude', 'antigravity']);
   });
 
   test('detects Copilot CLI by its binary or by ~/.copilot, and only then', async () => {
@@ -157,7 +178,7 @@ describe('installer harness detection', () => {
     write(root, '.codex/config.toml', '[shell_environment_policy]\ninherit = "core"\n');
 
     const cliAndConfig = await detectAgents({ home: join(root, 'home'), root, binaryExists: binary => binary === 'codex' });
-    expect(cliAndConfig).toEqual({ claudeCode: false, opencode: false, codexCli: true, codexConfigured: true, pi: false, copilot: false });
+    expect(cliAndConfig).toEqual({ claudeCode: false, opencode: false, codexCli: true, codexConfigured: true, pi: false, antigravity: false, copilot: false });
     expect(describeAgentDetection(cliAndConfig)).toContain('Codex: CLI found');
 
     const configOnly = await detectAgents({ home: join(root, 'home'), root, binaryExists: () => false });
@@ -165,7 +186,7 @@ describe('installer harness detection', () => {
     expect(describeAgentDetection(configOnly)).toContain('repository configured for Desktop');
 
     const nothing = await detectAgents({ home: join(root, 'home'), root: join(root, 'empty'), binaryExists: () => false });
-    expect(nothing).toEqual({ claudeCode: false, opencode: false, codexCli: false, codexConfigured: false, pi: false, copilot: false });
+    expect(nothing).toEqual({ claudeCode: false, opencode: false, codexCli: false, codexConfigured: false, pi: false, antigravity: false, copilot: false });
     expect(describeAgentDetection(nothing)).toContain('Codex: not found');
   });
 
@@ -183,8 +204,8 @@ describe('installer harness detection', () => {
         return binary === 'claude' || binary === 'codex';
       },
     });
-    expect(probed.sort()).toEqual(['claude', 'codex', 'copilot', 'opencode', 'pi']);
-    expect(detected).toEqual({ claudeCode: true, opencode: false, codexCli: true, codexConfigured: false, pi: false, copilot: false });
+    expect(probed.sort()).toEqual(['agy', 'claude', 'codex', 'copilot', 'opencode', 'pi']);
+    expect(detected).toEqual({ claudeCode: true, opencode: false, codexCli: true, codexConfigured: false, pi: false, antigravity: false, copilot: false });
   });
 });
 
@@ -389,6 +410,11 @@ describe('agentsWithFilesHere (nobody to ask)', () => {
     expect(agentsWithFilesHere(['claude-code', 'pi'], repo(['.mcp.json', '.pi/loops/x.json']))).toEqual(['claude-code']);
   });
 
+  test('Antigravity counts through its two files, never through the rest of .agents/', () => {
+    expect(agentsWithFilesHere(['claude-code', 'antigravity'], repo(['.mcp.json', '.agents/skills/x/SKILL.md']))).toEqual(['claude-code']);
+    expect(agentsWithFilesHere(['claude-code', 'antigravity'], repo(['.mcp.json', '.agents/mcp_config.json']))).toEqual(['claude-code', 'antigravity']);
+  });
+
   test('Copilot counts through its two files, never through the rest of .github/', () => {
     expect(agentsWithFilesHere(['claude-code', 'copilot'], repo(['.mcp.json', '.github/workflows/build.yml']))).toEqual(['claude-code']);
     expect(agentsWithFilesHere(['claude-code', 'copilot'], repo(['.mcp.json', '.github/mcp.json']))).toEqual(['claude-code', 'copilot']);
@@ -480,13 +506,14 @@ describe('doctor diagnosis', () => {
     expect(diagnostic.file_correct).toBe(true);
     expect(diagnostic.errors).toEqual([]);
     expect(diagnostic.instructions).toEqual({ agents_md: true, claude_shim: true, canonical_skills: true, claude_alias: true });
-    expect(diagnostic.hooks).toEqual({ claude: true, opencode: true, codex: true, pi: true, copilot: true, ok: true });
+    expect(diagnostic.hooks).toEqual({ claude: true, opencode: true, codex: true, pi: true, antigravity: true, copilot: true, ok: true });
     expect(diagnostic.mcp).toEqual({
       expected_servers: declaredMcpIds(root).length,
       claude: true,
       opencode: true,
       codex: true,
       pi: true,
+      antigravity: true,
       copilot: true,
       parity: true,
     });
@@ -525,6 +552,24 @@ describe('doctor diagnosis', () => {
 
     expect(repairRepositoryCompatibility(root, 'linux').shadowingCommandsMoved).toEqual(['.opencode/commands/project-context.md']);
     expect(diagnoseAgentCompatibility(root, { platform: 'linux', codexCliDetected: false }).file_correct).toBe(true);
+  });
+
+  test.skipIf(!HAS_CLAUDE || !HAS_CODEX)('reports the Antigravity files and rows only for a project that uses Antigravity', () => {
+    const root = compatibilityFixture();
+    repairRepositoryCompatibility(root, 'linux');
+    const used = diagnoseAgentCompatibility(root, { platform: 'linux', codexCliDetected: false });
+    if (existsSync(join(root, '.agents/mcp_config.json'))) {
+      expect(used.antigravity).toMatchObject({ mcp_config_exists: true, adapter_exists: true });
+      expect(used.hooks.antigravity).toBe(true);
+      expect(used.mcp.antigravity).toBe(true);
+    }
+    rmSync(join(root, '.agents/mcp_config.json'), { force: true });
+    rmSync(join(root, '.agents/hooks.json'), { force: true });
+    const dropped = diagnoseAgentCompatibility(root, { platform: 'linux', codexCliDetected: false });
+    expect(dropped.antigravity).toMatchObject({ mcp_config_exists: false, adapter_exists: false, trust_status: 'unknown' });
+    expect(dropped.hooks.antigravity).toBe(true);
+    expect(dropped.mcp.antigravity).toBe(true);
+    expect(dropped.harnesses).not.toContain('antigravity');
   });
 
   test.skipIf(!HAS_CLAUDE || !HAS_CODEX)('reports the Copilot files and rows only for a project that uses Copilot', () => {

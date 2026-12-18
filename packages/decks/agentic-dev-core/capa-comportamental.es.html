@@ -815,6 +815,12 @@
               </td>
             </tr>
             <tr>
+              <td>Antigravity</td>
+              <td>
+                <code>.agents/hooks.json</code> corre el mismo emisor y un bloqueo de secretos como hooks de comando. No hay evento de envío de prompt, así que las líneas <code>ROUTE:</code> viajan en <code>PreInvocation</code> y el emisor nunca repite una en una conversación; <code>PostInvocation</code> da <code>ROUTE-PENDING:</code> y <code>SessionStart</code> re-arma, porque no hay evento de compactación. Solo carga en un workspace de confianza.
+              </td>
+            </tr>
+            <tr>
               <td>Copilot CLI</td>
               <td>
                 <code>.github/hooks/agentic-dev.json</code> corre el mismo emisor como hooks de comando: <code>userPromptTransformed</code> reescribe el prompt que ve el modelo con las líneas <code>ROUTE:</code>, <code>sessionStart</code> y <code>postToolUse</code> devuelven <code>additionalContext</code> y <code>preCompact</code> re-arma. Copilot también corre los hooks de Claude, así que el emisor se queda callado en ese registro.

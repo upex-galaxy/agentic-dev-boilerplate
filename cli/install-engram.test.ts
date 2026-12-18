@@ -13,9 +13,11 @@ import { describe, expect, test } from 'bun:test';
 import {
   buildInitialState,
   detectEngram,
+  ENGRAM_ANTIGRAVITY_MANUAL,
   ENGRAM_COPILOT_MANUAL,
   ENGRAM_PI_MANUAL,
   ENGRAM_PLUGIN_COMMAND_LINE,
+  engramAntigravityNotice,
   engramCopilotNotice,
   engramPiNotice,
   engramSetupArgs,
@@ -86,6 +88,14 @@ describe('engram setup per agent', () => {
     expect(engramPiNotice(['claude-code', 'pi'])).toContain(ENGRAM_PI_MANUAL);
     expect(engramPiNotice(['pi'])).toContain(ENGRAM_PI_MANUAL);
     expect(engramPiNotice(['claude-code', 'codex'])).toBeNull();
+    expect(engramPiNotice(['antigravity'])).toBeNull();
+  });
+
+  test('the Antigravity Engram line is owed to every run with an Antigravity agent, and only to those', () => {
+    expect(engramAntigravityNotice(['claude-code', 'antigravity'])).toContain(ENGRAM_ANTIGRAVITY_MANUAL);
+    expect(engramAntigravityNotice(['antigravity'])).toContain('~/.gemini/config/mcp_config.json');
+    expect(engramAntigravityNotice(['claude-code', 'codex', 'pi'])).toBeNull();
+    expect(JSON.parse(ENGRAM_ANTIGRAVITY_MANUAL)).toEqual({ mcpServers: { engram: { command: 'engram', args: ['mcp', '--tools=agent'] } } });
     expect(engramPiNotice(['copilot'])).toBeNull();
   });
 

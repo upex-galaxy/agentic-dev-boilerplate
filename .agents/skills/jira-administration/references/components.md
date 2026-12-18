@@ -2,7 +2,7 @@
 name: jira-components
 description: Reconcile a Jira project's Components against the target application's real functional modules through a plan file the user approves before anything is written. Not for setting components on an issue, Jira field or workflow catalogs, or repointing the instance (mode `instance-migration`).
 license: MIT
-compatibility: [claude-code, copilot, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 ---
 
 # Jira Components Sync

@@ -664,6 +664,15 @@ describe('never a destructive default for project-only content', () => {
     expect(findings.map(f => f.path)).not.toContain('.pi/mcp.json');
   });
 
+  test('an Antigravity MCP error is attributed to .agents/mcp_config.json', () => {
+    const findings = collectParityFindings({
+      ...base(temporaryRoot(), temporaryRoot()),
+      compatErrors: ['MCP dbhub missing from antigravity: declared in .mcp.json, absent from .agents/mcp_config.json'],
+    });
+    expect(findings.map(f => f.path)).toContain('.agents/mcp_config.json');
+    expect(findings.find(f => f.path === '.agents/mcp_config.json')).toMatchObject({ surface: 'mcp' });
+  });
+
   test('a Copilot MCP error is attributed to .github/mcp.json', () => {
     const findings = collectParityFindings({
       ...base(temporaryRoot(), temporaryRoot()),

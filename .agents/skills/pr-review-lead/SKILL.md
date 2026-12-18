@@ -2,7 +2,7 @@
 name: pr-review-lead
 description: "Reviews a colleague's pull request as a Tech Lead against the repo's development doctrine, citing doctrine or code for every finding. Use when asked to review, audit, score or give feedback on a PR, in this repo or an external one (owner/repo#PR). Not for the story pipeline's own reviewer (sprint-development), your uncommitted diff (code-review) or opening the PR (git-flow-master)."
 license: MIT
-compatibility: [claude-code, copilot, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 metadata:
   kind: workflow
 ---

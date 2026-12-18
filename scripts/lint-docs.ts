@@ -79,6 +79,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { isBoilerplateOnlyPath } from '../cli/lib/boilerplate-only.ts';
 import { matchesAny, readChecks, unmatchedGlobs } from '../cli/lib/check-scope.ts';
+import { HARNESS_FILES } from '../cli/lib/harness-selection.ts';
 import { contractsEnforced, scanContracts } from './lib/doc-contracts';
 import { L0_FILE, parseProjectSkills, parseRouter, PROJECT_FILE, SECTIONS_DIR, skillTableSource } from './lib/instructions';
 import { isVolatileExemptPath, scanVolatile, volatileRemedy } from './lib/volatile-facts';
@@ -161,10 +162,13 @@ export function lintDocMeta(rel: string, html: string): DocFinding[] {
  * Documented optional files: described in prose, present only in some projects.
  * The retired command-alias overlay is one: nothing creates it any more, but a
  * project scaffolded earlier may still carry it, and the updater names it.
+ * A harness adapter file is another: a project deletes the files of every
+ * harness it does not use (ADR-0013), while the shared docs still name them.
  */
 export const OPTIONAL_PATHS = new Set<string>([
   '.agents/compatibility/command-aliases.project.json',
   '.agents/personality-override.md',
+  ...Object.values(HARNESS_FILES).flat(),
 ]);
 
 /**
