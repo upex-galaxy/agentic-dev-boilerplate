@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 import { format, resolveConfig } from 'prettier';
-import { CLAUDE_DOC_CONTRACTS_COMMAND, CLAUDE_HOOK_COMMAND, validateHookCompatibility } from './agent-compatibility-contracts.ts';
+import { CLAUDE_DOC_CONTRACTS_COMMAND, CLAUDE_HOOK_COMMAND, CLAUDE_SECRET_BLOCK_COMMAND, CLAUDE_SECRET_BLOCK_MATCHER, validateHookCompatibility } from './agent-compatibility-contracts.ts';
 import { applyPermissionListMerge, CLAUDE_SETTINGS_FILE, formatHookCommand, mergeAdoptPromptHook, mergeHookGroups, mergePermissionLists, OPENCODE_SETTINGS_FILE, opencodeDenyGap, parseJsonKeepingDuplicates, readDeclinedDenies, readDeclinedHooks } from './updater-settings.ts';
 
 const temporaryRoots: string[] = [];
@@ -487,7 +487,7 @@ function downstreamProject(hooks: Record<string, unknown> = {
   PreToolUse: [PROJECT_HOOK],
 }): string {
   const root = temporaryRoot();
-  for (const script of ['personality-reinject.mjs', 'doc-contracts.mjs']) {
+  for (const script of ['personality-reinject.mjs', 'doc-contracts.mjs', 'secret-block.mjs', 'link-agent-skills.mjs']) {
     mkdirSync(join(root, '.agents/hooks'), { recursive: true });
     copyFileSync(join(REPO_ROOT, '.agents/hooks', script), join(root, '.agents/hooks', script));
   }
@@ -505,6 +505,7 @@ function downstreamProject(hooks: Record<string, unknown> = {
 const UPSTREAM_HOOKS = {
   UserPromptSubmit: [{ hooks: [hook(CLAUDE_HOOK_COMMAND, { statusMessage: 'Loading output contract...' })] }],
   SessionStart: [{ matcher: 'compact', hooks: [hook(CLAUDE_HOOK_COMMAND)] }, { matcher: 'clear', hooks: [hook(CLAUDE_HOOK_COMMAND)] }],
+  PreToolUse: [{ matcher: CLAUDE_SECRET_BLOCK_MATCHER, hooks: [hook(CLAUDE_SECRET_BLOCK_COMMAND)] }],
   PostToolUse: [{ matcher: 'Edit|Write|MultiEdit', hooks: [hook(CLAUDE_DOC_CONTRACTS_COMMAND)] }, { hooks: [hook(CLAUDE_HOOK_COMMAND)] }],
 };
 
@@ -529,10 +530,12 @@ describe('the Claude hook groups merge additively', () => {
     const upstream = upstreamDir();
     expect(validateHookCompatibility(root, ['claude'])).toEqual([
       expect.stringContaining('claude must re-surface unread routes: a PostToolUse group with no matcher'),
+      expect.stringContaining('claude must keep the secret block: a PreToolUse group'),
     ]);
 
     const { added, declined, skipped, duplicatesFolded } = apply(root, upstream);
     expect(added.map(formatHookCommand)).toEqual([
+      `PreToolUse(${CLAUDE_SECRET_BLOCK_MATCHER}) ${CLAUDE_SECRET_BLOCK_COMMAND}`,
       `PostToolUse(Edit|Write|MultiEdit) ${CLAUDE_DOC_CONTRACTS_COMMAND}`,
       `PostToolUse(*) ${CLAUDE_HOOK_COMMAND}`,
     ]);
@@ -574,7 +577,7 @@ describe('the Claude hook groups merge additively', () => {
   test('a command declined in updater.declined_hooks stays out and is reported', () => {
     const root = downstreamProject();
     const { added, declined } = apply(root, upstreamDir(), [CLAUDE_DOC_CONTRACTS_COMMAND]);
-    expect(added.map(formatHookCommand)).toEqual([`PostToolUse(*) ${CLAUDE_HOOK_COMMAND}`]);
+    expect(added.map(formatHookCommand)).toEqual([`PreToolUse(${CLAUDE_SECRET_BLOCK_MATCHER}) ${CLAUDE_SECRET_BLOCK_COMMAND}`, `PostToolUse(*) ${CLAUDE_HOOK_COMMAND}`]);
     expect(declined.map(formatHookCommand)).toEqual([`PostToolUse(Edit|Write|MultiEdit) ${CLAUDE_DOC_CONTRACTS_COMMAND}`]);
     expect(readFileSync(join(root, CLAUDE_SETTINGS_FILE), 'utf8')).not.toContain('doc-contracts.mjs');
   });
@@ -583,7 +586,7 @@ describe('the Claude hook groups merge additively', () => {
     const root = downstreamProject();
     rmSync(join(root, '.agents/hooks/doc-contracts.mjs'));
     const { added, skipped } = apply(root, upstreamDir());
-    expect(added.map(formatHookCommand)).toEqual([`PostToolUse(*) ${CLAUDE_HOOK_COMMAND}`]);
+    expect(added.map(formatHookCommand)).toEqual([`PreToolUse(${CLAUDE_SECRET_BLOCK_MATCHER}) ${CLAUDE_SECRET_BLOCK_COMMAND}`, `PostToolUse(*) ${CLAUDE_HOOK_COMMAND}`]);
     expect(skipped.map(formatHookCommand)).toEqual([`PostToolUse(Edit|Write|MultiEdit) ${CLAUDE_DOC_CONTRACTS_COMMAND}`]);
   });
 
