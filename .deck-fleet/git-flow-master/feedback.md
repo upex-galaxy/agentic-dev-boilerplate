@@ -20,3 +20,7 @@
 - DOUBT: The production "Estrategia" topic offers Strategy Setup also when "`project.project_name` is empty". The current SKILL.md (Step 2 and 3.6) keys the offer on `strategy_source` ("whatever `project.project_name` holds"). The sentence is not false (an unconfigured project is `inherited`), so it stays as is. Ely may want it reworded to the skill's two conditions (unset, inherited).
 - DOUBT: The Pi note in "Cómo invocarlo" (`/trust` once in a new folder) is production text that the skill sources do not mention. Kept.
 - DOUBT: The Detail topics link to sibling decks with relative paths (`../sprint-development/how-it-works.es.html`), as the production deck did. They work inside the repo and 404 when the file is opened alone offline.
+
+## Audit round
+- LESSON: When the kit pilot is refreshed, the copied script changes shape (map columns now read `--n`, route and branch fallbacks live in `x.route` and `x.branch`, the counter is built from `slides.length`). A build script that asserts exact old strings fails loudly; fix each assertion against the new pilot instead of patching the old output.
+- LESSON: The audit grep for LESSON 30 should look at fallbacks (`x.route || '...'`, `x.branch || '...'`), not only literals, and at the dead `IN QA` column label inside the non-automation branch of `board` (unused here).

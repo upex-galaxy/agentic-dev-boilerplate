@@ -4,8 +4,9 @@
     "packages/decks/git-flow-master/how-it-works.es.html",
     "packages/decks/git-flow-master/how-it-works.en.html"
   ],
-  "duration_min": 30,
+  "duration_min": 45,
   "checks": "pass: format:check, lint:check, docs:check",
   "verified_widths": [1440, 768, 390],
-  "blocked": null
+  "blocked": null,
+  "notes": "Conductor audit: pilot strings replaced (diff route, edit status-bar branch, db route), deck rebuilt on the refreshed pilot player; token test passes at 390, 768 and 1440 in ES and EN."
 }
