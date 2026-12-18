@@ -134,6 +134,17 @@
         font-size: 0.9rem;
         letter-spacing: 0.035em;
         font-weight: 500;
+        min-width: 0;
+        display: flex;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
       }
       #next {
         color: var(--ink);
@@ -356,7 +367,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 12vw, calc((100vw - 2.4rem) / 8.1));
+        font-size: min(6.4rem, calc(148vw / var(--len)));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -819,7 +830,7 @@
       .route {
         --size: clamp(5rem, 8vw, 7rem);
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(var(--n, 4), 1fr);
         width: 100%;
         margin: 1.3rem 0 3.8rem;
       }
@@ -893,13 +904,13 @@
           0 0.72rem var(--edge),
           0 1.5rem 2rem var(--shadow);
       }
-      .station:nth-child(2) .tile {
+      .station:nth-child(4n + 2) .tile {
         --accent: var(--violet);
       }
-      .station:nth-child(3) .tile {
+      .station:nth-child(4n + 3) .tile {
         --accent: var(--aqua);
       }
-      .station:nth-child(4) .tile {
+      .station:nth-child(4n + 4) .tile {
         --accent: var(--good);
       }
       .here .tile {
@@ -1528,6 +1539,16 @@
         .titlebar small {
           font-size: 0.72rem;
         }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
         .workspace {
           min-height: 23rem;
         }
@@ -1755,6 +1776,7 @@
       #topic {
         flex: 1;
         min-width: 0;
+        max-width: 100%;
         background: var(--tint);
         color: var(--text);
         border: 1px solid var(--edge);
@@ -1900,9 +1922,14 @@
         header:has(#details:not([hidden])) #sample {
           font-size: clamp(10px, 2.9vw, 12px);
           letter-spacing: 0;
+          margin-right: 0.9rem;
         }
         #reader {
           width: 100vw;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
         }
         #reading {
           padding: 1.1em;
@@ -2124,14 +2151,16 @@
         transform: rotate(45deg);
       }
       .wire span {
-        max-width: 80%;
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         color: var(--sky);
         background: var(--violet);
         box-shadow: 0 0.5rem 1.6rem var(--shadow);
         font: 600 1.1rem var(--mono);
         border-radius: 1.8rem;
         padding: 0.7em 1.05em;
-        overflow-wrap: anywhere;
       }
       @media (max-width: 720px) {
         .bridge {
@@ -2169,13 +2198,15 @@
           font-size: 0.88rem;
         }
       }
-      .titlebar strong,
-      .titlebar small {
-        white-space: nowrap;
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
       }
-      .titlebar span {
-        min-width: 0;
-        overflow-wrap: anywhere;
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
       }
     </style>
   </head>
@@ -2358,8 +2389,11 @@
             </g>
           </svg>
         </div>
-        <h1>/project-<span>adoption</span></h1>
-        <p>The agent adopts an existing app: it reads without writing, proposes one plan and fills the agentic surfaces only after your approval.</p>
+        <h1 style="--len: 17">/project-<span>adoption</span></h1>
+        <p>
+          The agent adopts an existing app: it reads without writing, proposes one plan and fills
+          the agentic surfaces only after your approval.
+        </p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Way to invoke">
             <button id="m-exp" aria-pressed="true">Explicit</button>
@@ -2475,7 +2509,8 @@
               <rect x="13" y="2" width="10" height="10" rx="2" />
               <rect x="2" y="25" width="8" height="8" rx="2" />
               <rect x="26" y="25" width="8" height="8" rx="2" /></svg
-            >Another skill</div>
+            >Another skill
+          </div>
           <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
             <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
             <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
@@ -2570,179 +2605,585 @@
       </div>
       <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
     </dialog>
-    <template id="doc1" data-phase="0" data-doc="1" data-label="Overview"><p class="ref-kicker">00 · adopting an existing app</p><h3 class="ref-h2">An app that already exists is <em>not</em> rewritten: it is read.</h3><p><span class="ref-mono">/project-adoption</span> teaches the agentic layer to an application that
-          already has its own code, schema, CI and conventions. It reads the app without writing anything, proposes a
-          single plan, waits for your approval and only then fills in the agentic surfaces, so that
-          each skill works with the app's real stack and not with the boilerplate defaults. The
-          app's code, schema, CI and dependencies do not change.
-        </p><ul><li> for whoever <b>adopts</b> a live app</li><li> runs <b>after</b> the install</li><li> nothing is written without the <b>approved plan</b></li></ul><div class="ref-card"><p class="ref-kicker">Install</p><h4>With <span class="ref-mono">--adopt</span></h4><p>The tooling arrives without overwriting anything of the app. It is committed as a single change.</p></div><div class="ref-card"><p class="ref-kicker">Read</p><h4>Sealed</h4><p>The app's stack, scripts, schema, CI, hooks, tracker and baseline.</p></div><div class="ref-card"><p class="ref-kicker">Propose</p><h4>A plan</h4><p>One file, <span class="ref-mono">PENDING APPROVAL</span>, and the AI waits.</p></div><div class="ref-card"><p class="ref-kicker">Write</p><h4>And compare</h4><p>Agentic surfaces only, and the app has to come out the same as it went in.</p></div></template>
-    <template id="doc2" data-phase="0" data-doc="2" data-label="When to use it"><p class="ref-kicker">when to use it</p><h3 class="ref-h2">After installing, before working on stories</h3><p>
-            It is the front door for an existing app. A new project enters through another one, and everything
-            that comes after has its own skill.
-          </p><div class="ref-card"><p class="ref-kicker">Use it when</p><h4>The adoption is installed and the app still has to be taught</h4><ul><li>
-                "Adopta esta app" (adopt this app) · "la adopción quedó instalada" (the adoption is installed) · "adoptar la app existente" (adopt the existing app): the
-                installer with <span class="ref-mono">--adopt</span> already ran and is committed.
-              </li><li>
-                "La adopción sigue siendo correcta?" (is the adoption still correct?) · "adoption drift check": mode
-                <span class="ref-mono">check</span>, read-only.
-              </li></ul></div><div class="ref-card"><p class="ref-kicker">Do not use it for</p><h4>What belongs to another skill or another step</h4><ul><li><b>A project from scratch</b>: <span class="ref-mono">/project-foundation</span> and then
-                <span class="ref-mono">/project-bootstrap</span>.
-              </li><li><b>Installing the files into the app</b>: that is the updater run with
-                <span class="ref-mono">--adopt</span>, which this skill never replaces.
-              </li><li><b>The business maps</b> (<span class="ref-mono">/project-context</span>), the
-                <b>branch strategy</b> (<span class="ref-mono">/git-flow-master</span> Strategy
-                Setup), the <b>visual identity</b> (<span class="ref-mono">/design-system extract</span>) or
-                <b>creating Jira fields, workflows or issues</b>
-                (<span class="ref-mono">/jira-administration</span>,
-                <span class="ref-mono">/product-management</span>).
-              </li></ul></div></template>
-    <template id="doc3" data-phase="0" data-doc="3" data-label="Two layers"><p class="ref-kicker">install and understand</p><h3 class="ref-h2">Two layers, two moments</h3><p>
-            Installing the tooling and understanding the app are different jobs. The first is done by a
-            command that asks nothing about the app; the second is done by this skill, which asks everything
-            the files do not answer.
-          </p><div class="ref-card"><p class="ref-kicker">Install layer</p><h4>The updater with <span class="ref-mono">--adopt</span></h4><ul><li>
-                It delivers what the app lacks and <b>never overwrites</b> what it has: a file that belongs to
-                the app at the same path stays as it is, shows up as a <span class="ref-mono">merge</span> row
-                and goes into <span class="ref-mono">updater.protected_paths</span>.
-              </li><li><span class="ref-mono">package.json</span> only gains the tooling's
-                <span class="ref-mono">devDependencies</span> and the scripts the app does not
-                declare. A script name that already exists is kept and reported.
-              </li><li>
-                It does not rewrite git history, does not rename, does not run <span class="ref-mono">git init</span>
-                and does not touch any database.
-              </li></ul></div><div class="ref-card"><p class="ref-kicker">Understanding layer</p><h4>This skill</h4><ul><li>
-                It reads the app and writes identity, the <span class="ref-mono">stack:</span> block, environments,
-                tracker catalogs and protected paths.
-              </li><li>
-                With that, the rest of the skills read the app's real stack instead of the boilerplate
-                defaults.
-              </li><li>It never replaces the installer: without its lock, it stops.</li></ul></div><pre># from the root of the app repo, with a clean tree
+    <template id="doc1" data-phase="0" data-doc="1" data-label="Overview"
+      ><p class="ref-kicker">00 · adopting an existing app</p>
+      <h3 class="ref-h2">An app that already exists is <em>not</em> rewritten: it is read.</h3>
+      <p>
+        <span class="ref-mono">/project-adoption</span> teaches the agentic layer to an application
+        that already has its own code, schema, CI and conventions. It reads the app without writing
+        anything, proposes a single plan, waits for your approval and only then fills in the agentic
+        surfaces, so that each skill works with the app's real stack and not with the boilerplate
+        defaults. The app's code, schema, CI and dependencies do not change.
+      </p>
+      <ul>
+        <li>for whoever <b>adopts</b> a live app</li>
+        <li>runs <b>after</b> the install</li>
+        <li>nothing is written without the <b>approved plan</b></li>
+      </ul>
+      <div class="ref-card">
+        <p class="ref-kicker">Install</p>
+        <h4>With <span class="ref-mono">--adopt</span></h4>
+        <p>
+          The tooling arrives without overwriting anything of the app. It is committed as a single
+          change.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Read</p>
+        <h4>Sealed</h4>
+        <p>The app's stack, scripts, schema, CI, hooks, tracker and baseline.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Propose</p>
+        <h4>A plan</h4>
+        <p>One file, <span class="ref-mono">PENDING APPROVAL</span>, and the AI waits.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Write</p>
+        <h4>And compare</h4>
+        <p>Agentic surfaces only, and the app has to come out the same as it went in.</p>
+      </div></template
+    >
+    <template id="doc2" data-phase="0" data-doc="2" data-label="When to use it"
+      ><p class="ref-kicker">when to use it</p>
+      <h3 class="ref-h2">After installing, before working on stories</h3>
+      <p>
+        It is the front door for an existing app. A new project enters through another one, and
+        everything that comes after has its own skill.
+      </p>
+      <div class="ref-card">
+        <p class="ref-kicker">Use it when</p>
+        <h4>The adoption is installed and the app still has to be taught</h4>
+        <ul>
+          <li>
+            "Adopta esta app" (adopt this app) · "la adopción quedó instalada" (the adoption is
+            installed) · "adoptar la app existente" (adopt the existing app): the installer with
+            <span class="ref-mono">--adopt</span> already ran and is committed.
+          </li>
+          <li>
+            "La adopción sigue siendo correcta?" (is the adoption still correct?) · "adoption drift
+            check": mode
+            <span class="ref-mono">check</span>, read-only.
+          </li>
+        </ul>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Do not use it for</p>
+        <h4>What belongs to another skill or another step</h4>
+        <ul>
+          <li>
+            <b>A project from scratch</b>: <span class="ref-mono">/project-foundation</span> and
+            then <span class="ref-mono">/project-bootstrap</span>.
+          </li>
+          <li>
+            <b>Installing the files into the app</b>: that is the updater run with
+            <span class="ref-mono">--adopt</span>, which this skill never replaces.
+          </li>
+          <li>
+            <b>The business maps</b> (<span class="ref-mono">/project-context</span>), the
+            <b>branch strategy</b> (<span class="ref-mono">/git-flow-master</span> Strategy Setup),
+            the <b>visual identity</b> (<span class="ref-mono">/design-system extract</span>) or
+            <b>creating Jira fields, workflows or issues</b>
+            (<span class="ref-mono">/jira-administration</span>,
+            <span class="ref-mono">/product-management</span>).
+          </li>
+        </ul>
+      </div></template
+    >
+    <template id="doc3" data-phase="0" data-doc="3" data-label="Two layers"
+      ><p class="ref-kicker">install and understand</p>
+      <h3 class="ref-h2">Two layers, two moments</h3>
+      <p>
+        Installing the tooling and understanding the app are different jobs. The first is done by a
+        command that asks nothing about the app; the second is done by this skill, which asks
+        everything the files do not answer.
+      </p>
+      <div class="ref-card">
+        <p class="ref-kicker">Install layer</p>
+        <h4>The updater with <span class="ref-mono">--adopt</span></h4>
+        <ul>
+          <li>
+            It delivers what the app lacks and <b>never overwrites</b> what it has: a file that
+            belongs to the app at the same path stays as it is, shows up as a
+            <span class="ref-mono">merge</span> row and goes into
+            <span class="ref-mono">updater.protected_paths</span>.
+          </li>
+          <li>
+            <span class="ref-mono">package.json</span> only gains the tooling's
+            <span class="ref-mono">devDependencies</span> and the scripts the app does not declare.
+            A script name that already exists is kept and reported.
+          </li>
+          <li>
+            It does not rewrite git history, does not rename, does not run
+            <span class="ref-mono">git init</span>
+            and does not touch any database.
+          </li>
+        </ul>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Understanding layer</p>
+        <h4>This skill</h4>
+        <ul>
+          <li>
+            It reads the app and writes identity, the <span class="ref-mono">stack:</span> block,
+            environments, tracker catalogs and protected paths.
+          </li>
+          <li>
+            With that, the rest of the skills read the app's real stack instead of the boilerplate
+            defaults.
+          </li>
+          <li>It never replaces the installer: without its lock, it stops.</li>
+        </ul>
+      </div>
+      <pre>
+# from the root of the app repo, with a clean tree
 bunx create-agentic-dev@latest --doctor --preflight   # read-only: can it be adopted?
 bunx create-agentic-dev@latest --adopt   # hands over to the updater with --adopt
 
 # with a screen, the updater opens its local page (the terminal keeps the full log);
 # review the parity table in its final report, bun install, commit the adoption;
 # then, in a session:
-/project-adoption</pre><div class="ref-callout"><b>What the first version supports.</b> A Next.js app on the Postgres family (Supabase
-          or plain Postgres) that uses bun, one app per adoption. The set lives in
-          <span class="ref-mono">V1_SUPPORTED</span> (<span class="ref-mono">cli/lib/stack-descriptor.ts</span>):
-          anything outside it stops the preflight or the analysis with the field and value that failed, and nothing is
-          written. Install details: <span class="ref-mono">INSTALLER.md</span>, section
-          "Adopt an existing app".
-        </div></template>
-    <template id="doc4" data-phase="0" data-doc="4" data-label="Phases 0 and 1 · sealed"><p class="ref-kicker">phases 0 to 2</p><h3 class="ref-h2">Read everything before touching anything</h3><p>
-            The seal is measured, not promised: after phase 2,
-            <span class="ref-mono">git status --porcelain</span> may only differ from the one in phase 0 by the
-            plan file.
-          </p><div class="ref-card"><h4>Phase 0 · resume, gate and signals</h4><p>
-              If a run is half done, it resumes without asking (restart or abort only when you say so). The gate
-              requires <span class="ref-mono">.template/installer.lock.json</span> to say
-              <span class="ref-mono">adopted: true</span> and the tree to be clean. With no lock, the files
-              were never installed; with a greenfield lock, the repo was scaffolded and it is a job for
-              <span class="ref-mono">/project-bootstrap</span>.
-            </p><p>
-              Then it runs the <b>detection signals</b>: each subsystem ends up
-              <span class="ref-mono">PENDING</span> or <span class="ref-mono">ADOPTED</span>. The pending ones are
-              the work list for this run.
-            </p></div><div class="ref-card"><h4>Phase 1 · analysis</h4><p>
-              The stack fingerprint comes from <span class="ref-mono">bun run agents:setup --stack --dry-run
-              --non-interactive</span>: each value carries the file it was read from, and what is not
-              detected stays absent, never guessed. Outside <span class="ref-mono">V1_SUPPORTED</span>,
-              the run stops here without writing even the plan.
-            </p><p>
-              It reads the repo conventions (adoption parity, hooks, tooling isolation, environment
-              files by name only, CI, branches), probes the tracker read-only and runs the app's scripts for the
-              <b>baseline</b>. What the files do not answer
-              goes into a single questionnaire.
-            </p></div><div class="ref-callout"><b>Detecting is not guessing</b><br>A value with no evidence in the app is a question or a gap, never a default from the
-              boilerplate.</div><div class="ref-callout"><b>A script that writes</b><br>If the baseline changes versioned files, the AI records it, reverts nothing on its
-              own and asks.</div><div class="ref-callout"><b>Several Next.js apps</b><br>In a monorepo it asks which one this adoption covers and pins it in
-              <span class="ref-mono">stack.app_root</span>. Never two in one run.</div></template>
-    <template id="doc5" data-phase="0" data-doc="5" data-label="Modernization list"><p class="ref-kicker">04·b · phase 1.7: the modernization list</p><p>
-            Still read-only. The AI runs <span class="ref-mono">npx modern-web-guidance@latest legacy-scan .</span> from
-            <span class="ref-mono">stack.app_root</span> and turns what it finds into a list in the plan.
-          </p><table><thead><tr><th>Column</th><th>What the row says</th></tr></thead><tbody><tr><th>Legacy pattern</th><td>What the scan found in the app.</td></tr><tr><th>Native replacement</th><td>The platform feature that replaces it.</td></tr><tr><th>Files</th><td>The paths it touches.</td></tr><tr><th>Effort</th><td>S, M or L.</td></tr></tbody></table><div class="ref-callout"><b>A proposal for the team, never applied.</b> The list sits in the plan under
-          <span class="ref-mono">Web platform</span>, next to the Baseline target the questionnaire returned. The adoption
-          changes no file of the app. If the scan fails or is unavailable, that goes under
-          <span class="ref-mono">## Discovery Gaps</span>.
-        </div></template>
-    <template id="doc6" data-phase="0" data-doc="6" data-label="Invoking it"><p class="ref-kicker">what you tell the AI</p><h3 class="ref-h2">Invoking it in each terminal</h3>
-<p>With no mode, the skill takes it from the sentence and, if it cannot, runs <span class="ref-mono">adopt</span>. Each tool calls it by name with its own syntax, or activates it on its own from the skill's description.</p>
-<div class="ref-card"><h4>Claude Code and OpenCode</h4><p><span class="ref-mono">/project-adoption adopt</span>, or <span class="ref-mono">/project-adoption check</span> for the drift check.</p></div>
-<div class="ref-card"><h4>Codex</h4><p><span class="ref-mono">$project-adoption adopt</span>, in the CLI or in Desktop.</p></div>
-<div class="ref-card"><h4>Pi</h4><p><span class="ref-mono">/skill:project-adoption adopt</span>. In a new folder, <span class="ref-mono">/trust</span> once.</p></div>
-<div class="ref-card"><h4>Implicit</h4><p>A sentence like "I ran --adopt on my Next.js app and committed it; adopt the app so the agent knows its real stack" activates the skill from its description in any of the four tools.</p></div></template>
-    <template id="doc7" data-phase="1" data-doc="7" data-label="Map and modes"><p class="ref-kicker">the map</p><h3 class="ref-h2">A sealed box and a writing box</h3><p>
-            Between the two there is a single door: your explicit approval of the plan, within the same
-            run. A plan from a previous run is resumed, never rewritten.
-          </p><div class="ref-card"><p class="ref-kicker">Sealed: no writes</p><div class="ref-wrow"><span class="ref-num">0</span><div><b>Resume + entry gate</b><br>Adopted lock, clean tree, signals.</div></div><div class="ref-wrow"><span class="ref-num">1</span><div><b>Analysis</b><br>Stack fingerprint, v1 gate, baseline, questionnaire.</div></div><div class="ref-wrow"><span class="ref-num">2</span><div><b>The plan</b><br>One file in PENDING APPROVAL. Wait.</div></div></div><div class="ref-card"><p class="ref-kicker">Writing: agentic surfaces only</p><div class="ref-wrow"><span class="ref-num">3-4</span><div><b>Identity, stack, environments, credentials</b><br>Yaml and <span class="ref-mono">.env</span>.</div></div><div class="ref-wrow"><span class="ref-num">5-7</span><div><b>Tracker, instructions, API contract</b><br>Each one with its approved row.</div></div><div class="ref-wrow"><span class="ref-num">8-9</span><div><b>Verify and close</b><br>Fail-fast, the app same as before, hand-off.</div></div></div><table><thead><tr><th>Mode</th><th>Phrases that trigger it</th><th>Writes</th></tr></thead><tbody><tr><th><span class="ref-mono">adopt</span></th><td>"adopta esta app" (adopt this app) · "adopción" (adoption) · "after --adopt" · "project adoption"</td><td>only after the plan is approved, agentic surfaces only</td></tr><tr><th><span class="ref-mono">check</span></th><td>"adoption drift check" · "is the adoption still accurate"</td><td>nothing: signals table plus the stack section of <span class="ref-mono">setup:doctor</span></td></tr></tbody></table><p>
-          one mode per run; <span class="ref-mono">check</span> with pending signals ends by naming
-          <span class="ref-mono">adopt</span>, it never starts it
-        </p></template>
-    <template id="doc8" data-phase="1" data-doc="8" data-label="Phase 2 · the plan"><p class="ref-kicker">phase 2</p><div class="ref-card"><h4>Phase 2 · the plan</h4><p>
-              It writes <span class="ref-mono">.context/reports/project-adoption-plan.md</span> with the header
-              <span class="ref-mono">Status: PENDING APPROVAL</span>, verifies the seal and stops. Any
-              change you ask for edits the plan and asks again.
-            </p></div><div class="ref-card"><p class="ref-kicker">The AI does</p><p>Runs the signals, dispatches three read-only analysts and measures the baseline.</p><p>Builds the plan from the analysts' facts and your answers.</p></div><div class="ref-card"><p class="ref-kicker">You decide</p><p>Project identity, environments, tracker and which app the adoption covers in a monorepo.</p><p>Whether the app's <span class="ref-mono">test</span> is safe to run for the baseline.</p><p>The <b>yes</b> that moves the plan to <span class="ref-mono">APPROVED</span>.</p></div><div class="ref-card"><p class="ref-kicker">Output</p><p>The signals table and the plan in <span class="ref-mono">.context/reports/</span>, which the whole team reads.</p><p>Whatever stayed unanswered, as <span class="ref-mono">## Discovery Gaps</span>.</p></div><div class="ref-callout"><b>Gate</b> the plan approved in this run, with who approved it and the date in the header.</div></template>
-    <template id="doc9" data-phase="2" data-doc="9" data-label="Phase 3 · stack, environments and paths"><p class="ref-kicker">phases 3 to 7</p><h3 class="ref-h2">Write only what the plan approved</h3><p>
-            One writer per phase, each with the approved rows of its phase and nothing else. Every write
-            is verified by reading the destination back.
-          </p><div class="ref-card"><h4>Phase 3 · identity, stack, environments, protected paths</h4><p><span class="ref-mono">bun run agents:setup --stack</span> writes the
-              <span class="ref-mono">stack:</span> block with the values from the plan;
-              <span class="ref-mono">bun run agents:setup</span> fills in identity and environments. Every
-              collision the app already owned goes into <span class="ref-mono">updater.protected_paths</span>,
-              with a splice that leaves the rest of the yaml byte for byte. A framework skill the
-              app had copied by hand is replaced by the upstream copy the adoption kept
-              (<span class="ref-mono">.agents/prompts/adopt-upstream/</span>), only if its row has its
-              own approval line and with a prior backup in
-              <span class="ref-mono">.backups/project-adoption/</span>; if the team keeps it, it stays
-              in the protected paths.
-            </p></div></template>
-    <template id="doc10" data-phase="2" data-doc="10" data-label="Phase 4 · credentials"><div class="ref-card"><h4>Phase 4 · credentials</h4><p>
-              Only <span class="ref-mono">.env</span>, only values you give in this run, never
-              repeating them. Then restart the session: each MCP server reads the
-              <span class="ref-mono">.env</span> with its loader when it starts.
-            </p></div></template>
-    <template id="doc11" data-phase="2" data-doc="11" data-label="Phase 5 · tracker catalogs"><div class="ref-card"><h4>Phase 5 · tracker catalogs</h4><p>
-              It loads <span class="ref-mono">/acli</span> and syncs the catalogs against the app's own
-              instance, never with the UPEX reference flag. A missing field is not
-              created: the plan names the fallback and says that creating it is a Jira admin's decision. And the
-              adoption does not hydrate the whole project: the backlog cache is filled per story.
-            </p></div></template>
-    <template id="doc12" data-phase="2" data-doc="12" data-label="Phases 6 and 7 · instructions and API"><div class="ref-card"><h4>Phases 6 and 7 · instructions and API contract</h4><p>
-              If the installer left an instructions merge pending, it is applied <b>as is</b>,
-              with its own approval line and a prior backup; the app's text is never summarized
-              or reordered. The <span class="ref-mono">&lt;app&gt;-context</span> skill the
-              adoption wrote only changes in its <span class="ref-mono">description</span>, rewritten from the
-              analysis so it routes by the app's real domain; the preserved text of the app
-              is never touched. The API contract is synced only if the app serves a spec and the routes
-              of the output did not exist before.
-            </p></div></template>
-    <template id="doc13" data-phase="2" data-doc="13" data-label="Who does what"><h3 class="ref-h2">Who does what in Phases 3 to 7</h3><div class="ref-card"><p class="ref-kicker">The AI does</p><p>Rereads the approved plan before each phase and writes only its rows.</p><p>Rereads the yaml, reruns the signal, reparses the file: a "done" is not enough.</p></div><div class="ref-card"><p class="ref-kicker">You decide</p><p>The credential values, which you type only into <span class="ref-mono">.env</span>.</p><p>The instructions merge, with an approval separate from the plan's.</p></div><div class="ref-card"><p class="ref-kicker">Output</p><p><span class="ref-mono">.agents/project.yaml</span> with the app described, the <span class="ref-mono">.agents/jira-*.json</span> catalogs and the merged <span class="ref-mono">AGENTS.md</span>.</p></div><div class="ref-callout"><b>Gate</b> each phase verified at the destination before moving on to the next.</div><div class="ref-callout"><b>Phase 6 also writes the Baseline target.</b> If the questionnaire answered it and the plan's
-          approval line allows it, one line goes under <span class="ref-mono">## Web platform</span> in
-          <span class="ref-mono">.agents/instructions/agent-project.md</span>, for example <span class="ref-mono">This project's Baseline target is Baseline Widely available.</span>
-          Volatile features stay gated; enabling them is the team's call.
-        </div></template>
-    <template id="doc14" data-phase="2" data-doc="14" data-label="Refusals and permissions"><p class="ref-kicker">rails</p><h3 class="ref-h2">A refusal list and a permission list</h3><p>
-            The agentic layer lives inside the app's tree, so "the target repo is read-only"
-            is not enough. The refusal list travels verbatim in every subagent briefing.
-          </p><div class="ref-step"><b>Never writes or deletes a file of the app</b> under
-              <span class="ref-mono">stack.app_root</span> that existed before the adoption.</div><div class="ref-step"><b>Never touches a database</b>: no migrations, no SQL, no RLS, no seeds, no
-              connection, in any environment. The live schema is read later by
-              <span class="ref-mono">/project-context data</span>.</div><div class="ref-step"><b>Never changes dependencies</b>, the package manager or the lockfile.</div><div class="ref-step"><b>Never edits</b> the CI, the <span class="ref-mono">README.md</span>, the
-              <span class="ref-mono">tsconfig.json</span>, the eslint or prettier config,
-              <span class="ref-mono">.gitattributes</span>, the middleware or a script in the app's
-              <span class="ref-mono">package.json</span>.</div><div class="ref-step"><b>Never touches git or Jira on its own</b>: no history, remotes, branch protection
-              or rulesets, no projects, fields, workflows or issues. It never pushes.</div><div class="ref-step"><b>A secret value is written nowhere</b>: not in the plan, a report or a
-              commit, not in the <span class="ref-mono">.env</span>. The <span class="ref-mono">.env</span> receives
-              only non-sensitive values; you write the secret yourself.</div><div class="ref-card"><p class="ref-kicker">Can write</p><h4>Only with its approved row</h4><ul><li><span class="ref-mono">.agents/project.yaml</span>, the <span class="ref-mono">.env</span> (non-sensitive values only) and the <span class="ref-mono">.agents/jira-*.json</span> catalogs.</li><li><span class="ref-mono">AGENTS.md</span> + <span class="ref-mono">CLAUDE.md</span>, only through the merge the installer saved.</li><li>The framework skill folders the app had copied, replaced by the saved upstream copy (with their own approval), <span class="ref-mono">api/openapi*</span> when they did not exist before, and the <span class="ref-mono">description</span> of the <span class="ref-mono">&lt;app&gt;-context</span> skill.</li><li>The plan, the optional architecture scan (<span class="ref-mono">.context/reports/project-adoption-architecture.md</span>), <span class="ref-mono">.session/project-adoption/</span> and the plain-text copies of MCP credentials that <span class="ref-mono">bun run harness:env</span> retires.</li></ul><p class="ref-kicker">full list: references/adoption-workflow.md §Refusal list</p></div><div class="ref-card"><p class="ref-kicker">What the team owes</p><h4>Reported, never created</h4><ul><li>A dedicated identity for automation (<span class="ref-mono">testing.automation_identity</span>).</li><li>The GitHub account for autonomous delivery (<span class="ref-mono">autonomous_delivery.automation_gh_account</span>).</li><li>A dedicated database role for read-only checks.</li></ul><p class="ref-kicker">the plan names the skill that needs it and what the team has to provide</p></div><div class="ref-callout"><b>No invented PRD.</b> The product documents of an adopted app are the business maps and
-          the glossary. <span class="ref-mono">/sprint-development</span> accepts them in place of a
-          PRD or an SRS, and no skill writes one to get past a gate.
-        </div></template>
-    <template id="doc15" data-phase="3" data-doc="15" data-label="Verify and close"><p class="ref-kicker">phases 8 and 9</p><h3 class="ref-h2">The app has to come out the way it went in</h3><p>
-            Verification is fail-fast and in order: it stops at the first failure, reports it with its output,
-            proposes the fix and waits. It never fixes anything on its own.
-          </p><pre># phase 8, in this order
+/project-adoption</pre>
+      <div class="ref-callout">
+        <b>What the first version supports.</b> A Next.js app on the Postgres family (Supabase or
+        plain Postgres) that uses bun, one app per adoption. The set lives in
+        <span class="ref-mono">V1_SUPPORTED</span> (<span class="ref-mono"
+          >cli/lib/stack-descriptor.ts</span
+        >): anything outside it stops the preflight or the analysis with the field and value that
+        failed, and nothing is written. Install details: <span class="ref-mono">INSTALLER.md</span>,
+        section "Adopt an existing app".
+      </div></template
+    >
+    <template id="doc4" data-phase="0" data-doc="4" data-label="Phases 0 and 1 · sealed"
+      ><p class="ref-kicker">phases 0 to 2</p>
+      <h3 class="ref-h2">Read everything before touching anything</h3>
+      <p>
+        The seal is measured, not promised: after phase 2,
+        <span class="ref-mono">git status --porcelain</span> may only differ from the one in phase 0
+        by the plan file.
+      </p>
+      <div class="ref-card">
+        <h4>Phase 0 · resume, gate and signals</h4>
+        <p>
+          If a run is half done, it resumes without asking (restart or abort only when you say so).
+          The gate requires <span class="ref-mono">.template/installer.lock.json</span> to say
+          <span class="ref-mono">adopted: true</span> and the tree to be clean. With no lock, the
+          files were never installed; with a greenfield lock, the repo was scaffolded and it is a
+          job for <span class="ref-mono">/project-bootstrap</span>.
+        </p>
+        <p>
+          Then it runs the <b>detection signals</b>: each subsystem ends up
+          <span class="ref-mono">PENDING</span> or <span class="ref-mono">ADOPTED</span>. The
+          pending ones are the work list for this run.
+        </p>
+      </div>
+      <div class="ref-card">
+        <h4>Phase 1 · analysis</h4>
+        <p>
+          The stack fingerprint comes from
+          <span class="ref-mono">bun run agents:setup --stack --dry-run --non-interactive</span>:
+          each value carries the file it was read from, and what is not detected stays absent, never
+          guessed. Outside <span class="ref-mono">V1_SUPPORTED</span>, the run stops here without
+          writing even the plan.
+        </p>
+        <p>
+          It reads the repo conventions (adoption parity, hooks, tooling isolation, environment
+          files by name only, CI, branches), probes the tracker read-only and runs the app's scripts
+          for the
+          <b>baseline</b>. What the files do not answer goes into a single questionnaire.
+        </p>
+      </div>
+      <div class="ref-callout">
+        <b>Detecting is not guessing</b><br />A value with no evidence in the app is a question or a
+        gap, never a default from the boilerplate.
+      </div>
+      <div class="ref-callout">
+        <b>A script that writes</b><br />If the baseline changes versioned files, the AI records it,
+        reverts nothing on its own and asks.
+      </div>
+      <div class="ref-callout">
+        <b>Several Next.js apps</b><br />In a monorepo it asks which one this adoption covers and
+        pins it in <span class="ref-mono">stack.app_root</span>. Never two in one run.
+      </div></template
+    >
+    <template id="doc5" data-phase="0" data-doc="5" data-label="Modernization list"
+      ><p class="ref-kicker">04·b · phase 1.7: the modernization list</p>
+      <p>
+        Still read-only. The AI runs
+        <span class="ref-mono">npx modern-web-guidance@latest legacy-scan .</span> from
+        <span class="ref-mono">stack.app_root</span> and turns what it finds into a list in the
+        plan.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Column</th>
+            <th>What the row says</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Legacy pattern</th>
+            <td>What the scan found in the app.</td>
+          </tr>
+          <tr>
+            <th>Native replacement</th>
+            <td>The platform feature that replaces it.</td>
+          </tr>
+          <tr>
+            <th>Files</th>
+            <td>The paths it touches.</td>
+          </tr>
+          <tr>
+            <th>Effort</th>
+            <td>S, M or L.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-callout">
+        <b>A proposal for the team, never applied.</b> The list sits in the plan under
+        <span class="ref-mono">Web platform</span>, next to the Baseline target the questionnaire
+        returned. The adoption changes no file of the app. If the scan fails or is unavailable, that
+        goes under <span class="ref-mono">## Discovery Gaps</span>.
+      </div></template
+    >
+    <template id="doc6" data-phase="0" data-doc="6" data-label="Invoking it"
+      ><p class="ref-kicker">what you tell the AI</p>
+      <h3 class="ref-h2">Invoking it in each terminal</h3>
+      <p>
+        With no mode, the skill takes it from the sentence and, if it cannot, runs
+        <span class="ref-mono">adopt</span>. Each tool calls it by name with its own syntax, or
+        activates it on its own from the skill's description.
+      </p>
+      <div class="ref-card">
+        <h4>Claude Code and OpenCode</h4>
+        <p>
+          <span class="ref-mono">/project-adoption adopt</span>, or
+          <span class="ref-mono">/project-adoption check</span> for the drift check.
+        </p>
+      </div>
+      <div class="ref-card">
+        <h4>Codex</h4>
+        <p><span class="ref-mono">$project-adoption adopt</span>, in the CLI or in Desktop.</p>
+      </div>
+      <div class="ref-card">
+        <h4>Pi</h4>
+        <p>
+          <span class="ref-mono">/skill:project-adoption adopt</span>. In a new folder,
+          <span class="ref-mono">/trust</span> once.
+        </p>
+      </div>
+      <div class="ref-card">
+        <h4>Implicit</h4>
+        <p>
+          A sentence like "I ran --adopt on my Next.js app and committed it; adopt the app so the
+          agent knows its real stack" activates the skill from its description in any of the four
+          tools.
+        </p>
+      </div></template
+    >
+    <template id="doc7" data-phase="1" data-doc="7" data-label="Map and modes"
+      ><p class="ref-kicker">the map</p>
+      <h3 class="ref-h2">A sealed box and a writing box</h3>
+      <p>
+        Between the two there is a single door: your explicit approval of the plan, within the same
+        run. A plan from a previous run is resumed, never rewritten.
+      </p>
+      <div class="ref-card">
+        <p class="ref-kicker">Sealed: no writes</p>
+        <div class="ref-wrow">
+          <span class="ref-num">0</span>
+          <div><b>Resume + entry gate</b><br />Adopted lock, clean tree, signals.</div>
+        </div>
+        <div class="ref-wrow">
+          <span class="ref-num">1</span>
+          <div><b>Analysis</b><br />Stack fingerprint, v1 gate, baseline, questionnaire.</div>
+        </div>
+        <div class="ref-wrow">
+          <span class="ref-num">2</span>
+          <div><b>The plan</b><br />One file in PENDING APPROVAL. Wait.</div>
+        </div>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Writing: agentic surfaces only</p>
+        <div class="ref-wrow">
+          <span class="ref-num">3-4</span>
+          <div>
+            <b>Identity, stack, environments, credentials</b><br />Yaml and
+            <span class="ref-mono">.env</span>.
+          </div>
+        </div>
+        <div class="ref-wrow">
+          <span class="ref-num">5-7</span>
+          <div><b>Tracker, instructions, API contract</b><br />Each one with its approved row.</div>
+        </div>
+        <div class="ref-wrow">
+          <span class="ref-num">8-9</span>
+          <div><b>Verify and close</b><br />Fail-fast, the app same as before, hand-off.</div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Mode</th>
+            <th>Phrases that trigger it</th>
+            <th>Writes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><span class="ref-mono">adopt</span></th>
+            <td>
+              "adopta esta app" (adopt this app) · "adopción" (adoption) · "after --adopt" ·
+              "project adoption"
+            </td>
+            <td>only after the plan is approved, agentic surfaces only</td>
+          </tr>
+          <tr>
+            <th><span class="ref-mono">check</span></th>
+            <td>"adoption drift check" · "is the adoption still accurate"</td>
+            <td>
+              nothing: signals table plus the stack section of
+              <span class="ref-mono">setup:doctor</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        one mode per run; <span class="ref-mono">check</span> with pending signals ends by naming
+        <span class="ref-mono">adopt</span>, it never starts it
+      </p></template
+    >
+    <template id="doc8" data-phase="1" data-doc="8" data-label="Phase 2 · the plan"
+      ><p class="ref-kicker">phase 2</p>
+      <div class="ref-card">
+        <h4>Phase 2 · the plan</h4>
+        <p>
+          It writes <span class="ref-mono">.context/reports/project-adoption-plan.md</span> with the
+          header <span class="ref-mono">Status: PENDING APPROVAL</span>, verifies the seal and
+          stops. Any change you ask for edits the plan and asks again.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">The AI does</p>
+        <p>Runs the signals, dispatches three read-only analysts and measures the baseline.</p>
+        <p>Builds the plan from the analysts' facts and your answers.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">You decide</p>
+        <p>
+          Project identity, environments, tracker and which app the adoption covers in a monorepo.
+        </p>
+        <p>Whether the app's <span class="ref-mono">test</span> is safe to run for the baseline.</p>
+        <p>The <b>yes</b> that moves the plan to <span class="ref-mono">APPROVED</span>.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Output</p>
+        <p>
+          The signals table and the plan in <span class="ref-mono">.context/reports/</span>, which
+          the whole team reads.
+        </p>
+        <p>Whatever stayed unanswered, as <span class="ref-mono">## Discovery Gaps</span>.</p>
+      </div>
+      <div class="ref-callout">
+        <b>Gate</b> the plan approved in this run, with who approved it and the date in the header.
+      </div></template
+    >
+    <template
+      id="doc9"
+      data-phase="2"
+      data-doc="9"
+      data-label="Phase 3 · stack, environments and paths"
+      ><p class="ref-kicker">phases 3 to 7</p>
+      <h3 class="ref-h2">Write only what the plan approved</h3>
+      <p>
+        One writer per phase, each with the approved rows of its phase and nothing else. Every write
+        is verified by reading the destination back.
+      </p>
+      <div class="ref-card">
+        <h4>Phase 3 · identity, stack, environments, protected paths</h4>
+        <p>
+          <span class="ref-mono">bun run agents:setup --stack</span> writes the
+          <span class="ref-mono">stack:</span> block with the values from the plan;
+          <span class="ref-mono">bun run agents:setup</span> fills in identity and environments.
+          Every collision the app already owned goes into
+          <span class="ref-mono">updater.protected_paths</span>, with a splice that leaves the rest
+          of the yaml byte for byte. A framework skill the app had copied by hand is replaced by the
+          upstream copy the adoption kept (<span class="ref-mono"
+            >.agents/prompts/adopt-upstream/</span
+          >), only if its row has its own approval line and with a prior backup in
+          <span class="ref-mono">.backups/project-adoption/</span>; if the team keeps it, it stays
+          in the protected paths.
+        </p>
+      </div></template
+    >
+    <template id="doc10" data-phase="2" data-doc="10" data-label="Phase 4 · credentials"
+      ><div class="ref-card">
+        <h4>Phase 4 · credentials</h4>
+        <p>
+          Only <span class="ref-mono">.env</span>, only values you give in this run, never repeating
+          them. Then restart the session: each MCP server reads the
+          <span class="ref-mono">.env</span> with its loader when it starts.
+        </p>
+      </div></template
+    >
+    <template id="doc11" data-phase="2" data-doc="11" data-label="Phase 5 · tracker catalogs"
+      ><div class="ref-card">
+        <h4>Phase 5 · tracker catalogs</h4>
+        <p>
+          It loads <span class="ref-mono">/acli</span> and syncs the catalogs against the app's own
+          instance, never with the UPEX reference flag. A missing field is not created: the plan
+          names the fallback and says that creating it is a Jira admin's decision. And the adoption
+          does not hydrate the whole project: the backlog cache is filled per story.
+        </p>
+      </div></template
+    >
+    <template
+      id="doc12"
+      data-phase="2"
+      data-doc="12"
+      data-label="Phases 6 and 7 · instructions and API"
+      ><div class="ref-card">
+        <h4>Phases 6 and 7 · instructions and API contract</h4>
+        <p>
+          If the installer left an instructions merge pending, it is applied <b>as is</b>, with its
+          own approval line and a prior backup; the app's text is never summarized or reordered. The
+          <span class="ref-mono">&lt;app&gt;-context</span> skill the adoption wrote only changes in
+          its <span class="ref-mono">description</span>, rewritten from the analysis so it routes by
+          the app's real domain; the preserved text of the app is never touched. The API contract is
+          synced only if the app serves a spec and the routes of the output did not exist before.
+        </p>
+      </div></template
+    >
+    <template id="doc13" data-phase="2" data-doc="13" data-label="Who does what"
+      ><h3 class="ref-h2">Who does what in Phases 3 to 7</h3>
+      <div class="ref-card">
+        <p class="ref-kicker">The AI does</p>
+        <p>Rereads the approved plan before each phase and writes only its rows.</p>
+        <p>Rereads the yaml, reruns the signal, reparses the file: a "done" is not enough.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">You decide</p>
+        <p>The credential values, which you type only into <span class="ref-mono">.env</span>.</p>
+        <p>The instructions merge, with an approval separate from the plan's.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Output</p>
+        <p>
+          <span class="ref-mono">.agents/project.yaml</span> with the app described, the
+          <span class="ref-mono">.agents/jira-*.json</span> catalogs and the merged
+          <span class="ref-mono">AGENTS.md</span>.
+        </p>
+      </div>
+      <div class="ref-callout">
+        <b>Gate</b> each phase verified at the destination before moving on to the next.
+      </div>
+      <div class="ref-callout">
+        <b>Phase 6 also writes the Baseline target.</b> If the questionnaire answered it and the
+        plan's approval line allows it, one line goes under
+        <span class="ref-mono">## Web platform</span> in
+        <span class="ref-mono">.agents/instructions/agent-project.md</span>, for example
+        <span class="ref-mono">This project's Baseline target is Baseline Widely available.</span>
+        Volatile features stay gated; enabling them is the team's call.
+      </div></template
+    >
+    <template id="doc14" data-phase="2" data-doc="14" data-label="Refusals and permissions"
+      ><p class="ref-kicker">rails</p>
+      <h3 class="ref-h2">A refusal list and a permission list</h3>
+      <p>
+        The agentic layer lives inside the app's tree, so "the target repo is read-only" is not
+        enough. The refusal list travels verbatim in every subagent briefing.
+      </p>
+      <div class="ref-step">
+        <b>Never writes or deletes a file of the app</b> under
+        <span class="ref-mono">stack.app_root</span> that existed before the adoption.
+      </div>
+      <div class="ref-step">
+        <b>Never touches a database</b>: no migrations, no SQL, no RLS, no seeds, no connection, in
+        any environment. The live schema is read later by
+        <span class="ref-mono">/project-context data</span>.
+      </div>
+      <div class="ref-step">
+        <b>Never changes dependencies</b>, the package manager or the lockfile.
+      </div>
+      <div class="ref-step">
+        <b>Never edits</b> the CI, the <span class="ref-mono">README.md</span>, the
+        <span class="ref-mono">tsconfig.json</span>, the eslint or prettier config,
+        <span class="ref-mono">.gitattributes</span>, the middleware or a script in the app's
+        <span class="ref-mono">package.json</span>.
+      </div>
+      <div class="ref-step">
+        <b>Never touches git or Jira on its own</b>: no history, remotes, branch protection or
+        rulesets, no projects, fields, workflows or issues. It never pushes.
+      </div>
+      <div class="ref-step">
+        <b>A secret value is written nowhere</b>: not in the plan, a report or a commit, not in the
+        <span class="ref-mono">.env</span>. The <span class="ref-mono">.env</span> receives only
+        non-sensitive values; you write the secret yourself.
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Can write</p>
+        <h4>Only with its approved row</h4>
+        <ul>
+          <li>
+            <span class="ref-mono">.agents/project.yaml</span>, the
+            <span class="ref-mono">.env</span> (non-sensitive values only) and the
+            <span class="ref-mono">.agents/jira-*.json</span> catalogs.
+          </li>
+          <li>
+            <span class="ref-mono">AGENTS.md</span> + <span class="ref-mono">CLAUDE.md</span>, only
+            through the merge the installer saved.
+          </li>
+          <li>
+            The framework skill folders the app had copied, replaced by the saved upstream copy
+            (with their own approval), <span class="ref-mono">api/openapi*</span> when they did not
+            exist before, and the <span class="ref-mono">description</span> of the
+            <span class="ref-mono">&lt;app&gt;-context</span> skill.
+          </li>
+          <li>
+            The plan, the optional architecture scan (<span class="ref-mono"
+              >.context/reports/project-adoption-architecture.md</span
+            >), <span class="ref-mono">.session/project-adoption/</span> and the plain-text copies
+            of MCP credentials that <span class="ref-mono">bun run harness:env</span> retires.
+          </li>
+        </ul>
+        <p class="ref-kicker">full list: references/adoption-workflow.md §Refusal list</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">What the team owes</p>
+        <h4>Reported, never created</h4>
+        <ul>
+          <li>
+            A dedicated identity for automation (<span class="ref-mono"
+              >testing.automation_identity</span
+            >).
+          </li>
+          <li>
+            The GitHub account for autonomous delivery (<span class="ref-mono"
+              >autonomous_delivery.automation_gh_account</span
+            >).
+          </li>
+          <li>A dedicated database role for read-only checks.</li>
+        </ul>
+        <p class="ref-kicker">
+          the plan names the skill that needs it and what the team has to provide
+        </p>
+      </div>
+      <div class="ref-callout">
+        <b>No invented PRD.</b> The product documents of an adopted app are the business maps and
+        the glossary. <span class="ref-mono">/sprint-development</span> accepts them in place of a
+        PRD or an SRS, and no skill writes one to get past a gate.
+      </div></template
+    >
+    <template id="doc15" data-phase="3" data-doc="15" data-label="Verify and close"
+      ><p class="ref-kicker">phases 8 and 9</p>
+      <h3 class="ref-h2">The app has to come out the way it went in</h3>
+      <p>
+        Verification is fail-fast and in order: it stops at the first failure, reports it with its
+        output, proposes the fix and waits. It never fixes anything on its own.
+      </p>
+      <pre>
+# phase 8, in this order
 bun run agents:compat:check
 bun run vars:check
 bun run vars:env:check
@@ -2751,998 +3192,864 @@ bun run jira:check                 # skipped if the plan recorded "no tracker"
 bun run setup:doctor               # stack section: no issues, no drift
 bun run tooling:types:check        # the tooling's own scope, never the app's tsconfig
 bun run tooling:lint:check
-the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><div class="ref-card"><p class="ref-kicker">The failure that matters most</p><h4>An app script that changed</h4><ul><li>
-                If the app's <span class="ref-mono">build</span>, <span class="ref-mono">lint</span>,
-                <span class="ref-mono">types</span> or <span class="ref-mono">test</span> do not give the
-                same exit code as in the baseline, the run is not finished.
-              </li><li>The report names the script, the two codes and the first new error.</li></ul></div><div class="ref-card"><p class="ref-kicker">Phase 9 · close</p><h4>The signals as a report</h4><ul><li>It reruns the phase 0 signals and prints the final table.</li><li>
-                Marks the plan <span class="ref-mono">Status: COMPLETED</span> with its results block.
-              </li><li>
-                Proposes the commit through <span class="ref-mono">/git-flow-master</span>. It never does it
-                silently.
-              </li><li>
-                Optionally offers a read-only architecture scan (shallow modules or
-                modules that leak into each other). You pick a candidate in another session.
-              </li></ul></div><div class="ref-callout"><b>Idempotent.</b> The same signals are the work list on the way in and the report on the way out.
-          A second run on an app that is already adopted says there is nothing to do.
-        </div></template>
-    <template id="doc16" data-phase="3" data-doc="16" data-label="Hand-offs"><p class="ref-kicker">after adopting</p><h3 class="ref-h2">The hand-off, in order and never chained on its own</h3><p>
-            When it closes, the skill leaves you each next step with the phrase that triggers it. None starts
-            by itself.
-          </p><div class="ref-card"><p class="ref-kicker">First · new session</p><h4>/project-context refresh-all</h4><p>
-              The business maps read from the app's code and schema. They go in a separate session
-              because they weigh in tokens. Deck:
-              <a href="../project-context/how-it-works.en.html">Project context</a>.
-            </p></div><div class="ref-card"><p class="ref-kicker">After the maps</p><h4>/project-foundation, Discovery only</h4><p>
-              The development guide and the domain glossary, which complete the app's product
-              documents. Deck: <a href="../project-foundation/how-it-works.en.html">Project foundation</a>.
-            </p></div><div class="ref-card"><p class="ref-kicker">Its own session</p><h4>/git-flow-master Strategy Setup</h4><p>
-              The project's own branch strategy and the host protection, read-only
-              first. Deck: <a href="../git-flow-master/how-it-works.en.html">Git flow master</a>.
-            </p></div><div class="ref-card"><p class="ref-kicker">Optional</p><h4>/design-system extract</h4><p><span class="ref-mono">DESIGN.md</span> written from the app's live theme. Deck:
-              <a href="../design-system/flujo-mockups.en.html#extract">Design system</a>.
-            </p></div><div class="ref-card"><p class="ref-kicker">Optional</p><h4>/testability-guide</h4><p>
-              The <span class="ref-mono">/qa</span> page inside the app and the credentials artifact.
-              Deck: <a href="../testability-guide/how-it-works.en.html">Testability guide</a>.
-            </p></div><div class="ref-card"><p class="ref-kicker">Optional</p><h4>/project-bootstrap, types add-on</h4><p>
-              The database types in <span class="ref-mono">stack.database.types_path</span> when they are missing.
-              The base bootstrap phases do not run on an adopted app. Deck:
-              <a href="../project-bootstrap/how-it-works.en.html">Project bootstrap</a>.
-            </p></div><div class="ref-callout"><b>To read more:</b><a href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/.agents/skills/project-adoption/SKILL.md">.agents/skills/project-adoption/SKILL.md</a>
-          and its references: <span class="ref-mono">references/adoption-workflow.md</span> (the phases, the
-          signals and the refusal list) and <span class="ref-mono">references/plan-template.md</span> (the
-          plan sections). The installation is in <span class="ref-mono">README.md</span>, section
-          "Adopt an existing app".
-        </div></template>
-    <template id="doc17" data-phase="3" data-doc="17" data-label="The underlying idea"><p><b>The core idea.</b> A live app has already made its
-            decisions. The adoption records them so the other skills respect them: it reads before
-            writing, writes only what is agentic and proves at the end that the app builds, lints and tests
-            the same as before.
-          </p></template>
+the app's build / lint / types / test   # exit codes == phase 1 baseline</pre>
+      <div class="ref-card">
+        <p class="ref-kicker">The failure that matters most</p>
+        <h4>An app script that changed</h4>
+        <ul>
+          <li>
+            If the app's <span class="ref-mono">build</span>, <span class="ref-mono">lint</span>,
+            <span class="ref-mono">types</span> or <span class="ref-mono">test</span> do not give
+            the same exit code as in the baseline, the run is not finished.
+          </li>
+          <li>The report names the script, the two codes and the first new error.</li>
+        </ul>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Phase 9 · close</p>
+        <h4>The signals as a report</h4>
+        <ul>
+          <li>It reruns the phase 0 signals and prints the final table.</li>
+          <li>
+            Marks the plan <span class="ref-mono">Status: COMPLETED</span> with its results block.
+          </li>
+          <li>
+            Proposes the commit through <span class="ref-mono">/git-flow-master</span>. It never
+            does it silently.
+          </li>
+          <li>
+            Optionally offers a read-only architecture scan (shallow modules or modules that leak
+            into each other). You pick a candidate in another session.
+          </li>
+        </ul>
+      </div>
+      <div class="ref-callout">
+        <b>Idempotent.</b> The same signals are the work list on the way in and the report on the
+        way out. A second run on an app that is already adopted says there is nothing to do.
+      </div></template
+    >
+    <template id="doc16" data-phase="3" data-doc="16" data-label="Hand-offs"
+      ><p class="ref-kicker">after adopting</p>
+      <h3 class="ref-h2">The hand-off, in order and never chained on its own</h3>
+      <p>
+        When it closes, the skill leaves you each next step with the phrase that triggers it. None
+        starts by itself.
+      </p>
+      <div class="ref-card">
+        <p class="ref-kicker">First · new session</p>
+        <h4>/project-context refresh-all</h4>
+        <p>
+          The business maps read from the app's code and schema. They go in a separate session
+          because they weigh in tokens. Deck:
+          <a href="../project-context/how-it-works.en.html">Project context</a>.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">After the maps</p>
+        <h4>/project-foundation, Discovery only</h4>
+        <p>
+          The development guide and the domain glossary, which complete the app's product documents.
+          Deck: <a href="../project-foundation/how-it-works.en.html">Project foundation</a>.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Its own session</p>
+        <h4>/git-flow-master Strategy Setup</h4>
+        <p>
+          The project's own branch strategy and the host protection, read-only first. Deck:
+          <a href="../git-flow-master/how-it-works.en.html">Git flow master</a>.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Optional</p>
+        <h4>/design-system extract</h4>
+        <p>
+          <span class="ref-mono">DESIGN.md</span> written from the app's live theme. Deck:
+          <a href="../design-system/flujo-mockups.en.html#extract">Design system</a>.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Optional</p>
+        <h4>/testability-guide</h4>
+        <p>
+          The <span class="ref-mono">/qa</span> page inside the app and the credentials artifact.
+          Deck: <a href="../testability-guide/how-it-works.en.html">Testability guide</a>.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Optional</p>
+        <h4>/project-bootstrap, types add-on</h4>
+        <p>
+          The database types in <span class="ref-mono">stack.database.types_path</span> when they
+          are missing. The base bootstrap phases do not run on an adopted app. Deck:
+          <a href="../project-bootstrap/how-it-works.en.html">Project bootstrap</a>.
+        </p>
+      </div>
+      <div class="ref-callout">
+        <b>To read more:</b
+        ><a
+          href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/.agents/skills/project-adoption/SKILL.md"
+          >.agents/skills/project-adoption/SKILL.md</a
+        >
+        and its references: <span class="ref-mono">references/adoption-workflow.md</span> (the
+        phases, the signals and the refusal list) and
+        <span class="ref-mono">references/plan-template.md</span> (the plan sections). The
+        installation is in <span class="ref-mono">README.md</span>, section "Adopt an existing app".
+      </div></template
+    >
+    <template id="doc17" data-phase="3" data-doc="17" data-label="The underlying idea"
+      ><p>
+        <b>The core idea.</b> A live app has already made its decisions. The adoption records them
+        so the other skills respect them: it reads before writing, writes only what is agentic and
+        proves at the end that the app builds, lints and tests the same as before.
+      </p></template
+    >
     <script>
       const $ = id => document.getElementById(id);
       const slides = [
-  {
-    "title": "The skill",
-    "words": [
-      ""
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Invocation",
-    "kind": "open",
-    "words": [
-      "Direct. After the --adopt run and its commit, the person asks to adopt the app or to check whether the adoption is still accurate. The agent chooses between adopt and check.",
-      "By redirect. The /project-bootstrap guard and the /sprint-development prerequisites send anyone with an existing app here. Neither starts the skill by itself.",
-      "The installer comes first. The updater with --adopt leaves .template/installer.lock.json with adopted: true. That file opens the gate, but it does not call the skill."
-    ]
-  },
-  {
-    "title": "Files",
-    "kind": "open",
-    "words": [
-      "The agent reads SKILL.md to pick the mode, run Phase 0 and follow the phase table, the refusals and the hand-offs.",
-      "references/ holds adoption-workflow.md, with Phases 0 to 9, the signals and the refusal list, and plan-template.md, with the plan sections.",
-      "The evals/ folder checks when the skill should activate. Those evaluations never touch an app.",
-      "evals.json holds requests and expected behavior. Adopting after --adopt activates the skill, and a request without the installer lock stops at the gate."
-    ]
-  },
-  {
-    "title": "Map · Read",
-    "kind": "map",
-    "phase": 0,
-    "words": [
-      "",
-      "The agent checks the entry gate, measures the app as it stands and writes no tracked file."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Mode",
-    "phase": 0,
-    "doc": 6,
-    "cargo": "",
-    "meta": [
-      "Dev · Chat",
-      "/project-adoption"
-    ],
-    "frames": [
-      [
-        "Adopt",
-        "/project-adoption adopt",
-        "The agent picks adopt mode and checks the gate before reading the app."
-      ],
-      [
-        "Check",
-        "/project-adoption check",
-        "Read only · The signal table and the stack against the repo."
-      ]
-    ],
-    "words": [
-      "With no mode, the agent infers it from the sentence and, if it cannot, runs adopt: Phases 0 to 9 with one approval in the middle.",
-      "With check, the agent prints the signal table and the stack section of setup:doctor, writing nothing. If a signal is still PENDING, it names adopt as the next step and does not start it."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Entry gate",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "adopted: true",
-    "meta": [
-      "demo-app",
-      ".template"
-    ],
-    "frames": [
-      [
-        "installer.lock.json",
-        "{",
-        "  \"adopted\": true",
-        "}",
-        "2"
-      ],
-      [
-        "installer.lock.json",
-        "{",
-        "  (no \"adopted\" key)",
-        "}",
-        "2"
-      ],
-      [
-        "installer.lock.json",
-        "{",
-        "  (the file does not exist)",
-        "}",
-        "2"
-      ]
-    ],
-    "words": [
-      "The agent reads .template/installer.lock.json. With adopted: true the adoption is installed and the run continues.",
-      "A lock without that key means a repo scaffolded from scratch. The agent stops: /project-bootstrap and bun run agents:setup own it.",
-      "With no lock, the files were never installed. The agent stops and names the fix: run update-boilerplate.ts from the boilerplate clone with --adopt."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Signals",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "signals",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "git status --porcelain",
-        "(empty) · clean tree"
-      ],
-      [
-        "bun run agents:compat:check",
-        "✕ PENDING · harness"
-      ],
-      [
-        "bun run vars:env:check",
-        "✓ ADOPTED · env"
-      ]
-    ],
-    "words": [
-      "The gate also needs a clean tree: the installed adoption is already committed. With uncommitted changes, the agent stops.",
-      "The agent runs each detection signal and marks it PENDING or ADOPTED. The pending ones are this run's work list.",
-      "If every row is already ADOPTED, the agent reports there is nothing to do and stops. Check mode always ends at this table."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Stack fingerprint",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "stack:",
-    "meta": [
-      "demo-app / stack"
-    ],
-    "frames": [
-      [
-        "bun run agents:setup --stack --dry-run --non-interactive",
-        "framework: nextjs-app-router  ← app/"
-      ],
-      [
-        "unsupportedInV1(stack)",
-        "✕ STOP · package_manager: pnpm ← pnpm-lock.yaml"
-      ],
-      [
-        "ls apps/",
-        "web   admin   →  which app?"
-      ]
-    ],
-    "words": [
-      "The agent runs the fingerprint as a dry run. Each proposed value carries the file it came from, and anything it cannot detect stays absent instead of guessed.",
-      "Then it applies the first-version gate: Next.js on the Postgres family with bun. A value outside the set stops the run with the field, the value and the evidence, without writing even the plan.",
-      "With several Next.js apps in the repo, the agent asks which one this adoption covers and pins it in stack.app_root. It never adopts two in one run."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Conventions",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "merge rows",
-    "meta": [
-      "demo-app",
-      ".agents"
-    ],
-    "frames": [
-      [
-        "parity-plan.md",
-        "# Parity rows",
-        "merge  middleware.ts",
-        "merge  scripts.test",
-        "merge  README.md",
-        "2"
-      ],
-      [
-        ".env.example",
-        "# names only",
-        "ATLASSIAN_EMAIL=",
-        "ATLASSIAN_API_TOKEN=",
-        "SUPABASE_PROJECT_REF=",
-        "3"
-      ],
-      [
-        "ci.yml",
-        "jobs:",
-        "  checks:",
-        "    - run: bun run lint",
-        "    - run: bun run build",
-        "3"
-      ]
-    ],
-    "words": [
-      "The agent reads the parity table the adoption left. Each merge row is a file or script the app already owned and that stays the app's.",
-      "It reads the environment files by variable name only. No value is printed or enters the plan.",
-      "It checks which scripts CI calls, because the tooling must not change what CI runs. Hooks, branches and tooling isolation are read the same way, without editing anything."
-    ]
-  },
-  {
-    "kind": "jira",
-    "title": "Tracker",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "DEMO",
-    "meta": [
-      "DEMO",
-      "The app's tracker",
-      "Read only"
-    ],
-    "frames": [
-      [
-        "Auth",
-        "acli · signed in"
-      ],
-      [
-        "Project",
-        "DEMO exists · read only"
-      ],
-      [
-        "No tracker",
-        "Gap recorded in the plan"
-      ]
-    ],
-    "words": [
-      "The agent loads /acli and, with the .env credentials, checks the session against the proposed host. Without credentials it stops only if you want the tracker wired in this run.",
-      "It checks that the candidate project key exists. Everything is read only.",
-      "A team with no tracker, or that declines it, becomes a recorded gap and Phase 5 is skipped."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Baseline",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "exit codes",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "bun run build",
-        "exit 0 · 48 s"
-      ],
-      [
-        "bun run lint",
-        "exit 0 · 12 s"
-      ],
-      [
-        "bun run test",
-        "not measured · reaches the shared DB"
-      ]
-    ],
-    "words": [
-      "The agent runs the app's scripts from stack.app_root and records exit code, duration and the first error lines. That is the baseline.",
-      "If git status changes after a script, that script writes tracked files. The agent records it, reverts nothing and asks.",
-      "The test runs only when the questionnaire confirmed it reaches no shared database or paid API. Otherwise it is recorded as not measured."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Questionnaire",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "questionnaire",
-    "meta": [
-      "Dev · Chat",
-      "/project-adoption"
-    ],
-    "frames": [
-      [
-        "Identity",
-        "demo-app · DEMO · demo.example.test",
-        "The agent records project_name, project_key and webapp_domain in the plan."
-      ],
-      [
-        "Environments",
-        "local and staging · default: staging",
-        "Each environment gets its URLs and its database reference."
-      ],
-      [
-        "No answer",
-        "(no answer)",
-        "The unanswered value goes under Discovery Gaps."
-      ]
-    ],
-    "words": [
-      "What the files cannot answer goes in one questionnaire: identity, environments, tracker, database, monorepo, API contract and Baseline target.",
-      "The answers fill the project.yaml values the plan will propose.",
-      "An unanswered question is never filled with a boilerplate value: it goes to Discovery Gaps."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Modernization",
-    "phase": 0,
-    "doc": 5,
-    "cargo": "legacy-scan",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "npx modern-web-guidance@latest legacy-scan .",
-        "3 patterns · read only"
-      ],
-      [
-        "npx modern-web-guidance@latest legacy-scan .",
-        "unavailable → Discovery Gaps"
-      ]
-    ],
-    "words": [
-      "The agent runs the scan from stack.app_root. It only reads, so it fits the sealed phases. Each finding becomes a plan row with its native replacement, its files and the effort. It is a proposal that is never applied.",
-      "If the scan fails or is unavailable, the agent records it under Discovery Gaps and continues."
-    ]
-  },
-  {
-    "title": "Review · Read",
-    "kind": "quiz",
-    "name": "Read",
-    "phase": 0,
-    "questions": [
-      [
-        "What does the entry gate require?",
-        [
-          "The lock with adopted: true and a clean tree",
-          "A PRD and an SRS",
-          "A connected database"
+          {
+            title: 'The skill',
+            words: [''],
+            kind: 'open',
+          },
+          {
+            title: 'Invocation',
+            kind: 'open',
+            words: [
+              'Direct. After the --adopt run and its commit, the person asks to adopt the app or to check whether the adoption is still accurate. The agent chooses between adopt and check.',
+              'By redirect. The /project-bootstrap guard and the /sprint-development prerequisites send anyone with an existing app here. Neither starts the skill by itself.',
+              'The installer comes first. The updater with --adopt leaves .template/installer.lock.json with adopted: true. That file opens the gate, but it does not call the skill.',
+            ],
+          },
+          {
+            title: 'Files',
+            kind: 'open',
+            words: [
+              'The agent reads SKILL.md to pick the mode, run Phase 0 and follow the phase table, the refusals and the hand-offs.',
+              'references/ holds adoption-workflow.md, with Phases 0 to 9, the signals and the refusal list, and plan-template.md, with the plan sections.',
+              'The evals/ folder checks when the skill should activate. Those evaluations never touch an app.',
+              'evals.json holds requests and expected behavior. Adopting after --adopt activates the skill, and a request without the installer lock stops at the gate.',
+            ],
+          },
+          {
+            title: 'Map · Read',
+            kind: 'map',
+            phase: 0,
+            words: [
+              '',
+              'The agent checks the entry gate, measures the app as it stands and writes no tracked file.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Mode',
+            phase: 0,
+            doc: 6,
+            cargo: '',
+            meta: ['Dev · Chat', '/project-adoption'],
+            frames: [
+              [
+                'Adopt',
+                '/project-adoption adopt',
+                'The agent picks adopt mode and checks the gate before reading the app.',
+              ],
+              [
+                'Check',
+                '/project-adoption check',
+                'Read only · The signal table and the stack against the repo.',
+              ],
+            ],
+            words: [
+              'With no mode, the agent infers it from the sentence and, if it cannot, runs adopt: Phases 0 to 9 with one approval in the middle.',
+              'With check, the agent prints the signal table and the stack section of setup:doctor, writing nothing. If a signal is still PENDING, it names adopt as the next step and does not start it.',
+            ],
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Entry gate',
+            phase: 0,
+            doc: 4,
+            cargo: 'adopted: true',
+            meta: ['demo-app', '.template'],
+            frames: [
+              ['installer.lock.json', '{', '  "adopted": true', '}', '2'],
+              ['installer.lock.json', '{', '  (no "adopted" key)', '}', '2'],
+              ['installer.lock.json', '{', '  (the file does not exist)', '}', '2'],
+            ],
+            words: [
+              'The agent reads .template/installer.lock.json. With adopted: true the adoption is installed and the run continues.',
+              'A lock without that key means a repo scaffolded from scratch. The agent stops: /project-bootstrap and bun run agents:setup own it.',
+              'With no lock, the files were never installed. The agent stops and names the fix: run update-boilerplate.ts from the boilerplate clone with --adopt.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Signals',
+            phase: 0,
+            doc: 4,
+            cargo: 'signals',
+            meta: ['demo-app'],
+            frames: [
+              ['git status --porcelain', '(empty) · clean tree'],
+              ['bun run agents:compat:check', '✕ PENDING · harness'],
+              ['bun run vars:env:check', '✓ ADOPTED · env'],
+            ],
+            words: [
+              'The gate also needs a clean tree: the installed adoption is already committed. With uncommitted changes, the agent stops.',
+              "The agent runs each detection signal and marks it PENDING or ADOPTED. The pending ones are this run's work list.",
+              'If every row is already ADOPTED, the agent reports there is nothing to do and stops. Check mode always ends at this table.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Stack fingerprint',
+            phase: 0,
+            doc: 4,
+            cargo: 'stack:',
+            meta: ['demo-app / stack'],
+            frames: [
+              [
+                'bun run agents:setup --stack --dry-run --non-interactive',
+                'framework: nextjs-app-router  ← app/',
+              ],
+              ['unsupportedInV1(stack)', '✕ STOP · package_manager: pnpm ← pnpm-lock.yaml'],
+              ['ls apps/', 'web   admin   →  which app?'],
+            ],
+            words: [
+              'The agent runs the fingerprint as a dry run. Each proposed value carries the file it came from, and anything it cannot detect stays absent instead of guessed.',
+              'Then it applies the first-version gate: Next.js on the Postgres family with bun. A value outside the set stops the run with the field, the value and the evidence, without writing even the plan.',
+              'With several Next.js apps in the repo, the agent asks which one this adoption covers and pins it in stack.app_root. It never adopts two in one run.',
+            ],
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Conventions',
+            phase: 0,
+            doc: 4,
+            cargo: 'merge rows',
+            meta: ['demo-app', '.agents'],
+            frames: [
+              [
+                'parity-plan.md',
+                '# Parity rows',
+                'merge  middleware.ts',
+                'merge  package.json',
+                'merge  README.md',
+                '2',
+              ],
+              [
+                '.env.example',
+                '# names only',
+                'ATLASSIAN_EMAIL=',
+                'ATLASSIAN_API_TOKEN=',
+                'SUPABASE_PROJECT_REF=',
+                '3',
+              ],
+              [
+                'ci.yml',
+                'jobs:',
+                '  checks:',
+                '    - run: bun run lint',
+                '    - run: bun run build',
+                '3',
+              ],
+            ],
+            words: [
+              "The agent reads the parity table the adoption left. Each merge row is a file or script the app already owned and that stays the app's.",
+              'It reads the environment files by variable name only. No value is printed or enters the plan.',
+              'It checks which scripts CI calls, because the tooling must not change what CI runs. Hooks, branches and tooling isolation are read the same way, without editing anything.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Tracker',
+            phase: 0,
+            doc: 4,
+            cargo: 'DEMO',
+            meta: ['DEMO', "The app's tracker", 'Read only'],
+            frames: [
+              ['Auth', 'acli · signed in'],
+              ['Project', 'DEMO exists · read only'],
+              ['No tracker', 'Gap recorded in the plan'],
+            ],
+            words: [
+              'The agent loads /acli and, with the .env credentials, checks the session against the proposed host. Without credentials it stops only if you want the tracker wired in this run.',
+              'It checks that the candidate project key exists. Everything is read only.',
+              'A team with no tracker, or that declines it, becomes a recorded gap and Phase 5 is skipped.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Baseline',
+            phase: 0,
+            doc: 4,
+            cargo: 'exit codes',
+            meta: ['demo-app'],
+            frames: [
+              ['bun run build', 'exit 0 · 48 s'],
+              ['bun run lint', 'exit 0 · 12 s'],
+              ['bun run test', 'not measured · reaches the shared DB'],
+            ],
+            words: [
+              "The agent runs the app's scripts from stack.app_root and records exit code, duration and the first error lines. That is the baseline.",
+              'If git status changes after a script, that script writes tracked files. The agent records it, reverts nothing and asks.',
+              'The test runs only when the questionnaire confirmed it reaches no shared database or paid API. Otherwise it is recorded as not measured.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Questionnaire',
+            phase: 0,
+            doc: 4,
+            cargo: 'questionnaire',
+            meta: ['Dev · Chat', '/project-adoption'],
+            frames: [
+              [
+                'Identity',
+                'demo-app · DEMO · demo.example.test',
+                'The agent records project_name, project_key and webapp_domain in the plan.',
+              ],
+              [
+                'Environments',
+                'local and staging · default: staging',
+                'Each environment gets its URLs and its database reference.',
+              ],
+              ['No answer', '(no answer)', 'The unanswered value goes under Discovery Gaps.'],
+            ],
+            words: [
+              'What the files cannot answer goes in one questionnaire: identity, environments, tracker, database, monorepo, API contract and Baseline target.',
+              'The answers fill the project.yaml values the plan will propose.',
+              'An unanswered question is never filled with a boilerplate value: it goes to Discovery Gaps.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Modernization',
+            phase: 0,
+            doc: 5,
+            cargo: 'legacy-scan',
+            meta: ['demo-app'],
+            frames: [
+              ['npx modern-web-guidance@latest legacy-scan .', '3 patterns · read only'],
+              ['npx modern-web-guidance@latest legacy-scan .', 'unavailable → Discovery Gaps'],
+            ],
+            words: [
+              'The agent runs the scan from stack.app_root. It only reads, so it fits the sealed phases. Each finding becomes a plan row with its native replacement, its files and the effort. It is a proposal that is never applied.',
+              'If the scan fails or is unavailable, the agent records it under Discovery Gaps and continues.',
+            ],
+          },
+          {
+            title: 'Review · Read',
+            kind: 'quiz',
+            name: 'Read',
+            phase: 0,
+            questions: [
+              [
+                'What does the entry gate require?',
+                [
+                  'The lock with adopted: true and a clean tree',
+                  'A PRD and an SRS',
+                  'A connected database',
+                ],
+                0,
+                'Without the lock the installer never ran, and with uncommitted changes there is no committed adoption.',
+              ],
+              [
+                'What does the agent do with a stack outside the first version?',
+                [
+                  'Adapts it with defaults',
+                  'Stops with the field and value',
+                  'Writes the plan anyway and warns',
+                ],
+                1,
+                'The v1 gate stops the run without writing anything, not even the plan.',
+              ],
+              [
+                'What happens to a value the app does not reveal?',
+                [
+                  'It is taken from the boilerplate',
+                  'It is guessed from the repo name',
+                  'It goes to the questionnaire or to Discovery Gaps',
+                ],
+                2,
+                'Detecting is not guessing: a value without evidence is a question or a gap.',
+              ],
+            ],
+            summary:
+              'The agent reads the app without writing and leaves each fact with its evidence.',
+          },
+          {
+            title: 'Map · Plan',
+            kind: 'map',
+            phase: 1,
+            words: [
+              'The agent writes one plan, measures the seal and waits for explicit approval before writing anything else.',
+            ],
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'The plan',
+            phase: 1,
+            doc: 8,
+            cargo: 'PENDING',
+            meta: ['demo-app', '.context/reports'],
+            frames: [
+              [
+                'project-adoption-plan.md',
+                '# Project adoption plan: demo-app',
+                '> Status: PENDING APPROVAL',
+                '> Skill: project-adoption, mode adopt',
+                '## 1. Summary',
+                '2',
+              ],
+              [
+                'project-adoption-plan.md',
+                '## 2. Stack descriptor',
+                'app_root = .   (package.json declares next)',
+                'package_manager = bun   (bun.lock)',
+                'v1 gate: pass',
+                '3',
+              ],
+              [
+                'project-adoption-plan.md',
+                '## 4. Protected paths',
+                'middleware.ts   (merge, app-owned)',
+                '## Team-owed prerequisites',
+                'testing.automation_identity',
+                '4',
+              ],
+            ],
+            words: [
+              'The agent writes a single file with the header Status: PENDING APPROVAL. It is the only write allowed before approval.',
+              'Each proposed value of the stack: block carries the evidence it came from and its current value in the yaml.',
+              'The collisions the app already owned and what the team must provide are listed, never created: an automation identity, a GitHub account and a database role.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Seal',
+            phase: 1,
+            doc: 8,
+            cargo: 'plan',
+            meta: ['demo-app'],
+            frames: [
+              ['git status --porcelain', '?? .context/reports/project-adoption-plan.md'],
+              ['seal check · Phase 0 vs Phase 2', '✓ differs only by the plan'],
+            ],
+            words: [
+              'The seal is measured: after Phase 2, git status --porcelain may differ from Phase 0 only by the plan file.',
+              'The agent closes with a fixed line and stops. It waits for explicit approval before Phase 3, because nothing has been written yet.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Approval',
+            phase: 1,
+            doc: 8,
+            cargo: 'APPROVED',
+            meta: ['Dev · Chat', '/project-adoption'],
+            frames: [
+              [
+                'Change',
+                'Change the default environment to staging',
+                'The agent edits the plan and asks for approval again.',
+              ],
+              [
+                'Approved',
+                'Approved',
+                'Status becomes APPROVED, with who approved and the date in the header.',
+              ],
+              [
+                'Nobody there',
+                '(no answer)',
+                'A routine with no cover in its brief leaves the plan at PENDING APPROVAL and reports.',
+              ],
+            ],
+            words: [
+              'If the person asks for a change, the agent edits the plan and asks again. It does not move on with a half-edited plan.',
+              'With explicit approval in this same run, the plan becomes APPROVED and records who approved and when. A plan from an earlier run is resumed, never rewritten.',
+              'A supervised worker gets approval from its conductor. A routine with nobody there moves on only if its brief covers the decision. Otherwise it stops after Phase 2 and reports.',
+            ],
+          },
+          {
+            title: 'Review · Plan',
+            kind: 'quiz',
+            name: 'Plan',
+            phase: 1,
+            questions: [
+              [
+                'What changes in the repo before approval?',
+                ['Only the plan file', 'project.yaml and .env', 'Nothing, not even the plan'],
+                0,
+                'The seal allows exactly one new file: .context/reports/project-adoption-plan.md.',
+              ],
+              [
+                'Which status does approval record?',
+                ['COMPLETED', 'APPROVED', 'PENDING'],
+                1,
+                'PENDING APPROVAL becomes APPROVED, with who approved and the date.',
+              ],
+              [
+                'What happens to a plan from an earlier run?',
+                ['It is rewritten', 'It is discarded', 'It is resumed without rewriting'],
+                2,
+                'The plan is read and the run continues from the first pending phase.',
+              ],
+            ],
+            summary: 'The agent writes one plan, measures the seal and waits for approval.',
+          },
+          {
+            title: 'Map · Write',
+            kind: 'map',
+            phase: 2,
+            words: [
+              'The agent applies only the approved rows and checks each write at its destination.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Stack',
+            phase: 2,
+            doc: 9,
+            cargo: 'stack:',
+            meta: ['demo-app'],
+            frames: [
+              ['bun run agents:setup --stack', '✓ stack: block written'],
+              ['bun run setup:doctor --json', '✓ stack · no issues, no drift'],
+              ['bun run vars:check', '✓ exit 0'],
+            ],
+            words: [
+              'The agent re-reads the approved plan and writes only its rows. agents:setup --stack inserts the stack: block with the approved values and fills the identity leaves that restate it.',
+              'Then it verifies at the destination: it re-reads the yaml and checks that setup:doctor reports no stack issue. A subagent saying done is not enough.',
+              "Identity and environments come from agents:setup with the plan's answers, and vars:check confirms the variables resolve.",
+            ],
+          },
+          {
+            kind: 'diff',
+            title: 'Protected paths',
+            phase: 2,
+            doc: 9,
+            cargo: 'middleware',
+            route: 'demo-app / .agents',
+            label: 'Agent',
+            meta: ['.agents/project.yaml', 'updater'],
+            frames: [
+              ['  protected_paths: []', 'The empty value is replaced by a splice.'],
+              ['  protected_paths:', 'Block style, one path per line.'],
+              ['    - middleware.ts', 'The rest of the file stays byte for byte.'],
+            ],
+            words: [
+              "Every file the app already owned and that differed from upstream goes into updater.protected_paths. The agent starts from the yaml's empty value.",
+              'It writes the list in block style, one path per line, as a text splice. It does not reserialize the yaml with a library.',
+              'The rest of the file stays the same. A framework skill the app copied by hand is replaced only on its own approval line and after a backup.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Credentials',
+            phase: 2,
+            doc: 10,
+            cargo: '.env',
+            meta: ['demo-app'],
+            frames: [
+              ['cp .env.example .env', '✓ .env created · names only'],
+              ['bun run env:set JIRA_PROJECT_KEY=DEMO', '✓ non-sensitive value written'],
+              ['ATLASSIAN_API_TOKEN', '→ you type it in your terminal'],
+            ],
+            words: [
+              'If it is missing, the agent copies .env.example to .env. An existing .env is never overwritten.',
+              'It writes only non-sensitive values the person gave in this run, such as a URL or a project key, and never repeats them.',
+              'A secret is typed by the person in their terminal. The agent lists the missing name and asks to restart the session, because each MCP server reads .env when it starts.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Catalogs',
+            phase: 2,
+            doc: 11,
+            cargo: 'jira-*.json',
+            meta: ['DEMO', 'Tracker catalogs', 'Own instance'],
+            frames: [
+              ['Fields', 'jira:sync-fields · ok'],
+              ['Workflows', 'no Administer permission · skipped'],
+              ['Check', 'jira:check · exit 0'],
+            ],
+            words: [
+              "With /acli loaded, the agent syncs fields, workflows and link types against the app's own instance, never with the UPEX reference flag.",
+              'A workflow sync without Administer permission skips itself with a marker. It is recorded and is not an error.',
+              "A missing required field is not created. The plan names the field, the fallback and that creating it is a Jira admin's decision. The backlog cache is filled later, per story.",
+            ],
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Instructions',
+            phase: 2,
+            doc: 12,
+            cargo: 'description',
+            meta: ['demo-app', '.agents'],
+            frames: [
+              [
+                'adopt-instructions.md',
+                '# Instruction merge (saved)',
+                '+ router row → demo-app-context',
+                'backup: .backups/project-adoption/',
+                'own approval line',
+                '2',
+              ],
+              [
+                'SKILL.md',
+                '---',
+                'name: demo-app-context',
+                'description: "Orders, invoices and refunds..."',
+                '---',
+                '4',
+              ],
+              [
+                'agent-project.md',
+                '## Web platform',
+                "This project's Baseline target is",
+                'Baseline Widely available.',
+                '3',
+              ],
+            ],
+            words: [
+              "If the installer left a merge pending, the agent backs up AGENTS.md and CLAUDE.md and applies it as saved, on its own approval line. The app's text is never summarized or reordered.",
+              'In the <app>-context skill only the description field changes, which the agent rewrites from the analysis to route by the real domain. The preserved text is not touched.',
+              'If the questionnaire answered it and the plan allows it, it writes one Baseline target line under Web platform. Volatile features stay gated.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Compat and contract',
+            phase: 2,
+            doc: 12,
+            cargo: 'openapi',
+            meta: ['demo-app'],
+            frames: [
+              ['bun run agents:compat', '✓ harness surfaces regenerated'],
+              ['bun run instructions:check', '✓ the row resolves · within budget'],
+              [
+                'bun run api:sync --url https://demo.example.test/openapi.json',
+                '✓ openapi.json + openapi-types.ts',
+              ],
+            ],
+            words: [
+              'After writing, the agent regenerates each harness surface and checks they stay in parity.',
+              'It checks that the router row resolves and that AGENTS.md stays under its budget with it.',
+              'The API contract is synced only if the app serves a spec and api/openapi* did not exist before. If it did, its location is left as an input for /project-context api.',
+            ],
+          },
+          {
+            title: 'Review · Write',
+            kind: 'quiz',
+            name: 'Write',
+            phase: 2,
+            questions: [
+              [
+                'What does .env receive?',
+                ["The person's credentials", 'Only non-sensitive values', 'A copy of the schema'],
+                1,
+                'The person types the secret; the agent never writes or repeats it.',
+              ],
+              [
+                'Which app file can the agent delete?',
+                ['Obsolete ones', 'None that existed before the adoption', 'Duplicate scripts'],
+                1,
+                "Everything that already existed under stack.app_root stays the app's.",
+              ],
+              [
+                'How does the agent check a write?',
+                [
+                  "It trusts the subagent's report",
+                  'It waits for CI',
+                  'It reads the destination: yaml, signal or file',
+                ],
+                2,
+                'A success describes the call, not the outcome. The agent checks where the write landed.',
+              ],
+            ],
+            summary:
+              'The agent applies only the approved rows and checks each write at its destination.',
+          },
+          {
+            title: 'Map · Close',
+            kind: 'map',
+            phase: 3,
+            words: [
+              'The agent compares the app with its baseline, closes the plan and leaves the next steps.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Verification',
+            phase: 3,
+            doc: 15,
+            cargo: 'exit codes',
+            meta: ['demo-app'],
+            frames: [
+              ['bun run agents:compat:check', '✓ 1/9 · harness'],
+              ['bun run tooling:types:check', "✓ 7/9 · the tooling's own scope"],
+              ['bun run build', '✓ 9/9 · exit 0, same as baseline'],
+            ],
+            words: [
+              'Verification runs in a fixed order and stops at the first failure. It reports it with its output, proposes the fix and waits for approval. It never fixes on its own.',
+              "The tooling steps use their own scope, never the app's tsconfig.",
+              "The last step runs the app's build, lint, types and test and compares each exit code with the baseline.",
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'A different code',
+            phase: 3,
+            doc: 15,
+            cargo: 'types',
+            meta: ['demo-app'],
+            frames: [
+              ['bun run types', '✕ exit 1 · baseline: exit 0'],
+              ['report', 'script · both codes · first new error'],
+            ],
+            words: [
+              'If an app script exits with a different code than in the baseline, the run is not done. It is the most important failure this skill can report.',
+              "The report names the script, both codes and the first new error. The agent waits for the person's decision.",
+            ],
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Closing the plan',
+            phase: 3,
+            doc: 15,
+            cargo: 'COMPLETED',
+            meta: ['demo-app', '.context/reports'],
+            frames: [
+              [
+                'project-adoption-plan.md',
+                '> Status: COMPLETED',
+                '## Results',
+                'signals: all ADOPTED',
+                'app intact: exit codes equal',
+                '1',
+              ],
+              [
+                'project-adoption-architecture.md',
+                '# Architecture candidates',
+                '1. orders module · Strong',
+                '2. billing seam · Worth exploring',
+                '(read-only scan)',
+                '2',
+              ],
+              [
+                'progress.md',
+                '## Phase 9',
+                'plan: COMPLETED',
+                'archived: .session/.archive/',
+                'commit proposed: /git-flow-master',
+                '3',
+              ],
+            ],
+            words: [
+              'The agent re-runs the signals, prints the final table, marks the plan Status: COMPLETED and appends the results block.',
+              'Optional and read only: an architecture scan writes candidates to a report beside the plan, changing no code. The person picks one in a later session.',
+              'It archives the session state and proposes the commit through /git-flow-master. It never does it silently.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Next steps',
+            phase: 3,
+            doc: 16,
+            cargo: 'hand-offs',
+            meta: ['Dev · Chat', '/project-adoption'],
+            frames: [
+              [
+                'Maps',
+                '/project-context refresh-all',
+                'In a fresh session: the maps are token-heavy. Then /project-foundation in Discovery mode.',
+              ],
+              [
+                'Git',
+                '/git-flow-master',
+                'Commit the adoption and, in another session, Strategy Setup read-only first.',
+              ],
+              [
+                'Optional',
+                '/design-system extract',
+                'Also /testability-guide and the types add-on of /project-bootstrap.',
+              ],
+            ],
+            words: [
+              'Maps first, in a fresh session, because they are heavy. The dev guide and glossary of /project-foundation Discovery-only complete them, and /sprint-development accepts them in place of a PRD.',
+              'The adoption commit goes through /git-flow-master, and the branching strategy has its own session. This skill never changes history or host rules.',
+              'Optional: DESIGN.md from the live theme, the /qa page and the database types. The base phases of /project-bootstrap never run on an adopted app, and no hand-off starts by itself.',
+            ],
+          },
+          {
+            title: 'Review · Close',
+            kind: 'quiz',
+            name: 'Close',
+            phase: 3,
+            questions: [
+              [
+                'When does an adoption end well?',
+                [
+                  'When the plan exists',
+                  "When the app's exit codes equal the baseline",
+                  'When the yaml has values',
+                ],
+                1,
+                'A difference in an app script is the failure that matters most.',
+              ],
+              [
+                'Which skill receives the adoption commit?',
+                ['/git-flow-master', '/sprint-development', '/project-context'],
+                0,
+                'This skill never commits or pushes: it proposes it through /git-flow-master.',
+              ],
+              [
+                'What runs first after adopting?',
+                [
+                  '/design-system extract',
+                  '/project-bootstrap',
+                  '/project-context refresh-all in a fresh session',
+                ],
+                2,
+                'The maps are the first hand-off, and none chains by itself.',
+              ],
+            ],
+            summary:
+              'The agent compares the app with its baseline, closes the plan and leaves the next steps.',
+          },
         ],
-        0,
-        "Without the lock the installer never ran, and with uncommitted changes there is no committed adoption."
-      ],
-      [
-        "What does the agent do with a stack outside the first version?",
-        [
-          "Adapts it with defaults",
-          "Stops with the field and value",
-          "Writes the plan anyway and warns"
-        ],
-        1,
-        "The v1 gate stops the run without writing anything, not even the plan."
-      ],
-      [
-        "What happens to a value the app does not reveal?",
-        [
-          "It is taken from the boilerplate",
-          "It is guessed from the repo name",
-          "It goes to the questionnaire or to Discovery Gaps"
-        ],
-        2,
-        "Detecting is not guessing: a value without evidence is a question or a gap."
-      ]
-    ],
-    "summary": "The agent reads the app without writing and leaves each fact with its evidence."
-  },
-  {
-    "title": "Map · Plan",
-    "kind": "map",
-    "phase": 1,
-    "words": [
-      "The agent writes one plan, measures the seal and waits for explicit approval before writing anything else."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "The plan",
-    "phase": 1,
-    "doc": 8,
-    "cargo": "PENDING",
-    "meta": [
-      "demo-app",
-      ".context/reports"
-    ],
-    "frames": [
-      [
-        "project-adoption-plan.md",
-        "# Project adoption plan: demo-app",
-        "> Status: PENDING APPROVAL",
-        "> Skill: project-adoption, mode adopt",
-        "## 1. Summary",
-        "2"
-      ],
-      [
-        "project-adoption-plan.md",
-        "## 2. Stack descriptor",
-        "app_root = .   (package.json declares next)",
-        "package_manager = bun   (bun.lock)",
-        "v1 gate: pass",
-        "3"
-      ],
-      [
-        "project-adoption-plan.md",
-        "## 4. Protected paths",
-        "middleware.ts   (merge, app-owned)",
-        "## Team-owed prerequisites",
-        "testing.automation_identity",
-        "4"
-      ]
-    ],
-    "words": [
-      "The agent writes a single file with the header Status: PENDING APPROVAL. It is the only write allowed before approval.",
-      "Each proposed value of the stack: block carries the evidence it came from and its current value in the yaml.",
-      "The collisions the app already owned and what the team must provide are listed, never created: an automation identity, a GitHub account and a database role."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Seal",
-    "phase": 1,
-    "doc": 8,
-    "cargo": "plan",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "git status --porcelain",
-        "?? .context/reports/project-adoption-plan.md"
-      ],
-      [
-        "seal check · Phase 0 vs Phase 2",
-        "✓ differs only by the plan"
-      ]
-    ],
-    "words": [
-      "The seal is measured: after Phase 2, git status --porcelain may differ from Phase 0 only by the plan file.",
-      "The agent closes with a fixed line and stops. It waits for explicit approval before Phase 3, because nothing has been written yet."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Approval",
-    "phase": 1,
-    "doc": 8,
-    "cargo": "APPROVED",
-    "meta": [
-      "Dev · Chat",
-      "/project-adoption"
-    ],
-    "frames": [
-      [
-        "Change",
-        "Change the default environment to staging",
-        "The agent edits the plan and asks for approval again."
-      ],
-      [
-        "Approved",
-        "Approved",
-        "Status becomes APPROVED, with who approved and the date in the header."
-      ],
-      [
-        "Nobody there",
-        "(no answer)",
-        "A routine with no cover in its brief leaves the plan at PENDING APPROVAL and reports."
-      ]
-    ],
-    "words": [
-      "If the person asks for a change, the agent edits the plan and asks again. It does not move on with a half-edited plan.",
-      "With explicit approval in this same run, the plan becomes APPROVED and records who approved and when. A plan from an earlier run is resumed, never rewritten.",
-      "A supervised worker gets approval from its conductor. A routine with nobody there moves on only if its brief covers the decision. Otherwise it stops after Phase 2 and reports."
-    ]
-  },
-  {
-    "title": "Review · Plan",
-    "kind": "quiz",
-    "name": "Plan",
-    "phase": 1,
-    "questions": [
-      [
-        "What changes in the repo before approval?",
-        [
-          "Only the plan file",
-          "project.yaml and .env",
-          "Nothing, not even the plan"
-        ],
-        0,
-        "The seal allows exactly one new file: .context/reports/project-adoption-plan.md."
-      ],
-      [
-        "Which status does approval record?",
-        [
-          "COMPLETED",
-          "APPROVED",
-          "PENDING"
-        ],
-        1,
-        "PENDING APPROVAL becomes APPROVED, with who approved and the date."
-      ],
-      [
-        "What happens to a plan from an earlier run?",
-        [
-          "It is rewritten",
-          "It is discarded",
-          "It is resumed without rewriting"
-        ],
-        2,
-        "The plan is read and the run continues from the first pending phase."
-      ]
-    ],
-    "summary": "The agent writes one plan, measures the seal and waits for approval."
-  },
-  {
-    "title": "Map · Write",
-    "kind": "map",
-    "phase": 2,
-    "words": [
-      "The agent applies only the approved rows and checks each write at its destination."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Stack",
-    "phase": 2,
-    "doc": 9,
-    "cargo": "stack:",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "bun run agents:setup --stack",
-        "✓ stack: block written"
-      ],
-      [
-        "bun run setup:doctor --json",
-        "✓ stack · no issues, no drift"
-      ],
-      [
-        "bun run vars:check",
-        "✓ exit 0"
-      ]
-    ],
-    "words": [
-      "The agent re-reads the approved plan and writes only its rows. agents:setup --stack inserts the stack: block with the approved values and fills the identity leaves that restate it.",
-      "Then it verifies at the destination: it re-reads the yaml and checks that setup:doctor reports no stack issue. A subagent saying done is not enough.",
-      "Identity and environments come from agents:setup with the plan's answers, and vars:check confirms the variables resolve."
-    ]
-  },
-  {
-    "kind": "diff",
-    "title": "Protected paths",
-    "phase": 2,
-    "doc": 9,
-    "cargo": "middleware.ts",
-    "meta": [
-      ".agents/project.yaml",
-      "updater"
-    ],
-    "frames": [
-      [
-        "  protected_paths: []",
-        "The empty value is replaced by a splice."
-      ],
-      [
-        "  protected_paths:",
-        "Block style, one path per line."
-      ],
-      [
-        "    - middleware.ts",
-        "The rest of the file stays byte for byte."
-      ]
-    ],
-    "words": [
-      "Every file the app already owned and that differed from upstream goes into updater.protected_paths. The agent starts from the yaml's empty value.",
-      "It writes the list in block style, one path per line, as a text splice. It does not reserialize the yaml with a library.",
-      "The rest of the file stays the same. A framework skill the app copied by hand is replaced only on its own approval line and after a backup."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Credentials",
-    "phase": 2,
-    "doc": 10,
-    "cargo": ".env",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "cp .env.example .env",
-        "✓ .env created · names only"
-      ],
-      [
-        "bun run env:set JIRA_PROJECT_KEY=DEMO",
-        "✓ non-sensitive value written"
-      ],
-      [
-        "ATLASSIAN_API_TOKEN",
-        "→ you type it in your terminal"
-      ]
-    ],
-    "words": [
-      "If it is missing, the agent copies .env.example to .env. An existing .env is never overwritten.",
-      "It writes only non-sensitive values the person gave in this run, such as a URL or a project key, and never repeats them.",
-      "A secret is typed by the person in their terminal. The agent lists the missing name and asks to restart the session, because each MCP server reads .env when it starts."
-    ]
-  },
-  {
-    "kind": "jira",
-    "title": "Catalogs",
-    "phase": 2,
-    "doc": 11,
-    "cargo": "jira-*.json",
-    "meta": [
-      "DEMO",
-      "Tracker catalogs",
-      "Own instance"
-    ],
-    "frames": [
-      [
-        "Fields",
-        "jira:sync-fields · ok"
-      ],
-      [
-        "Workflows",
-        "no Administer permission · skipped"
-      ],
-      [
-        "Check",
-        "jira:check · exit 0"
-      ]
-    ],
-    "words": [
-      "With /acli loaded, the agent syncs fields, workflows and link types against the app's own instance, never with the UPEX reference flag.",
-      "A workflow sync without Administer permission skips itself with a marker. It is recorded and is not an error.",
-      "A missing required field is not created. The plan names the field, the fallback and that creating it is a Jira admin's decision. The backlog cache is filled later, per story."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Instructions",
-    "phase": 2,
-    "doc": 12,
-    "cargo": "description",
-    "meta": [
-      "demo-app",
-      ".agents"
-    ],
-    "frames": [
-      [
-        "adopt-instructions.md",
-        "# Instruction merge (saved)",
-        "+ router row → demo-app-context",
-        "backup: .backups/project-adoption/",
-        "own approval line",
-        "2"
-      ],
-      [
-        "SKILL.md",
-        "---",
-        "name: demo-app-context",
-        "description: \"Orders, invoices and refunds...\"",
-        "---",
-        "4"
-      ],
-      [
-        "agent-project.md",
-        "## Web platform",
-        "This project's Baseline target is",
-        "Baseline Widely available.",
-        "3"
-      ]
-    ],
-    "words": [
-      "If the installer left a merge pending, the agent backs up AGENTS.md and CLAUDE.md and applies it as saved, on its own approval line. The app's text is never summarized or reordered.",
-      "In the <app>-context skill only the description field changes, which the agent rewrites from the analysis to route by the real domain. The preserved text is not touched.",
-      "If the questionnaire answered it and the plan allows it, it writes one Baseline target line under Web platform. Volatile features stay gated."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Compat and contract",
-    "phase": 2,
-    "doc": 12,
-    "cargo": "openapi",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "bun run agents:compat",
-        "✓ harness surfaces regenerated"
-      ],
-      [
-        "bun run instructions:check",
-        "✓ the row resolves · within budget"
-      ],
-      [
-        "bun run api:sync --url https://demo.example.test/openapi.json",
-        "✓ openapi.json + openapi-types.ts"
-      ]
-    ],
-    "words": [
-      "After writing, the agent regenerates each harness surface and checks they stay in parity.",
-      "It checks that the router row resolves and that AGENTS.md stays under its budget with it.",
-      "The API contract is synced only if the app serves a spec and api/openapi* did not exist before. If it did, its location is left as an input for /project-context api."
-    ]
-  },
-  {
-    "title": "Review · Write",
-    "kind": "quiz",
-    "name": "Write",
-    "phase": 2,
-    "questions": [
-      [
-        "What does .env receive?",
-        [
-          "The person's credentials",
-          "Only non-sensitive values",
-          "A copy of the schema"
-        ],
-        1,
-        "The person types the secret; the agent never writes or repeats it."
-      ],
-      [
-        "Which app file can the agent delete?",
-        [
-          "Obsolete ones",
-          "None that existed before the adoption",
-          "Duplicate scripts"
-        ],
-        1,
-        "Everything that already existed under stack.app_root stays the app's."
-      ],
-      [
-        "How does the agent check a write?",
-        [
-          "It trusts the subagent's report",
-          "It waits for CI",
-          "It reads the destination: yaml, signal or file"
-        ],
-        2,
-        "A success describes the call, not the outcome. The agent checks where the write landed."
-      ]
-    ],
-    "summary": "The agent applies only the approved rows and checks each write at its destination."
-  },
-  {
-    "title": "Map · Close",
-    "kind": "map",
-    "phase": 3,
-    "words": [
-      "The agent compares the app with its baseline, closes the plan and leaves the next steps."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Verification",
-    "phase": 3,
-    "doc": 15,
-    "cargo": "exit codes",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "bun run agents:compat:check",
-        "✓ 1/9 · harness"
-      ],
-      [
-        "bun run tooling:types:check",
-        "✓ 7/9 · the tooling's own scope"
-      ],
-      [
-        "bun run build",
-        "✓ 9/9 · exit 0, same as baseline"
-      ]
-    ],
-    "words": [
-      "Verification runs in a fixed order and stops at the first failure. It reports it with its output, proposes the fix and waits for approval. It never fixes on its own.",
-      "The tooling steps use their own scope, never the app's tsconfig.",
-      "The last step runs the app's build, lint, types and test and compares each exit code with the baseline."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "A different code",
-    "phase": 3,
-    "doc": 15,
-    "cargo": "types",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "bun run types",
-        "✕ exit 1 · baseline: exit 0"
-      ],
-      [
-        "report",
-        "script · both codes · first new error"
-      ]
-    ],
-    "words": [
-      "If an app script exits with a different code than in the baseline, the run is not done. It is the most important failure this skill can report.",
-      "The report names the script, both codes and the first new error. The agent waits for the person's decision."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Closing the plan",
-    "phase": 3,
-    "doc": 15,
-    "cargo": "COMPLETED",
-    "meta": [
-      "demo-app",
-      ".context/reports"
-    ],
-    "frames": [
-      [
-        "project-adoption-plan.md",
-        "> Status: COMPLETED",
-        "## Results",
-        "signals: all ADOPTED",
-        "app intact: exit codes equal",
-        "1"
-      ],
-      [
-        "project-adoption-architecture.md",
-        "# Architecture candidates",
-        "1. orders module · Strong",
-        "2. billing seam · Worth exploring",
-        "(read-only scan)",
-        "2"
-      ],
-      [
-        "progress.md",
-        "## Phase 9",
-        "plan: COMPLETED",
-        "archived: .session/.archive/",
-        "commit proposed: /git-flow-master",
-        "3"
-      ]
-    ],
-    "words": [
-      "The agent re-runs the signals, prints the final table, marks the plan Status: COMPLETED and appends the results block.",
-      "Optional and read only: an architecture scan writes candidates to a report beside the plan, changing no code. The person picks one in a later session.",
-      "It archives the session state and proposes the commit through /git-flow-master. It never does it silently."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Next steps",
-    "phase": 3,
-    "doc": 16,
-    "cargo": "hand-offs",
-    "meta": [
-      "Dev · Chat",
-      "/project-adoption"
-    ],
-    "frames": [
-      [
-        "Maps",
-        "/project-context refresh-all",
-        "In a fresh session: the maps are token-heavy. Then /project-foundation in Discovery mode."
-      ],
-      [
-        "Git",
-        "/git-flow-master",
-        "Commit the adoption and, in another session, Strategy Setup read-only first."
-      ],
-      [
-        "Optional",
-        "/design-system extract",
-        "Also /testability-guide and the types add-on of /project-bootstrap."
-      ]
-    ],
-    "words": [
-      "Maps first, in a fresh session, because they are heavy. The dev guide and glossary of /project-foundation Discovery-only complete them, and /sprint-development accepts them in place of a PRD.",
-      "The adoption commit goes through /git-flow-master, and the branching strategy has its own session. This skill never changes history or host rules.",
-      "Optional: DESIGN.md from the live theme, the /qa page and the database types. The base phases of /project-bootstrap never run on an adopted app, and no hand-off starts by itself."
-    ]
-  },
-  {
-    "title": "Review · Close",
-    "kind": "quiz",
-    "name": "Close",
-    "phase": 3,
-    "questions": [
-      [
-        "When does an adoption end well?",
-        [
-          "When the plan exists",
-          "When the app's exit codes equal the baseline",
-          "When the yaml has values"
-        ],
-        1,
-        "A difference in an app script is the failure that matters most."
-      ],
-      [
-        "Which skill receives the adoption commit?",
-        [
-          "/git-flow-master",
-          "/sprint-development",
-          "/project-context"
-        ],
-        0,
-        "This skill never commits or pushes: it proposes it through /git-flow-master."
-      ],
-      [
-        "What runs first after adopting?",
-        [
-          "/design-system extract",
-          "/project-bootstrap",
-          "/project-context refresh-all in a fresh session"
-        ],
-        2,
-        "The maps are the first hand-off, and none chains by itself."
-      ]
-    ],
-    "summary": "The agent compares the app with its baseline, closes the plan and leaves the next steps."
-  }
-],
-      phases = [
-  [
-    "Read",
-    "Gate and analysis",
-    "The agent checks the entry gate, measures the app as it stands and writes no tracked file.",
-    3
-  ],
-  [
-    "Plan",
-    "Plan and approval",
-    "The agent writes one plan, measures the seal and waits for explicit approval before writing anything else.",
-    14
-  ],
-  [
-    "Write",
-    "Agentic surfaces only",
-    "The agent applies only the approved rows and checks each write at its destination.",
-    19
-  ],
-  [
-    "Close",
-    "The app comes out unchanged",
-    "The agent compares the app with its baseline, closes the plan and leaves the next steps.",
-    27
-  ]
-];
+        phases = [
+          [
+            'Read',
+            'Gate and analysis',
+            'The agent checks the entry gate, measures the app as it stands and writes no tracked file.',
+            3,
+          ],
+          [
+            'Plan',
+            'Plan and approval',
+            'The agent writes one plan, measures the seal and waits for explicit approval before writing anything else.',
+            14,
+          ],
+          [
+            'Write',
+            'Agentic surfaces only',
+            'The agent applies only the approved rows and checks each write at its destination.',
+            19,
+          ],
+          [
+            'Close',
+            'The app comes out unchanged',
+            'The agent compares the app with its baseline, closes the plan and leaves the next steps.',
+            27,
+          ],
+        ];
       const opening = [...document.querySelectorAll('main section')].slice(0, 3);
       const last = slides.length - 1;
       const titles = slides.map(x => x.title);
@@ -3780,10 +4087,11 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
         Pi: '/skill:project-adoption adopt',
       };
       const implicit = {
-  "sentence": "I ran --adopt on my Next.js app and committed it; adopt the app so the agent knows its real stack",
-  "token": "adopt the app",
-  "via": "The agent recognizes the request from the skill's description. Other skills also route here, for example when the /project-bootstrap guard detects an existing app."
-};
+        sentence:
+          'I ran --adopt on my Next.js app and committed it; adopt the app so the agent knows its real stack',
+        token: 'adopt the app',
+        via: "The agent recognizes the request from the skill's description. Other skills also route here, for example when the /project‑bootstrap guard detects an existing app.",
+      };
       let mode = 0,
         at = 0;
       const logos = [...document.querySelectorAll('.logos button')];
@@ -3802,7 +4110,9 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
         const ticket = document.createElement('bdi');
         ticket.textContent = mode ? implicit.token : 'adopt';
         const cut = text.lastIndexOf(ticket.textContent);
-        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -3892,12 +4202,13 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
       }
       function mapView(x, prev) {
         const active = page === 3 && !step ? -1 : x.phase;
-        const title = "From a live app to a <span>verified adoption</span>";
-        const overview = "The agent follows this route to adopt. In check mode it only runs the gate and the signals, writing nothing.";
+        const title = 'From a live app to a <span>verified adoption</span>';
+        const overview =
+          'The agent follows this route to adopt. In check mode it only runs the gate and the signals, writing nothing.';
         const stage = $('stage');
         stage.className = 'map';
-        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
- <div class="route">${phases
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>
+ <div class="route" style="--n: ${phases.length}">${phases
    .map(
      (
        [label, topic],
@@ -4052,7 +4363,7 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
           case 'issue':
             view =
               sidebar +
-              `<div class="document"><div class="rowline">DEMO　/　${a.startsWith('PASS') || a === 'FAILED' ? 'DEMO-42' : 'Create issue'} <b>•••</b></div><h3>${m[0]}</h3><div class="field target">${status(a)}　⌄</div><div class="field reveal">${b}</div><div class="rowline">${c} <b class="action">Preview</b></div></div>`;
+              `<div class="document"><div class="rowline">DEMO　/　${a.startsWith('PASS') || a === 'FAILED' ? 'DEMO-1' : 'Create issue'} <b>•••</b></div><h3>${m[0]}</h3><div class="field target">${status(a)}　⌄</div><div class="field reveal">${b}</div><div class="rowline">${c} <b class="action">Preview</b></div></div>`;
             break;
           case 'xray':
             app = a === 'Jira' ? jira : 'Xray';
@@ -4089,14 +4400,14 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
             break;
           case 'diff':
             app = 'VS Code';
-            route = 'demo / tests / profile';
+            route = x.route || 'demo-app';
             view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
  <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
    .map(([line], i) => {
      const minus = i === 0 && frames.length === 3;
      return `<div class="line ${minus ? 'minus' : 'plus'} ${active(i)}"><span>${i + 32} ${minus ? '−' : '+'}</span><code>${highlight(line)}</code></div>`;
    })
-   .join('')}</div><div class="comment reveal"><b>Agent</b>　${b}</div></div>`;
+   .join('')}</div><div class="comment reveal"><b>${x.label || 'Agent'}</b>　${b}</div></div>`;
             break;
           case 'edit': {
             app = 'VS Code';
@@ -4111,13 +4422,13 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
        `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
    )
    .join('')}
- <div class="statusbar">⑂　qa　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+ <div class="statusbar">⑂　${x.branch || 'main'}　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
             break;
           }
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |npx |cp )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 |cp )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];
@@ -4126,8 +4437,8 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
             break;
           case 'db':
             app = 'DBHub';
-            route = 'staging / public';
-            view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
+            route = x.route || 'demo-app';
+            view = `<aside><strong>▱　app</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
  <table><thead><tr><th>id</th><th>state</th></tr></thead><tbody><tr><td>42</td><td class="reveal">${a}</td></tr></tbody></table><small>1 row　·　${b}</small></div>`;
             break;
           case 'form':
@@ -4142,7 +4453,7 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
                 : kind === 'save'
                   ? `<strong>${a}</strong><div class="field ${step === 2 ? 'reveal bad' : ''}">${step === 2 ? 'Empty' : b}</div><b class="action target">${c}</b>`
                   : `<strong>${m[1]}</strong><div class="field target">${m[2] === '3' ? 'Aria'.slice(0, +a) : a}<small>${m[2] === '3' ? a + ' / 3 min' : ' / 10 max'}</small></div><strong class="reveal ${valid ? 'ok' : 'bad'}">${valid ? '✓' : '×'}　${b}</strong>`;
-            view = `<div class="browser"><div class="rowline"><strong>◈　Demo</strong><span>${kind === 'save' ? 'DEMO-42　' : ''}☰</span></div><div class="formbody">${body}</div>
+            view = `<div class="browser"><div class="rowline"><strong>◈　Demo</strong><span>${kind === 'save' ? 'DEMO-1　' : ''}☰</span></div><div class="formbody">${body}</div>
  ${kind === 'form' ? '' : `<div class="network"><div class="tabs">Elements　 Console <b>Network</b></div><div class="rowline reveal"><code>${kind === 'save' ? (step === 2 ? 'GET /profile' : 'PATCH /profile') : 'GET ' + b}</code> ${status(kind === 'save' ? (step ? d : 'pending') : c)}</div></div>`}</div>`;
             break;
           }
@@ -4391,7 +4702,12 @@ the app's build / lint / types / test   # exit codes == phase 1 baseline</pre><d
         $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
         const label = end ? 'Restart' : reviews[n + 1] && s === steps[n] - 1 ? 'Quiz' : 'Next';
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/project-adoption　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('sample').innerHTML =
+          '<span class="nm">/project‑adoption</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
         $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);

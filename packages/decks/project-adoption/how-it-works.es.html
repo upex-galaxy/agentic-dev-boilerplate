@@ -134,6 +134,17 @@
         font-size: 0.9rem;
         letter-spacing: 0.035em;
         font-weight: 500;
+        min-width: 0;
+        display: flex;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
       }
       #next {
         color: var(--ink);
@@ -356,7 +367,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 12vw, calc((100vw - 2.4rem) / 8.1));
+        font-size: min(6.4rem, calc(148vw / var(--len)));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -819,7 +830,7 @@
       .route {
         --size: clamp(5rem, 8vw, 7rem);
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(var(--n, 4), 1fr);
         width: 100%;
         margin: 1.3rem 0 3.8rem;
       }
@@ -893,13 +904,13 @@
           0 0.72rem var(--edge),
           0 1.5rem 2rem var(--shadow);
       }
-      .station:nth-child(2) .tile {
+      .station:nth-child(4n + 2) .tile {
         --accent: var(--violet);
       }
-      .station:nth-child(3) .tile {
+      .station:nth-child(4n + 3) .tile {
         --accent: var(--aqua);
       }
-      .station:nth-child(4) .tile {
+      .station:nth-child(4n + 4) .tile {
         --accent: var(--good);
       }
       .here .tile {
@@ -1528,6 +1539,16 @@
         .titlebar small {
           font-size: 0.72rem;
         }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
         .workspace {
           min-height: 23rem;
         }
@@ -1755,6 +1776,7 @@
       #topic {
         flex: 1;
         min-width: 0;
+        max-width: 100%;
         background: var(--tint);
         color: var(--text);
         border: 1px solid var(--edge);
@@ -1900,9 +1922,14 @@
         header:has(#details:not([hidden])) #sample {
           font-size: clamp(10px, 2.9vw, 12px);
           letter-spacing: 0;
+          margin-right: 0.9rem;
         }
         #reader {
           width: 100vw;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
         }
         #reading {
           padding: 1.1em;
@@ -2124,14 +2151,16 @@
         transform: rotate(45deg);
       }
       .wire span {
-        max-width: 80%;
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         color: var(--sky);
         background: var(--violet);
         box-shadow: 0 0.5rem 1.6rem var(--shadow);
         font: 600 1.1rem var(--mono);
         border-radius: 1.8rem;
         padding: 0.7em 1.05em;
-        overflow-wrap: anywhere;
       }
       @media (max-width: 720px) {
         .bridge {
@@ -2169,13 +2198,15 @@
           font-size: 0.88rem;
         }
       }
-      .titlebar strong,
-      .titlebar small {
-        white-space: nowrap;
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
       }
-      .titlebar span {
-        min-width: 0;
-        overflow-wrap: anywhere;
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
       }
     </style>
   </head>
@@ -2358,8 +2389,11 @@
             </g>
           </svg>
         </div>
-        <h1>/project-<span>adoption</span></h1>
-        <p>El agente adopta una app existente: la lee sin escribir, propone un plan y completa las superficies agénticas solo con tu aprobación.</p>
+        <h1 style="--len: 17">/project-<span>adoption</span></h1>
+        <p>
+          El agente adopta una app existente: la lee sin escribir, propone un plan y completa las
+          superficies agénticas solo con tu aprobación.
+        </p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Forma de invocar">
             <button id="m-exp" aria-pressed="true">Explícita</button>
@@ -2475,7 +2509,8 @@
               <rect x="13" y="2" width="10" height="10" rx="2" />
               <rect x="2" y="25" width="8" height="8" rx="2" />
               <rect x="26" y="25" width="8" height="8" rx="2" /></svg
-            >Otra skill</div>
+            >Otra skill
+          </div>
           <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
             <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
             <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
@@ -2570,179 +2605,577 @@
       </div>
       <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
     </dialog>
-    <template id="doc1" data-phase="0" data-doc="1" data-label="Resumen"><p class="ref-kicker">00 · adoptar una app existente</p><h3 class="ref-h2">Una app que ya existe <em>no</em> se reescribe: se lee.</h3><p><span class="ref-mono">/project-adoption</span> le enseña la capa agéntica a una aplicación que
-          ya tiene código, schema, CI y convenciones propias. Lee la app sin escribir nada, propone un
-          solo plan, espera tu aprobación y recién ahí completa las superficies agénticas, para que
-          cada skill trabaje con el stack real de la app y no con los defaults del boilerplate. El
-          código, el schema, el CI y las dependencias de la app no cambian.
-        </p><ul><li> para quien <b>adopta</b> una app viva</li><li> se corre <b>después</b> de la instalación</li><li> nada se escribe sin el <b>plan aprobado</b></li></ul><div class="ref-card"><p class="ref-kicker">Instalar</p><h4>Con <span class="ref-mono">--adopt</span></h4><p>La herramienta llega sin pisar nada de la app. Se commitea como un solo cambio.</p></div><div class="ref-card"><p class="ref-kicker">Leer</p><h4>Sellado</h4><p>Stack, scripts, schema, CI, hooks, tracker y la línea de base de la app.</p></div><div class="ref-card"><p class="ref-kicker">Proponer</p><h4>Un plan</h4><p>Un archivo, <span class="ref-mono">PENDING APPROVAL</span>, y la IA espera.</p></div><div class="ref-card"><p class="ref-kicker">Escribir</p><h4>Y comparar</h4><p>Solo superficies agénticas, y la app tiene que salir igual que entró.</p></div></template>
-    <template id="doc2" data-phase="0" data-doc="2" data-label="Cuándo usarla"><p class="ref-kicker">cuándo usarla</p><h3 class="ref-h2">Después de instalar, antes de trabajar historias</h3><p>
-            Es la puerta de entrada de una app existente. Un proyecto nuevo entra por otra, y cada cosa
-            que viene después tiene su propia skill.
-          </p><div class="ref-card"><p class="ref-kicker">Úsala cuando</p><h4>La adopción quedó instalada y falta enseñarle la app</h4><ul><li>
-                "Adopta esta app" · "la adopción quedó instalada" · "adoptar la app existente": el
-                instalador con <span class="ref-mono">--adopt</span> ya corrió y está commiteado.
-              </li><li>
-                "La adopción sigue siendo correcta?" · "adoption drift check": modo
-                <span class="ref-mono">check</span>, solo lectura.
-              </li></ul></div><div class="ref-card"><p class="ref-kicker">No la uses para</p><h4>Lo que pertenece a otra skill o a otro paso</h4><ul><li><b>Un proyecto desde cero</b>: <span class="ref-mono">/project-foundation</span> y después
-                <span class="ref-mono">/project-bootstrap</span>.
-              </li><li><b>Instalar los archivos en la app</b>: eso es la corrida del updater con
-                <span class="ref-mono">--adopt</span>, que esta skill nunca reemplaza.
-              </li><li><b>Los mapas de negocio</b> (<span class="ref-mono">/project-context</span>), la
-                <b>estrategia de branches</b> (<span class="ref-mono">/git-flow-master</span> Strategy
-                Setup), la <b>identidad visual</b> (<span class="ref-mono">/design-system extract</span>) o
-                <b>crear campos, workflows o issues de Jira</b>
-                (<span class="ref-mono">/jira-administration</span>,
-                <span class="ref-mono">/product-management</span>).
-              </li></ul></div></template>
-    <template id="doc3" data-phase="0" data-doc="3" data-label="Dos capas"><p class="ref-kicker">instalar y entender</p><h3 class="ref-h2">Dos capas, dos momentos</h3><p>
-            Instalar la herramienta y entender la app son trabajos distintos. El primero lo hace un
-            comando que no pregunta nada sobre la app; el segundo lo hace esta skill, que pregunta todo
-            lo que los archivos no contestan.
-          </p><div class="ref-card"><p class="ref-kicker">Capa de instalación</p><h4>El updater con <span class="ref-mono">--adopt</span></h4><ul><li>
-                Entrega lo que la app no tiene y <b>nunca pisa</b> lo que tiene: un archivo propio de
-                la app en la misma ruta queda como está, aparece como fila <span class="ref-mono">merge</span>
-                y entra en <span class="ref-mono">updater.protected_paths</span>.
-              </li><li><span class="ref-mono">package.json</span> solo suma las
-                <span class="ref-mono">devDependencies</span> de la herramienta y los scripts que la app no
-                declara. Un nombre de script que ya existe se conserva y se reporta.
-              </li><li>
-                No reescribe la historia de git, no renombra, no hace <span class="ref-mono">git init</span>
-                y no toca ninguna base de datos.
-              </li></ul></div><div class="ref-card"><p class="ref-kicker">Capa de entendimiento</p><h4>Esta skill</h4><ul><li>
-                Lee la app y escribe identidad, el bloque <span class="ref-mono">stack:</span>, entornos,
-                catálogos del tracker y rutas protegidas.
-              </li><li>
-                Con eso, el resto de las skills lee el stack real de la app en vez de los defaults del
-                boilerplate.
-              </li><li>Nunca reemplaza al instalador: sin su lock, se detiene.</li></ul></div><pre># desde la raíz del repo de la app, con el árbol limpio
+    <template id="doc1" data-phase="0" data-doc="1" data-label="Resumen"
+      ><p class="ref-kicker">00 · adoptar una app existente</p>
+      <h3 class="ref-h2">Una app que ya existe <em>no</em> se reescribe: se lee.</h3>
+      <p>
+        <span class="ref-mono">/project-adoption</span> le enseña la capa agéntica a una aplicación
+        que ya tiene código, schema, CI y convenciones propias. Lee la app sin escribir nada,
+        propone un solo plan, espera tu aprobación y recién ahí completa las superficies agénticas,
+        para que cada skill trabaje con el stack real de la app y no con los defaults del
+        boilerplate. El código, el schema, el CI y las dependencias de la app no cambian.
+      </p>
+      <ul>
+        <li>para quien <b>adopta</b> una app viva</li>
+        <li>se corre <b>después</b> de la instalación</li>
+        <li>nada se escribe sin el <b>plan aprobado</b></li>
+      </ul>
+      <div class="ref-card">
+        <p class="ref-kicker">Instalar</p>
+        <h4>Con <span class="ref-mono">--adopt</span></h4>
+        <p>La herramienta llega sin pisar nada de la app. Se commitea como un solo cambio.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Leer</p>
+        <h4>Sellado</h4>
+        <p>Stack, scripts, schema, CI, hooks, tracker y la línea de base de la app.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Proponer</p>
+        <h4>Un plan</h4>
+        <p>Un archivo, <span class="ref-mono">PENDING APPROVAL</span>, y la IA espera.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Escribir</p>
+        <h4>Y comparar</h4>
+        <p>Solo superficies agénticas, y la app tiene que salir igual que entró.</p>
+      </div></template
+    >
+    <template id="doc2" data-phase="0" data-doc="2" data-label="Cuándo usarla"
+      ><p class="ref-kicker">cuándo usarla</p>
+      <h3 class="ref-h2">Después de instalar, antes de trabajar historias</h3>
+      <p>
+        Es la puerta de entrada de una app existente. Un proyecto nuevo entra por otra, y cada cosa
+        que viene después tiene su propia skill.
+      </p>
+      <div class="ref-card">
+        <p class="ref-kicker">Úsala cuando</p>
+        <h4>La adopción quedó instalada y falta enseñarle la app</h4>
+        <ul>
+          <li>
+            "Adopta esta app" · "la adopción quedó instalada" · "adoptar la app existente": el
+            instalador con <span class="ref-mono">--adopt</span> ya corrió y está commiteado.
+          </li>
+          <li>
+            "La adopción sigue siendo correcta?" · "adoption drift check": modo
+            <span class="ref-mono">check</span>, solo lectura.
+          </li>
+        </ul>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">No la uses para</p>
+        <h4>Lo que pertenece a otra skill o a otro paso</h4>
+        <ul>
+          <li>
+            <b>Un proyecto desde cero</b>: <span class="ref-mono">/project-foundation</span> y
+            después <span class="ref-mono">/project-bootstrap</span>.
+          </li>
+          <li>
+            <b>Instalar los archivos en la app</b>: eso es la corrida del updater con
+            <span class="ref-mono">--adopt</span>, que esta skill nunca reemplaza.
+          </li>
+          <li>
+            <b>Los mapas de negocio</b> (<span class="ref-mono">/project-context</span>), la
+            <b>estrategia de branches</b> (<span class="ref-mono">/git-flow-master</span> Strategy
+            Setup), la <b>identidad visual</b> (<span class="ref-mono">/design-system extract</span
+            >) o
+            <b>crear campos, workflows o issues de Jira</b>
+            (<span class="ref-mono">/jira-administration</span>,
+            <span class="ref-mono">/product-management</span>).
+          </li>
+        </ul>
+      </div></template
+    >
+    <template id="doc3" data-phase="0" data-doc="3" data-label="Dos capas"
+      ><p class="ref-kicker">instalar y entender</p>
+      <h3 class="ref-h2">Dos capas, dos momentos</h3>
+      <p>
+        Instalar la herramienta y entender la app son trabajos distintos. El primero lo hace un
+        comando que no pregunta nada sobre la app; el segundo lo hace esta skill, que pregunta todo
+        lo que los archivos no contestan.
+      </p>
+      <div class="ref-card">
+        <p class="ref-kicker">Capa de instalación</p>
+        <h4>El updater con <span class="ref-mono">--adopt</span></h4>
+        <ul>
+          <li>
+            Entrega lo que la app no tiene y <b>nunca pisa</b> lo que tiene: un archivo propio de la
+            app en la misma ruta queda como está, aparece como fila
+            <span class="ref-mono">merge</span> y entra en
+            <span class="ref-mono">updater.protected_paths</span>.
+          </li>
+          <li>
+            <span class="ref-mono">package.json</span> solo suma las
+            <span class="ref-mono">devDependencies</span> de la herramienta y los scripts que la app
+            no declara. Un nombre de script que ya existe se conserva y se reporta.
+          </li>
+          <li>
+            No reescribe la historia de git, no renombra, no hace
+            <span class="ref-mono">git init</span>
+            y no toca ninguna base de datos.
+          </li>
+        </ul>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Capa de entendimiento</p>
+        <h4>Esta skill</h4>
+        <ul>
+          <li>
+            Lee la app y escribe identidad, el bloque <span class="ref-mono">stack:</span>,
+            entornos, catálogos del tracker y rutas protegidas.
+          </li>
+          <li>
+            Con eso, el resto de las skills lee el stack real de la app en vez de los defaults del
+            boilerplate.
+          </li>
+          <li>Nunca reemplaza al instalador: sin su lock, se detiene.</li>
+        </ul>
+      </div>
+      <pre>
+# desde la raíz del repo de la app, con el árbol limpio
 bunx create-agentic-dev@latest --doctor --preflight   # solo lectura: se puede adoptar?
 bunx create-agentic-dev@latest --adopt   # le pasa la posta al updater con --adopt
 
 # con pantalla, el updater abre su página local (la terminal sigue con el log completo);
 # revisar la tabla de paridad de su reporte final, bun install, commitear la adopción;
 # después, en una sesión:
-/project-adoption</pre><div class="ref-callout"><b>Qué soporta la primera versión.</b> Una app Next.js sobre la familia Postgres (Supabase
-          o Postgres plano) que usa bun, una app por adopción. El conjunto vive en
-          <span class="ref-mono">V1_SUPPORTED</span> (<span class="ref-mono">cli/lib/stack-descriptor.ts</span>):
-          algo afuera detiene el preflight o el análisis con el campo y el valor que fallaron, y no se
-          escribe nada. Detalle de la instalación: <span class="ref-mono">INSTALLER.md</span>, sección
-          "Adopt an existing app".
-        </div></template>
-    <template id="doc4" data-phase="0" data-doc="4" data-label="Fases 0 y 1 · sellado"><p class="ref-kicker">fases 0 a 2</p><h3 class="ref-h2">Leer todo antes de tocar nada</h3><p>
-            El sello se mide, no se promete: después de la fase 2,
-            <span class="ref-mono">git status --porcelain</span> solo puede diferir del de la fase 0 por el
-            archivo del plan.
-          </p><div class="ref-card"><h4>Fase 0 · reanudar, puerta y señales</h4><p>
-              Si hay una corrida a medias, ofrece reanudar, reiniciar o abortar, y espera. La puerta
-              exige que <span class="ref-mono">.template/installer.lock.json</span> diga
-              <span class="ref-mono">adopted: true</span> y que el árbol esté limpio. Sin lock, los archivos
-              nunca se instalaron; con un lock greenfield, el repo fue scaffoldeado y le toca a
-              <span class="ref-mono">/project-bootstrap</span>.
-            </p><p>
-              Después corre las <b>señales de detección</b>: cada subsistema queda
-              <span class="ref-mono">PENDING</span> o <span class="ref-mono">ADOPTED</span>. Las pendientes son
-              la lista de trabajo de esta corrida.
-            </p></div><div class="ref-card"><h4>Fase 1 · análisis</h4><p>
-              La huella del stack sale de <span class="ref-mono">bun run agents:setup --stack --dry-run
-              --non-interactive</span>: cada valor trae el archivo de donde se leyó, y lo que no se
-              detecta queda ausente, nunca adivinado. Fuera de <span class="ref-mono">V1_SUPPORTED</span>,
-              la corrida para aquí sin escribir ni siquiera el plan.
-            </p><p>
-              Lee las convenciones del repo (paridad de la adopción, hooks, aislamiento de la
-              herramienta, archivos de entorno solo por nombre, CI, branches), prueba el tracker en
-              solo lectura y corre los scripts de la app para la <b>línea de base</b>. Lo que los
-              archivos no contestan va en un solo cuestionario.
-            </p></div><div class="ref-callout"><b>Detectar no es adivinar</b><br>Un valor sin evidencia en la app es una pregunta o una brecha, nunca un default del
-              boilerplate.</div><div class="ref-callout"><b>Un script que escribe</b><br>Si la línea de base cambia archivos versionados, la IA lo registra, no revierte nada por
-              su cuenta y pregunta.</div><div class="ref-callout"><b>Varias apps Next.js</b><br>En un monorepo pregunta cuál cubre esta adopción y la fija en
-              <span class="ref-mono">stack.app_root</span>. Nunca dos en una corrida.</div></template>
-    <template id="doc5" data-phase="0" data-doc="5" data-label="Lista de modernización"><p class="ref-kicker">04·b · fase 1.7: la lista de modernización</p><p>
-            Sigue siendo solo lectura. La IA corre <span class="ref-mono">npx modern-web-guidance@latest legacy-scan .</span>
-            desde <span class="ref-mono">stack.app_root</span> y convierte lo que encuentra en una lista dentro del plan.
-          </p><table><thead><tr><th>Columna</th><th>Qué dice la fila</th></tr></thead><tbody><tr><th>Patrón legacy</th><td>Lo que el scan encontró en la app.</td></tr><tr><th>Reemplazo nativo</th><td>La función de la plataforma que lo reemplaza.</td></tr><tr><th>Archivos</th><td>Las rutas que toca.</td></tr><tr><th>Esfuerzo</th><td>S, M o L.</td></tr></tbody></table><div class="ref-callout"><b>Es una propuesta para el equipo, nunca se aplica.</b> La lista queda en el plan bajo
-          <span class="ref-mono">Web platform</span>, junto al objetivo Baseline que devolvió el cuestionario. La adopción no
-          cambia ningún archivo de la app. Si el scan falla o no está disponible, eso va en
-          <span class="ref-mono">## Discovery Gaps</span>.
-        </div></template>
-    <template id="doc6" data-phase="0" data-doc="6" data-label="Invocar"><p class="ref-kicker">qué le dices a la IA</p><h3 class="ref-h2">Invocarla en cada terminal</h3>
-<p>Sin modo, la skill lo saca de la frase y, si no puede, corre <span class="ref-mono">adopt</span>. Cada herramienta la llama por su nombre con la sintaxis propia, o la activa sola desde la descripción de la skill.</p>
-<div class="ref-card"><h4>Claude Code y OpenCode</h4><p><span class="ref-mono">/project-adoption adopt</span>, o <span class="ref-mono">/project-adoption check</span> para el chequeo de drift.</p></div>
-<div class="ref-card"><h4>Codex</h4><p><span class="ref-mono">$project-adoption adopt</span>, en la CLI o en Desktop.</p></div>
-<div class="ref-card"><h4>Pi</h4><p><span class="ref-mono">/skill:project-adoption adopt</span>. En una carpeta nueva, <span class="ref-mono">/trust</span> una vez.</p></div>
-<div class="ref-card"><h4>Implícita</h4><p>Una frase como "Ya corrí el --adopt en mi app Next.js y la commiteé; adopta la app para que el agente conozca su stack real" activa la skill por su descripción en cualquiera de las cuatro herramientas.</p></div></template>
-    <template id="doc7" data-phase="1" data-doc="7" data-label="Mapa y modos"><p class="ref-kicker">el mapa</p><h3 class="ref-h2">Una caja sellada y una caja de escritura</h3><p>
-            Entre las dos hay una sola puerta: tu aprobación explícita del plan, dentro de la misma
-            corrida. Un plan de una corrida anterior se retoma, nunca se reescribe.
-          </p><div class="ref-card"><p class="ref-kicker">Sellado: sin escrituras</p><div class="ref-wrow"><span class="ref-num">0</span><div><b>Reanudar + puerta de entrada</b><br>Lock adoptado, árbol limpio, señales.</div></div><div class="ref-wrow"><span class="ref-num">1</span><div><b>Análisis</b><br>Huella del stack, gate v1, línea de base, cuestionario.</div></div><div class="ref-wrow"><span class="ref-num">2</span><div><b>El plan</b><br>Un archivo en PENDING APPROVAL. Esperar.</div></div></div><div class="ref-card"><p class="ref-kicker">Escritura: solo superficies agénticas</p><div class="ref-wrow"><span class="ref-num">3-4</span><div><b>Identidad, stack, entornos, credenciales</b><br>Yaml y <span class="ref-mono">.env</span>.</div></div><div class="ref-wrow"><span class="ref-num">5-7</span><div><b>Tracker, instrucciones, contrato de API</b><br>Cada uno con su fila aprobada.</div></div><div class="ref-wrow"><span class="ref-num">8-9</span><div><b>Verificar y cerrar</b><br>Fail-fast, la app igual que antes, hand-off.</div></div></div><table><thead><tr><th>Modo</th><th>Frases que lo disparan</th><th>Escribe</th></tr></thead><tbody><tr><th><span class="ref-mono">adopt</span></th><td>"adopta esta app" · "adopción" · "after --adopt" · "project adoption"</td><td>solo después de aprobar el plan, solo superficies agénticas</td></tr><tr><th><span class="ref-mono">check</span></th><td>"adoption drift check" · "is the adoption still accurate"</td><td>nada: tabla de señales más la sección de stack de <span class="ref-mono">setup:doctor</span></td></tr></tbody></table><p>
-          un modo por corrida; <span class="ref-mono">check</span> con señales pendientes termina nombrando
-          <span class="ref-mono">adopt</span>, nunca lo arranca
-        </p></template>
-    <template id="doc8" data-phase="1" data-doc="8" data-label="Fase 2 · el plan"><p class="ref-kicker">fase 2</p><div class="ref-card"><h4>Fase 2 · el plan</h4><p>
-              Escribe <span class="ref-mono">.context/reports/project-adoption-plan.md</span> con cabecera
-              <span class="ref-mono">Status: PENDING APPROVAL</span>, verifica el sello y se detiene. Un
-              cambio que pidas edita el plan y vuelve a preguntar.
-            </p></div><div class="ref-card"><p class="ref-kicker">La IA hace</p><p>Corre las señales, despacha tres analistas de solo lectura y mide la línea de base.</p><p>Arma el plan con los hechos de los analistas y tus respuestas.</p></div><div class="ref-card"><p class="ref-kicker">Tú decides</p><p>Identidad del proyecto, entornos, tracker y qué app cubre la adopción en un monorepo.</p><p>Si el <span class="ref-mono">test</span> de la app es seguro de correr para la línea de base.</p><p>El <b>sí</b> que pasa el plan a <span class="ref-mono">APPROVED</span>.</p></div><div class="ref-card"><p class="ref-kicker">Sale</p><p>La tabla de señales y el plan en <span class="ref-mono">.context/reports/</span>, que lee todo el equipo.</p><p>Lo que quedó sin respuesta, como <span class="ref-mono">## Discovery Gaps</span>.</p></div><div class="ref-callout"><b>Gate</b> el plan aprobado en esta corrida, con quién lo aprobó y la fecha en la cabecera.</div></template>
-    <template id="doc9" data-phase="2" data-doc="9" data-label="Fase 3 · stack, entornos y rutas"><p class="ref-kicker">fases 3 a 7</p><h3 class="ref-h2">Escribir solo lo que el plan aprobó</h3><p>
-            Un escritor por fase, cada uno con las filas aprobadas de su fase y nada más. Cada escritura
-            se verifica leyendo el destino.
-          </p><div class="ref-card"><h4>Fase 3 · identidad, stack, entornos, rutas protegidas</h4><p><span class="ref-mono">bun run agents:setup --stack</span> escribe el bloque
-              <span class="ref-mono">stack:</span> con los valores del plan;
-              <span class="ref-mono">bun run agents:setup</span> completa identidad y entornos. Cada
-              colisión que la app ya poseía entra en <span class="ref-mono">updater.protected_paths</span>,
-              con un empalme que deja el resto del yaml byte por byte. Una skill del framework que la
-              app había copiado a mano se reemplaza por la copia de upstream que guardó la adopción
-              (<span class="ref-mono">.agents/prompts/adopt-upstream/</span>), solo si su fila tiene su
-              propia línea de aprobación y con respaldo previo en
-              <span class="ref-mono">.backups/project-adoption/</span>; si el equipo la conserva, queda
-              en las rutas protegidas.
-            </p></div></template>
-    <template id="doc10" data-phase="2" data-doc="10" data-label="Fase 4 · credenciales"><div class="ref-card"><h4>Fase 4 · credenciales</h4><p>
-              Solo <span class="ref-mono">.env</span>, solo valores que tú das en esta corrida, sin
-              repetirlos nunca. Después, reiniciar la sesión: cada servidor MCP lee el
-              <span class="ref-mono">.env</span> con su loader cuando arranca.
-            </p></div></template>
-    <template id="doc11" data-phase="2" data-doc="11" data-label="Fase 5 · catálogos del tracker"><div class="ref-card"><h4>Fase 5 · catálogos del tracker</h4><p>
-              Carga <span class="ref-mono">/acli</span> y sincroniza los catálogos contra la instancia
-              propia de la app, nunca con la bandera de referencia de UPEX. Un campo faltante no se
-              crea: el plan nombra el fallback y que crearlo es decisión de un admin de Jira. Y la
-              adopción no hidrata el proyecto entero: el caché del backlog se llena por historia.
-            </p></div></template>
-    <template id="doc12" data-phase="2" data-doc="12" data-label="Fases 6 y 7 · instrucciones y API"><div class="ref-card"><h4>Fases 6 y 7 · instrucciones y contrato de API</h4><p>
-              Si el instalador dejó una fusión de instrucciones pendiente, se aplica <b>tal cual</b>,
-              con su propia línea de aprobación y respaldo previo; el texto de la app nunca se resume
-              ni se reordena. La skill <span class="ref-mono">&lt;app&gt;-context</span> que escribió la
-              adopción solo cambia en su <span class="ref-mono">description</span>, reescrita desde el
-              análisis para que enrute por el dominio real de la app; el texto preservado de la app
-              nunca se toca. El contrato de API se sincroniza solo si la app sirve una spec y las rutas
-              de salida no existían antes.
-            </p></div></template>
-    <template id="doc13" data-phase="2" data-doc="13" data-label="Quién hace qué"><h3 class="ref-h2">Quién hace qué en las fases 3 a 7</h3><div class="ref-card"><p class="ref-kicker">La IA hace</p><p>Relee el plan aprobado antes de cada fase y escribe solo sus filas.</p><p>Re-lee el yaml, re-corre la señal, re-parsea el archivo: un "listo" no alcanza.</p></div><div class="ref-card"><p class="ref-kicker">Tú decides</p><p>Los valores de credenciales, que se tipean solo en <span class="ref-mono">.env</span>.</p><p>La fusión de instrucciones, con una aprobación aparte de la del plan.</p></div><div class="ref-card"><p class="ref-kicker">Sale</p><p><span class="ref-mono">.agents/project.yaml</span> con la app descrita, los catálogos <span class="ref-mono">.agents/jira-*.json</span> y el <span class="ref-mono">AGENTS.md</span> fusionado.</p></div><div class="ref-callout"><b>Gate</b> cada fase verificada en el destino antes de pasar a la siguiente.</div><div class="ref-callout"><b>La fase 6 también escribe el objetivo Baseline.</b> Si el cuestionario lo respondió y la
-          línea de aprobación del plan lo permite, queda una línea bajo <span class="ref-mono">## Web platform</span> en
-          <span class="ref-mono">.agents/instructions/agent-project.md</span>, por ejemplo <span class="ref-mono">This project's Baseline target is Baseline Widely available.</span>
-          Las funciones volátiles siguen bloqueadas; activarlas es decisión del equipo.
-        </div></template>
-    <template id="doc14" data-phase="2" data-doc="14" data-label="Rechazos y permisos"><p class="ref-kicker">rieles</p><h3 class="ref-h2">Una lista de rechazos y una lista de permisos</h3><p>
-            La capa agéntica vive dentro del árbol de la app, así que no alcanza con "el repo destino
-            es de solo lectura". La lista de rechazos viaja literal en cada briefing de subagente.
-          </p><div class="ref-step"><b>Nunca escribe ni borra un archivo de la app</b> bajo
-              <span class="ref-mono">stack.app_root</span> que existía antes de la adopción.</div><div class="ref-step"><b>Nunca toca una base de datos</b>: ni migraciones, ni SQL, ni RLS, ni seeds, ni una
-              conexión, en ningún entorno. El schema vivo lo lee después
-              <span class="ref-mono">/project-context data</span>.</div><div class="ref-step"><b>Nunca cambia dependencias</b>, el package manager ni el lockfile.</div><div class="ref-step"><b>Nunca edita</b> el CI, el <span class="ref-mono">README.md</span>, el
-              <span class="ref-mono">tsconfig.json</span>, la config de eslint o prettier,
-              <span class="ref-mono">.gitattributes</span>, el middleware ni un script del
-              <span class="ref-mono">package.json</span> de la app.</div><div class="ref-step"><b>Nunca toca git ni Jira por su cuenta</b>: ni historia, remotos, protección de branches
-              o rulesets, ni proyectos, campos, workflows o issues. Nunca hace push.</div><div class="ref-step"><b>Un valor secreto no se escribe en ningún lado</b>: ni en el plan, un reporte o un
-              commit, ni en el <span class="ref-mono">.env</span>. El <span class="ref-mono">.env</span> recibe
-              solo valores no sensibles; el secreto lo escribes tú.</div><div class="ref-card"><p class="ref-kicker">Puede escribir</p><h4>Solo con su fila aprobada</h4><ul><li><span class="ref-mono">.agents/project.yaml</span>, el <span class="ref-mono">.env</span> (solo valores no sensibles) y los catálogos <span class="ref-mono">.agents/jira-*.json</span>.</li><li><span class="ref-mono">AGENTS.md</span> + <span class="ref-mono">CLAUDE.md</span>, solo a través de la fusión que guardó el instalador.</li><li>Las carpetas de skills del framework que la app había copiado, reemplazadas por la copia de upstream guardada (con su propia aprobación), <span class="ref-mono">api/openapi*</span> cuando no existían antes, y la <span class="ref-mono">description</span> de la skill <span class="ref-mono">&lt;app&gt;-context</span>.</li><li>El plan, el escaneo opcional de arquitectura (<span class="ref-mono">.context/reports/project-adoption-architecture.md</span>), <span class="ref-mono">.session/project-adoption/</span> y las copias en texto plano de credenciales MCP que retira <span class="ref-mono">bun run harness:env</span>.</li></ul><p class="ref-kicker">lista completa: references/adoption-workflow.md §Refusal list</p></div><div class="ref-card"><p class="ref-kicker">Lo que debe el equipo</p><h4>Se reporta, nunca se crea</h4><ul><li>Una identidad dedicada para la automatización (<span class="ref-mono">testing.automation_identity</span>).</li><li>La cuenta de GitHub de la entrega autónoma (<span class="ref-mono">autonomous_delivery.automation_gh_account</span>).</li><li>Un rol de base de datos dedicado para chequeos de solo lectura.</li></ul><p class="ref-kicker">el plan nombra la skill que lo necesita y qué tiene que aportar el equipo</p></div><div class="ref-callout"><b>Sin PRD inventado.</b> Los documentos de producto de una app adoptada son los mapas de
-          negocio y el glosario. <span class="ref-mono">/sprint-development</span> los acepta en lugar de un
-          PRD o un SRS, y ninguna skill escribe uno para pasar una puerta.
-        </div></template>
-    <template id="doc15" data-phase="3" data-doc="15" data-label="Verificar y cerrar"><p class="ref-kicker">fases 8 y 9</p><h3 class="ref-h2">La app tiene que salir como entró</h3><p>
-            La verificación es fail-fast y en orden: para en el primer fallo, lo reporta con su salida,
-            propone el arreglo y espera. Nunca arregla sola.
-          </p><pre># fase 8, en este orden
+/project-adoption</pre>
+      <div class="ref-callout">
+        <b>Qué soporta la primera versión.</b> Una app Next.js sobre la familia Postgres (Supabase o
+        Postgres plano) que usa bun, una app por adopción. El conjunto vive en
+        <span class="ref-mono">V1_SUPPORTED</span> (<span class="ref-mono"
+          >cli/lib/stack-descriptor.ts</span
+        >): algo afuera detiene el preflight o el análisis con el campo y el valor que fallaron, y
+        no se escribe nada. Detalle de la instalación: <span class="ref-mono">INSTALLER.md</span>,
+        sección "Adopt an existing app".
+      </div></template
+    >
+    <template id="doc4" data-phase="0" data-doc="4" data-label="Fases 0 y 1 · sellado"
+      ><p class="ref-kicker">fases 0 a 2</p>
+      <h3 class="ref-h2">Leer todo antes de tocar nada</h3>
+      <p>
+        El sello se mide, no se promete: después de la fase 2,
+        <span class="ref-mono">git status --porcelain</span> solo puede diferir del de la fase 0 por
+        el archivo del plan.
+      </p>
+      <div class="ref-card">
+        <h4>Fase 0 · reanudar, puerta y señales</h4>
+        <p>
+          Si hay una corrida a medias, ofrece reanudar, reiniciar o abortar, y espera. La puerta
+          exige que <span class="ref-mono">.template/installer.lock.json</span> diga
+          <span class="ref-mono">adopted: true</span> y que el árbol esté limpio. Sin lock, los
+          archivos nunca se instalaron; con un lock greenfield, el repo fue scaffoldeado y le toca a
+          <span class="ref-mono">/project-bootstrap</span>.
+        </p>
+        <p>
+          Después corre las <b>señales de detección</b>: cada subsistema queda
+          <span class="ref-mono">PENDING</span> o <span class="ref-mono">ADOPTED</span>. Las
+          pendientes son la lista de trabajo de esta corrida.
+        </p>
+      </div>
+      <div class="ref-card">
+        <h4>Fase 1 · análisis</h4>
+        <p>
+          La huella del stack sale de
+          <span class="ref-mono">bun run agents:setup --stack --dry-run --non-interactive</span>:
+          cada valor trae el archivo de donde se leyó, y lo que no se detecta queda ausente, nunca
+          adivinado. Fuera de <span class="ref-mono">V1_SUPPORTED</span>, la corrida para aquí sin
+          escribir ni siquiera el plan.
+        </p>
+        <p>
+          Lee las convenciones del repo (paridad de la adopción, hooks, aislamiento de la
+          herramienta, archivos de entorno solo por nombre, CI, branches), prueba el tracker en solo
+          lectura y corre los scripts de la app para la <b>línea de base</b>. Lo que los archivos no
+          contestan va en un solo cuestionario.
+        </p>
+      </div>
+      <div class="ref-callout">
+        <b>Detectar no es adivinar</b><br />Un valor sin evidencia en la app es una pregunta o una
+        brecha, nunca un default del boilerplate.
+      </div>
+      <div class="ref-callout">
+        <b>Un script que escribe</b><br />Si la línea de base cambia archivos versionados, la IA lo
+        registra, no revierte nada por su cuenta y pregunta.
+      </div>
+      <div class="ref-callout">
+        <b>Varias apps Next.js</b><br />En un monorepo pregunta cuál cubre esta adopción y la fija
+        en <span class="ref-mono">stack.app_root</span>. Nunca dos en una corrida.
+      </div></template
+    >
+    <template id="doc5" data-phase="0" data-doc="5" data-label="Lista de modernización"
+      ><p class="ref-kicker">04·b · fase 1.7: la lista de modernización</p>
+      <p>
+        Sigue siendo solo lectura. La IA corre
+        <span class="ref-mono">npx modern-web-guidance@latest legacy-scan .</span> desde
+        <span class="ref-mono">stack.app_root</span> y convierte lo que encuentra en una lista
+        dentro del plan.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Columna</th>
+            <th>Qué dice la fila</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Patrón legacy</th>
+            <td>Lo que el scan encontró en la app.</td>
+          </tr>
+          <tr>
+            <th>Reemplazo nativo</th>
+            <td>La función de la plataforma que lo reemplaza.</td>
+          </tr>
+          <tr>
+            <th>Archivos</th>
+            <td>Las rutas que toca.</td>
+          </tr>
+          <tr>
+            <th>Esfuerzo</th>
+            <td>S, M o L.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-callout">
+        <b>Es una propuesta para el equipo, nunca se aplica.</b> La lista queda en el plan bajo
+        <span class="ref-mono">Web platform</span>, junto al objetivo Baseline que devolvió el
+        cuestionario. La adopción no cambia ningún archivo de la app. Si el scan falla o no está
+        disponible, eso va en <span class="ref-mono">## Discovery Gaps</span>.
+      </div></template
+    >
+    <template id="doc6" data-phase="0" data-doc="6" data-label="Invocar"
+      ><p class="ref-kicker">qué le dices a la IA</p>
+      <h3 class="ref-h2">Invocarla en cada terminal</h3>
+      <p>
+        Sin modo, la skill lo saca de la frase y, si no puede, corre
+        <span class="ref-mono">adopt</span>. Cada herramienta la llama por su nombre con la sintaxis
+        propia, o la activa sola desde la descripción de la skill.
+      </p>
+      <div class="ref-card">
+        <h4>Claude Code y OpenCode</h4>
+        <p>
+          <span class="ref-mono">/project-adoption adopt</span>, o
+          <span class="ref-mono">/project-adoption check</span> para el chequeo de drift.
+        </p>
+      </div>
+      <div class="ref-card">
+        <h4>Codex</h4>
+        <p><span class="ref-mono">$project-adoption adopt</span>, en la CLI o en Desktop.</p>
+      </div>
+      <div class="ref-card">
+        <h4>Pi</h4>
+        <p>
+          <span class="ref-mono">/skill:project-adoption adopt</span>. En una carpeta nueva,
+          <span class="ref-mono">/trust</span> una vez.
+        </p>
+      </div>
+      <div class="ref-card">
+        <h4>Implícita</h4>
+        <p>
+          Una frase como "Ya corrí el --adopt en mi app Next.js y la commiteé; adopta la app para
+          que el agente conozca su stack real" activa la skill por su descripción en cualquiera de
+          las cuatro herramientas.
+        </p>
+      </div></template
+    >
+    <template id="doc7" data-phase="1" data-doc="7" data-label="Mapa y modos"
+      ><p class="ref-kicker">el mapa</p>
+      <h3 class="ref-h2">Una caja sellada y una caja de escritura</h3>
+      <p>
+        Entre las dos hay una sola puerta: tu aprobación explícita del plan, dentro de la misma
+        corrida. Un plan de una corrida anterior se retoma, nunca se reescribe.
+      </p>
+      <div class="ref-card">
+        <p class="ref-kicker">Sellado: sin escrituras</p>
+        <div class="ref-wrow">
+          <span class="ref-num">0</span>
+          <div><b>Reanudar + puerta de entrada</b><br />Lock adoptado, árbol limpio, señales.</div>
+        </div>
+        <div class="ref-wrow">
+          <span class="ref-num">1</span>
+          <div><b>Análisis</b><br />Huella del stack, gate v1, línea de base, cuestionario.</div>
+        </div>
+        <div class="ref-wrow">
+          <span class="ref-num">2</span>
+          <div><b>El plan</b><br />Un archivo en PENDING APPROVAL. Esperar.</div>
+        </div>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Escritura: solo superficies agénticas</p>
+        <div class="ref-wrow">
+          <span class="ref-num">3-4</span>
+          <div>
+            <b>Identidad, stack, entornos, credenciales</b><br />Yaml y
+            <span class="ref-mono">.env</span>.
+          </div>
+        </div>
+        <div class="ref-wrow">
+          <span class="ref-num">5-7</span>
+          <div>
+            <b>Tracker, instrucciones, contrato de API</b><br />Cada uno con su fila aprobada.
+          </div>
+        </div>
+        <div class="ref-wrow">
+          <span class="ref-num">8-9</span>
+          <div><b>Verificar y cerrar</b><br />Fail-fast, la app igual que antes, hand-off.</div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Modo</th>
+            <th>Frases que lo disparan</th>
+            <th>Escribe</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><span class="ref-mono">adopt</span></th>
+            <td>"adopta esta app" · "adopción" · "after --adopt" · "project adoption"</td>
+            <td>solo después de aprobar el plan, solo superficies agénticas</td>
+          </tr>
+          <tr>
+            <th><span class="ref-mono">check</span></th>
+            <td>"adoption drift check" · "is the adoption still accurate"</td>
+            <td>
+              nada: tabla de señales más la sección de stack de
+              <span class="ref-mono">setup:doctor</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        un modo por corrida; <span class="ref-mono">check</span> con señales pendientes termina
+        nombrando <span class="ref-mono">adopt</span>, nunca lo arranca
+      </p></template
+    >
+    <template id="doc8" data-phase="1" data-doc="8" data-label="Fase 2 · el plan"
+      ><p class="ref-kicker">fase 2</p>
+      <div class="ref-card">
+        <h4>Fase 2 · el plan</h4>
+        <p>
+          Escribe <span class="ref-mono">.context/reports/project-adoption-plan.md</span> con
+          cabecera <span class="ref-mono">Status: PENDING APPROVAL</span>, verifica el sello y se
+          detiene. Un cambio que pidas edita el plan y vuelve a preguntar.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">La IA hace</p>
+        <p>Corre las señales, despacha tres analistas de solo lectura y mide la línea de base.</p>
+        <p>Arma el plan con los hechos de los analistas y tus respuestas.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Tú decides</p>
+        <p>Identidad del proyecto, entornos, tracker y qué app cubre la adopción en un monorepo.</p>
+        <p>
+          Si el <span class="ref-mono">test</span> de la app es seguro de correr para la línea de
+          base.
+        </p>
+        <p>El <b>sí</b> que pasa el plan a <span class="ref-mono">APPROVED</span>.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Sale</p>
+        <p>
+          La tabla de señales y el plan en <span class="ref-mono">.context/reports/</span>, que lee
+          todo el equipo.
+        </p>
+        <p>Lo que quedó sin respuesta, como <span class="ref-mono">## Discovery Gaps</span>.</p>
+      </div>
+      <div class="ref-callout">
+        <b>Gate</b> el plan aprobado en esta corrida, con quién lo aprobó y la fecha en la cabecera.
+      </div></template
+    >
+    <template id="doc9" data-phase="2" data-doc="9" data-label="Fase 3 · stack, entornos y rutas"
+      ><p class="ref-kicker">fases 3 a 7</p>
+      <h3 class="ref-h2">Escribir solo lo que el plan aprobó</h3>
+      <p>
+        Un escritor por fase, cada uno con las filas aprobadas de su fase y nada más. Cada escritura
+        se verifica leyendo el destino.
+      </p>
+      <div class="ref-card">
+        <h4>Fase 3 · identidad, stack, entornos, rutas protegidas</h4>
+        <p>
+          <span class="ref-mono">bun run agents:setup --stack</span> escribe el bloque
+          <span class="ref-mono">stack:</span> con los valores del plan;
+          <span class="ref-mono">bun run agents:setup</span> completa identidad y entornos. Cada
+          colisión que la app ya poseía entra en
+          <span class="ref-mono">updater.protected_paths</span>, con un empalme que deja el resto
+          del yaml byte por byte. Una skill del framework que la app había copiado a mano se
+          reemplaza por la copia de upstream que guardó la adopción (<span class="ref-mono"
+            >.agents/prompts/adopt-upstream/</span
+          >), solo si su fila tiene su propia línea de aprobación y con respaldo previo en
+          <span class="ref-mono">.backups/project-adoption/</span>; si el equipo la conserva, queda
+          en las rutas protegidas.
+        </p>
+      </div></template
+    >
+    <template id="doc10" data-phase="2" data-doc="10" data-label="Fase 4 · credenciales"
+      ><div class="ref-card">
+        <h4>Fase 4 · credenciales</h4>
+        <p>
+          Solo <span class="ref-mono">.env</span>, solo valores que tú das en esta corrida, sin
+          repetirlos nunca. Después, reiniciar la sesión: cada servidor MCP lee el
+          <span class="ref-mono">.env</span> con su loader cuando arranca.
+        </p>
+      </div></template
+    >
+    <template id="doc11" data-phase="2" data-doc="11" data-label="Fase 5 · catálogos del tracker"
+      ><div class="ref-card">
+        <h4>Fase 5 · catálogos del tracker</h4>
+        <p>
+          Carga <span class="ref-mono">/acli</span> y sincroniza los catálogos contra la instancia
+          propia de la app, nunca con la bandera de referencia de UPEX. Un campo faltante no se
+          crea: el plan nombra el fallback y que crearlo es decisión de un admin de Jira. Y la
+          adopción no hidrata el proyecto entero: el caché del backlog se llena por historia.
+        </p>
+      </div></template
+    >
+    <template id="doc12" data-phase="2" data-doc="12" data-label="Fases 6 y 7 · instrucciones y API"
+      ><div class="ref-card">
+        <h4>Fases 6 y 7 · instrucciones y contrato de API</h4>
+        <p>
+          Si el instalador dejó una fusión de instrucciones pendiente, se aplica <b>tal cual</b>,
+          con su propia línea de aprobación y respaldo previo; el texto de la app nunca se resume ni
+          se reordena. La skill <span class="ref-mono">&lt;app&gt;-context</span> que escribió la
+          adopción solo cambia en su <span class="ref-mono">description</span>, reescrita desde el
+          análisis para que enrute por el dominio real de la app; el texto preservado de la app
+          nunca se toca. El contrato de API se sincroniza solo si la app sirve una spec y las rutas
+          de salida no existían antes.
+        </p>
+      </div></template
+    >
+    <template id="doc13" data-phase="2" data-doc="13" data-label="Quién hace qué"
+      ><h3 class="ref-h2">Quién hace qué en las fases 3 a 7</h3>
+      <div class="ref-card">
+        <p class="ref-kicker">La IA hace</p>
+        <p>Relee el plan aprobado antes de cada fase y escribe solo sus filas.</p>
+        <p>Re-lee el yaml, re-corre la señal, re-parsea el archivo: un "listo" no alcanza.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Tú decides</p>
+        <p>
+          Los valores de credenciales, que se tipean solo en <span class="ref-mono">.env</span>.
+        </p>
+        <p>La fusión de instrucciones, con una aprobación aparte de la del plan.</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Sale</p>
+        <p>
+          <span class="ref-mono">.agents/project.yaml</span> con la app descrita, los catálogos
+          <span class="ref-mono">.agents/jira-*.json</span> y el
+          <span class="ref-mono">AGENTS.md</span> fusionado.
+        </p>
+      </div>
+      <div class="ref-callout">
+        <b>Gate</b> cada fase verificada en el destino antes de pasar a la siguiente.
+      </div>
+      <div class="ref-callout">
+        <b>La fase 6 también escribe el objetivo Baseline.</b> Si el cuestionario lo respondió y la
+        línea de aprobación del plan lo permite, queda una línea bajo
+        <span class="ref-mono">## Web platform</span> en
+        <span class="ref-mono">.agents/instructions/agent-project.md</span>, por ejemplo
+        <span class="ref-mono">This project's Baseline target is Baseline Widely available.</span>
+        Las funciones volátiles siguen bloqueadas; activarlas es decisión del equipo.
+      </div></template
+    >
+    <template id="doc14" data-phase="2" data-doc="14" data-label="Rechazos y permisos"
+      ><p class="ref-kicker">rieles</p>
+      <h3 class="ref-h2">Una lista de rechazos y una lista de permisos</h3>
+      <p>
+        La capa agéntica vive dentro del árbol de la app, así que no alcanza con "el repo destino es
+        de solo lectura". La lista de rechazos viaja literal en cada briefing de subagente.
+      </p>
+      <div class="ref-step">
+        <b>Nunca escribe ni borra un archivo de la app</b> bajo
+        <span class="ref-mono">stack.app_root</span> que existía antes de la adopción.
+      </div>
+      <div class="ref-step">
+        <b>Nunca toca una base de datos</b>: ni migraciones, ni SQL, ni RLS, ni seeds, ni una
+        conexión, en ningún entorno. El schema vivo lo lee después
+        <span class="ref-mono">/project-context data</span>.
+      </div>
+      <div class="ref-step">
+        <b>Nunca cambia dependencias</b>, el package manager ni el lockfile.
+      </div>
+      <div class="ref-step">
+        <b>Nunca edita</b> el CI, el <span class="ref-mono">README.md</span>, el
+        <span class="ref-mono">tsconfig.json</span>, la config de eslint o prettier,
+        <span class="ref-mono">.gitattributes</span>, el middleware ni un script del
+        <span class="ref-mono">package.json</span> de la app.
+      </div>
+      <div class="ref-step">
+        <b>Nunca toca git ni Jira por su cuenta</b>: ni historia, remotos, protección de branches o
+        rulesets, ni proyectos, campos, workflows o issues. Nunca hace push.
+      </div>
+      <div class="ref-step">
+        <b>Un valor secreto no se escribe en ningún lado</b>: ni en el plan, un reporte o un commit,
+        ni en el <span class="ref-mono">.env</span>. El <span class="ref-mono">.env</span> recibe
+        solo valores no sensibles; el secreto lo escribes tú.
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Puede escribir</p>
+        <h4>Solo con su fila aprobada</h4>
+        <ul>
+          <li>
+            <span class="ref-mono">.agents/project.yaml</span>, el
+            <span class="ref-mono">.env</span> (solo valores no sensibles) y los catálogos
+            <span class="ref-mono">.agents/jira-*.json</span>.
+          </li>
+          <li>
+            <span class="ref-mono">AGENTS.md</span> + <span class="ref-mono">CLAUDE.md</span>, solo
+            a través de la fusión que guardó el instalador.
+          </li>
+          <li>
+            Las carpetas de skills del framework que la app había copiado, reemplazadas por la copia
+            de upstream guardada (con su propia aprobación),
+            <span class="ref-mono">api/openapi*</span> cuando no existían antes, y la
+            <span class="ref-mono">description</span> de la skill
+            <span class="ref-mono">&lt;app&gt;-context</span>.
+          </li>
+          <li>
+            El plan, el escaneo opcional de arquitectura (<span class="ref-mono"
+              >.context/reports/project-adoption-architecture.md</span
+            >), <span class="ref-mono">.session/project-adoption/</span> y las copias en texto plano
+            de credenciales MCP que retira <span class="ref-mono">bun run harness:env</span>.
+          </li>
+        </ul>
+        <p class="ref-kicker">lista completa: references/adoption-workflow.md §Refusal list</p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Lo que debe el equipo</p>
+        <h4>Se reporta, nunca se crea</h4>
+        <ul>
+          <li>
+            Una identidad dedicada para la automatización (<span class="ref-mono"
+              >testing.automation_identity</span
+            >).
+          </li>
+          <li>
+            La cuenta de GitHub de la entrega autónoma (<span class="ref-mono"
+              >autonomous_delivery.automation_gh_account</span
+            >).
+          </li>
+          <li>Un rol de base de datos dedicado para chequeos de solo lectura.</li>
+        </ul>
+        <p class="ref-kicker">
+          el plan nombra la skill que lo necesita y qué tiene que aportar el equipo
+        </p>
+      </div>
+      <div class="ref-callout">
+        <b>Sin PRD inventado.</b> Los documentos de producto de una app adoptada son los mapas de
+        negocio y el glosario. <span class="ref-mono">/sprint-development</span> los acepta en lugar
+        de un PRD o un SRS, y ninguna skill escribe uno para pasar una puerta.
+      </div></template
+    >
+    <template id="doc15" data-phase="3" data-doc="15" data-label="Verificar y cerrar"
+      ><p class="ref-kicker">fases 8 y 9</p>
+      <h3 class="ref-h2">La app tiene que salir como entró</h3>
+      <p>
+        La verificación es fail-fast y en orden: para en el primer fallo, lo reporta con su salida,
+        propone el arreglo y espera. Nunca arregla sola.
+      </p>
+      <pre>
+# fase 8, en este orden
 bun run agents:compat:check
 bun run vars:check
 bun run vars:env:check
@@ -2751,998 +3184,875 @@ bun run jira:check                 # salteado si el plan registró "sin tracker"
 bun run setup:doctor               # sección stack: sin issues, sin drift
 bun run tooling:types:check        # el alcance propio de la herramienta, nunca el tsconfig de la app
 bun run tooling:lint:check
-build / lint / types / test de la app   # exit codes == línea de base de la fase 1</pre><div class="ref-card"><p class="ref-kicker">El fallo que más importa</p><h4>Un script de la app que cambió</h4><ul><li>
-                Si el <span class="ref-mono">build</span>, el <span class="ref-mono">lint</span>, los
-                <span class="ref-mono">types</span> o el <span class="ref-mono">test</span> de la app no dan el
-                mismo exit code que en la línea de base, la corrida no terminó.
-              </li><li>El reporte nombra el script, los dos códigos y el primer error nuevo.</li></ul></div><div class="ref-card"><p class="ref-kicker">Fase 9 · cierre</p><h4>Las señales como reporte</h4><ul><li>Re-corre las señales de la fase 0 e imprime la tabla final.</li><li>
-                Marca el plan <span class="ref-mono">Status: COMPLETED</span> con su bloque de resultados.
-              </li><li>
-                Propone el commit a través de <span class="ref-mono">/git-flow-master</span>. Nunca lo hace
-                en silencio.
-              </li><li>
-                Ofrece, opcional y de solo lectura, un escaneo de arquitectura (módulos superficiales o
-                que se filtran entre sí). Eliges un candidato en otra sesión.
-              </li></ul></div><div class="ref-callout"><b>Idempotente.</b> Las mismas señales son la lista de trabajo al entrar y el reporte al salir.
-          Una segunda corrida sobre una app ya adoptada dice que no hay nada que hacer.
-        </div></template>
-    <template id="doc16" data-phase="3" data-doc="16" data-label="Hand-offs"><p class="ref-kicker">después de adoptar</p><h3 class="ref-h2">El hand-off, en orden y nunca encadenado solo</h3><p>
-            Al cerrar, la skill te deja cada paso siguiente con la frase que lo dispara. Ninguno arranca
-            por su cuenta.
-          </p><div class="ref-card"><p class="ref-kicker">Primero · sesión nueva</p><h4>/project-context refresh-all</h4><p>
-              Los mapas de negocio leídos del código y el schema de la app. Van en una sesión aparte
-              porque pesan en tokens. Deck:
-              <a href="../project-context/how-it-works.es.html">Project context</a>.
-            </p></div><div class="ref-card"><p class="ref-kicker">Después de los mapas</p><h4>/project-foundation, solo Discovery</h4><p>
-              La guía de desarrollo y el glosario del dominio, que completan los documentos de producto
-              de la app. Deck: <a href="../project-foundation/how-it-works.es.html">Project foundation</a>.
-            </p></div><div class="ref-card"><p class="ref-kicker">Su propia sesión</p><h4>/git-flow-master Strategy Setup</h4><p>
-              La estrategia de branches propia del proyecto y la protección del host, en solo lectura
-              primero. Deck: <a href="../git-flow-master/how-it-works.es.html">Git flow master</a>.
-            </p></div><div class="ref-card"><p class="ref-kicker">Opcional</p><h4>/design-system extract</h4><p><span class="ref-mono">DESIGN.md</span> escrito desde el tema vivo de la app. Deck:
-              <a href="../design-system/flujo-mockups.es.html#extract">Design system</a>.
-            </p></div><div class="ref-card"><p class="ref-kicker">Opcional</p><h4>/testability-guide</h4><p>
-              La página <span class="ref-mono">/qa</span> dentro de la app y el artefacto de credenciales.
-              Deck: <a href="../testability-guide/how-it-works.es.html">Testability guide</a>.
-            </p></div><div class="ref-card"><p class="ref-kicker">Opcional</p><h4>/project-bootstrap, add-on de tipos</h4><p>
-              Los tipos de la base en <span class="ref-mono">stack.database.types_path</span> cuando faltan.
-              Las fases base de bootstrap no corren sobre una app adoptada. Deck:
-              <a href="../project-bootstrap/how-it-works.es.html">Project bootstrap</a>.
-            </p></div><div class="ref-callout"><b>Para leer más:</b><a href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/.agents/skills/project-adoption/SKILL.md">.agents/skills/project-adoption/SKILL.md</a>
-          y sus referencias: <span class="ref-mono">references/adoption-workflow.md</span> (las fases, las
-          señales y la lista de rechazos) y <span class="ref-mono">references/plan-template.md</span> (las
-          secciones del plan). La instalación está en <span class="ref-mono">README.md</span>, sección
-          "Adopt an existing app".
-        </div></template>
-    <template id="doc17" data-phase="3" data-doc="17" data-label="La idea de fondo"><p><b>La idea de fondo.</b> Una app viva ya tomó sus
-            decisiones. La adopción las registra para que las demás skills las respeten: lee antes de
-            escribir, escribe solo lo agéntico y demuestra al final que la app compila, lintea y testea
-            igual que antes.
-          </p></template>
+build / lint / types / test de la app   # exit codes == línea de base de la fase 1</pre>
+      <div class="ref-card">
+        <p class="ref-kicker">El fallo que más importa</p>
+        <h4>Un script de la app que cambió</h4>
+        <ul>
+          <li>
+            Si el <span class="ref-mono">build</span>, el <span class="ref-mono">lint</span>, los
+            <span class="ref-mono">types</span> o el <span class="ref-mono">test</span> de la app no
+            dan el mismo exit code que en la línea de base, la corrida no terminó.
+          </li>
+          <li>El reporte nombra el script, los dos códigos y el primer error nuevo.</li>
+        </ul>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Fase 9 · cierre</p>
+        <h4>Las señales como reporte</h4>
+        <ul>
+          <li>Re-corre las señales de la fase 0 e imprime la tabla final.</li>
+          <li>
+            Marca el plan <span class="ref-mono">Status: COMPLETED</span> con su bloque de
+            resultados.
+          </li>
+          <li>
+            Propone el commit a través de <span class="ref-mono">/git-flow-master</span>. Nunca lo
+            hace en silencio.
+          </li>
+          <li>
+            Ofrece, opcional y de solo lectura, un escaneo de arquitectura (módulos superficiales o
+            que se filtran entre sí). Eliges un candidato en otra sesión.
+          </li>
+        </ul>
+      </div>
+      <div class="ref-callout">
+        <b>Idempotente.</b> Las mismas señales son la lista de trabajo al entrar y el reporte al
+        salir. Una segunda corrida sobre una app ya adoptada dice que no hay nada que hacer.
+      </div></template
+    >
+    <template id="doc16" data-phase="3" data-doc="16" data-label="Hand-offs"
+      ><p class="ref-kicker">después de adoptar</p>
+      <h3 class="ref-h2">El hand-off, en orden y nunca encadenado solo</h3>
+      <p>
+        Al cerrar, la skill te deja cada paso siguiente con la frase que lo dispara. Ninguno arranca
+        por su cuenta.
+      </p>
+      <div class="ref-card">
+        <p class="ref-kicker">Primero · sesión nueva</p>
+        <h4>/project-context refresh-all</h4>
+        <p>
+          Los mapas de negocio leídos del código y el schema de la app. Van en una sesión aparte
+          porque pesan en tokens. Deck:
+          <a href="../project-context/how-it-works.es.html">Project context</a>.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Después de los mapas</p>
+        <h4>/project-foundation, solo Discovery</h4>
+        <p>
+          La guía de desarrollo y el glosario del dominio, que completan los documentos de producto
+          de la app. Deck:
+          <a href="../project-foundation/how-it-works.es.html">Project foundation</a>.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Su propia sesión</p>
+        <h4>/git-flow-master Strategy Setup</h4>
+        <p>
+          La estrategia de branches propia del proyecto y la protección del host, en solo lectura
+          primero. Deck: <a href="../git-flow-master/how-it-works.es.html">Git flow master</a>.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Opcional</p>
+        <h4>/design-system extract</h4>
+        <p>
+          <span class="ref-mono">DESIGN.md</span> escrito desde el tema vivo de la app. Deck:
+          <a href="../design-system/flujo-mockups.es.html#extract">Design system</a>.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Opcional</p>
+        <h4>/testability-guide</h4>
+        <p>
+          La página <span class="ref-mono">/qa</span> dentro de la app y el artefacto de
+          credenciales. Deck:
+          <a href="../testability-guide/how-it-works.es.html">Testability guide</a>.
+        </p>
+      </div>
+      <div class="ref-card">
+        <p class="ref-kicker">Opcional</p>
+        <h4>/project-bootstrap, add-on de tipos</h4>
+        <p>
+          Los tipos de la base en <span class="ref-mono">stack.database.types_path</span> cuando
+          faltan. Las fases base de bootstrap no corren sobre una app adoptada. Deck:
+          <a href="../project-bootstrap/how-it-works.es.html">Project bootstrap</a>.
+        </p>
+      </div>
+      <div class="ref-callout">
+        <b>Para leer más:</b
+        ><a
+          href="https://github.com/upex-galaxy/agentic-dev-boilerplate/blob/main/.agents/skills/project-adoption/SKILL.md"
+          >.agents/skills/project-adoption/SKILL.md</a
+        >
+        y sus referencias: <span class="ref-mono">references/adoption-workflow.md</span> (las fases,
+        las señales y la lista de rechazos) y
+        <span class="ref-mono">references/plan-template.md</span> (las secciones del plan). La
+        instalación está en <span class="ref-mono">README.md</span>, sección "Adopt an existing
+        app".
+      </div></template
+    >
+    <template id="doc17" data-phase="3" data-doc="17" data-label="La idea de fondo"
+      ><p>
+        <b>La idea de fondo.</b> Una app viva ya tomó sus decisiones. La adopción las registra para
+        que las demás skills las respeten: lee antes de escribir, escribe solo lo agéntico y
+        demuestra al final que la app compila, lintea y testea igual que antes.
+      </p></template
+    >
     <script>
       const $ = id => document.getElementById(id);
       const slides = [
-  {
-    "title": "La skill",
-    "words": [
-      ""
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Invocación",
-    "kind": "open",
-    "words": [
-      "Directa. Después de la corrida de --adopt y su commit, la persona pide adoptar la app o revisar si la adopción sigue al día. El agente elige entre adopt y check.",
-      "Por redirección. El guard de /project-bootstrap y los requisitos de /sprint-development envían aquí a quien trae una app existente. Ninguna de las dos arranca la skill sola.",
-      "Antes de todo está el instalador. El updater con --adopt deja .template/installer.lock.json con adopted: true. Ese archivo habilita la puerta, pero no llama a la skill."
-    ]
-  },
-  {
-    "title": "Archivos",
-    "kind": "open",
-    "words": [
-      "El agente consulta SKILL.md para elegir el modo, correr la Fase 0 y seguir la tabla de fases, los rechazos y los hand-offs.",
-      "En references/ vive adoption-workflow.md, con las fases 0 a 9, las señales y la lista de rechazos, y plan-template.md, con las secciones del plan.",
-      "La carpeta evals/ comprueba cuándo debe activarse la skill. Esas evaluaciones no tocan ninguna app.",
-      "evals.json reúne pedidos y comportamientos esperados. Adoptar tras --adopt activa la skill, y un pedido sin el lock del instalador se detiene en la puerta."
-    ]
-  },
-  {
-    "title": "Mapa · Leer",
-    "kind": "map",
-    "phase": 0,
-    "words": [
-      "",
-      "El agente comprueba la puerta de entrada, mide la app tal como está y no escribe ningún archivo versionado."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Modo",
-    "phase": 0,
-    "doc": 6,
-    "cargo": "",
-    "meta": [
-      "Dev · Chat",
-      "/project-adoption"
-    ],
-    "frames": [
-      [
-        "Adoptar",
-        "/project-adoption adopt",
-        "El agente elige el modo adopt y revisa la puerta antes de leer la app."
-      ],
-      [
-        "Revisar",
-        "/project-adoption check",
-        "Solo lectura · La tabla de señales y el stack frente al repo."
-      ]
-    ],
-    "words": [
-      "Sin modo, el agente lo deduce de la frase y, si no puede, corre adopt: las Fases 0 a 9 con una aprobación en medio.",
-      "Con check, el agente imprime la tabla de señales y la sección de stack de setup:doctor, sin escribir nada. Si queda una señal PENDING, nombra adopt como siguiente paso y no lo arranca."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Puerta de entrada",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "adopted: true",
-    "meta": [
-      "demo-app",
-      ".template"
-    ],
-    "frames": [
-      [
-        "installer.lock.json",
-        "{",
-        "  \"adopted\": true",
-        "}",
-        "2"
-      ],
-      [
-        "installer.lock.json",
-        "{",
-        "  (sin la clave \"adopted\")",
-        "}",
-        "2"
-      ],
-      [
-        "installer.lock.json",
-        "{",
-        "  (el archivo no existe)",
-        "}",
-        "2"
-      ]
-    ],
-    "words": [
-      "El agente lee .template/installer.lock.json. Con adopted: true la adopción está instalada y la corrida sigue.",
-      "Un lock sin esa clave indica un repo scaffoldeado desde cero. El agente se detiene: /project-bootstrap y bun run agents:setup son sus dueños.",
-      "Sin lock, los archivos nunca se instalaron. El agente se detiene y nombra el arreglo: correr el update-boilerplate.ts del clon del boilerplate con --adopt."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Señales",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "señales",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "git status --porcelain",
-        "(vacío) · árbol limpio"
-      ],
-      [
-        "bun run agents:compat:check",
-        "✕ PENDING · harness"
-      ],
-      [
-        "bun run vars:env:check",
-        "✓ ADOPTED · env"
-      ]
-    ],
-    "words": [
-      "La puerta también exige un árbol limpio: la adopción instalada ya está commiteada. Con cambios sin commitear, el agente se detiene.",
-      "El agente corre cada señal de detección y la marca PENDING o ADOPTED. Las pendientes son la lista de trabajo de esta corrida.",
-      "Si todas las filas ya están ADOPTED, el agente informa que no hay nada por hacer y termina. El modo check siempre termina en esta tabla."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Huella del stack",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "stack:",
-    "meta": [
-      "demo-app / stack"
-    ],
-    "frames": [
-      [
-        "bun run agents:setup --stack --dry-run --non-interactive",
-        "framework: nextjs-app-router  ← app/"
-      ],
-      [
-        "unsupportedInV1(stack)",
-        "✕ STOP · package_manager: pnpm ← pnpm-lock.yaml"
-      ],
-      [
-        "ls apps/",
-        "web   admin   →  cuál app?"
-      ]
-    ],
-    "words": [
-      "El agente corre la huella en modo de prueba. Cada valor propuesto trae el archivo del que salió, y lo que no detecta queda ausente en vez de adivinado.",
-      "Luego aplica el gate de la primera versión: Next.js sobre la familia Postgres con bun. Un valor fuera del conjunto detiene la corrida con el campo, el valor y la evidencia, sin escribir ni el plan.",
-      "Con varias apps Next.js en el repo, el agente pregunta cuál cubre esta adopción y la fija en stack.app_root. Nunca adopta dos en una corrida."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Convenciones",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "merge rows",
-    "meta": [
-      "demo-app",
-      ".agents"
-    ],
-    "frames": [
-      [
-        "parity-plan.md",
-        "# Parity rows",
-        "merge  middleware.ts",
-        "merge  scripts.test",
-        "merge  README.md",
-        "2"
-      ],
-      [
-        ".env.example",
-        "# names only",
-        "ATLASSIAN_EMAIL=",
-        "ATLASSIAN_API_TOKEN=",
-        "SUPABASE_PROJECT_REF=",
-        "3"
-      ],
-      [
-        "ci.yml",
-        "jobs:",
-        "  checks:",
-        "    - run: bun run lint",
-        "    - run: bun run build",
-        "3"
-      ]
-    ],
-    "words": [
-      "El agente lee la tabla de paridad que dejó la adopción. Cada fila merge es un archivo o un script que la app ya poseía y que sigue siendo suyo.",
-      "Revisa los archivos de entorno solo por nombre de variable. Ningún valor se imprime ni entra al plan.",
-      "Revisa qué scripts llama el CI, porque la herramienta no puede cambiar lo que el CI corre. Hooks, branches y aislamiento de la herramienta se leen igual, sin editar nada."
-    ]
-  },
-  {
-    "kind": "jira",
-    "title": "Tracker",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "DEMO",
-    "meta": [
-      "DEMO",
-      "Tracker de la app",
-      "Solo lectura"
-    ],
-    "frames": [
-      [
-        "Sesión",
-        "acli · sesión activa"
-      ],
-      [
-        "Proyecto",
-        "DEMO existe · solo lectura"
-      ],
-      [
-        "Sin tracker",
-        "Brecha registrada en el plan"
-      ]
-    ],
-    "words": [
-      "El agente carga /acli y, con las credenciales del .env, comprueba la sesión contra el host propuesto. Sin credenciales, se detiene solo si quieres el tracker en esta corrida.",
-      "Comprueba que la clave de proyecto candidata exista. Todo es de solo lectura.",
-      "Un equipo sin tracker, o que lo rechaza, queda como brecha registrada y la Fase 5 se omite."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Línea de base",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "exit codes",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "bun run build",
-        "exit 0 · 48 s"
-      ],
-      [
-        "bun run lint",
-        "exit 0 · 12 s"
-      ],
-      [
-        "bun run test",
-        "no medido · alcanza la base compartida"
-      ]
-    ],
-    "words": [
-      "El agente corre los scripts de la app desde stack.app_root y anota código de salida, duración y las primeras líneas de error. Esa es la línea de base.",
-      "Si git status cambia después de un script, ese script escribe archivos versionados. El agente lo registra, no revierte nada y pregunta.",
-      "El test solo corre cuando el cuestionario confirmó que no toca una base compartida ni una API de pago. Si no, queda como no medido."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Cuestionario",
-    "phase": 0,
-    "doc": 4,
-    "cargo": "cuestionario",
-    "meta": [
-      "Dev · Chat",
-      "/project-adoption"
-    ],
-    "frames": [
-      [
-        "Identidad",
-        "demo-app · DEMO · demo.example.test",
-        "El agente anota project_name, project_key y webapp_domain en el plan."
-      ],
-      [
-        "Entornos",
-        "local y staging · por defecto: staging",
-        "Cada entorno recibe sus URLs y su referencia de base de datos."
-      ],
-      [
-        "Sin respuesta",
-        "(sin respuesta)",
-        "El valor sin respuesta queda en Discovery Gaps."
-      ]
-    ],
-    "words": [
-      "Lo que los archivos no contestan va en un solo cuestionario: identidad, entornos, tracker, base de datos, monorepo, contrato de API y destino Baseline.",
-      "Las respuestas rellenan los valores de project.yaml que el plan va a proponer.",
-      "Una pregunta sin respuesta no se rellena con un valor del boilerplate: pasa a Discovery Gaps."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Modernización",
-    "phase": 0,
-    "doc": 5,
-    "cargo": "legacy-scan",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "npx modern-web-guidance@latest legacy-scan .",
-        "3 patrones · solo lectura"
-      ],
-      [
-        "npx modern-web-guidance@latest legacy-scan .",
-        "no disponible → Discovery Gaps"
-      ]
-    ],
-    "words": [
-      "El agente corre el escaneo desde stack.app_root. Solo lee, así que cabe en las fases selladas. Cada hallazgo pasa al plan como fila con su reemplazo nativo, sus archivos y el esfuerzo. Es una propuesta que nunca aplica.",
-      "Si el escaneo falla o no está disponible, el agente lo anota en Discovery Gaps y sigue."
-    ]
-  },
-  {
-    "title": "Repaso · Leer",
-    "kind": "quiz",
-    "name": "Leer",
-    "phase": 0,
-    "questions": [
-      [
-        "Qué exige la puerta de entrada?",
-        [
-          "El lock con adopted: true y el árbol limpio",
-          "Un PRD y un SRS",
-          "Una base de datos conectada"
+          {
+            title: 'La skill',
+            words: [''],
+            kind: 'open',
+          },
+          {
+            title: 'Invocación',
+            kind: 'open',
+            words: [
+              'Directa. Después de la corrida de --adopt y su commit, la persona pide adoptar la app o revisar si la adopción sigue al día. El agente elige entre adopt y check.',
+              'Por redirección. El guard de /project-bootstrap y los requisitos de /sprint-development envían aquí a quien trae una app existente. Ninguna de las dos arranca la skill sola.',
+              'Antes de todo está el instalador. El updater con --adopt deja .template/installer.lock.json con adopted: true. Ese archivo habilita la puerta, pero no llama a la skill.',
+            ],
+          },
+          {
+            title: 'Archivos',
+            kind: 'open',
+            words: [
+              'El agente consulta SKILL.md para elegir el modo, correr la Fase 0 y seguir la tabla de fases, los rechazos y los hand-offs.',
+              'En references/ vive adoption-workflow.md, con las fases 0 a 9, las señales y la lista de rechazos, y plan-template.md, con las secciones del plan.',
+              'La carpeta evals/ comprueba cuándo debe activarse la skill. Esas evaluaciones no tocan ninguna app.',
+              'evals.json reúne pedidos y comportamientos esperados. Adoptar tras --adopt activa la skill, y un pedido sin el lock del instalador se detiene en la puerta.',
+            ],
+          },
+          {
+            title: 'Mapa · Leer',
+            kind: 'map',
+            phase: 0,
+            words: [
+              '',
+              'El agente comprueba la puerta de entrada, mide la app tal como está y no escribe ningún archivo versionado.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Modo',
+            phase: 0,
+            doc: 6,
+            cargo: '',
+            meta: ['Dev · Chat', '/project-adoption'],
+            frames: [
+              [
+                'Adoptar',
+                '/project-adoption adopt',
+                'El agente elige el modo adopt y revisa la puerta antes de leer la app.',
+              ],
+              [
+                'Revisar',
+                '/project-adoption check',
+                'Solo lectura · La tabla de señales y el stack frente al repo.',
+              ],
+            ],
+            words: [
+              'Sin modo, el agente lo deduce de la frase y, si no puede, corre adopt: las Fases 0 a 9 con una aprobación en medio.',
+              'Con check, el agente imprime la tabla de señales y la sección de stack de setup:doctor, sin escribir nada. Si queda una señal PENDING, nombra adopt como siguiente paso y no lo arranca.',
+            ],
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Puerta de entrada',
+            phase: 0,
+            doc: 4,
+            cargo: 'adopted: true',
+            meta: ['demo-app', '.template'],
+            frames: [
+              ['installer.lock.json', '{', '  "adopted": true', '}', '2'],
+              ['installer.lock.json', '{', '  (sin la clave "adopted")', '}', '2'],
+              ['installer.lock.json', '{', '  (el archivo no existe)', '}', '2'],
+            ],
+            words: [
+              'El agente lee .template/installer.lock.json. Con adopted: true la adopción está instalada y la corrida sigue.',
+              'Un lock sin esa clave indica un repo scaffoldeado desde cero. El agente se detiene: /project-bootstrap y bun run agents:setup son sus dueños.',
+              'Sin lock, los archivos nunca se instalaron. El agente se detiene y nombra el arreglo: correr el update-boilerplate.ts del clon del boilerplate con --adopt.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Señales',
+            phase: 0,
+            doc: 4,
+            cargo: 'señales',
+            meta: ['demo-app'],
+            frames: [
+              ['git status --porcelain', '(vacío) · árbol limpio'],
+              ['bun run agents:compat:check', '✕ PENDING · harness'],
+              ['bun run vars:env:check', '✓ ADOPTED · env'],
+            ],
+            words: [
+              'La puerta también exige un árbol limpio: la adopción instalada ya está commiteada. Con cambios sin commitear, el agente se detiene.',
+              'El agente corre cada señal de detección y la marca PENDING o ADOPTED. Las pendientes son la lista de trabajo de esta corrida.',
+              'Si todas las filas ya están ADOPTED, el agente informa que no hay nada por hacer y termina. El modo check siempre termina en esta tabla.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Huella del stack',
+            phase: 0,
+            doc: 4,
+            cargo: 'stack:',
+            meta: ['demo-app / stack'],
+            frames: [
+              [
+                'bun run agents:setup --stack --dry-run --non-interactive',
+                'framework: nextjs-app-router  ← app/',
+              ],
+              ['unsupportedInV1(stack)', '✕ STOP · package_manager: pnpm ← pnpm-lock.yaml'],
+              ['ls apps/', 'web   admin   →  cuál app?'],
+            ],
+            words: [
+              'El agente corre la huella en modo de prueba. Cada valor propuesto trae el archivo del que salió, y lo que no detecta queda ausente en vez de adivinado.',
+              'Luego aplica el gate de la primera versión: Next.js sobre la familia Postgres con bun. Un valor fuera del conjunto detiene la corrida con el campo, el valor y la evidencia, sin escribir ni el plan.',
+              'Con varias apps Next.js en el repo, el agente pregunta cuál cubre esta adopción y la fija en stack.app_root. Nunca adopta dos en una corrida.',
+            ],
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Convenciones',
+            phase: 0,
+            doc: 4,
+            cargo: 'merge rows',
+            meta: ['demo-app', '.agents'],
+            frames: [
+              [
+                'parity-plan.md',
+                '# Parity rows',
+                'merge  middleware.ts',
+                'merge  package.json',
+                'merge  README.md',
+                '2',
+              ],
+              [
+                '.env.example',
+                '# names only',
+                'ATLASSIAN_EMAIL=',
+                'ATLASSIAN_API_TOKEN=',
+                'SUPABASE_PROJECT_REF=',
+                '3',
+              ],
+              [
+                'ci.yml',
+                'jobs:',
+                '  checks:',
+                '    - run: bun run lint',
+                '    - run: bun run build',
+                '3',
+              ],
+            ],
+            words: [
+              'El agente lee la tabla de paridad que dejó la adopción. Cada fila merge es un archivo o un script que la app ya poseía y que sigue siendo suyo.',
+              'Revisa los archivos de entorno solo por nombre de variable. Ningún valor se imprime ni entra al plan.',
+              'Revisa qué scripts llama el CI, porque la herramienta no puede cambiar lo que el CI corre. Hooks, branches y aislamiento de la herramienta se leen igual, sin editar nada.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Tracker',
+            phase: 0,
+            doc: 4,
+            cargo: 'DEMO',
+            meta: ['DEMO', 'Tracker de la app', 'Solo lectura'],
+            frames: [
+              ['Sesión', 'acli · sesión activa'],
+              ['Proyecto', 'DEMO existe · solo lectura'],
+              ['Sin tracker', 'Brecha registrada en el plan'],
+            ],
+            words: [
+              'El agente carga /acli y, con las credenciales del .env, comprueba la sesión contra el host propuesto. Sin credenciales, se detiene solo si quieres el tracker en esta corrida.',
+              'Comprueba que la clave de proyecto candidata exista. Todo es de solo lectura.',
+              'Un equipo sin tracker, o que lo rechaza, queda como brecha registrada y la Fase 5 se omite.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Línea de base',
+            phase: 0,
+            doc: 4,
+            cargo: 'exit codes',
+            meta: ['demo-app'],
+            frames: [
+              ['bun run build', 'exit 0 · 48 s'],
+              ['bun run lint', 'exit 0 · 12 s'],
+              ['bun run test', 'no medido · alcanza la base compartida'],
+            ],
+            words: [
+              'El agente corre los scripts de la app desde stack.app_root y anota código de salida, duración y las primeras líneas de error. Esa es la línea de base.',
+              'Si git status cambia después de un script, ese script escribe archivos versionados. El agente lo registra, no revierte nada y pregunta.',
+              'El test solo corre cuando el cuestionario confirmó que no toca una base compartida ni una API de pago. Si no, queda como no medido.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Cuestionario',
+            phase: 0,
+            doc: 4,
+            cargo: 'cuestionario',
+            meta: ['Dev · Chat', '/project-adoption'],
+            frames: [
+              [
+                'Identidad',
+                'demo-app · DEMO · demo.example.test',
+                'El agente anota project_name, project_key y webapp_domain en el plan.',
+              ],
+              [
+                'Entornos',
+                'local y staging · por defecto: staging',
+                'Cada entorno recibe sus URLs y su referencia de base de datos.',
+              ],
+              [
+                'Sin respuesta',
+                '(sin respuesta)',
+                'El valor sin respuesta queda en Discovery Gaps.',
+              ],
+            ],
+            words: [
+              'Lo que los archivos no contestan va en un solo cuestionario: identidad, entornos, tracker, base de datos, monorepo, contrato de API y destino Baseline.',
+              'Las respuestas rellenan los valores de project.yaml que el plan va a proponer.',
+              'Una pregunta sin respuesta no se rellena con un valor del boilerplate: pasa a Discovery Gaps.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Modernización',
+            phase: 0,
+            doc: 5,
+            cargo: 'legacy-scan',
+            meta: ['demo-app'],
+            frames: [
+              ['npx modern-web-guidance@latest legacy-scan .', '3 patrones · solo lectura'],
+              ['npx modern-web-guidance@latest legacy-scan .', 'no disponible → Discovery Gaps'],
+            ],
+            words: [
+              'El agente corre el escaneo desde stack.app_root. Solo lee, así que cabe en las fases selladas. Cada hallazgo pasa al plan como fila con su reemplazo nativo, sus archivos y el esfuerzo. Es una propuesta que nunca aplica.',
+              'Si el escaneo falla o no está disponible, el agente lo anota en Discovery Gaps y sigue.',
+            ],
+          },
+          {
+            title: 'Repaso · Leer',
+            kind: 'quiz',
+            name: 'Leer',
+            phase: 0,
+            questions: [
+              [
+                'Qué exige la puerta de entrada?',
+                [
+                  'El lock con adopted: true y el árbol limpio',
+                  'Un PRD y un SRS',
+                  'Una base de datos conectada',
+                ],
+                0,
+                'Sin lock el instalador nunca corrió, y con cambios sin commitear no hay una adopción commiteada.',
+              ],
+              [
+                'Qué hace el agente con un stack fuera de la primera versión?',
+                [
+                  'Lo adapta con defaults',
+                  'Se detiene con el campo y el valor',
+                  'Escribe el plan igual y avisa',
+                ],
+                1,
+                'El gate v1 detiene la corrida sin escribir nada, ni siquiera el plan.',
+              ],
+              [
+                'Qué pasa con un valor que la app no revela?',
+                [
+                  'Se toma del boilerplate',
+                  'Se adivina por el nombre del repo',
+                  'Pasa al cuestionario o a Discovery Gaps',
+                ],
+                2,
+                'Detectar no es adivinar: un valor sin evidencia es una pregunta o una brecha.',
+              ],
+            ],
+            summary: 'El agente lee la app sin escribir y deja cada hecho con su evidencia.',
+          },
+          {
+            title: 'Mapa · Planear',
+            kind: 'map',
+            phase: 1,
+            words: [
+              'El agente escribe un solo plan, mide el sello y espera la aprobación explícita antes de escribir nada más.',
+            ],
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'El plan',
+            phase: 1,
+            doc: 8,
+            cargo: 'PENDING',
+            meta: ['demo-app', '.context/reports'],
+            frames: [
+              [
+                'project-adoption-plan.md',
+                '# Project adoption plan: demo-app',
+                '> Status: PENDING APPROVAL',
+                '> Skill: project-adoption, mode adopt',
+                '## 1. Summary',
+                '2',
+              ],
+              [
+                'project-adoption-plan.md',
+                '## 2. Stack descriptor',
+                'app_root = .   (package.json declares next)',
+                'package_manager = bun   (bun.lock)',
+                'v1 gate: pass',
+                '3',
+              ],
+              [
+                'project-adoption-plan.md',
+                '## 4. Protected paths',
+                'middleware.ts   (merge, app-owned)',
+                '## Team-owed prerequisites',
+                'testing.automation_identity',
+                '4',
+              ],
+            ],
+            words: [
+              'El agente escribe un solo archivo con la cabecera Status: PENDING APPROVAL. Es la única escritura permitida antes de la aprobación.',
+              'Cada valor propuesto del bloque stack: lleva la evidencia de dónde salió y su valor actual en el yaml.',
+              'Las colisiones que la app ya poseía y lo que debe aportar el equipo se listan, nunca se crean: identidad de automatización, cuenta de GitHub y rol de base de datos.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Sello',
+            phase: 1,
+            doc: 8,
+            cargo: 'plan',
+            meta: ['demo-app'],
+            frames: [
+              ['git status --porcelain', '?? .context/reports/project-adoption-plan.md'],
+              ['seal check · Phase 0 vs Phase 2', '✓ difiere solo por el plan'],
+            ],
+            words: [
+              'El sello se mide: después de la Fase 2, git status --porcelain solo puede diferir del de la Fase 0 por el archivo del plan.',
+              'El agente cierra con una línea fija y se detiene. Espera la aprobación explícita antes de la Fase 3, porque todavía no se escribió nada.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Aprobación',
+            phase: 1,
+            doc: 8,
+            cargo: 'APPROVED',
+            meta: ['Dev · Chat', '/project-adoption'],
+            frames: [
+              [
+                'Cambio',
+                'Cambia el entorno por defecto a staging',
+                'El agente edita el plan y vuelve a pedir la aprobación.',
+              ],
+              [
+                'Aprobado',
+                'Aprobado',
+                'Status pasa a APPROVED, con quién aprobó y la fecha en la cabecera.',
+              ],
+              [
+                'Sin nadie',
+                '(sin respuesta)',
+                'Una rutina sin cobertura en su brief deja el plan en PENDING APPROVAL y reporta.',
+              ],
+            ],
+            words: [
+              'Si la persona pide un cambio, el agente edita el plan y pregunta de nuevo. No avanza con un plan modificado a medias.',
+              'Con la aprobación explícita en esta misma corrida, el plan pasa a APPROVED y registra quién aprobó y cuándo. Un plan de una corrida anterior se retoma, nunca se reescribe.',
+              'Un worker supervisado recibe la aprobación de su conductor. Una rutina sin nadie solo avanza si su brief cubre la decisión. Si no, se detiene tras la Fase 2 y reporta.',
+            ],
+          },
+          {
+            title: 'Repaso · Planear',
+            kind: 'quiz',
+            name: 'Planear',
+            phase: 1,
+            questions: [
+              [
+                'Qué cambia en el repo antes de aprobar?',
+                ['Solo el archivo del plan', 'project.yaml y .env', 'Nada, ni el plan'],
+                0,
+                'El sello permite exactamente un archivo nuevo: .context/reports/project-adoption-plan.md.',
+              ],
+              [
+                'Qué estado registra la aprobación?',
+                ['COMPLETED', 'APPROVED', 'PENDING'],
+                1,
+                'PENDING APPROVAL pasa a APPROVED, con quién aprobó y la fecha.',
+              ],
+              [
+                'Qué pasa con un plan de una corrida anterior?',
+                ['Se reescribe', 'Se descarta', 'Se retoma sin reescribirlo'],
+                2,
+                'El plan se lee y la corrida continúa desde la primera fase pendiente.',
+              ],
+            ],
+            summary: 'El agente escribe un solo plan, mide el sello y espera la aprobación.',
+          },
+          {
+            title: 'Mapa · Escribir',
+            kind: 'map',
+            phase: 2,
+            words: [
+              'El agente aplica solo las filas aprobadas y comprueba cada escritura en su destino.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Stack',
+            phase: 2,
+            doc: 9,
+            cargo: 'stack:',
+            meta: ['demo-app'],
+            frames: [
+              ['bun run agents:setup --stack', '✓ bloque stack: escrito'],
+              ['bun run setup:doctor --json', '✓ stack · sin issues ni drift'],
+              ['bun run vars:check', '✓ exit 0'],
+            ],
+            words: [
+              'El agente relee el plan aprobado y escribe solo sus filas. agents:setup --stack inserta el bloque stack: con los valores aprobados y completa la identidad que lo repite.',
+              'Después verifica en el destino: relee el yaml y comprueba que setup:doctor no reporte issues del stack. Un listo del subagente no alcanza.',
+              'La identidad y los entornos salen de agents:setup con las respuestas del plan, y vars:check confirma que las variables resuelven.',
+            ],
+          },
+          {
+            kind: 'diff',
+            title: 'Rutas protegidas',
+            phase: 2,
+            doc: 9,
+            cargo: 'middleware',
+            route: 'demo-app / .agents',
+            label: 'Agente',
+            meta: ['.agents/project.yaml', 'updater'],
+            frames: [
+              ['  protected_paths: []', 'El valor vacío se reemplaza por un empalme.'],
+              ['  protected_paths:', 'Estilo de bloque, una ruta por línea.'],
+              ['    - middleware.ts', 'El resto del archivo queda byte por byte.'],
+            ],
+            words: [
+              'Cada archivo que la app ya poseía y que difería del upstream entra en updater.protected_paths. El agente parte del valor vacío del yaml.',
+              'Escribe la lista en estilo de bloque, una ruta por línea, con un empalme de texto. No reserializa el yaml con una librería.',
+              'El resto del archivo queda igual. Una skill del framework que la app copió a mano solo se reemplaza con su propia línea de aprobación y con respaldo previo.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Credenciales',
+            phase: 2,
+            doc: 10,
+            cargo: '.env',
+            meta: ['demo-app'],
+            frames: [
+              ['cp .env.example .env', '✓ .env creado · solo nombres'],
+              ['bun run env:set JIRA_PROJECT_KEY=DEMO', '✓ valor no sensible escrito'],
+              ['ATLASSIAN_API_TOKEN', '→ lo escribes tú en la terminal'],
+            ],
+            words: [
+              'Si no existe, el agente copia .env.example a .env. Un .env existente nunca se sobrescribe.',
+              'Escribe solo valores no sensibles que la persona dio en esta corrida, como una URL o una clave de proyecto, y nunca los repite.',
+              'Un secreto lo escribe la persona en su terminal. El agente lista el nombre faltante y pide reiniciar la sesión, porque cada servidor MCP lee el .env cuando arranca.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Catálogos',
+            phase: 2,
+            doc: 11,
+            cargo: 'jira-*.json',
+            meta: ['DEMO', 'Catálogos del tracker', 'Instancia propia'],
+            frames: [
+              ['Campos', 'jira:sync-fields · ok'],
+              ['Workflows', 'sin permiso Administer · omitido'],
+              ['Revisión', 'jira:check · exit 0'],
+            ],
+            words: [
+              'Con /acli cargada, el agente sincroniza campos, workflows y tipos de vínculo contra la instancia de la app, nunca con la bandera de referencia de UPEX.',
+              'Un workflow sin permiso Administer se omite con una marca. Se registra y no es un error.',
+              'Un campo requerido que falta no se crea. El plan nombra el campo, el fallback y que crearlo es decisión de un admin de Jira. El caché del backlog se llena después, por historia.',
+            ],
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Instrucciones',
+            phase: 2,
+            doc: 12,
+            cargo: 'description',
+            meta: ['demo-app', '.agents'],
+            frames: [
+              [
+                'adopt-instructions.md',
+                '# Instruction merge (saved)',
+                '+ router row → demo-app-context',
+                'backup: .backups/project-adoption/',
+                'own approval line',
+                '2',
+              ],
+              [
+                'SKILL.md',
+                '---',
+                'name: demo-app-context',
+                'description: "Orders, invoices and refunds..."',
+                '---',
+                '4',
+              ],
+              [
+                'agent-project.md',
+                '## Web platform',
+                "This project's Baseline target is",
+                'Baseline Widely available.',
+                '3',
+              ],
+            ],
+            words: [
+              'Si el instalador dejó una fusión pendiente, el agente respalda AGENTS.md y CLAUDE.md y la aplica tal cual, con su propia línea de aprobación. El texto de la app nunca se resume ni se reordena.',
+              'De la skill <app>-context solo cambia el campo description, que el agente reescribe desde el análisis para enrutar por el dominio real. El texto preservado no se toca.',
+              'Si el cuestionario lo respondió y el plan lo permite, escribe una línea de objetivo Baseline bajo Web platform. Las funciones volátiles siguen bloqueadas.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Compat y contrato',
+            phase: 2,
+            doc: 12,
+            cargo: 'openapi',
+            meta: ['demo-app'],
+            frames: [
+              ['bun run agents:compat', '✓ superficies del harness regeneradas'],
+              ['bun run instructions:check', '✓ la fila resuelve · dentro del presupuesto'],
+              [
+                'bun run api:sync --url https://demo.example.test/openapi.json',
+                '✓ openapi.json + openapi-types.ts',
+              ],
+            ],
+            words: [
+              'Tras escribir, el agente regenera las superficies de cada harness y comprueba que sigan en paridad.',
+              'Comprueba que la fila de router resuelve y que AGENTS.md sigue bajo su presupuesto con ella.',
+              'El contrato de API se sincroniza solo si la app sirve una spec y api/openapi* no existía antes. Si ya existía, la ubicación queda como insumo de /project-context api.',
+            ],
+          },
+          {
+            title: 'Repaso · Escribir',
+            kind: 'quiz',
+            name: 'Escribir',
+            phase: 2,
+            questions: [
+              [
+                'Qué recibe el .env?',
+                ['Credenciales de la persona', 'Solo valores no sensibles', 'Una copia del schema'],
+                1,
+                'El secreto lo escribe la persona; el agente nunca lo escribe ni lo repite.',
+              ],
+              [
+                'Qué archivo de la app puede borrar el agente?',
+                [
+                  'Los que quedaron obsoletos',
+                  'Ninguno que existiera antes de la adopción',
+                  'Los scripts duplicados',
+                ],
+                1,
+                'Todo lo que ya existía bajo stack.app_root sigue siendo de la app.',
+              ],
+              [
+                'Cómo comprueba el agente una escritura?',
+                [
+                  'Confía en el reporte del subagente',
+                  'Espera al CI',
+                  'Lee el destino: yaml, señal o archivo',
+                ],
+                2,
+                'Un éxito describe la llamada, no el resultado. El agente lo comprueba donde quedó escrito.',
+              ],
+            ],
+            summary:
+              'El agente aplica solo las filas aprobadas y comprueba cada escritura en su destino.',
+          },
+          {
+            title: 'Mapa · Cerrar',
+            kind: 'map',
+            phase: 3,
+            words: [
+              'El agente compara la app con su línea de base, cierra el plan y deja los pasos siguientes.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Verificación',
+            phase: 3,
+            doc: 15,
+            cargo: 'exit codes',
+            meta: ['demo-app'],
+            frames: [
+              ['bun run agents:compat:check', '✓ 1/9 · harness'],
+              ['bun run tooling:types:check', '✓ 7/9 · alcance propio de la herramienta'],
+              ['bun run build', '✓ 9/9 · exit 0, igual que la base'],
+            ],
+            words: [
+              'La verificación corre en orden fijo y se detiene en el primer fallo. Lo reporta con su salida, propone el arreglo y espera aprobación. Nunca arregla sola.',
+              'Los pasos de la herramienta usan su propio alcance, nunca el tsconfig de la app.',
+              'El último paso corre build, lint, types y test de la app y compara cada código de salida con la línea de base.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Un código distinto',
+            phase: 3,
+            doc: 15,
+            cargo: 'types',
+            meta: ['demo-app'],
+            frames: [
+              ['bun run types', '✕ exit 1 · base: exit 0'],
+              ['report', 'script · ambos códigos · primer error nuevo'],
+            ],
+            words: [
+              'Si un script de la app da otro código de salida que en la línea de base, la corrida no terminó. Es el fallo más importante que esta skill puede reportar.',
+              'El informe nombra el script, los dos códigos y el primer error nuevo. El agente espera la decisión de la persona.',
+            ],
+          },
+          {
+            kind: 'edit',
+            branch: 'main',
+            title: 'Cierre del plan',
+            phase: 3,
+            doc: 15,
+            cargo: 'COMPLETED',
+            meta: ['demo-app', '.context/reports'],
+            frames: [
+              [
+                'project-adoption-plan.md',
+                '> Status: COMPLETED',
+                '## Results',
+                'signals: all ADOPTED',
+                'app intact: exit codes equal',
+                '1',
+              ],
+              [
+                'project-adoption-architecture.md',
+                '# Architecture candidates',
+                '1. orders module · Strong',
+                '2. billing seam · Worth exploring',
+                '(read-only scan)',
+                '2',
+              ],
+              [
+                'progress.md',
+                '## Phase 9',
+                'plan: COMPLETED',
+                'archived: .session/.archive/',
+                'commit proposed: /git-flow-master',
+                '3',
+              ],
+            ],
+            words: [
+              'El agente re-corre las señales, imprime la tabla final, marca el plan Status: COMPLETED y agrega el bloque de resultados.',
+              'Opcional y de solo lectura: un escaneo de arquitectura escribe candidatos en un informe junto al plan, sin cambiar código. La persona elige uno en otra sesión.',
+              'Archiva el estado de sesión y propone el commit a través de /git-flow-master. Nunca lo hace en silencio.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Siguientes pasos',
+            phase: 3,
+            doc: 16,
+            cargo: 'hand-offs',
+            meta: ['Dev · Chat', '/project-adoption'],
+            frames: [
+              [
+                'Mapas',
+                '/project-context refresh-all',
+                'En una sesión nueva: los mapas pesan en tokens. Después, /project-foundation en modo Discovery.',
+              ],
+              [
+                'Git',
+                '/git-flow-master',
+                'Commit de la adopción y, en otra sesión, Strategy Setup en solo lectura.',
+              ],
+              [
+                'Opcionales',
+                '/design-system extract',
+                'También /testability-guide y el add-on de tipos de /project-bootstrap.',
+              ],
+            ],
+            words: [
+              'Primero los mapas, en una sesión nueva, porque son pesados. La guía de desarrollo y el glosario de /project-foundation Discovery-only los completan, y /sprint-development los acepta en lugar de un PRD.',
+              'El commit de la adopción pasa por /git-flow-master, y la estrategia de branches tiene su propia sesión. Esta skill nunca cambia el historial ni las reglas del host.',
+              'Opcionales: DESIGN.md desde el tema vivo, la página /qa y los tipos de la base. Las fases base de /project-bootstrap no corren sobre una app adoptada, y ningún hand-off arranca solo.',
+            ],
+          },
+          {
+            title: 'Repaso · Cerrar',
+            kind: 'quiz',
+            name: 'Cerrar',
+            phase: 3,
+            questions: [
+              [
+                'Cuándo termina bien una adopción?',
+                [
+                  'Cuando el plan existe',
+                  'Cuando los códigos de salida de la app igualan la línea de base',
+                  'Cuando el yaml tiene valores',
+                ],
+                1,
+                'Una diferencia en un script de la app es el fallo que más importa.',
+              ],
+              [
+                'Qué skill recibe el commit de la adopción?',
+                ['/git-flow-master', '/sprint-development', '/project-context'],
+                0,
+                'Esta skill nunca commitea ni hace push: lo propone a través de /git-flow-master.',
+              ],
+              [
+                'Qué corre primero después de adoptar?',
+                [
+                  '/design-system extract',
+                  '/project-bootstrap',
+                  '/project-context refresh-all en una sesión nueva',
+                ],
+                2,
+                'Los mapas son el primer hand-off, y ninguno se encadena solo.',
+              ],
+            ],
+            summary:
+              'El agente compara la app con su línea de base, cierra el plan y deja los pasos siguientes.',
+          },
         ],
-        0,
-        "Sin lock el instalador nunca corrió, y con cambios sin commitear no hay una adopción commiteada."
-      ],
-      [
-        "Qué hace el agente con un stack fuera de la primera versión?",
-        [
-          "Lo adapta con defaults",
-          "Se detiene con el campo y el valor",
-          "Escribe el plan igual y avisa"
-        ],
-        1,
-        "El gate v1 detiene la corrida sin escribir nada, ni siquiera el plan."
-      ],
-      [
-        "Qué pasa con un valor que la app no revela?",
-        [
-          "Se toma del boilerplate",
-          "Se adivina por el nombre del repo",
-          "Pasa al cuestionario o a Discovery Gaps"
-        ],
-        2,
-        "Detectar no es adivinar: un valor sin evidencia es una pregunta o una brecha."
-      ]
-    ],
-    "summary": "El agente lee la app sin escribir y deja cada hecho con su evidencia."
-  },
-  {
-    "title": "Mapa · Planear",
-    "kind": "map",
-    "phase": 1,
-    "words": [
-      "El agente escribe un solo plan, mide el sello y espera la aprobación explícita antes de escribir nada más."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "El plan",
-    "phase": 1,
-    "doc": 8,
-    "cargo": "PENDING",
-    "meta": [
-      "demo-app",
-      ".context/reports"
-    ],
-    "frames": [
-      [
-        "project-adoption-plan.md",
-        "# Project adoption plan: demo-app",
-        "> Status: PENDING APPROVAL",
-        "> Skill: project-adoption, mode adopt",
-        "## 1. Summary",
-        "2"
-      ],
-      [
-        "project-adoption-plan.md",
-        "## 2. Stack descriptor",
-        "app_root = .   (package.json declares next)",
-        "package_manager = bun   (bun.lock)",
-        "v1 gate: pass",
-        "3"
-      ],
-      [
-        "project-adoption-plan.md",
-        "## 4. Protected paths",
-        "middleware.ts   (merge, app-owned)",
-        "## Team-owed prerequisites",
-        "testing.automation_identity",
-        "4"
-      ]
-    ],
-    "words": [
-      "El agente escribe un solo archivo con la cabecera Status: PENDING APPROVAL. Es la única escritura permitida antes de la aprobación.",
-      "Cada valor propuesto del bloque stack: lleva la evidencia de dónde salió y su valor actual en el yaml.",
-      "Las colisiones que la app ya poseía y lo que debe aportar el equipo se listan, nunca se crean: identidad de automatización, cuenta de GitHub y rol de base de datos."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Sello",
-    "phase": 1,
-    "doc": 8,
-    "cargo": "plan",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "git status --porcelain",
-        "?? .context/reports/project-adoption-plan.md"
-      ],
-      [
-        "seal check · Phase 0 vs Phase 2",
-        "✓ difiere solo por el plan"
-      ]
-    ],
-    "words": [
-      "El sello se mide: después de la Fase 2, git status --porcelain solo puede diferir del de la Fase 0 por el archivo del plan.",
-      "El agente cierra con una línea fija y se detiene. Espera la aprobación explícita antes de la Fase 3, porque todavía no se escribió nada."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Aprobación",
-    "phase": 1,
-    "doc": 8,
-    "cargo": "APPROVED",
-    "meta": [
-      "Dev · Chat",
-      "/project-adoption"
-    ],
-    "frames": [
-      [
-        "Cambio",
-        "Cambia el entorno por defecto a staging",
-        "El agente edita el plan y vuelve a pedir la aprobación."
-      ],
-      [
-        "Aprobado",
-        "Aprobado",
-        "Status pasa a APPROVED, con quién aprobó y la fecha en la cabecera."
-      ],
-      [
-        "Sin nadie",
-        "(sin respuesta)",
-        "Una rutina sin cobertura en su brief deja el plan en PENDING APPROVAL y reporta."
-      ]
-    ],
-    "words": [
-      "Si la persona pide un cambio, el agente edita el plan y pregunta de nuevo. No avanza con un plan modificado a medias.",
-      "Con la aprobación explícita en esta misma corrida, el plan pasa a APPROVED y registra quién aprobó y cuándo. Un plan de una corrida anterior se retoma, nunca se reescribe.",
-      "Un worker supervisado recibe la aprobación de su conductor. Una rutina sin nadie solo avanza si su brief cubre la decisión. Si no, se detiene tras la Fase 2 y reporta."
-    ]
-  },
-  {
-    "title": "Repaso · Planear",
-    "kind": "quiz",
-    "name": "Planear",
-    "phase": 1,
-    "questions": [
-      [
-        "Qué cambia en el repo antes de aprobar?",
-        [
-          "Solo el archivo del plan",
-          "project.yaml y .env",
-          "Nada, ni el plan"
-        ],
-        0,
-        "El sello permite exactamente un archivo nuevo: .context/reports/project-adoption-plan.md."
-      ],
-      [
-        "Qué estado registra la aprobación?",
-        [
-          "COMPLETED",
-          "APPROVED",
-          "PENDING"
-        ],
-        1,
-        "PENDING APPROVAL pasa a APPROVED, con quién aprobó y la fecha."
-      ],
-      [
-        "Qué pasa con un plan de una corrida anterior?",
-        [
-          "Se reescribe",
-          "Se descarta",
-          "Se retoma sin reescribirlo"
-        ],
-        2,
-        "El plan se lee y la corrida continúa desde la primera fase pendiente."
-      ]
-    ],
-    "summary": "El agente escribe un solo plan, mide el sello y espera la aprobación."
-  },
-  {
-    "title": "Mapa · Escribir",
-    "kind": "map",
-    "phase": 2,
-    "words": [
-      "El agente aplica solo las filas aprobadas y comprueba cada escritura en su destino."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Stack",
-    "phase": 2,
-    "doc": 9,
-    "cargo": "stack:",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "bun run agents:setup --stack",
-        "✓ bloque stack: escrito"
-      ],
-      [
-        "bun run setup:doctor --json",
-        "✓ stack · sin issues ni drift"
-      ],
-      [
-        "bun run vars:check",
-        "✓ exit 0"
-      ]
-    ],
-    "words": [
-      "El agente relee el plan aprobado y escribe solo sus filas. agents:setup --stack inserta el bloque stack: con los valores aprobados y completa la identidad que lo repite.",
-      "Después verifica en el destino: relee el yaml y comprueba que setup:doctor no reporte issues del stack. Un listo del subagente no alcanza.",
-      "La identidad y los entornos salen de agents:setup con las respuestas del plan, y vars:check confirma que las variables resuelven."
-    ]
-  },
-  {
-    "kind": "diff",
-    "title": "Rutas protegidas",
-    "phase": 2,
-    "doc": 9,
-    "cargo": "middleware.ts",
-    "meta": [
-      ".agents/project.yaml",
-      "updater"
-    ],
-    "frames": [
-      [
-        "  protected_paths: []",
-        "El valor vacío se reemplaza por un empalme."
-      ],
-      [
-        "  protected_paths:",
-        "Estilo de bloque, una ruta por línea."
-      ],
-      [
-        "    - middleware.ts",
-        "El resto del archivo queda byte por byte."
-      ]
-    ],
-    "words": [
-      "Cada archivo que la app ya poseía y que difería del upstream entra en updater.protected_paths. El agente parte del valor vacío del yaml.",
-      "Escribe la lista en estilo de bloque, una ruta por línea, con un empalme de texto. No reserializa el yaml con una librería.",
-      "El resto del archivo queda igual. Una skill del framework que la app copió a mano solo se reemplaza con su propia línea de aprobación y con respaldo previo."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Credenciales",
-    "phase": 2,
-    "doc": 10,
-    "cargo": ".env",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "cp .env.example .env",
-        "✓ .env creado · solo nombres"
-      ],
-      [
-        "bun run env:set JIRA_PROJECT_KEY=DEMO",
-        "✓ valor no sensible escrito"
-      ],
-      [
-        "ATLASSIAN_API_TOKEN",
-        "→ lo escribes tú en la terminal"
-      ]
-    ],
-    "words": [
-      "Si no existe, el agente copia .env.example a .env. Un .env existente nunca se sobrescribe.",
-      "Escribe solo valores no sensibles que la persona dio en esta corrida, como una URL o una clave de proyecto, y nunca los repite.",
-      "Un secreto lo escribe la persona en su terminal. El agente lista el nombre faltante y pide reiniciar la sesión, porque cada servidor MCP lee el .env cuando arranca."
-    ]
-  },
-  {
-    "kind": "jira",
-    "title": "Catálogos",
-    "phase": 2,
-    "doc": 11,
-    "cargo": "jira-*.json",
-    "meta": [
-      "DEMO",
-      "Catálogos del tracker",
-      "Instancia propia"
-    ],
-    "frames": [
-      [
-        "Campos",
-        "jira:sync-fields · ok"
-      ],
-      [
-        "Workflows",
-        "sin permiso Administer · omitido"
-      ],
-      [
-        "Revisión",
-        "jira:check · exit 0"
-      ]
-    ],
-    "words": [
-      "Con /acli cargada, el agente sincroniza campos, workflows y tipos de vínculo contra la instancia de la app, nunca con la bandera de referencia de UPEX.",
-      "Un workflow sin permiso Administer se omite con una marca. Se registra y no es un error.",
-      "Un campo requerido que falta no se crea. El plan nombra el campo, el fallback y que crearlo es decisión de un admin de Jira. El caché del backlog se llena después, por historia."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Instrucciones",
-    "phase": 2,
-    "doc": 12,
-    "cargo": "description",
-    "meta": [
-      "demo-app",
-      ".agents"
-    ],
-    "frames": [
-      [
-        "adopt-instructions.md",
-        "# Instruction merge (saved)",
-        "+ router row → demo-app-context",
-        "backup: .backups/project-adoption/",
-        "own approval line",
-        "2"
-      ],
-      [
-        "SKILL.md",
-        "---",
-        "name: demo-app-context",
-        "description: \"Orders, invoices and refunds...\"",
-        "---",
-        "4"
-      ],
-      [
-        "agent-project.md",
-        "## Web platform",
-        "This project's Baseline target is",
-        "Baseline Widely available.",
-        "3"
-      ]
-    ],
-    "words": [
-      "Si el instalador dejó una fusión pendiente, el agente respalda AGENTS.md y CLAUDE.md y la aplica tal cual, con su propia línea de aprobación. El texto de la app nunca se resume ni se reordena.",
-      "De la skill <app>-context solo cambia el campo description, que el agente reescribe desde el análisis para enrutar por el dominio real. El texto preservado no se toca.",
-      "Si el cuestionario lo respondió y el plan lo permite, escribe una línea de objetivo Baseline bajo Web platform. Las funciones volátiles siguen bloqueadas."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Compat y contrato",
-    "phase": 2,
-    "doc": 12,
-    "cargo": "openapi",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "bun run agents:compat",
-        "✓ superficies del harness regeneradas"
-      ],
-      [
-        "bun run instructions:check",
-        "✓ la fila resuelve · dentro del presupuesto"
-      ],
-      [
-        "bun run api:sync --url https://demo.example.test/openapi.json",
-        "✓ openapi.json + openapi-types.ts"
-      ]
-    ],
-    "words": [
-      "Tras escribir, el agente regenera las superficies de cada harness y comprueba que sigan en paridad.",
-      "Comprueba que la fila de router resuelve y que AGENTS.md sigue bajo su presupuesto con ella.",
-      "El contrato de API se sincroniza solo si la app sirve una spec y api/openapi* no existía antes. Si ya existía, la ubicación queda como insumo de /project-context api."
-    ]
-  },
-  {
-    "title": "Repaso · Escribir",
-    "kind": "quiz",
-    "name": "Escribir",
-    "phase": 2,
-    "questions": [
-      [
-        "Qué recibe el .env?",
-        [
-          "Credenciales de la persona",
-          "Solo valores no sensibles",
-          "Una copia del schema"
-        ],
-        1,
-        "El secreto lo escribe la persona; el agente nunca lo escribe ni lo repite."
-      ],
-      [
-        "Qué archivo de la app puede borrar el agente?",
-        [
-          "Los que quedaron obsoletos",
-          "Ninguno que existiera antes de la adopción",
-          "Los scripts duplicados"
-        ],
-        1,
-        "Todo lo que ya existía bajo stack.app_root sigue siendo de la app."
-      ],
-      [
-        "Cómo comprueba el agente una escritura?",
-        [
-          "Confía en el reporte del subagente",
-          "Espera al CI",
-          "Lee el destino: yaml, señal o archivo"
-        ],
-        2,
-        "Un éxito describe la llamada, no el resultado. El agente lo comprueba donde quedó escrito."
-      ]
-    ],
-    "summary": "El agente aplica solo las filas aprobadas y comprueba cada escritura en su destino."
-  },
-  {
-    "title": "Mapa · Cerrar",
-    "kind": "map",
-    "phase": 3,
-    "words": [
-      "El agente compara la app con su línea de base, cierra el plan y deja los pasos siguientes."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Verificación",
-    "phase": 3,
-    "doc": 15,
-    "cargo": "exit codes",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "bun run agents:compat:check",
-        "✓ 1/9 · harness"
-      ],
-      [
-        "bun run tooling:types:check",
-        "✓ 7/9 · alcance propio de la herramienta"
-      ],
-      [
-        "bun run build",
-        "✓ 9/9 · exit 0, igual que la base"
-      ]
-    ],
-    "words": [
-      "La verificación corre en orden fijo y se detiene en el primer fallo. Lo reporta con su salida, propone el arreglo y espera aprobación. Nunca arregla sola.",
-      "Los pasos de la herramienta usan su propio alcance, nunca el tsconfig de la app.",
-      "El último paso corre build, lint, types y test de la app y compara cada código de salida con la línea de base."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Un código distinto",
-    "phase": 3,
-    "doc": 15,
-    "cargo": "types",
-    "meta": [
-      "demo-app"
-    ],
-    "frames": [
-      [
-        "bun run types",
-        "✕ exit 1 · base: exit 0"
-      ],
-      [
-        "report",
-        "script · ambos códigos · primer error nuevo"
-      ]
-    ],
-    "words": [
-      "Si un script de la app da otro código de salida que en la línea de base, la corrida no terminó. Es el fallo más importante que esta skill puede reportar.",
-      "El informe nombra el script, los dos códigos y el primer error nuevo. El agente espera la decisión de la persona."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Cierre del plan",
-    "phase": 3,
-    "doc": 15,
-    "cargo": "COMPLETED",
-    "meta": [
-      "demo-app",
-      ".context/reports"
-    ],
-    "frames": [
-      [
-        "project-adoption-plan.md",
-        "> Status: COMPLETED",
-        "## Results",
-        "signals: all ADOPTED",
-        "app intact: exit codes equal",
-        "1"
-      ],
-      [
-        "project-adoption-architecture.md",
-        "# Architecture candidates",
-        "1. orders module · Strong",
-        "2. billing seam · Worth exploring",
-        "(read-only scan)",
-        "2"
-      ],
-      [
-        "progress.md",
-        "## Phase 9",
-        "plan: COMPLETED",
-        "archived: .session/.archive/",
-        "commit proposed: /git-flow-master",
-        "3"
-      ]
-    ],
-    "words": [
-      "El agente re-corre las señales, imprime la tabla final, marca el plan Status: COMPLETED y agrega el bloque de resultados.",
-      "Opcional y de solo lectura: un escaneo de arquitectura escribe candidatos en un informe junto al plan, sin cambiar código. La persona elige uno en otra sesión.",
-      "Archiva el estado de sesión y propone el commit a través de /git-flow-master. Nunca lo hace en silencio."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Siguientes pasos",
-    "phase": 3,
-    "doc": 16,
-    "cargo": "hand-offs",
-    "meta": [
-      "Dev · Chat",
-      "/project-adoption"
-    ],
-    "frames": [
-      [
-        "Mapas",
-        "/project-context refresh-all",
-        "En una sesión nueva: los mapas pesan en tokens. Después, /project-foundation en modo Discovery."
-      ],
-      [
-        "Git",
-        "/git-flow-master",
-        "Commit de la adopción y, en otra sesión, Strategy Setup en solo lectura."
-      ],
-      [
-        "Opcionales",
-        "/design-system extract",
-        "También /testability-guide y el add-on de tipos de /project-bootstrap."
-      ]
-    ],
-    "words": [
-      "Primero los mapas, en una sesión nueva, porque son pesados. La guía de desarrollo y el glosario de /project-foundation Discovery-only los completan, y /sprint-development los acepta en lugar de un PRD.",
-      "El commit de la adopción pasa por /git-flow-master, y la estrategia de branches tiene su propia sesión. Esta skill nunca cambia el historial ni las reglas del host.",
-      "Opcionales: DESIGN.md desde el tema vivo, la página /qa y los tipos de la base. Las fases base de /project-bootstrap no corren sobre una app adoptada, y ningún hand-off arranca solo."
-    ]
-  },
-  {
-    "title": "Repaso · Cerrar",
-    "kind": "quiz",
-    "name": "Cerrar",
-    "phase": 3,
-    "questions": [
-      [
-        "Cuándo termina bien una adopción?",
-        [
-          "Cuando el plan existe",
-          "Cuando los códigos de salida de la app igualan la línea de base",
-          "Cuando el yaml tiene valores"
-        ],
-        1,
-        "Una diferencia en un script de la app es el fallo que más importa."
-      ],
-      [
-        "Qué skill recibe el commit de la adopción?",
-        [
-          "/git-flow-master",
-          "/sprint-development",
-          "/project-context"
-        ],
-        0,
-        "Esta skill nunca commitea ni hace push: lo propone a través de /git-flow-master."
-      ],
-      [
-        "Qué corre primero después de adoptar?",
-        [
-          "/design-system extract",
-          "/project-bootstrap",
-          "/project-context refresh-all en una sesión nueva"
-        ],
-        2,
-        "Los mapas son el primer hand-off, y ninguno se encadena solo."
-      ]
-    ],
-    "summary": "El agente compara la app con su línea de base, cierra el plan y deja los pasos siguientes."
-  }
-],
-      phases = [
-  [
-    "Leer",
-    "Puerta y análisis",
-    "El agente comprueba la puerta de entrada, mide la app tal como está y no escribe ningún archivo versionado.",
-    3
-  ],
-  [
-    "Planear",
-    "Plan y aprobación",
-    "El agente escribe un solo plan, mide el sello y espera la aprobación explícita antes de escribir nada más.",
-    14
-  ],
-  [
-    "Escribir",
-    "Solo lo agéntico",
-    "El agente aplica solo las filas aprobadas y comprueba cada escritura en su destino.",
-    19
-  ],
-  [
-    "Cerrar",
-    "La app sale igual",
-    "El agente compara la app con su línea de base, cierra el plan y deja los pasos siguientes.",
-    27
-  ]
-];
+        phases = [
+          [
+            'Leer',
+            'Puerta y análisis',
+            'El agente comprueba la puerta de entrada, mide la app tal como está y no escribe ningún archivo versionado.',
+            3,
+          ],
+          [
+            'Planear',
+            'Plan y aprobación',
+            'El agente escribe un solo plan, mide el sello y espera la aprobación explícita antes de escribir nada más.',
+            14,
+          ],
+          [
+            'Escribir',
+            'Solo lo agéntico',
+            'El agente aplica solo las filas aprobadas y comprueba cada escritura en su destino.',
+            19,
+          ],
+          [
+            'Cerrar',
+            'La app sale igual',
+            'El agente compara la app con su línea de base, cierra el plan y deja los pasos siguientes.',
+            27,
+          ],
+        ];
       const opening = [...document.querySelectorAll('main section')].slice(0, 3);
       const last = slides.length - 1;
       const titles = slides.map(x => x.title);
@@ -3780,10 +4090,11 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
         Pi: '/skill:project-adoption adopt',
       };
       const implicit = {
-  "sentence": "Ya corrí el --adopt en mi app Next.js y la commiteé; adopta la app para que el agente conozca su stack real",
-  "token": "adopta la app",
-  "via": "El agente reconoce el pedido por la descripción de la skill. Otras skills también envían aquí, por ejemplo cuando el guard de /project-bootstrap detecta una app existente."
-};
+        sentence:
+          'Ya corrí el --adopt en mi app Next.js y la commiteé; adopta la app para que el agente conozca su stack real',
+        token: 'adopta la app',
+        via: 'El agente reconoce el pedido por la descripción de la skill. Otras skills también envían aquí, por ejemplo cuando el guard de /project‑bootstrap detecta una app existente.',
+      };
       let mode = 0,
         at = 0;
       const logos = [...document.querySelectorAll('.logos button')];
@@ -3802,7 +4113,9 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
         const ticket = document.createElement('bdi');
         ticket.textContent = mode ? implicit.token : 'adopt';
         const cut = text.lastIndexOf(ticket.textContent);
-        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -3892,12 +4205,13 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
       }
       function mapView(x, prev) {
         const active = page === 3 && !step ? -1 : x.phase;
-        const title = "De la app viva a la <span>adopción verificada</span>";
-        const overview = "El agente sigue esta ruta para adoptar. Con check solo recorre la puerta y las señales, sin escribir.";
+        const title = 'De la app viva a la <span>adopción verificada</span>';
+        const overview =
+          'El agente sigue esta ruta para adoptar. Con check solo recorre la puerta y las señales, sin escribir.';
         const stage = $('stage');
         stage.className = 'map';
-        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
- <div class="route">${phases
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>
+ <div class="route" style="--n: ${phases.length}">${phases
    .map(
      (
        [label, topic],
@@ -4052,7 +4366,7 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
           case 'issue':
             view =
               sidebar +
-              `<div class="document"><div class="rowline">DEMO　/　${a.startsWith('PASS') || a === 'FAILED' ? 'DEMO-42' : 'Create issue'} <b>•••</b></div><h3>${m[0]}</h3><div class="field target">${status(a)}　⌄</div><div class="field reveal">${b}</div><div class="rowline">${c} <b class="action">Vista previa</b></div></div>`;
+              `<div class="document"><div class="rowline">DEMO　/　${a.startsWith('PASS') || a === 'FAILED' ? 'DEMO-1' : 'Create issue'} <b>•••</b></div><h3>${m[0]}</h3><div class="field target">${status(a)}　⌄</div><div class="field reveal">${b}</div><div class="rowline">${c} <b class="action">Vista previa</b></div></div>`;
             break;
           case 'xray':
             app = a === 'Jira' ? jira : 'Xray';
@@ -4089,14 +4403,14 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
             break;
           case 'diff':
             app = 'VS Code';
-            route = 'demo / tests / profile';
+            route = x.route || 'demo-app';
             view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
  <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
    .map(([line], i) => {
      const minus = i === 0 && frames.length === 3;
      return `<div class="line ${minus ? 'minus' : 'plus'} ${active(i)}"><span>${i + 32} ${minus ? '−' : '+'}</span><code>${highlight(line)}</code></div>`;
    })
-   .join('')}</div><div class="comment reveal"><b>Agente</b>　${b}</div></div>`;
+   .join('')}</div><div class="comment reveal"><b>${x.label || 'Agent'}</b>　${b}</div></div>`;
             break;
           case 'edit': {
             app = 'VS Code';
@@ -4111,13 +4425,13 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
        `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
    )
    .join('')}
- <div class="statusbar">⑂　qa　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+ <div class="statusbar">⑂　${x.branch || 'main'}　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
             break;
           }
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |npx |cp )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 |cp )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];
@@ -4126,8 +4440,8 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
             break;
           case 'db':
             app = 'DBHub';
-            route = 'staging / public';
-            view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
+            route = x.route || 'demo-app';
+            view = `<aside><strong>▱　app</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
  <table><thead><tr><th>id</th><th>state</th></tr></thead><tbody><tr><td>42</td><td class="reveal">${a}</td></tr></tbody></table><small>1 row　·　${b}</small></div>`;
             break;
           case 'form':
@@ -4142,7 +4456,7 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
                 : kind === 'save'
                   ? `<strong>${a}</strong><div class="field ${step === 2 ? 'reveal bad' : ''}">${step === 2 ? 'Vacío' : b}</div><b class="action target">${c}</b>`
                   : `<strong>${m[1]}</strong><div class="field target">${m[2] === '3' ? 'Aria'.slice(0, +a) : a}<small>${m[2] === '3' ? a + ' / 3 min' : ' / 10 max'}</small></div><strong class="reveal ${valid ? 'ok' : 'bad'}">${valid ? '✓' : '×'}　${b}</strong>`;
-            view = `<div class="browser"><div class="rowline"><strong>◈　Demo</strong><span>${kind === 'save' ? 'DEMO-42　' : ''}☰</span></div><div class="formbody">${body}</div>
+            view = `<div class="browser"><div class="rowline"><strong>◈　Demo</strong><span>${kind === 'save' ? 'DEMO-1　' : ''}☰</span></div><div class="formbody">${body}</div>
  ${kind === 'form' ? '' : `<div class="network"><div class="tabs">Elements　 Console <b>Network</b></div><div class="rowline reveal"><code>${kind === 'save' ? (step === 2 ? 'GET /profile' : 'PATCH /profile') : 'GET ' + b}</code> ${status(kind === 'save' ? (step ? d : 'pending') : c)}</div></div>`}</div>`;
             break;
           }
@@ -4395,7 +4709,12 @@ build / lint / types / test de la app   # exit codes == línea de base de la fas
             ? 'Repaso'
             : 'Siguiente';
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/project-adoption　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('sample').innerHTML =
+          '<span class="nm">/project‑adoption</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
         $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
