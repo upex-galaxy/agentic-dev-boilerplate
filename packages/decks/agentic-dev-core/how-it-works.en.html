@@ -2644,7 +2644,7 @@
           <tr><td>Use when</td><td>editing <span class="ref-mono">AGENTS.md</span> or an instruction section; adding a skill; closing a change with the docs follow-through; briefing a subagent; deciding whether to ask the person; recording an ADR.</td></tr>
           <tr><td>Not for</td><td>onboarding (<span class="ref-mono">agentic-dev-onboard</span>).</td></tr>
           <tr><td><span class="ref-mono">license</span></td><td>MIT</td></tr>
-          <tr><td><span class="ref-mono">compatibility</span></td><td>claude-code, codex, opencode, pi</td></tr>
+          <tr><td><span class="ref-mono">compatibility</span></td><td>claude-code, codex, opencode, pi, antigravity</td></tr>
           <tr><td><span class="ref-mono">phase</span></td><td>foundation</td></tr>
           <tr><td><span class="ref-mono">complementary_categories</span></td><td><span class="ref-mono">language</span></td></tr>
           <tr><td><span class="ref-mono">metadata.kind</span></td><td><span class="ref-chip">core</span> (parent of other skills: they cite its <span class="ref-mono">references/</span>, and it has no write path of its own)</td></tr>
@@ -3359,7 +3359,7 @@
       <h4>Credentials: each process loads its own config</h4>
       <p>No launch path loads the env file into the harness (ADR-0016): the supervised native launch and a pasted launch line both open the bare harness binary. A worker gets credentials only from processes that load their own config:</p>
       <ul>
-        <li>The MCP <span class="ref-mono">.env</span> loader, on every host: each MCP server that needs <span class="ref-mono">.env</span> values starts through <span class="ref-mono">bunx -p varlock@&lt;pin&gt; varlock run --no-redact-stdout --inject vars --filter &lt;its vars&gt; -- &lt;server&gt;</span> in <span class="ref-mono">.mcp.json</span>, <span class="ref-mono">opencode.jsonc</span>, <span class="ref-mono">.codex/config.toml</span> and <span class="ref-mono">.pi/mcp.json</span>. It reads the worktree's <span class="ref-mono">.env</span> at spawn time and gets only its own variables.</li>
+        <li>The MCP <span class="ref-mono">.env</span> loader, on every host: each MCP server that needs <span class="ref-mono">.env</span> values starts through <span class="ref-mono">bunx -p varlock@&lt;pin&gt; varlock run --no-redact-stdout --inject vars --filter &lt;its vars&gt; -- &lt;server&gt;</span> in <span class="ref-mono">.mcp.json</span>, <span class="ref-mono">opencode.jsonc</span>, <span class="ref-mono">.codex/config.toml</span>, <span class="ref-mono">.pi/mcp.json</span> and <span class="ref-mono">.agents/mcp_config.json</span>. It reads the worktree's <span class="ref-mono">.env</span> at spawn time and gets only its own variables.</li>
         <li>Nothing in the worker's shell: no <span class="ref-mono">.env</span> value is exported into the shell a worker's tool calls run in (Critical Rule #1). The CLIs carry their own auth (<span class="ref-mono">acli</span>, <span class="ref-mono">gh</span>, <span class="ref-mono">supabase</span>, <span class="ref-mono">vercel</span>, logged in once per machine), the repo's bun scripts load <span class="ref-mono">.env</span> themselves, and any other command that needs a value runs as <span class="ref-mono">bunx varlock run -- sh -c '&lt;cmd using "$VAR"&gt;'</span>.</li>
         <li>The plaintext copies the retired <span class="ref-mono">harness:env</span> generator wrote are no longer read; <span class="ref-mono">bun run harness:env:check</span> exits 1 while one remains.</li>
       </ul>
@@ -3429,7 +3429,7 @@
     
       <h4>Session identity and trailers</h4>
       <ul>
-        <li>The emitter is <span class="ref-mono">.agents/hooks/personality-reinject.mjs</span>, with one adapter per harness kept in sync by <span class="ref-mono">cli/lib/agent-compatibility-contracts.ts</span>. It injects one line per prompt: <span class="ref-mono">AGENT IDENTITY: worktree=&lt;name|primary&gt; session=&lt;label&gt; harness=&lt;claude-code|codex|opencode|pi&gt;</span>. When the <span class="ref-mono">orca</span> binary is reachable it adds the <span class="ref-mono">ORCA: available.</span> line; when the gate fails, nothing is injected.</li>
+        <li>The emitter is <span class="ref-mono">.agents/hooks/personality-reinject.mjs</span>, with one adapter per harness kept in sync by <span class="ref-mono">cli/lib/agent-compatibility-contracts.ts</span>. It injects one line per prompt: <span class="ref-mono">AGENT IDENTITY: worktree=&lt;name|primary&gt; session=&lt;label&gt; harness=&lt;claude-code|codex|opencode|pi|antigravity&gt;</span>. When the <span class="ref-mono">orca</span> binary is reachable it adds the <span class="ref-mono">ORCA: available.</span> line; when the gate fails, nothing is injected.</li>
         <li>On Claude Code the hook composes the session name <span class="ref-mono">&lt;label&gt;--&lt;handle&gt;</span> from the prompt token <span class="ref-mono">/&lt;skill&gt; &lt;label&gt; fleet worker</span>; on Pi the extension does the same. A pasted line that sets a name flag marks the name as human-set and the hook leaves it alone, so the flag's value must already carry the handle.</li>
         <li>Every agent commit ends with <span class="ref-mono">Worktree: &lt;name|primary&gt;</span> then <span class="ref-mono">Session: &lt;label&gt;</span>, copied from the <span class="ref-mono">AGENT IDENTITY:</span> line (Critical Rule #3, ADR-0004). The canon is <span class="ref-mono">/git-flow-master</span>.</li>
       </ul>
@@ -3735,6 +3735,7 @@
           <tr><td>OpenCode</td><td><span class="ref-mono">permission.read</span> and <span class="ref-mono">permission.bash</span> in <span class="ref-mono">opencode.jsonc</span> (last match wins)</td></tr>
           <tr><td>Codex</td><td><span class="ref-mono">shell_environment_policy inherit = "core"</span> in <span class="ref-mono">.codex/config.toml</span></td></tr>
           <tr><td>Pi</td><td><span class="ref-mono">tool_call</span> block in <span class="ref-mono">.pi/extensions/agentic-dev.js</span>: a seatbelt, not a full deny</td></tr>
+          <tr><td>Antigravity</td><td><span class="ref-mono">PreToolUse</span> hook (<span class="ref-mono">.agents/hooks/secret-block-antigravity.mjs</span>) in <span class="ref-mono">.agents/hooks.json</span>: a seatbelt, not a full deny; no project deny file exists (permissions live only in the user's <span class="ref-mono">settings.json</span>)</td></tr>
         </tbody>
       </table>
       <p>Deny rules match command patterns, so a script that opens a file itself is not caught. The rule text binds; the deny list is the net.</p>
@@ -4060,6 +4061,7 @@
           <tr><td>OpenCode</td><td><span class="ref-mono">opencode.jsonc</span> at <span class="ref-mono">mcp.&lt;server&gt;</span>, or the global config</td><td>Set <span class="ref-mono">enabled: true</span>. After a <span class="ref-mono">.env</span> or config change, restart the session and run <span class="ref-mono">opencode service restart</span></td></tr>
           <tr><td>Codex CLI / Desktop</td><td><span class="ref-mono">.codex/config.toml</span> at <span class="ref-mono">[mcp_servers.&lt;server&gt;]</span>, or user config (<span class="ref-mono">codex mcp add</span>, then <span class="ref-mono">codex mcp login</span>)</td><td>The project file loads only in a trusted repository. Restart the session</td></tr>
           <tr><td>Pi</td><td><span class="ref-mono">.pi/mcp.json</span> (after project trust) or <span class="ref-mono">.pi/agent/mcp.json</span>; no claude.ai connectors</td><td><span class="ref-mono">exposure: "deferred"</span> so <span class="ref-mono">tool_search</span> finds it; <span class="ref-mono">/reload</span> after a change</td></tr>
+          <tr><td>Antigravity</td><td><span class="ref-mono">.agents/mcp_config.json</span> (trusted workspace only; no <span class="ref-mono">type</span> key, a remote server is <span class="ref-mono">serverUrl</span>; <span class="ref-mono">.mcp.json</span> is not read) or <span class="ref-mono">~/.gemini/config/mcp_config.json</span>; no claude.ai connectors</td><td>Add one with <span class="ref-mono">agy mcp add</span> or by editing the file (antigravity.google/docs, 2026-12-18, not measured live)</td></tr>
         </tbody>
       </table>
       <p><span class="ref-mono">bun run setup:doctor</span> reports which harness-level servers the user configs declare; a cloud connector is reported as not detectable, never as missing.</p>

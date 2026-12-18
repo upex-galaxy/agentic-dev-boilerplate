@@ -2658,7 +2658,7 @@ dirname "$(git rev-parse --path-format=absolute --git-common-dir)"
 <div class="ref-card"><h4>Con un runtime alcanzable</h4><ol><li><b>Tres precondiciones</b>. Runtime responde, archivo completo en su ruta final, mismo worktree y harness.</li><li><b>Avisarte antes</b>. Qué terminal lo va a llevar: va a aparecer una segunda sesión en tu tablero.</li><li><b>Una terminal simple</b>. En el worktree activo, con la línea de lanzamiento como comando. Nunca un worker supervisado.</li></ol></div>
 <div class="ref-card"><h4>Sin runtime</h4><ol><li><b>Imprimir la línea</b>. Y decir dónde quedó el handoff.</li><li><b>Tú la pegas</b>. En una terminal nueva abierta en el mismo worktree.</li><li><b>Mismo prompt, byte a byte</b>. El camino que nadie ejercita es el que se rompe en silencio.</li></ol></div>
 <pre># el binario pelado: sus MCPs leen .env por el loader de .env
-claude     # o: opencode · codex · pi, el mismo harness del predecesor
+claude     # o: opencode · codex · pi · agy, el mismo harness del predecesor
 
 # el primer prompt, idéntico en los dos caminos
 Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own terminal handle and register the handoff, close predecessor `&lt;predecessor-terminal-handle&gt;` per `session-handoff-close`, and continue that session exactly where it stopped.</pre>
@@ -3348,7 +3348,7 @@ Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own termi
       ]
     ],
     "words": [
-      "La línea de lanzamiento es del harness: claude, opencode, codex o pi. Se escribe con el binario solo, sin varlock, dotenv ni source .env delante, y lleva el nombre de la sesión y el primer prompt.",
+      "La línea de lanzamiento es del harness: claude, opencode, codex, pi o agy. Se escribe con el binario solo, sin varlock, dotenv ni source .env delante, y lleva el nombre de la sesión y el primer prompt.",
       "Con un runtime alcanzable, el agente crea una terminal simple en el worktree activo cuyo comando es esa línea. No es un worker supervisado: aquí nada vuelve al predecesor.",
       "Sin runtime, imprime la misma línea, dice dónde quedó el archivo y tú la pegas en una terminal nueva del mismo worktree. El prompt es idéntico byte a byte en los dos caminos."
     ]
