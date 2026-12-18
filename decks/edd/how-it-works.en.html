@@ -1,0 +1,4252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>/edd · How it works</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-size: clamp(14px, min(1.16vw, 1.88vh), 25px);
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+      }
+      body {
+        --sky: #11121d;
+        --text: #e1e6ff;
+        --body: #b5bfdc;
+        --dim: #939fc2;
+        --ink: #a5baff;
+        --violet: #c6aaff;
+        --aqua: #8fe1e6;
+        --good: #87e4c8;
+        --error: #ff98ac;
+        --sheet: #1b1e30;
+        --tint: #252a42;
+        --edge: #353a57;
+        --light: rgba(105, 97, 219, 0.12);
+        --shadow: #05061955;
+        --cut: #12121f;
+        color-scheme: dark;
+        background: var(--sky);
+        color: var(--text);
+        margin: 0;
+        font:
+          1.25rem/1.48 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: 5.25rem 1fr 5.25rem;
+        isolation: isolate;
+      }
+      body.light {
+        color-scheme: light;
+        --sky: #f7f8fe;
+        --text: #1a2140;
+        --body: #414f71;
+        --dim: #55638b;
+        --ink: #394fbc;
+        --violet: #7642bb;
+        --aqua: #186b97;
+        --good: #046656;
+        --error: #b01d45;
+        --sheet: white;
+        --edge: #d3d9ef;
+        --tint: #eef1ff;
+        --light: rgba(120, 124, 226, 0.13);
+        --shadow: #5368a721;
+        --cut: white;
+      }
+      body:before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: radial-gradient(ellipse 46% 58% at 50% 44%, var(--light), transparent);
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        padding: 0.35rem 0.65rem;
+        min-height: 44px;
+        border-radius: 0.65rem;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 4px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      button:hover:enabled {
+        color: var(--text);
+        background: var(--tint);
+      }
+      header,
+      footer {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 3rem;
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 550;
+      }
+      header svg {
+        width: 1.32rem;
+        height: 1.32rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-width: 1.75;
+      }
+      #contents,
+      #theme,
+      footer button {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        justify-self: start;
+      }
+      #theme,
+      #next {
+        justify-self: end;
+      }
+      #theme {
+        width: 3rem;
+        justify-content: center;
+        padding: 0.25rem;
+      }
+      #sample {
+        font-size: 0.9rem;
+        letter-spacing: 0.035em;
+        font-weight: 500;
+      }
+      #next {
+        color: var(--ink);
+        min-width: 7.8rem;
+        justify-content: flex-end;
+      }
+      footer button span,
+      #back {
+        font-size: 1.6rem;
+        font-weight: 400;
+        line-height: 1;
+      }
+      #meter {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+      }
+      section {
+        width: min(72rem, 92vw);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-weight: 780;
+        letter-spacing: -0.031em;
+        line-height: 1.1;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: 6.1rem;
+        margin: 0.65rem 0 1.05rem;
+        letter-spacing: -0.036em;
+      }
+      h2 {
+        font-size: 3.55rem;
+        margin: 0.95rem 0 2.3rem;
+      }
+      h1 span,
+      h2 span {
+        color: var(--violet);
+        background: linear-gradient(110deg, var(--ink), var(--violet) 54%, var(--aqua));
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .eyebrow {
+        font-size: 0.86rem;
+        line-height: 1.5;
+        font-weight: 650;
+        color: var(--ink);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      p {
+        color: var(--body);
+        font-size: 1.42rem;
+        line-height: 1.5;
+        text-wrap: balance;
+      }
+      b,
+      strong {
+        color: var(--text);
+      }
+      .caption {
+        margin: 2.1rem auto 0;
+        max-width: 47rem;
+        min-height: 4.5em;
+        font-size: 1.36rem;
+      }
+      .caption b {
+        font-weight: 650;
+      }
+      code {
+        font-family: var(--mono);
+        color: var(--ink);
+        font-size: 0.88em;
+      }
+      .quiz h2 {
+        outline: none;
+        font-size: 2.6rem;
+        max-width: 42rem;
+        min-height: 2.25em;
+        display: grid;
+        align-items: center;
+        margin-bottom: 1.45rem;
+      }
+      #choices {
+        width: min(38rem, 100%);
+        display: grid;
+        gap: 0.7rem;
+      }
+      #choices button {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 1rem;
+        padding: 0.9rem 1.1rem;
+        font-size: 1.17rem;
+      }
+      #choices button:hover {
+        border-color: var(--ink);
+      }
+      #choices button i {
+        font: 1rem var(--mono);
+        color: var(--dim);
+      }
+      #choices .right {
+        border-color: var(--good);
+        color: var(--good);
+      }
+      #choices .wrong {
+        border-color: var(--error);
+        color: var(--error);
+      }
+      #why {
+        margin-top: 1.5rem;
+        font-size: 1.22rem;
+        max-width: 40rem;
+      }
+      dialog {
+        color: var(--text);
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        border-radius: 1.25rem;
+        width: min(39rem, 92vw);
+        padding: 1.5rem 2rem;
+        max-height: 85svh;
+      }
+      dialog::backdrop {
+        background: #080919b8;
+      }
+      dialog p,
+      dt,
+      dd,
+      #links button {
+        font-size: 1.02rem;
+        text-align: left;
+      }
+      #links {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.3rem;
+        margin: 0.65rem 0 1.45rem;
+      }
+      #links button {
+        background: var(--tint);
+        color: var(--ink);
+      }
+      #links button:hover {
+        color: var(--text);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 4.3rem 1fr;
+        gap: 0.52rem;
+      }
+      dt {
+        color: var(--ink);
+        font-family: var(--mono);
+      }
+      dd {
+        margin: 0;
+      }
+      dialog p {
+        font-size: 0.96rem;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .hero {
+        position: relative;
+        width: min(60rem, 100%);
+        height: 11.5rem;
+        display: grid;
+        place-items: center;
+      }
+      .hero:before {
+        content: '';
+        position: absolute;
+        inset: -20% 0;
+        background: radial-gradient(ellipse 29% 58% at 50% 53%, #8073fa26, transparent);
+        z-index: -1;
+      }
+      .rings {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        color: var(--ink);
+      }
+      .key {
+        width: 11rem;
+        height: 11rem;
+        filter: drop-shadow(0 0.9rem 1.4rem #5141bc4d);
+      }
+      h1 {
+        margin: 0.65rem 0 0.85rem;
+        font-size: min(6.4rem, 12vw);
+        white-space: nowrap;
+        letter-spacing: -0.048em;
+      }
+      .opening p {
+        font-size: 1.3rem;
+      }
+      .chat {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        box-shadow: 0 1.4rem 3.4rem var(--shadow);
+        border-radius: 1.26rem;
+        width: min(41rem, 100%);
+        text-align: left;
+      }
+      .chat {
+        width: min(38rem, 100%);
+        margin: 2.05rem auto 0.85rem;
+        padding: 1.05rem 1.25rem 0.82rem;
+        border-color: color-mix(in srgb, var(--ink) 40%, var(--edge));
+      }
+      #demo {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        width: 44px;
+        margin: -0.35rem 0;
+        border-radius: 50%;
+      }
+      .chat svg {
+        width: 1.85rem;
+        height: 1.85rem;
+        color: var(--ink);
+      }
+      .chat .bar {
+        font-size: 0.92rem;
+        color: var(--dim);
+        margin-top: 0.85rem;
+      }
+      #typed {
+        font: 1.15rem/1.55 var(--mono);
+        letter-spacing: -0.028em;
+      }
+      #typed span {
+        display: inline-block;
+      }
+      #typed bdi {
+        white-space: nowrap;
+      }
+      #typed span:after {
+        content: '';
+        display: inline-block;
+        width: 2px;
+        height: 1.12em;
+        background: var(--ink);
+        vertical-align: -0.15em;
+        margin-left: 0.1em;
+      }
+      .logos {
+        display: flex;
+        gap: 0.55rem;
+        color: var(--body);
+        justify-content: center;
+        align-items: center;
+      }
+      .logos button {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.99rem;
+        padding: 0.35rem 0.65rem;
+      }
+      .logos button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      .mode button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
+      .logos svg {
+        width: 1.44rem;
+        height: 1.44rem;
+        border-radius: 0.26rem;
+      }
+      .routes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: min(42rem, 100%);
+        justify-items: center;
+        align-items: center;
+      }
+      .source {
+        display: grid;
+        justify-items: center;
+        gap: 0.8rem;
+        color: var(--dim);
+        font: 1.25rem var(--mono);
+      }
+      .source svg,
+      .tree svg {
+        width: 2.4rem;
+        height: 2.4rem;
+        stroke: currentColor;
+        stroke-width: 2.1;
+        fill: none;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      [data-step='0'] .source:first-child,
+      [data-step='1'] .source:nth-child(2) {
+        color: var(--ink);
+      }
+      .fork {
+        grid-column: 1/-1;
+        width: 100%;
+        height: 6.4rem;
+        margin: 0.85rem 0 0;
+        stroke-width: 2.5;
+        fill: none;
+        stroke: var(--edge);
+      }
+      .fork path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+      }
+      [data-step='0'] .fork path:first-child,
+      [data-step='1'] .fork path {
+        stroke-dashoffset: 0;
+        stroke: var(--violet);
+      }
+      [data-step='1'] .fork path:first-child {
+        stroke: var(--edge);
+      }
+      .routes strong {
+        grid-column: 1/-1;
+        font: 600 1.75rem var(--mono);
+        letter-spacing: -0.05em;
+        background: var(--tint);
+        color: var(--violet);
+        padding: 0.6rem 1rem;
+        border-radius: 0.75rem;
+      }
+      .path {
+        text-transform: none;
+        letter-spacing: 0.025em;
+        font: 1.03rem var(--mono);
+      }
+      .caption code {
+        white-space: nowrap;
+      }
+      .tree {
+        display: grid;
+        gap: 0;
+        width: min(26rem, 100%);
+        padding-left: 1rem;
+        color: var(--dim);
+        font: 1.38rem var(--mono);
+        letter-spacing: -0.025em;
+      }
+      .tree div {
+        display: flex;
+        align-items: center;
+        gap: 0.78rem;
+        position: relative;
+        height: 3.1rem;
+      }
+      .tree div:first-child {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tree div:not(:first-child) {
+        margin-left: 2.65rem;
+      }
+      .tree div:last-child {
+        margin-left: 5.3rem;
+      }
+      .tree div:not(:first-child):before {
+        content: '';
+        position: absolute;
+        width: 1.4rem;
+        bottom: 50%;
+        left: -1.96rem;
+        height: 50%;
+        border-left: 1.6px solid var(--edge);
+        border-bottom: 1.6px solid var(--edge);
+        border-bottom-left-radius: 0.45rem;
+      }
+      .tree div:nth-child(2):after,
+      .tree div:nth-child(3):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
+      .tree svg {
+        width: 1.55rem;
+        height: 1.55rem;
+        stroke-width: 1.7;
+        flex-shrink: 0;
+      }
+      .tree .focus {
+        color: var(--ink);
+      }
+      .tree .pending {
+        visibility: hidden;
+      }
+      #browse {
+        color: var(--ink);
+        font:
+          500 1rem -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        padding: 0.2rem 0.45rem;
+      }
+      #files ul {
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0 0;
+        font: 1.04rem var(--mono);
+        color: var(--ink);
+      }
+      #files li {
+        padding: 0.52rem 0;
+        border-top: 1px solid var(--edge);
+        overflow-wrap: anywhere;
+      }
+      #files li span {
+        display: block;
+        font:
+          1rem/1.4 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: var(--body);
+        margin-top: 0.2rem;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .fork path {
+          transition:
+            stroke-dashoffset 0.52s,
+            stroke 0.36s;
+        }
+        .source {
+          transition:
+            color 0.34s,
+            background-color 0.34s;
+        }
+      }
+      @media (max-width: 720px) {
+        body {
+          grid-template-rows: 4.5rem 1fr 4.5rem;
+        }
+        header,
+        footer {
+          padding: 0 0.55rem;
+        }
+        #contents span {
+          display: none;
+        }
+        #sample {
+          font-size: 0.77rem;
+        }
+        #meter {
+          gap: 0.22rem;
+        }
+        #next {
+          min-width: auto;
+          font-size: 0.95rem;
+          gap: 0.35rem;
+        }
+        h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.85rem;
+        }
+        .eyebrow {
+          font-size: 0.76rem;
+          letter-spacing: 0.09em;
+        }
+        p,
+        .caption,
+        .opening p {
+          font-size: 1.17rem;
+        }
+        .caption {
+          min-height: 6em;
+          margin-top: 1.8rem;
+        }
+        .hero {
+          height: 10rem;
+        }
+        .key {
+          width: 9rem;
+          height: 9rem;
+        }
+        .logos {
+          width: 100%;
+          gap: 0;
+          justify-content: space-evenly;
+        }
+        .logos button {
+          font-size: clamp(0.76rem, 3.2vw, 1rem);
+          padding: 0.5rem 0.35rem;
+          gap: 0.3rem;
+          flex-direction: column;
+          min-width: 44px;
+        }
+        .logos svg {
+          width: 1.55rem;
+          height: 1.55rem;
+        }
+        .chat {
+          padding: 1rem 0.9rem 0.7rem;
+          margin-top: 1.75rem;
+        }
+        .mode button {
+          min-height: 44px;
+          padding: 0.2rem 0.8rem;
+        }
+        #typed.nat {
+          font-size: clamp(0.94rem, 3.55vw, 1.08rem);
+        }
+        #typed {
+          font-size: clamp(0.94rem, 3.55vw, 1.15rem);
+          min-height: 3.1em;
+        }
+        .source {
+          font-size: clamp(0.83rem, 3.45vw, 1.2rem);
+        }
+        .routes strong {
+          font-size: 1.45rem;
+        }
+        .path {
+          font-size: 0.93rem;
+        }
+        .tree {
+          font-size: clamp(1rem, 4.1vw, 1.32rem);
+          padding-left: 0.3rem;
+          width: min(23rem, 100%);
+        }
+        .tree div {
+          gap: 0.45rem;
+        }
+        #browse {
+          font-size: 0.88rem;
+          padding: 0.2rem;
+        }
+        .quiz h2 {
+          font-size: 1.81rem;
+        }
+        #choices button {
+          font-size: 1.03rem;
+          padding: 0.72rem;
+        }
+        #why {
+          font-size: 1.1rem;
+        }
+        dialog {
+          padding: 1rem;
+        }
+      }
+      @media (max-height: 650px) {
+        body {
+          grid-template-rows: 3.6rem 1fr 3.6rem;
+        }
+        .hero {
+          height: 7rem;
+        }
+        .key {
+          width: 7rem;
+          height: 7rem;
+        }
+        .caption {
+          min-height: 0;
+          margin-top: 1.2rem;
+        }
+      }
+      @media (forced-colors: active) {
+        h1 span,
+        h2 span {
+          -webkit-text-fill-color: currentColor;
+        }
+      }
+      #meter {
+        height: 0.28rem;
+        width: min(24vw, 16rem);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--edge);
+      }
+      #meter:after {
+        content: '';
+        height: 100%;
+        width: 100%;
+        background: var(--ink);
+        transform-origin: left;
+        transform: scaleX(var(--n));
+      }
+      #quizBody {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      }
+      #links {
+        grid-template-columns: 1fr;
+      }
+      #links button[aria-current='page'] {
+        color: var(--text);
+        box-shadow: inset 3px 0 var(--ink);
+      }
+      #links button {
+        padding: 0.65rem 1rem;
+        overflow-wrap: anywhere;
+      }
+      #links {
+        margin-bottom: 0.15rem;
+      }
+      #sample {
+        font-variant-numeric: tabular-nums;
+      }
+      #typed {
+        min-height: 1.55em;
+      }
+
+      .map h2 {
+        text-wrap: balance;
+      }
+      .map p {
+        max-width: 48rem;
+        min-height: 4.5em;
+      }
+      .route {
+        --size: clamp(5rem, 8vw, 7rem);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        width: 100%;
+        margin: 1.3rem 0 3.8rem;
+      }
+      .station {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.85rem;
+        position: relative;
+        padding: 0;
+        color: var(--body);
+        font-size: clamp(1rem, 1.3vw, 1.12rem);
+      }
+      .station:hover:enabled {
+        background: transparent;
+      }
+      .station.quiet {
+        opacity: 0.74;
+      }
+      .station strong {
+        display: block;
+        margin-bottom: 0.43rem;
+        font-size: clamp(1.22rem, 1.8vw, 1.55rem);
+        letter-spacing: -0.03em;
+      }
+      .station small {
+        font: 500 0.78em var(--mono);
+        color: var(--ink);
+      }
+      .station:after,
+      .station:before {
+        content: '';
+        position: absolute;
+        top: calc(var(--size) / 2);
+      }
+      .station:not(:last-child):after {
+        height: 2px;
+        background: linear-gradient(90deg, var(--edge), var(--ink));
+        left: calc(50% + var(--size) / 2 + 0.75rem);
+        width: calc(100% - var(--size) - 1.5rem);
+      }
+      .station:not(:first-child):before {
+        width: 0.6rem;
+        height: 0.6rem;
+        border: solid var(--ink);
+        border-width: 2px 2px 0 0;
+        transform: translateY(-40%) rotate(45deg);
+        right: calc(50% + var(--size) / 2 + 0.75rem);
+      }
+      .tile {
+        width: var(--size);
+        height: var(--size);
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+        --accent: var(--ink);
+        color: var(--accent);
+        background: linear-gradient(
+          155deg,
+          color-mix(in srgb, currentColor 20%, var(--sheet)),
+          var(--sheet) 90%
+        );
+        border: 1px solid color-mix(in srgb, currentColor 55%, var(--sheet));
+        border-radius: 28%;
+        box-shadow:
+          inset 0 2px 1px #ffffff24,
+          0 0.28rem var(--sheet),
+          0 0.34rem color-mix(in srgb, currentColor 40%, var(--sheet)),
+          0 0.65rem var(--tint),
+          0 0.72rem var(--edge),
+          0 1.5rem 2rem var(--shadow);
+      }
+      .station:nth-child(2) .tile {
+        --accent: var(--violet);
+      }
+      .station:nth-child(3) .tile {
+        --accent: var(--aqua);
+      }
+      .station:nth-child(4) .tile {
+        --accent: var(--good);
+      }
+      .here .tile {
+        outline: 2px solid;
+        outline-offset: 0.45rem;
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 40%, var(--sheet)),
+          var(--sheet)
+        );
+        box-shadow:
+          0 0.33rem var(--tint),
+          0 0 4rem color-mix(in srgb, var(--accent) 28%, transparent);
+      }
+      .tile svg {
+        width: 54%;
+      }
+      .pulse {
+        position: absolute;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 1.5rem currentColor;
+        opacity: 0;
+      }
+      .crumb,
+      .crumb button {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .crumb {
+        font-size: 1.08rem;
+        color: var(--body);
+        margin: 0 auto 1.25rem;
+        gap: 0.28rem;
+        text-align: left;
+      }
+      .crumb button {
+        color: var(--ink);
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      .crumb svg {
+        width: 1.35rem;
+      }
+      .crumb span {
+        color: var(--dim);
+        font-weight: 450;
+      }
+      .quiz h2 {
+        font-size: 1.76rem;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+      #why,
+      .drill .caption {
+        overflow-wrap: anywhere;
+      }
+      .drill .caption {
+        min-height: 4.5em;
+        max-width: 51rem;
+        margin-top: 1.8rem;
+        font-size: 1.32rem;
+      }
+      .pane {
+        width: min(60rem, 100%);
+        border: 1px solid color-mix(in srgb, var(--edge) 79%, var(--ink));
+        border-radius: 1.05rem;
+        background: var(--sheet);
+        box-shadow: 0 1.3rem 4rem var(--shadow);
+        text-align: left;
+        font-size: 1.12rem;
+        line-height: 1.38;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .titlebar,
+      .rowline,
+      .tabs,
+      .field,
+      .entry,
+      .line,
+      .compare,
+      .composer {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .titlebar {
+        padding: 0.85rem 1.5rem;
+        background: var(--tint);
+        border-bottom: 1px solid var(--edge);
+        font-size: 1rem;
+      }
+      .titlebar i {
+        display: block;
+        width: 0.68rem;
+        height: 0.68rem;
+        background: #f48486;
+        box-shadow:
+          1.08rem 0 #e8c468,
+          2.16rem 0 #69c8a2;
+        border-radius: 50%;
+        margin-right: 2.8rem;
+      }
+      .titlebar span {
+        flex: auto;
+        text-align: center;
+        color: var(--body);
+        font: 0.94rem var(--mono);
+      }
+      .titlebar small {
+        font-weight: 550;
+        color: var(--violet);
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        font-size: 0.79rem;
+      }
+      .workspace {
+        display: flex;
+        min-height: 21.5rem;
+      }
+      .workspace > * {
+        min-width: 0;
+      }
+      .workspace small {
+        font-size: 0.9rem;
+        color: var(--body);
+      }
+      .workspace h3 {
+        font-size: 1.5rem;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+      .workspace h3 span {
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .workspace aside {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        width: 21%;
+        background: color-mix(in srgb, var(--sky) 52%, var(--sheet));
+        border-right: 1px solid var(--edge);
+        font-size: 1rem;
+        color: var(--body);
+        padding: 1.6rem 0.85rem;
+        gap: 0.18rem;
+      }
+      .workspace aside > * {
+        padding: 0.58rem 0.8rem;
+      }
+      .workspace aside strong {
+        margin-bottom: 0.7rem;
+      }
+      .diamond {
+        display: inline-block;
+        background: linear-gradient(120deg, #3c6ce9 50%, #78bcff 50%);
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 2px;
+        transform: rotate(45deg);
+        margin-right: 0.5rem;
+      }
+      .selected,
+      .entry.target,
+      .line.target,
+      .testrow.target {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      .document,
+      .editor,
+      .browser,
+      .thread,
+      .shell {
+        flex: 1;
+      }
+      .document,
+      .shell,
+      .thread {
+        padding: 1.6rem 2.3rem;
+      }
+      .document {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .rowline,
+      .composer {
+        justify-content: space-between;
+        color: var(--body);
+      }
+      .rowline b,
+      .entry.target strong,
+      .testrow.target strong {
+        color: var(--ink);
+      }
+      .chip,
+      .action {
+        padding: 0.28rem 0.7rem;
+        color: var(--ink);
+        font-size: 0.96rem;
+        font-weight: 600;
+        background: var(--tint);
+        border-radius: 0.36rem;
+      }
+      .action,
+      .rowline .action {
+        color: var(--sheet);
+        background: var(--ink);
+        display: inline-block;
+        padding: 0.55rem 1.2rem;
+      }
+      .bad,
+      .warn {
+        color: var(--error);
+      }
+      .ok,
+      .literal {
+        color: var(--good);
+      }
+      .entry,
+      .field,
+      .testrow {
+        border-radius: 0.36rem;
+        padding: 0.83rem 1rem;
+      }
+      .entry {
+        border-top: 1px solid var(--edge);
+      }
+      .entry span {
+        flex: 0 0 32%;
+        font-size: 1rem;
+        color: var(--body);
+      }
+      .entry strong,
+      .testrow strong {
+        font-weight: 530;
+      }
+      .tabs {
+        border-bottom: 1px solid var(--edge);
+        font-size: 0.98rem;
+        color: var(--body);
+      }
+      .tabs b {
+        border-bottom: 2px solid var(--ink);
+        padding: 0.5rem 0.25rem;
+      }
+      .compare {
+        margin: auto 0;
+        gap: 0;
+      }
+      .compare span,
+      .compare b {
+        margin-top: 1.7rem;
+      }
+      .compare div {
+        text-align: center;
+      }
+      .compare small {
+        display: block;
+        margin-bottom: 0.45rem;
+      }
+      .compare code {
+        display: inline-block;
+      }
+      .compare span {
+        transform-origin: left;
+        flex: 1;
+        height: 2px;
+        background: var(--edge);
+      }
+      .compare b {
+        font-size: 1.5rem;
+        color: var(--violet);
+      }
+      .compare code,
+      .query {
+        padding: 0.8rem;
+        background: var(--tint);
+        border-radius: 0.5rem;
+        font-size: 1.08rem;
+      }
+      .diffbox,
+      .field,
+      .bubble,
+      .composer {
+        border: 1px solid var(--edge);
+        border-radius: 0.55rem;
+      }
+      .diffbox > strong {
+        display: block;
+        font: 1rem var(--mono);
+        padding: 0.75rem 1rem;
+      }
+      .comment b {
+        padding: 0.35rem 0.5rem;
+        background: var(--tint);
+        color: var(--violet);
+        border-radius: 50%;
+        font-size: 0.9rem;
+      }
+      .comment {
+        margin-top: 0.5rem;
+      }
+      .workspace .explorer {
+        width: 28%;
+        padding: 1rem 0.6rem;
+      }
+      .editor {
+        display: flex;
+        flex-direction: column;
+        padding-top: 0;
+        background: color-mix(in srgb, var(--sheet) 80%, var(--sky));
+      }
+      .filename {
+        background: var(--tint);
+        font-size: 1rem;
+        padding: 0.65rem 1.5rem;
+        border-top: 2px solid var(--ink);
+        align-self: flex-start;
+      }
+      .filename b,
+      .rowline code {
+        color: var(--aqua);
+      }
+      .filepath {
+        font-size: 0.94rem;
+        color: var(--body);
+        padding: 0.6rem 1.5rem;
+        margin-bottom: 0.9rem;
+        border-top: 1px solid var(--edge);
+      }
+      .statusbar {
+        margin-top: auto;
+        background: var(--tint);
+        color: var(--ink);
+        padding: 0.35rem 1rem;
+        text-align: right;
+        font-size: 0.9rem;
+      }
+      .line {
+        align-items: baseline;
+        padding: 0.4rem 0.85rem;
+        font: 1.08rem/1.48 var(--mono);
+      }
+      .line > span {
+        min-width: 2rem;
+        text-align: right;
+        color: var(--dim);
+        font-size: 0.93em;
+        white-space: nowrap;
+      }
+      .line code {
+        white-space: pre-wrap;
+        font-size: inherit;
+        color: var(--text);
+      }
+      .keyword {
+        color: var(--violet);
+      }
+      .line.plus {
+        background: color-mix(in srgb, var(--good) 11%, transparent);
+      }
+      .line.minus {
+        background: color-mix(in srgb, var(--error) 13%, transparent);
+      }
+      .shell {
+        background: color-mix(in srgb, var(--sky) 60%, var(--sheet));
+        font: 1.12rem/1.65 var(--mono);
+      }
+      .shell code {
+        display: block;
+        font: inherit;
+        color: var(--text);
+      }
+      .shell b {
+        color: var(--good);
+      }
+      .shell .output {
+        padding-left: 1.45rem;
+        margin-bottom: 1rem;
+        color: var(--aqua);
+      }
+      .shell .warn {
+        color: var(--error);
+      }
+      .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 1.6rem;
+      }
+      .bubble {
+        background: var(--tint);
+        padding: 1rem 1.35rem;
+        align-self: end;
+        color: var(--ink);
+        font: 1.1rem/1.5 var(--mono);
+      }
+      .reply {
+        max-width: 85%;
+      }
+      .reply b {
+        display: block;
+        color: var(--violet);
+        margin-bottom: 0.5rem;
+      }
+      .composer {
+        margin-top: auto;
+        padding: 0.75rem 1rem;
+        color: var(--dim);
+      }
+      .composer b {
+        color: var(--ink);
+      }
+      .kanban {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        flex: 1;
+      }
+      .kanban > div {
+        background: color-mix(in srgb, var(--sky) 60%, var(--tint));
+        border-radius: 0.65rem;
+        padding: 0.8rem;
+      }
+      .ticket {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        padding: 0.8rem;
+        border-radius: 0.52rem;
+        margin-top: 0.65rem;
+        box-shadow: 0 0.2rem 0.4rem var(--shadow);
+        font-size: 1.05rem;
+      }
+      .ticket .rowline {
+        font-size: 0.9rem;
+        gap: 0.5rem;
+        margin-top: 0.45rem;
+      }
+      .ticket.target,
+      .field.target {
+        border-color: var(--ink);
+      }
+      .ticket.target {
+        border-left-width: 4px;
+      }
+      .browser {
+        display: flex;
+        flex-direction: column;
+      }
+      .browser > .rowline,
+      .network {
+        padding: 0.8rem 1.8rem;
+        background: color-mix(in srgb, var(--tint) 42%, var(--sheet));
+      }
+      .formbody {
+        width: min(25rem, 88%);
+        margin: auto;
+        padding: 1rem 0;
+      }
+      .field {
+        background: var(--sky);
+        justify-content: space-between;
+      }
+      .formbody .field,
+      .network .rowline {
+        margin: 0.68rem 0;
+      }
+      .formbody > strong,
+      .formbody h3 {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.5rem;
+      }
+      .workspace table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .workspace td,
+      .workspace th {
+        border: 1px solid var(--edge);
+        padding: 0.8rem 1.3rem;
+      }
+      .workspace th {
+        background: var(--tint);
+      }
+      .workspace td:last-child {
+        color: var(--aqua);
+        font-family: var(--mono);
+      }
+      .target {
+        position: relative;
+      }
+      .pointer {
+        display: flex;
+        align-items: flex-start;
+        position: absolute;
+        left: 46%;
+        top: 48%;
+        opacity: 0;
+        pointer-events: none;
+        color: var(--violet);
+        z-index: 2;
+        transform-origin: top left;
+      }
+      .pointer svg {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      .pointer b {
+        font: 600 0.83rem/1.3 system-ui;
+        color: var(--sky);
+        background: var(--violet);
+        border-radius: 0.55rem;
+        padding: 0.2rem 0.55rem;
+        margin: 1.2rem 0 0 -0.65rem;
+      }
+      @media (max-width: 960px) {
+        .map h2 {
+          font-size: 3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.6rem;
+        }
+        .line {
+          font-size: 1.01rem;
+        }
+        .workspace .explorer {
+          width: 26%;
+          font-size: 0.92rem;
+        }
+        .workspace aside > * {
+          padding-inline: 0.5rem;
+        }
+      }
+      @media (max-width: 720px) {
+        #sample {
+          font-size: 0.85rem;
+        }
+        #typed {
+          min-height: 3.1em;
+        }
+        .map h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.2rem;
+        }
+        .route {
+          --size: 3.85rem;
+          grid-template-columns: 1fr;
+          width: fit-content;
+          margin: 0.3rem auto 1.25rem;
+        }
+        .station {
+          flex-direction: row;
+          text-align: left;
+          gap: 1.75rem;
+          padding: 1.32rem 0;
+        }
+        .station strong {
+          font-size: 1.25rem;
+          margin-bottom: 0.2rem;
+        }
+        .station:not(:last-child):after {
+          height: 1rem;
+          width: 2px;
+          left: calc(var(--size) / 2);
+          top: calc(100% - 0.4rem);
+          background: var(--ink);
+        }
+        .station:not(:first-child):before {
+          width: 0.44rem;
+          height: 0.44rem;
+          left: calc(var(--size) / 2 - 0.2rem);
+          top: 0.07rem;
+          transform: rotate(135deg);
+        }
+        .map p {
+          min-height: 6em;
+        }
+        .crumb,
+        .crumb button {
+          gap: 0.45rem;
+          font-size: 1rem;
+        }
+        .crumb {
+          margin-bottom: 1rem;
+        }
+        .crumb button {
+          padding-inline: 0.18rem;
+        }
+        .crumb span,
+        .titlebar i,
+        .workspace aside {
+          display: none;
+        }
+        .drill .caption {
+          font-size: 1.15rem;
+          margin-top: 1.5rem;
+          min-height: 7.5em;
+        }
+        .quiz h2 {
+          font-size: 1.45rem;
+        }
+        .pane {
+          font-size: 1.04rem;
+        }
+        .workspace .explorer {
+          display: none;
+        }
+        .titlebar {
+          font-size: 0.95rem;
+          padding: 0.85rem 0.8rem;
+          gap: 0.5rem;
+        }
+        .titlebar span {
+          font-size: 0.84rem;
+        }
+        .titlebar small {
+          font-size: 0.72rem;
+        }
+        .workspace {
+          min-height: 23rem;
+        }
+        .workspace h3 {
+          font-size: 1.24rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.2rem 0.95rem;
+          gap: 0.9rem;
+        }
+        .rowline,
+        .field,
+        .tabs {
+          gap: 0.65rem;
+        }
+        .entry {
+          display: block;
+          padding: 0.58rem 0.72rem;
+        }
+        .entry span {
+          display: block;
+          margin-bottom: 0.2rem;
+          font-size: 0.89rem;
+        }
+        .entry strong,
+        .testrow strong {
+          font-size: 0.99rem;
+        }
+        .chip,
+        .workspace small {
+          font-size: 0.82rem;
+        }
+        .compare code {
+          font-size: 0.98rem;
+          padding: 0.62rem 0.4rem;
+        }
+        .testrow {
+          padding: 0.6rem 0.45rem;
+        }
+        .kanban {
+          grid-template-columns: 1fr;
+          gap: 0.56rem;
+        }
+        .kanban > div,
+        .ticket {
+          padding: 0.5rem 0.66rem;
+        }
+        .ticket {
+          margin-top: 0.32rem;
+          font-size: 0.97rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .ticket .rowline {
+          margin-top: 0;
+        }
+        .line {
+          font-size: clamp(0.91rem, 3.5vw, 1rem);
+          gap: 0.66rem;
+          padding: 0.47rem 0.55rem;
+        }
+        .line > span {
+          min-width: 1.3rem;
+        }
+        .shell,
+        .bubble,
+        .query {
+          font-size: 1rem;
+        }
+        .browser > .rowline,
+        .network {
+          padding: 0.9rem 1.1rem;
+        }
+        .reply {
+          max-width: 100%;
+        }
+      }
+      @media (max-height: 760px) {
+        .route {
+          margin-block: 0.25rem 1.5rem;
+        }
+        .drill .caption {
+          min-height: 0;
+          margin-top: 1rem;
+        }
+        .crumb {
+          margin-bottom: 0.5rem;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .station {
+          transition: opacity 0.2s;
+        }
+      }
+
+      @media (min-width: 721px) and (max-width: 960px) and (min-height: 900px) {
+        .route {
+          --size: 6.25rem;
+          margin-block: 2.5rem 4rem;
+        }
+        .station {
+          gap: 2rem;
+          font-size: 1.1rem;
+        }
+        .station strong {
+          font-size: 1.34rem;
+        }
+        .pane {
+          font-size: 1.22rem;
+        }
+        .workspace {
+          min-height: 25.5rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2rem 1.65rem;
+          gap: 1.15rem;
+        }
+        .line {
+          padding-block: 0.67rem;
+        }
+        .drill .caption {
+          font-size: 1.44rem;
+          margin-top: 2.2rem;
+        }
+        .crumb,
+        .entry span {
+          font-size: 1.14rem;
+        }
+        .workspace h3 {
+          font-size: 1.66rem;
+        }
+      }
+      @media (max-width: 720px) {
+        .here .tile {
+          outline-offset: 0.24rem;
+        }
+        .tile {
+          box-shadow:
+            inset 0 2px 1px #ffffff24,
+            0 0.18rem var(--sheet),
+            0 0.23rem var(--edge),
+            0 0.4rem var(--tint),
+            0 0.46rem var(--edge);
+        }
+      }
+
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        justify-self: end;
+      }
+      #details {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--ink);
+      }
+      #details svg {
+        width: 1.18rem;
+      }
+      .station:hover strong {
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      dialog:modal,
+      dialog::backdrop,
+      #reading {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        overflow: hidden;
+      }
+      #reader {
+        width: min(51rem, 96vw);
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        inset: 0 0 0 auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-left: 1px solid var(--edge);
+        border-radius: 0;
+        box-shadow: -2rem 0 5rem var(--shadow);
+        font-size: clamp(16px, 1.1rem, 22px);
+      }
+      #reader[open] {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+      .refHead,
+      .refSelect {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.5rem 0;
+        gap: 0.65rem;
+      }
+      #refTitle {
+        font-size: 1.26em;
+        text-align: left;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      .refSelect {
+        padding-block: 0.6rem 1rem;
+        border-bottom: 1px solid var(--edge);
+      }
+      .refHead button,
+      .refSelect button {
+        font-size: 0.93em;
+        color: var(--ink);
+        min-width: 44px;
+        white-space: nowrap;
+      }
+      .refSelect button {
+        font-size: 1.3em;
+      }
+      #topic {
+        flex: 1;
+        min-width: 0;
+        background: var(--tint);
+        color: var(--text);
+        border: 1px solid var(--edge);
+        font: inherit;
+        font-weight: 550;
+        min-height: 44px;
+        border-radius: 0.55rem;
+        padding: 0.48em;
+      }
+      #reading {
+        min-width: 0;
+        overflow: auto;
+        padding: 1.65em 1.9em 3em;
+        line-height: 1.55;
+        color: var(--body);
+        overflow-wrap: anywhere;
+        outline-offset: -3px;
+      }
+      #reading :is(p, li) {
+        font: inherit;
+        text-wrap: pretty;
+        margin: 0.42em 0;
+        color: inherit;
+      }
+      #reading :is(h3, h4) {
+        color: var(--text);
+        margin: 0 0 0.62em;
+        line-height: 1.22;
+        text-wrap: balance;
+      }
+      #reading h3 {
+        font-size: 1.5em;
+      }
+      #reading h4 {
+        font-size: 1.1em;
+      }
+      #reading .ref-kicker,
+      #reading .ref-eyebrow,
+      #reading .ref-lbl,
+      .ref-wlbl,
+      .ref-wn,
+      .ref-num,
+      .ref-wt {
+        color: var(--ink);
+        font-weight: 620;
+      }
+      #reading table {
+        width: 100%;
+        table-layout: fixed;
+        text-align: left;
+        border-spacing: 0;
+        border-collapse: collapse;
+        font-size: 0.97em;
+        margin: 1.3em 0;
+      }
+      #reading th,
+      #reading td {
+        vertical-align: top;
+        border: 1px solid var(--edge);
+        padding: 0.65em 0.72em;
+      }
+      #reading th {
+        background: var(--tint);
+        color: var(--text);
+      }
+      #reading a,
+      .ref-kw,
+      .ref-fn,
+      .ref-wg,
+      .ref-good {
+        color: var(--aqua);
+      }
+      #reading pre,
+      .ref-mono,
+      .ref-kbd {
+        font-family: var(--mono);
+        font-size: 0.94em;
+        color: var(--ink);
+      }
+      #reading pre {
+        white-space: pre-wrap;
+        background: var(--sky);
+        padding: 1em;
+        border-radius: 0.6em;
+      }
+      #reading ul {
+        padding-left: 1.2em;
+      }
+      .ref-card,
+      .ref-step,
+      .ref-wrow,
+      .ref-wf-node,
+      .ref-layer,
+      .ref-numbered,
+      .ref-callout {
+        margin: 0.9em 0;
+        border-top: 1px solid var(--edge);
+        padding-top: 0.9em;
+      }
+      .ref-notes {
+        padding: 1em;
+        margin-top: 1.45em;
+        border-left: 3px solid var(--violet);
+        background: var(--tint);
+      }
+      .ref-wlbl,
+      .ref-wn,
+      .ref-chip,
+      .ref-tag,
+      .ref-n,
+      .ref-lx {
+        display: inline-block;
+        margin: 0.2em 0.55em 0.2em 0;
+      }
+      .ref-wnode {
+        padding: 0.4em 0;
+      }
+      .ref-warr,
+      .ref-wchip {
+        display: block;
+        color: var(--violet);
+      }
+      .ref-num {
+        float: left;
+        margin-right: 0.55em;
+      }
+      .ref-warn,
+      .ref-bad,
+      .ref-stop {
+        color: var(--error);
+      }
+      @media (max-width: 720px) {
+        .tools {
+          gap: 0;
+        }
+        #details {
+          font-size: 0.91rem;
+          padding-inline: 0.34rem;
+        }
+        #details svg {
+          display: none;
+        }
+        header:has(#details:not([hidden])) #sample {
+          font-size: clamp(10px, 2.9vw, 12px);
+          letter-spacing: 0;
+        }
+        #reader {
+          width: 100vw;
+        }
+        #reading {
+          padding: 1.1em;
+        }
+        .refHead,
+        .refSelect {
+          padding-inline: 0.75rem;
+          gap: 0.2rem;
+        }
+        #refTitle {
+          font-size: 1.08em;
+        }
+        #reading h3 {
+          font-size: 1.33em;
+        }
+        #reading table:has(thead),
+        #reading table:has(thead) :is(tbody, tr, td) {
+          display: block;
+          width: 100%;
+        }
+        #reading table:has(thead) tr {
+          margin-bottom: 1em;
+        }
+        #reading table:has(thead) td + td {
+          border-top: 0;
+        }
+        #reading table:has(thead) td:before {
+          content: attr(data-column);
+          display: block;
+          color: var(--ink);
+          font-weight: 620;
+        }
+        #reading thead {
+          clip-path: inset(50%);
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+      }
+      @media (min-width: 961px) {
+        body:has(.drill:not([hidden])) {
+          grid-template-rows: 3.65rem 1fr 3.65rem;
+        }
+        .drill {
+          width: min(80rem, 91vw);
+        }
+        .drill .crumb {
+          margin-bottom: 0.65rem;
+        }
+        .drill .caption {
+          max-width: 58rem;
+          margin-top: 1rem;
+          min-height: 4.5em;
+        }
+        .pane {
+          width: 100%;
+          font-size: 1.39rem;
+        }
+        .workspace {
+          min-height: calc(61svh - 3.9rem);
+        }
+        .titlebar {
+          font-size: 1.22rem;
+          padding: 1rem 1.65rem;
+        }
+        .titlebar span {
+          font-size: 1.1rem;
+        }
+        .titlebar small {
+          font-size: 1rem;
+        }
+        .workspace h3 {
+          font-size: 1.87rem;
+        }
+        .workspace aside,
+        .workspace small,
+        .workspace .chip,
+        .tabs,
+        .entry span,
+        .ticket .rowline,
+        .filename,
+        .filepath,
+        .statusbar,
+        .comment,
+        .diffbox > strong {
+          font-size: 1.13rem;
+        }
+        .compare code,
+        .query,
+        .ticket,
+        .line,
+        .shell,
+        .bubble {
+          font-size: 1.3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2.1rem 2.7rem;
+        }
+        .document {
+          gap: 1.15rem;
+        }
+        .entry,
+        .testrow {
+          padding: 1.05rem 1.25rem;
+        }
+        .line {
+          padding: 0.63rem 1rem;
+        }
+        .formbody {
+          width: min(34rem, 80%);
+        }
+        .shell .output {
+          margin-bottom: 1.55rem;
+        }
+        .shell {
+          line-height: 1.77;
+        }
+        .titlebar i {
+          margin-right: 3rem;
+        }
+        .editor .line {
+          gap: 1.5rem;
+        }
+        .pointer b,
+        .comment b {
+          font-size: 1rem;
+        }
+        .kanban {
+          gap: 1.3rem;
+        }
+      }
+      @media (min-width: 961px) and (max-height: 800px) {
+        .drill .caption {
+          min-height: 0;
+          font-size: 1.24rem;
+        }
+        .document {
+          gap: 0.82rem;
+        }
+        .entry,
+        .testrow {
+          padding-block: 0.73rem;
+        }
+        .line {
+          padding-block: 0.4rem;
+        }
+        .shell {
+          line-height: 1.55;
+        }
+        .shell .output {
+          margin-bottom: 1rem;
+        }
+        .workspace {
+          min-height: calc(58svh - 3.9rem);
+        }
+      }
+
+      .viewport {
+        position: relative;
+        width: min(60rem, 100%);
+        isolation: isolate;
+      }
+      @media (min-width: 961px) {
+        .viewport {
+          width: 100%;
+        }
+      }
+      .outgoing {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .bridge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: grid;
+        place-items: start center;
+        padding-top: 4%;
+      }
+      .track {
+        width: 84%;
+        display: grid;
+        align-items: center;
+        grid-template-columns: 1fr 2fr 1fr;
+        gap: 0.65rem;
+        font-size: 1.32rem;
+      }
+      .wire {
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+      }
+      .wire:before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--ink), var(--violet), var(--aqua));
+      }
+      .wire:after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        right: 0;
+        width: 0.55rem;
+        height: 0.55rem;
+        border: solid var(--aqua);
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+      }
+      .wire span {
+        max-width: 80%;
+        color: var(--sky);
+        background: var(--violet);
+        box-shadow: 0 0.5rem 1.6rem var(--shadow);
+        font: 600 1.1rem var(--mono);
+        border-radius: 1.8rem;
+        padding: 0.7em 1.05em;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 720px) {
+        .bridge {
+          padding: 0;
+          align-items: center;
+        }
+        .track {
+          width: 100%;
+          grid-template-columns: 1fr 1.9fr 1fr;
+          gap: 0.1rem;
+          font-size: 0.96rem;
+        }
+        .wire span {
+          font-size: 0.88rem;
+          padding: 0.39em 0.55em;
+        }
+      }
+
+      @media (max-width: 960px) {
+        .titlebar small {
+          font-size: 0.86rem;
+          letter-spacing: 0.015em;
+        }
+        .pointer b {
+          font-size: 0.9rem;
+        }
+        .line > span {
+          font-size: max(12px, 0.93em);
+        }
+        .titlebar span {
+          font-size: 0.9rem;
+        }
+        .workspace small,
+        .chip {
+          font-size: 0.88rem;
+        }
+      }
+      .workspace aside .dot {
+        display: inline-block;
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--aqua), var(--ink));
+        margin-right: 0.5rem;
+      }
+      .document.compact {
+        padding: 1.2rem 2rem;
+        gap: 0.5rem;
+      }
+      .document.compact .entry {
+        padding: 0.6rem 1rem;
+      }
+      .document.compact h3 {
+        font-size: 1.5em;
+      }
+      .drow {
+        display: grid;
+        gap: 0.9rem;
+        align-items: center;
+        padding: 0.5rem 1rem;
+        border-top: 1px solid var(--edge);
+        border-radius: 0.36rem;
+        font-size: max(12px, 0.8em);
+        min-width: 0;
+      }
+      .drow > * {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .drow.head {
+        border-top: 0;
+        padding-block: 0.25rem;
+        color: var(--body);
+        font-size: max(12px, 0.72em);
+      }
+      .drow.target,
+      .drow.picked {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      .drow code {
+        font: inherit;
+        font-family: var(--mono);
+        color: var(--aqua);
+      }
+      .drow.sub {
+        border-top: 1px dashed var(--edge);
+      }
+      .drow small {
+        display: block;
+        color: var(--dim);
+      }
+      .drow.dep {
+        grid-template-columns: 1.15fr 1fr 1.5fr 1.35fr 0.6fr;
+      }
+      .drow.env {
+        grid-template-columns: 2.7fr 1fr 1fr 1.1fr;
+      }
+      .drow.log {
+        grid-template-columns: 0.95fr 0.6fr 1.9fr 1.4fr;
+      }
+      .rowline.filter {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.9rem;
+      }
+      .rowline.filter code {
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      .menu {
+        display: flex;
+        flex-direction: column;
+        margin: 0.3rem 0 0.5rem 34%;
+        width: min(24rem, 62%);
+        border: 1px solid var(--edge);
+        border-radius: 0.55rem;
+        background: var(--sheet);
+        box-shadow: 0 0.6rem 1.6rem var(--shadow);
+        overflow: hidden;
+      }
+      .menu span,
+      .menu b {
+        padding: 0.55rem 1rem;
+      }
+      .menu b {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      @media (max-width: 720px) {
+        .drow.dep {
+          grid-template-columns: 1fr 1.4fr 1.2fr;
+        }
+        .drow.dep > :nth-child(1),
+        .drow.dep > :nth-child(5) {
+          display: none;
+        }
+        .drow.env {
+          grid-template-columns: 2fr 1.3fr 1fr;
+        }
+        .drow.env > :nth-child(4) {
+          display: none;
+        }
+        .drow.log {
+          grid-template-columns: auto 1.9fr 1.5fr;
+        }
+        .drow.log > :nth-child(1) {
+          display: none;
+        }
+        .menu {
+          margin-left: 0;
+          width: 100%;
+        }
+      }
+      @media (max-width: 720px) {
+        #sample,
+        header:has(#details:not([hidden])) #sample,
+        .eyebrow {
+          font-size: 12px;
+        }
+      }
+      .drow .chip {
+        overflow-wrap: normal;
+        white-space: nowrap;
+        justify-self: start;
+      }
+      .drow.head > * {
+        overflow-wrap: normal;
+      }
+      .titlebar small,
+      .titlebar strong {
+        white-space: nowrap;
+      }
+      .wire span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 46%;
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
+      }
+
+
+      .rowline .chip { white-space: nowrap; flex: none; }
+      .drow.chk { grid-template-columns: 0.9fr 1.25fr 1.6fr 1.5fr; }
+      @media (max-width: 720px) { .drow.chk { grid-template-columns: 1.3fr 1.4fr 1.3fr; } .drow.chk > :nth-child(1) { display: none; } }
+      @media (max-width: 720px) { .app-gh .entry.base { display: none; } }
+      #topic { width: 0; flex: 1 1 0; max-width: 100%; text-overflow: ellipsis; }
+      .refSelect > :is(button) { flex: none; }
+      #reader { overflow-x: hidden; }
+        </style>
+  </head>
+  <body>
+    <header>
+      <button id="contents" aria-haspopup="dialog" aria-label="Outline">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h16" /></svg
+        ><span>Outline</span>
+      </button>
+      <span id="sample"></span>
+      <div class="tools">
+        <button id="details" hidden aria-haspopup="dialog" aria-controls="reader">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6c-3-2-7-2-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14" /></svg
+          >Details</button
+        ><button id="theme" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="opening">
+        <div class="hero" aria-hidden="true">
+          <svg viewBox="0 0 1000 240" class="rings">
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="278"
+              ry="30"
+              transform="rotate(-10.00 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.36"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="296"
+              ry="33"
+              transform="rotate(-9.05 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.33"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="314"
+              ry="36"
+              transform="rotate(-8.10 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.30"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="332"
+              ry="39"
+              transform="rotate(-7.15 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.27"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="350"
+              ry="42"
+              transform="rotate(-6.20 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.24"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="368"
+              ry="45"
+              transform="rotate(-5.25 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.21"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="386"
+              ry="48"
+              transform="rotate(-4.30 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.18"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="404"
+              ry="51"
+              transform="rotate(-3.35 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.15"
+            />
+            <circle cx="208" cy="167" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="808" cy="97" r="4" fill="currentColor" opacity=".8" />
+            <circle cx="343" cy="46" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="664" cy="206" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="726" cy="44" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="266" cy="97" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="136" cy="136" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="578" cy="38" r="2" fill="currentColor" opacity=".8" />
+          </svg>
+          <svg class="key" viewBox="0 0 220 210">
+            <defs>
+              <linearGradient id="cap" x1=".08" y1="0" x2=".92" y2="1">
+                <stop stop-color="#f6f5ff" />
+                <stop offset=".48" stop-color="#b2afff" />
+                <stop offset="1" stop-color="#8274f6" />
+              </linearGradient>
+              <linearGradient id="base" x1="0" y1=".4" x2="1" y2=".7">
+                <stop stop-color="#6057bb" />
+                <stop offset=".12" stop-color="#9185ff" />
+                <stop offset=".64" stop-color="#5848be" />
+                <stop offset=".92" stop-color="#887dff" />
+                <stop offset="1" stop-color="#473395" />
+              </linearGradient>
+              <linearGradient id="shine" x1=".2" y1="0" x2=".6" y2="1">
+                <stop stop-color="#fff" />
+                <stop offset="1" stop-color="#d0cdff" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-12 110 105)">
+              <path
+                d="M38 53Q40 29 64 29H156Q180 29 182 53L192 151Q195 184 163 184H57Q25 184 28 151Z"
+                fill="url(#base)"
+                stroke="#9894ff"
+                stroke-width="2"
+              />
+              <rect
+                x="38"
+                y="23"
+                width="144"
+                height="135"
+                rx="29"
+                fill="url(#cap)"
+                stroke="url(#shine)"
+                stroke-width="3"
+              />
+              <rect
+                x="44"
+                y="29"
+                width="132"
+                height="123"
+                rx="24"
+                fill="none"
+                stroke="white"
+                opacity=".45"
+              />
+              <path d="M78 132l46-76h18l-46 76Z" fill="#ded8ff" />
+              <path d="M78 129l46-76h18l-46 76Z" fill="#443793" />
+              <path
+                d="M71 169h78"
+                stroke="#bcbbff"
+                stroke-linecap="round"
+                opacity=".48"
+                stroke-width="2"
+              />
+            </g>
+          </svg>
+        </div>
+        <h1>/<span>edd</span></h1>
+        <p>The agent delivers a change on evidence: it plans, pushes through the gate, lets CI judge it and merges when it passes.</p>
+        <div class="chat">
+          <div class="mode" role="group" aria-label="Way to invoke">
+            <button id="m-exp" aria-pressed="true">Explicit</button>
+            <button id="m-imp" aria-pressed="false">Implicit</button>
+          </div>
+          <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
+          <div class="bar">
+            <span id="example">Example · Claude Code</span
+            ><button id="demo" aria-label="See how it starts">
+              <svg viewBox="0 0 30 30" aria-hidden="true">
+                <circle cx="15" cy="15" r="15" fill="currentColor" />
+                <path
+                  d="M15 22V8m-6 6 6-6 6 6"
+                  stroke="var(--sky)"
+                  stroke-width="2.2"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="logos" role="group" aria-label="Example by harness">
+          <button aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="#d97757">
+              <path
+                d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"
+              />
+            </svg>
+            <span>Claude Code</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <metadata>
+                Codex icon from LobeHub Icons. MIT License Copyright (c) 2023 LobeHub Permission is
+                hereby granted, free of charge, to any person obtaining a copy of this software and
+                associated documentation files (the "Software"), to deal in the Software without
+                restriction, including without limitation the rights to use, copy, modify, merge,
+                publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+                persons to whom the Software is furnished to do so, subject to the following
+                conditions: The above copyright notice and this permission notice shall be included
+                in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS
+                IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+                THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+                NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+                ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+                OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+                OTHER DEALINGS IN THE SOFTWARE.
+              </metadata>
+              <path
+                d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z"
+                fill="#fff"
+              ></path>
+              <path
+                d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z"
+                fill="url(#lobe-icons-codex-_R_0_)"
+              ></path>
+              <defs>
+                <linearGradient
+                  gradientUnits="userSpaceOnUse"
+                  id="lobe-icons-codex-_R_0_"
+                  x1="12"
+                  x2="12"
+                  y1="3"
+                  y2="21"
+                >
+                  <stop stop-color="#B1A7FF"></stop>
+                  <stop offset=".5" stop-color="#7A9DFF"></stop>
+                  <stop offset="1" stop-color="#3941FF"></stop>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span>Codex</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 512 512">
+              <rect width="512" height="512" fill="#131010"></rect>
+              <path d="M320 224V352H192V224H320Z" fill="#5A5858"></path>
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M384 416H128V96H384V416ZM320 160H192V352H320V160Z"
+                fill="white"
+              ></path>
+            </svg>
+            <span>OpenCode</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 560 560" fill="currentColor">
+              <path d="M420 280H280V140H0V0H420V280Z" />
+              <path d="M560 560H420V280H560V560Z" />
+              <path d="M140 560H0V140H140V280H280V420H140V560Z" />
+            </svg>
+            <span>Pi</span>
+          </button>
+        </div>
+      </section>
+      <section hidden class="origin">
+        <div class="eyebrow">Invocation</div>
+        <h2>Who starts <span>the skill?</span></h2>
+        <div class="routes">
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="11" r="7" />
+              <path d="M5 32v-4q0-7 13-7t13 7v4" /></svg
+            >Person
+          </div>
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <path d="M18 12v6M6 25v-7h24v7" />
+              <rect x="13" y="2" width="10" height="10" rx="2" />
+              <rect x="2" y="25" width="8" height="8" rx="2" />
+              <rect x="26" y="25" width="8" height="8" rx="2" /></svg
+            >/git-flow-master</div>
+          <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
+            <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
+          </svg>
+          <strong>/edd</strong>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section hidden class="folder">
+        <div class="eyebrow path">.agents/skills/edd/</div>
+        <h2>What’s <span>in the folder?</span></h2>
+        <div class="tree">
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >edd/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
+            >SKILL.md
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >references/<button id="browse" aria-haspopup="dialog">View files ↗</button>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >scripts/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M8 3q-3 0-3 3v3q0 3-3 3 3 0 3 3v3q0 3 3 3M16 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3"
+              /></svg
+            >pr-watch.sh
+          </div>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section id="stage" hidden></section>
+      <section hidden class="quiz" id="quiz">
+        <div id="quizCrumb"></div>
+        <div id="quizBody">
+          <div class="eyebrow" id="quizTitle"></div>
+          <h2 id="prompt" tabindex="-1"></h2>
+          <div id="choices"></div>
+          <p class="caption" id="why" role="status"></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <button id="back" aria-label="Back">←</button>
+      <div
+        id="meter"
+        role="progressbar"
+        aria-label="Slides"
+        aria-valuemin="1"
+        aria-valuemax="23"
+      ></div>
+      <button id="next">Next <span>→</span></button>
+    </footer>
+    <div id="announce" class="sr" aria-live="polite"></div>
+    <dialog aria-labelledby="toc">
+      <div class="bar">
+        <h3 id="toc">Outline · 23 slides</h3>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <div id="links"></div>
+    </dialog>
+    <dialog id="files" aria-labelledby="filetitle">
+      <div class="bar">
+        <h3 id="filetitle">references/</h3>
+        <button id="dismiss" aria-label="Close">×</button>
+      </div>
+      <p>The agent opens the relevant guide for each step.</p>
+      <ul>
+        <li>contract.md<span>Declaring and reading checks, depth, the evidence: keys</span></li>
+        <li>flows.md<span>Direct push, PR, chains, policy values, the auto-merge trap</span></li>
+        <li>review-recipe.md<span>Waiting for edd/evidence, reviewing, the signed commit</span></li>
+        <li>record-and-signature.md<span>The record, the evidence commit, what it proves and what not</span></li>
+        <li>waiting.md<span>The PR watcher, tab label, waiting on a person</span></li>
+        <li>human-gates.md<span>The closed list of what still asks a person</span></li>
+        <li>gotchas.md<span>Unexpected watcher and gate behavior</span></li>
+      </ul>
+    </dialog>
+    <dialog id="reader" aria-labelledby="refTitle" closedby="any">
+      <form method="dialog" class="refHead">
+        <h2 id="refTitle"></h2>
+        <button autofocus>Close ×</button>
+      </form>
+      <div class="refSelect">
+        <button id="beforeRef" aria-label="Previous topic">←</button
+        ><select id="topic" aria-label="Reference topic"></select
+        ><button id="afterRef" aria-label="Next topic">→</button>
+      </div>
+      <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
+    </dialog>
+        <template id="doc1" data-phase="0" data-doc="1" data-label="Overview">
+<p class="ref-kicker">in EDD the evidence approves, not who approves</p>
+<h3 class="ref-h2">What the skill is</h3>
+<p>Each session acts as one independent human, so a separate tester session's evidence approves the change. EDD itself needs no approval label, GitHub review, approver identity or extra account. The agent delivers a change from commit to merge once the checks the project requires have passed, and a person reads the evidence those checks produced, not the diff.</p>
+<p>The skill is the doctrine and fits any repository, application code or test code, because the project's contract decides which checks exist. The operations (branch, commit, push, open a PR) belong to the repository's git skill, which loads this one. The gate is the <span class="ref-mono">bun run edd</span> command.</p>
+<h4>Delivery presets place the human</h4>
+<table><thead><tr><th>Preset</th><th>Who acts</th></tr></thead><tbody><tr><td><span class="ref-mono">continuous</span></td><td>evidence only; the agent merges</td></tr><tr><td><span class="ref-mono">semi-continuous</span></td><td>stop before production for the owner's OK, then the agent merges</td></tr><tr><td><span class="ref-mono">team-review</span></td><td>other humans approve each pull request on GitHub</td></tr></tbody></table>
+<h4>Vocabulary</h4>
+<table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody><tr><td>check</td><td>one verification a tool runs, with an outcome a machine reads (exit code, conclusion)</td></tr><tr><td>static level</td><td>checks on the code alone: format, lint, types, unit and integration tests, scans. Re-runnable anywhere, authoritative in CI</td></tr><tr><td>agentic level</td><td>an agent exercises the behaviour end to end against a real environment with real tools, like a tester would. Runs where the branch lives and produces artifacts</td></tr><tr><td>depth</td><td>how much agentic checking a change needs, computed from the paths it touches: <span class="ref-mono">none</span>, <span class="ref-mono">light</span>, <span class="ref-mono">standard</span>, <span class="ref-mono">deep</span></td></tr><tr><td>evidence</td><td>what the checks leave for a person: outcomes plus artifacts (logs, traces, screenshots, transcripts)</td></tr><tr><td>contract</td><td>the <span class="ref-mono">evidence:</span> block of <span class="ref-mono">.agents/project.yaml</span>: which checks, at which depth, where they run</td></tr><tr><td>record</td><td>one JSON file per gate run, written by the gate, never by the agent; a later hook gate can still refuse the push</td></tr><tr><td>evidence commit</td><td>an empty signed commit that <span class="ref-mono">bun run edd attest</span> puts on top of the code; its message carries the agentic results and binds them to the exact diff</td></tr><tr><td>author session</td><td>the session that wrote the change, named by the <span class="ref-mono">Session:</span> trailer of its commits</td></tr><tr><td>reviewer session</td><td>any other session that reads the evidence and gives a verdict. Never the author</td></tr></tbody></table>
+    </template>
+    <template id="doc2" data-phase="0" data-doc="2" data-label="Compact rules">
+<p class="ref-kicker">the rules every session of the skill follows</p>
+<h3 class="ref-h2">Compact rules</h3>
+<ul><li>Start every change with <span class="ref-mono">bun run edd plan</span>, before its first commit. It prints the depth, each agentic check the change needs with the command CI runs for it, and the next command to run.</li><li>The gate's verdict is the decision. A failed gate means no push and no question: fix forward and retry.</li><li>Only the gate writes the record (<span class="ref-mono">bun run edd gate</span> before a push, the judge in CI), and only <span class="ref-mono">bun run edd attest</span> creates the evidence commit. Never write either by hand, never edit one after the fact.</li><li>Depth may be raised (<span class="ref-mono">--depth</span>), never lowered, and no required check is skipped. A check that cannot run (environment down, tool missing) is reported and the delivery waits; lowering depth means editing the contract, which is a change like any other.</li><li>Run <span class="ref-mono">local</span> checks on the localhost of the cloud session or VM where the branch lives. When the harness cannot start a cloud session, do not start apps or heavy test runs on the person's own machine: report the check as one that cannot run and hand it off to whoever launched the session, as a question with options.</li><li>At depth <span class="ref-mono">standard</span> or deeper, the agentic verdict comes from a session other than the author, under a label that differs from the author's <span class="ref-mono">Session:</span> trailer. The label is self-declared, so this guards against honest mistakes, not against a dishonest agent.</li><li>The review is required by this skill, not by a status. No commit status (<span class="ref-mono">edd/review</span> or any other) gates the merge or the judge, because any account with push access can post one.</li><li>Before any merge, run <span class="ref-mono">bun run git:policy verify --merge &lt;base&gt;</span>.</li><li>Merge with a merge commit unless the repository declares another method in <span class="ref-mono">git_strategy.decisions.feature_merge</span>. A squash folds the evidence commit into a message body and loses its signature.</li><li>Watch your own PR from the moment it opens until it merges, with the bundled watcher. Then confirm the merge commit is an ancestor of the base.</li><li>People hear from you two ways: the PR announcement posts on its own from the announcement template, wherever <span class="ref-mono">notify.provider</span> in <span class="ref-mono">.agents/project.yaml</span> points (<span class="ref-mono">none</span> posts nothing); every other message to a person is a Slack draft the owner reviews and sends.</li><li>Ask a person only for the closed list in <span class="ref-mono">human-gates.md</span>. Everything outside it is the agent's call.</li><li>No policy relaxes the git invariants: no force push, no <span class="ref-mono">--no-verify</span>, no rewrite of pushed history, no remote branch deletion without confirmation.</li></ul>
+<h4>With nobody at the keyboard</h4>
+<p>A worker, a routine or a cloud session delivers exactly as an attended session does, because the gate is the decision and no step waits for a person. An item on the human-gates list goes to whoever launched the session, as a question with options, and the delivery of that change waits. Other work continues.</p>
+    </template>
+    <template id="doc3" data-phase="0" data-doc="3" data-label="The contract">
+<p class="ref-kicker">which checks a delivery needs, how deep, and where they run</p>
+<h3 class="ref-h2">The <span class="ref-mono">evidence:</span> block</h3>
+<p>The contract lives in the <span class="ref-mono">evidence:</span> block of <span class="ref-mono">.agents/project.yaml</span>, next to the push and merge policy in <span class="ref-mono">git_strategy.policy</span>. Values live only in that file; the keys are documented in the schema file beside it. On a pull request, the CI verifier runs code from the default branch. When the base branch is protected there, it reads the contract and <span class="ref-mono">.agents/edd/allowed_signers</span> from the PR's base commit, so a PR cannot weaken the contract that judges it.</p>
+<p>A missing <span class="ref-mono">evidence:</span> block does not mean no gate: the gate falls back to the static checks whose <span class="ref-mono">package.json</span> scripts exist and to depth <span class="ref-mono">none</span>.</p>
+<h4>Two shapes, read from the keys</h4>
+<ul><li><strong>Core</strong>: the block declares <span class="ref-mono">tests</span> (or <span class="ref-mono">app</span>, <span class="ref-mono">gate_paths</span>). Each test is a <span class="ref-mono">test-run</span> check asked at depth <span class="ref-mono">standard</span>, with a tester other than the author, when the change touches its <span class="ref-mono">paths</span>. A change that touches no test or app path needs the static checks only.</li><li><strong>Depth preset</strong>: the block declares the older keys <span class="ref-mono">agentic</span>, <span class="ref-mono">depth</span> or <span class="ref-mono">human</span>, with the levels <span class="ref-mono">none &lt; light &lt; standard &lt; deep</span>.</li></ul>
+<p>A block that mixes core keys with depth preset keys, a core block with <span class="ref-mono">promote</span>, and an empty block are contract errors.</p>
+<table><thead><tr><th>Core key</th><th>Holds</th></tr></thead><tbody><tr><td><span class="ref-mono">evidence.static</span></td><td><span class="ref-mono">{id, cmd, where}</span> rows; <span class="ref-mono">where</span> is <span class="ref-mono">pre-push</span>, <span class="ref-mono">ci</span> or both</td></tr><tr><td><span class="ref-mono">evidence.tests</span></td><td><span class="ref-mono">{id, cmd, paths, envs, tool, allow_empty, ci_env}</span> rows; at least one</td></tr><tr><td><span class="ref-mono">evidence.app</span></td><td>evidence a test run cannot give (<span class="ref-mono">screenshots</span>, <span class="ref-mono">api-calls</span>), asked at <span class="ref-mono">standard</span> when the change touches its <span class="ref-mono">paths</span></td></tr><tr><td><span class="ref-mono">evidence.gate_paths</span></td><td>the gate paths; a change to one asks every test when no test covers it</td></tr><tr><td><span class="ref-mono">evidence.github_environments</span></td><td>the env to GitHub environment map for promotion checks</td></tr></tbody></table>
+<h4>Extras are off until their key is declared</h4>
+<p><span class="ref-mono">bun run edd plan</span> and <span class="ref-mono">bun run edd doctor</span> print the shape and the extras it turns on.</p>
+<table><thead><tr><th>Extra</th><th>Turned on by</th><th>Adds</th></tr></thead><tbody><tr><td><span class="ref-mono">depth</span></td><td>the depth preset keys</td><td>the four depth levels, <span class="ref-mono">min_depth</span>, <span class="ref-mono">depth.rules</span>, custom <span class="ref-mono">human.keys</span></td></tr><tr><td><span class="ref-mono">app-evidence</span></td><td><span class="ref-mono">evidence.app</span>, or a non-<span class="ref-mono">test-run</span> kind in <span class="ref-mono">agentic</span></td><td>screenshots, api-calls, smoke and review kinds</td></tr><tr><td><span class="ref-mono">promote-tiers</span></td><td><span class="ref-mono">evidence.promote</span> (depth preset only)</td><td>bounded and critical tiers, <span class="ref-mono">stage</span>, regression and smoke checks</td></tr><tr><td><span class="ref-mono">deployments</span></td><td><span class="ref-mono">evidence.github_environments</span></td><td>the env to GitHub environment map</td></tr><tr><td><span class="ref-mono">review-bot</span></td><td>a non-null <span class="ref-mono">evidence.review.bot</span></td><td>bot review rounds up to <span class="ref-mono">max_rounds</span></td></tr><tr><td><span class="ref-mono">branch-policy</span></td><td><span class="ref-mono">git_strategy.branch_policy</span></td><td>per-branch push, merge and promotion policy</td></tr><tr><td><span class="ref-mono">delivery</span></td><td><span class="ref-mono">git_strategy.delivery</span></td><td>the delivery preset record</td></tr><tr><td><span class="ref-mono">host-divergences</span></td><td><span class="ref-mono">accepted_divergences</span> or <span class="ref-mono">admin_bypass: true</span></td><td>accepted drift between the contract and the host</td></tr><tr><td><span class="ref-mono">host-rulesets</span></td><td>running <span class="ref-mono">bun run git:policy apply</span></td><td>the host rulesets, required checks and Actions policy</td></tr></tbody></table>
+<h4>Keys both shapes share</h4>
+<table><thead><tr><th>Key</th><th>Holds</th></tr></thead><tbody><tr><td><span class="ref-mono">evidence.include</span></td><td>skills whose <span class="ref-mono">evidence.yaml</span> fragment adds checks, merged in list order; the project's own list wins on a clash</td></tr><tr><td><span class="ref-mono">evidence.static</span></td><td>commands come from <span class="ref-mono">package.json</span>, never invented. The gate runs the <span class="ref-mono">pre-push</span> ones side by side, so no check may need another's output. Heavy checks take <span class="ref-mono">where: [ci]</span></td></tr><tr><td><span class="ref-mono">evidence.agentic</span></td><td><span class="ref-mono">{id, kind, tool, envs, min_depth, paths, cmd, stage, allow_empty, ci_env, from_static}</span> rows. <span class="ref-mono">kind</span> names the artifact the check must leave (<span class="ref-mono">screenshots</span>, <span class="ref-mono">exploratory</span>, <span class="ref-mono">test-run</span>, <span class="ref-mono">api-calls</span>)</td></tr><tr><td><span class="ref-mono">evidence.review.bot</span>, <span class="ref-mono">evidence.review.max_rounds</span></td><td>a review bot whose findings must be resolved before merge, and the fix rounds before a finding goes to a person</td></tr><tr><td><span class="ref-mono">evidence.record.artifact_retention_days</span></td><td>how long local artifacts stay after merge; records are never pruned</td></tr></tbody></table>
+<p>A skill that knows its own risk can ship an <span class="ref-mono">evidence.yaml</span> fragment; the project opts in with <span class="ref-mono">evidence.include</span>. A fragment can only add checks or rules.</p>
+    </template>
+    <template id="doc4" data-phase="0" data-doc="4" data-label="Depth and gate keys">
+<p class="ref-kicker">how much agentic checking a change needs</p>
+<h3 class="ref-h2">Depth</h3>
+<p>The gate computes depth from the files the change touches (<span class="ref-mono">git diff --name-only &lt;base&gt;...&lt;head&gt;</span>). Each file takes the depth of the first rule that matches it, else the default, and the change takes the highest. The order is <span class="ref-mono">none &lt; light &lt; standard &lt; deep</span>.</p>
+<table><thead><tr><th>Depth</th><th>Agentic requirement</th></tr></thead><tbody><tr><td><span class="ref-mono">none</span></td><td>static checks only</td></tr><tr><td><span class="ref-mono">light</span></td><td>screenshots on one environment: <span class="ref-mono">attest</span> needs at least one, and the tester covers every top-level page or view the app exposes</td></tr><tr><td><span class="ref-mono">standard</span></td><td>every agentic check with <span class="ref-mono">min_depth</span> up to <span class="ref-mono">standard</span>, run against the change's acceptance criteria</td></tr><tr><td><span class="ref-mono">deep</span></td><td><span class="ref-mono">standard</span>, plus the flows next to the touched ones (the smoke of the touched modules), on every environment the check lists</td></tr></tbody></table>
+<p>A depth above <span class="ref-mono">none</span> must ask for at least one agentic check. A contract that breaks this is a contract error: <span class="ref-mono">bun run edd check</span> reports it and the gate refuses, so a path cannot take a depth and still pass with no evidence.</p>
+<p>The agent may raise depth for one delivery with <span class="ref-mono">--depth</span> when it judges the change riskier than its paths say. It never lowers it. A rule that sets the wrong depth is fixed in the contract, in its own change.</p>
+<h4>What counts as a change to the gate</h4>
+<p>A change to a gate key takes depth <span class="ref-mono">standard</span> or deeper on every path. These are gate keys:</p>
+<ul><li>the keys that decide which branch is protected and which policy applies: <span class="ref-mono">evidence</span>, <span class="ref-mono">git_strategy.strategy</span>, <span class="ref-mono">git_strategy.branches</span>, <span class="ref-mono">git_strategy.protected</span>, <span class="ref-mono">git_strategy.policy</span>, <span class="ref-mono">git_strategy.branch_policy</span>, <span class="ref-mono">git_strategy.delivery</span> and <span class="ref-mono">git_strategy.decisions.promote_method</span>;</li><li>the resolved contract: a change that leaves the block alone but changes what the contract resolves to;</li><li>each <span class="ref-mono">package.json</span> script a static <span class="ref-mono">cmd</span> of the base contract reaches, followed from script to script;</li><li>the <span class="ref-mono">prettier</span> and <span class="ref-mono">eslintConfig</span> keys of every <span class="ref-mono">package.json</span> or <span class="ref-mono">package.yaml</span> the change touches;</li><li>the whole <span class="ref-mono">scripts</span> block, when a reached command runs a script whose name cannot be read.</li></ul>
+<p>The configuration files of the lint, type and format tools are gate paths too, in any directory: the eslint config, <span class="ref-mono">tsconfig*.json</span>, the prettier config, <span class="ref-mono">.prettierignore</span>, <span class="ref-mono">.editorconfig</span>, <span class="ref-mono">bunfig.toml</span> and the oxlint config.</p>
+<p>A gate change never passes with zero agentic evidence. When no agentic check covers a changed gate path, every agentic check the base contract declares applies, at depth <span class="ref-mono">standard</span> or deeper. With no agentic check at all, the built-in <span class="ref-mono">gate-review</span> check asks for a <span class="ref-mono">verdict.json</span> from a tester other than the author in a signed evidence commit.</p>
+<h4>Check the contract before delivering</h4>
+<p><span class="ref-mono">bun run edd doctor</span> verifies the contract, test discovery, signers, branches and host policy without blocking a push. Its checks include <span class="ref-mono">tests-found</span>, <span class="ref-mono">test-files-uncovered</span>, <span class="ref-mono">contract-shape</span>, <span class="ref-mono">core-coverage</span>, <span class="ref-mono">tests-outside-ci</span> and <span class="ref-mono">pr-flow</span>.</p>
+    </template>
+    <template id="doc5" data-phase="0" data-doc="5" data-label="Push and merge policy">
+<p class="ref-kicker">two keys decide who lets a change land</p>
+<h3 class="ref-h2">Two policy keys</h3>
+<p><span class="ref-mono">git_strategy.policy.direct_push_to_protected</span> decides a push straight to a protected branch, and <span class="ref-mono">git_strategy.policy.merge_mode</span> decides a PR into one. Both are read from <span class="ref-mono">.agents/project.yaml</span>. When the value or the <span class="ref-mono">git_strategy</span> block is missing or <span class="ref-mono">null</span>, a direct push reads as <span class="ref-mono">forbidden</span> (PR flow), and <span class="ref-mono">merge_mode</span> reads as <span class="ref-mono">auto</span> in <span class="ref-mono">git:policy verify</span>.</p>
+<table><thead><tr><th><span class="ref-mono">direct_push_to_protected</span></th><th>A direct push to a protected branch</th></tr></thead><tbody><tr><td><span class="ref-mono">forbidden</span></td><td>never; the change goes through a PR. The pre-push gate refuses a direct push to an existing protected branch on the remote</td></tr><tr><td><span class="ref-mono">confirm</span></td><td>ask the user before every push</td></tr><tr><td><span class="ref-mono">allowed</span></td><td>push without asking and without a gate (a standing authorization). After the push the judge posts <span class="ref-mono">edd/evidence (push)</span> for the pushed range: detection only, a red verdict means fix forward</td></tr><tr><td><span class="ref-mono">evidence</span></td><td>the declared solo-main exception: push without asking, and only when the pre-push gate passes. The gate passes a direct push only when the base contract requires no agentic check for the pushed range; otherwise it refuses and the change goes through a PR that auto-merges once <span class="ref-mono">edd/evidence</span> is green</td></tr><tr><td><span class="ref-mono">merge_mode</span></td><td>A PR into a protected branch</td></tr><tr><td><span class="ref-mono">auto</span></td><td>the agent runs <span class="ref-mono">bun run git:policy verify --merge &lt;base&gt;</span> at PR open. Where the host requires the checks, it runs <span class="ref-mono">gh pr merge --auto --&lt;method&gt;</span>; where nothing on the host requires a check, it merges the PR itself with <span class="ref-mono">--match-head-commit</span> once every contract check is green. No approval required</td></tr><tr><td><span class="ref-mono">human-approves</span></td><td>the same call, but the merge waits for a person's approval of the head commit being merged; an approval of an older commit does not count</td></tr><tr><td><span class="ref-mono">manual</span></td><td>the agent stops after opening the PR and a person merges, whatever the host requires</td></tr></tbody></table>
+<p><span class="ref-mono">verify --merge</span> reads the <span class="ref-mono">merge_mode</span> of <span class="ref-mono">&lt;base&gt;</span> and the contract from the default branch, never from the PR branch, so a change cannot choose its own merge mode. The method is a merge commit unless <span class="ref-mono">git_strategy.decisions.feature_merge</span> declares another.</p>
+    </template>
+    <template id="doc6" data-phase="1" data-doc="6" data-label="Flow 1: direct push">
+<p class="ref-kicker">one long-lived branch and policy <span class="ref-mono">evidence</span></p>
+<h3 class="ref-h2">Direct push</h3>
+<pre>bun run edd plan -&gt; code commits -&gt; does the base contract require an agentic check for the range?
+                     | no                                   | yes
+                     v                                      v
+            git push -&gt; pre-push gate                Flow 2: push a branch, open a PR,
+            (statics whose where names pre-push)     EDD Run + judge post edd/evidence, auto-merge on green
+                     | fail: push refused, record written, fix forward
+                     | pass: record written
+                     v
+            remote branch updated -&gt; CI on push (statics, EDD Run, judge) --red--&gt; fix-forward commit</pre>
+<table><thead><tr><th>Step</th><th>Actor</th><th>Gate</th><th>On failure</th></tr></thead><tbody><tr><td>plan</td><td>author</td><td><span class="ref-mono">bun run edd plan</span> prints the depth, the contract's shape and extras, the checks CI runs with their commands and the next step under the resolved push policy</td><td></td></tr><tr><td>commit</td><td>author</td><td>the repository's commit hooks</td><td>a new commit after the fix, never an amend</td></tr><tr><td>push</td><td>author</td><td>the pre-push gate runs only the static checks whose <span class="ref-mono">where</span> names <span class="ref-mono">pre-push</span>, side by side, and computes the depth from the base contract. It runs no agentic check and starts no test run: it refuses the direct push when the base contract requires an agentic check for the range, and prints what CI will run</td><td>push refused: fix forward, or open the PR (Flow 2)</td></tr><tr><td>after the push</td><td>CI</td><td>the <span class="ref-mono">ci</span> static checks and the push workflows</td><td>fix forward; pushed history is never rewritten</td></tr></tbody></table>
+<p>The host must allow the direct push: no PR rule on that branch, or a declared bypass. After the push, EDD Run executes on the pushed head and the judge posts <span class="ref-mono">edd/evidence (push)</span> for the whole pushed range; it detects after the fact and never gates.</p>
+    </template>
+    <template id="doc7" data-phase="1" data-doc="7" data-label="The record">
+<p class="ref-kicker">the gate's account of one push, kept on the machine</p>
+<h3 class="ref-h2">The record</h3>
+<table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>File</td><td><span class="ref-mono">&lt;primary-root&gt;/.session/evidence/&lt;head-sha&gt;.json</span>. A worktree session writes where durable state lives</td></tr><tr><td>Artifacts</td><td><span class="ref-mono">.session/evidence/artifacts/&lt;subject-sha&gt;/&lt;check-id&gt;/&lt;env&gt;/</span>: traces, screenshots, transcripts, plus one <span class="ref-mono">verdict.json</span> per folder</td></tr><tr><td>In git</td><td>never; <span class="ref-mono">.session/</span> is ignored</td></tr><tr><td>Writer</td><td><span class="ref-mono">bun run edd gate</span> (pre-push hook) and <span class="ref-mono">bun run edd verify --ci</span> (CI). The agent never writes it</td></tr><tr><td>When</td><td>every gate run of the pre-push hook and every CI run of the verifier. One file per gate run: a later hook gate can still refuse the push</td></tr></tbody></table>
+<p>The schema is <span class="ref-mono">edd-evidence/1</span>. Its sections, in order:</p>
+<table><thead><tr><th>Section</th><th>Says</th></tr></thead><tbody><tr><td><span class="ref-mono">subject</span></td><td>the code commit, its tree, the patch-id of <span class="ref-mono">base...sha</span>, the merge base, branch and repository</td></tr><tr><td><span class="ref-mono">push</span></td><td>the remote ref, the flow (<span class="ref-mono">direct</span>, <span class="ref-mono">pr</span>, <span class="ref-mono">chain</span>) and where the gate ran (<span class="ref-mono">pre-push</span>, <span class="ref-mono">ci</span>)</td></tr><tr><td><span class="ref-mono">contract</span></td><td>digest of the merged contract, the ref it was read from, its shape, the computed depth and why</td></tr><tr><td><span class="ref-mono">static</span></td><td>per check: command, exit code, duration, hash of the output</td></tr><tr><td><span class="ref-mono">agentic</span></td><td>the evidence commit, its signature status and signer, and per check the verdict, who gave it, the environment, each artifact's hash and size, and the tester's free-text claim, marked as a claim</td></tr><tr><td><span class="ref-mono">ready</span></td><td>CI only: open review threads, review-bot state, assignee, tracker link, title</td></tr><tr><td><span class="ref-mono">touches_gate</span></td><td>whether the change touches <span class="ref-mono">evidence.human</span> paths or keys, and which</td></tr><tr><td><span class="ref-mono">producer</span></td><td>hash of the gate script that wrote it, worktree and session</td></tr><tr><td><span class="ref-mono">result</span></td><td><span class="ref-mono">pass</span> or <span class="ref-mono">fail</span></td></tr></tbody></table>
+<p>How a person sees it: in a PR, the body's evidence section is a fresh verification against the merge base (<span class="ref-mono">bun run edd render --pr</span> never reads a local record). After a direct push the hook prints the record path and a one-line verdict, and <span class="ref-mono">git log --format='%(trailers:key=Evidence-Digest)'</span> lists every attested push.</p>
+    </template>
+    <template id="doc8" data-phase="1" data-doc="8" data-label="Gotchas">
+<p class="ref-kicker">when the watcher or the gate behaves unexpectedly</p>
+<h3 class="ref-h2">Gotchas</h3>
+<table><thead><tr><th>#</th><th>Gotcha</th><th>Symptom</th><th>Fix</th></tr></thead><tbody><tr><td>1</td><td>GitHub reports <span class="ref-mono">mergeStateStatus: UNKNOWN</span> while it recomputes, and keeps it on merged PRs</td><td>a <span class="ref-mono">MERGE STATE UNKNOWN</span> event on every recompute</td><td>the preset remembers the last known value and prints it in place of <span class="ref-mono">UNKNOWN</span></td></tr><tr><td>2</td><td>One check name can appear once per workflow run in <span class="ref-mono">statusCheckRollup</span></td><td>two <span class="ref-mono">check:</span> lines for one name</td><td>lines carry <span class="ref-mono">&lt;workflow&gt;/&lt;name&gt;</span>; identical lines collapse</td></tr><tr><td>3</td><td>Plain PR comments from <span class="ref-mono">gh pr view --json comments</span> carry no edit time</td><td>an edited comment never wakes anyone</td><td>the preset reads plain and inline comments from the REST API, whose <span class="ref-mono">updated_at</span> changes on edit</td></tr><tr><td>4</td><td>A preset variable named like an engine variable overwrites it</td><td>the upstream <span class="ref-mono">pr-review</span> preset never ignored its own login</td><td>the engine's path variable is <span class="ref-mono">WATCH_SCRIPT</span>, and the preset's optional skip is <span class="ref-mono">IGNORE</span>, empty by default because the agent often shares the owner's account</td></tr><tr><td>5</td><td><span class="ref-mono">gh pr merge --auto</span> merges at once a PR GitHub already considers mergeable</td><td>an auto-merge that merged red</td><td><span class="ref-mono">git:policy verify --merge &lt;base&gt;</span> before <span class="ref-mono">--auto</span></td></tr><tr><td>6</td><td><span class="ref-mono">bun test</span> with no path skips dot directories</td><td>the watcher test passes locally only when named</td><td>run it by path: <span class="ref-mono">bun test</span> followed by the test file's path with a leading <span class="ref-mono">./</span></td></tr><tr><td>7</td><td>A test file under app paths matches a non-<span class="ref-mono">test-run</span> check (screenshots, app screens)</td><td>a test-only change asks for screenshots that a test run cannot produce</td><td>add the test files to a <span class="ref-mono">test-run</span> check's <span class="ref-mono">paths</span>: the change then asks for that test run instead. Never add <span class="ref-mono">!glob</span> exclusions to the app check. <span class="ref-mono">bun run edd doctor</span> names the paths to add (<span class="ref-mono">test-files-uncovered</span>)</td></tr></tbody></table>
+<h4>No longer true</h4>
+<ul><li><span class="ref-mono">bun test --reporter-outfile={out}/junit.xml</span> writes no file when <span class="ref-mono">{out}</span> does not exist yet: <span class="ref-mono">bun run edd plan</span> now creates each check's artifact folder once the change is committed.</li></ul>
+    </template>
+    <template id="doc9" data-phase="2" data-doc="9" data-label="CI evidence">
+<p class="ref-kicker">CI produces the agentic evidence; no person's machine runs the heavy checks</p>
+<h3 class="ref-h2">Two workflows split the work by trust</h3>
+<table><thead><tr><th>Workflow</th><th>Trigger and code</th><th>Does</th></tr></thead><tbody><tr><td><span class="ref-mono">edd-run.yml</span>, job <span class="ref-mono">edd/run</span></td><td><span class="ref-mono">pull_request</span> and <span class="ref-mono">push</span>; the PR's code, a read-only token, no secrets</td><td><span class="ref-mono">bun scripts/edd.ts plan --json --base &lt;base&gt;</span> lists the checks the base contract requires and which of them CI can run; the job runs those on the head commit and uploads their output as the artifact <span class="ref-mono">edd-run-&lt;head sha&gt;</span>. It decides nothing</td></tr><tr><td><span class="ref-mono">edd-judge.yml</span>, job <span class="ref-mono">edd/judge</span></td><td><span class="ref-mono">workflow_run</span> of EDD Run, on <span class="ref-mono">requested</span> and on <span class="ref-mono">completed</span>; the default branch's code, standard <span class="ref-mono">GITHUB_TOKEN</span></td><td>on <span class="ref-mono">requested</span>, marks <span class="ref-mono">edd/evidence</span> in progress; on <span class="ref-mono">completed</span>, downloads the artifact of the exact run, reads it as data and posts the verdict through the Checks API with zero external secrets</td></tr></tbody></table>
+<p>The judge recomputes from the base contract the depth, the required checks and the patch id, and reads the junit counts and screenshot hashes itself. It refuses a run of any workflow file other than <span class="ref-mono">edd-run.yml</span>, an artifact with a symbolic link or over its size caps, and a manifest that names another head, run, patch id or contract digest.</p>
+<p>Coverage is split. CI covers every required check it can run. A required check CI cannot run yet (no <span class="ref-mono">cmd</span>, a deployed environment, a kind no tool attests) needs a signed evidence commit in the range, bound to the patch id, and that commit covers exactly those checks. The verdict passes only when both parts do.</p>
+<table><thead><tr><th>Case</th><th>What the judge does</th></tr></thead><tbody><tr><td>pull request</td><td><span class="ref-mono">edd/evidence</span> belongs to the head commit. It posts <span class="ref-mono">success</span> only when every judgement against a protected base passes, one per protected base branch against that branch's current tip</td></tr><tr><td>PR into an unprotected branch</td><td>judged for the advisory <span class="ref-mono">edd/evidence (advisory)</span> only</td></tr><tr><td>push to a protected branch under <span class="ref-mono">evidence</span> or <span class="ref-mono">allowed</span></td><td>posts <span class="ref-mono">edd/evidence (push)</span>, detection after the push, never a gate</td></tr><tr><td>change to the runner's own files</td><td>the output lists them and says <span class="ref-mono">review: required</span></td></tr><tr><td>depth <span class="ref-mono">standard</span> or deeper</td><td>the output says <span class="ref-mono">review: required</span></td></tr><tr><td>signed evidence commit in the range</td><td>counts only for the required checks CI cannot run, never for a check CI can run</td></tr><tr><td>a retarget, a reopen, a refused or cancelled judgement</td><td>no earlier result stands: the judge marks the check in progress as soon as EDD Run is requested, and every refusal posts failure with its reason</td></tr><tr><td>a run that ends without a verdict</td><td>the judge posts failure, unless a newer run already judged the head</td></tr></tbody></table>
+<p>A check with <span class="ref-mono">ci_env</span> runs in CI against that deployed environment, in a separate job bound to the GitHub environment <span class="ref-mono">edd-run.yml</span> names, which alone receives that environment's secrets. A PR from a fork gets no secrets, so its run of such a check fails closed.</p>
+<p>Teams that want cryptographic identity separation can opt into a dedicated GitHub App (<span class="ref-mono">docs/workflows/edd-github-app-hardening.md</span>).</p>
+    </template>
+    <template id="doc10" data-phase="2" data-doc="10" data-label="Review recipe">
+<p class="ref-kicker">wait for <span class="ref-mono">edd/evidence</span>, then review</p>
+<h3 class="ref-h2">Wait for <span class="ref-mono">edd/evidence</span></h3>
+<p>The author pushes the branch and opens the PR; that is the whole agentic run on its side. Then it waits for <span class="ref-mono">edd/evidence</span> on the PR head through the watcher: in progress while EDD Run runs, then the judge's verdict. A failure lists its problems in the check output: fix forward and push, and the next run is judged. A run that ends without a verdict (cancelled, timed out) leaves a failure too: re-run EDD Run.</p>
+<h3 class="ref-h2">Review (required by the skill, not by a status)</h3>
+<p>At depth <span class="ref-mono">standard</span> or deeper, and whenever the change edits the CI runner's files, the judge's output says <span class="ref-mono">review: required</span>. A reviewer session, a subagent or another session under a label that differs from the author's <span class="ref-mono">Session:</span> trailer, then:</p>
+<ul><li>reads the diff of the change (<span class="ref-mono">git diff &lt;base&gt;...HEAD</span>) and the contract block it falls under; the author hands it the change and the contract, nothing else;</li><li>reads the judge's <span class="ref-mono">edd/evidence</span> output on the head: the depth, the required and skipped checks, the runner files changed;</li><li>reports each finding with a pass or fail verdict to the author, who fixes or refutes it before the merge. Done when the verdict is pass.</li></ul>
+<p>No commit status records it, and none gates the merge.</p>
+<h4>The author never reviews its own evidence</h4>
+<table><thead><tr><th>Rule</th><th>Enforced by</th></tr></thead><tbody><tr><td>at depth <span class="ref-mono">standard</span> or deeper, the agentic verdict comes from a session other than the author</td><td>the CI verifier compares each <span class="ref-mono">verdict_by</span> with the <span class="ref-mono">Session:</span> trailer of the code commits</td></tr><tr><td>the author reading its own evidence is not a review</td><td>it is never recorded as one</td></tr><tr><td>under <span class="ref-mono">human-approves</span>, the approval is a person's</td><td>GitHub: an author cannot approve their own PR</td></tr></tbody></table>
+<p>With no orchestrator, the author dispatches a subagent as the tester: fresh context, the change and the contract only. The tester declares a label of its own, such as <span class="ref-mono">&lt;author label&gt;/tester</span>. It is self-declared: the check catches an honest mix-up, not a lie.</p>
+<h4>Optional reviewer session</h4>
+<p>A project that wants a second agent to read the evidence can have the launcher start a reviewer session with the PR URL and the record only. It posts a PR comment that starts with <span class="ref-mono">EDD-REVIEW: pass &lt;digest&gt;</span> or <span class="ref-mono">EDD-REVIEW: fail &lt;digest&gt;</span>. It posts with the same GitHub account as the author, so its verdict is recorded, not enforced. The enforced independent reviewers are a review bot (<span class="ref-mono">evidence.review.bot</span>) and a person.</p>
+<h4>Red before green</h4>
+<p>Optional: in a throwaway worktree that needs none of the moves in the next list, to see a new test fail without the fix. If any command there is denied, skip it and say so in the report.</p>
+<h4>Never</h4>
+<ul><li><span class="ref-mono">git stash</span>, checking out old files, or building an old-code clone or worktree to prove red-before-green.</li><li>A fake CI event file, or <span class="ref-mono">GITHUB_*</span> variables set to imitate CI. <span class="ref-mono">bun run edd verify --ci</span> runs in CI only.</li><li>Writing <span class="ref-mono">junit.xml</span>, <span class="ref-mono">verdict.json</span>, a transcript or any other evidence file by hand.</li><li>Rerunning, splitting or routing around a command the harness denies. Stop and report the denial verbatim to whoever launched the session.</li></ul>
+    </template>
+    <template id="doc11" data-phase="2" data-doc="11" data-label="Signed evidence commit">
+<p class="ref-kicker">only for the checks CI cannot run yet</p>
+<h3 class="ref-h2">When it is needed</h3>
+<p>Only when the judge's output lists required checks under <span class="ref-mono">from the signed evidence commit</span> (no <span class="ref-mono">cmd</span>, a deployed environment, a kind no tool attests) and the launcher asks for it. The commit covers exactly those checks: whatever else it attests is ignored, and it never stands in for a check CI can run.</p>
+<h4>The recipe, in order</h4>
+<ul><li>Run <span class="ref-mono">bun run edd plan</span> and copy the command of each check CI cannot run exactly as it prints. Run it unchanged, so the runner writes the report into the check's artifact folder.</li><li>A check that fails on a lone timeout is rerun once, as the whole check. A second failure is a result: report it.</li><li>Attest with <span class="ref-mono">bun run edd attest --tester &lt;label&gt; --verdict pass</span>, where <span class="ref-mono">&lt;label&gt;</span> is <span class="ref-mono">&lt;author label&gt;/tester</span>. For a <span class="ref-mono">test-run</span> check the script writes <span class="ref-mono">verdict.json</span> from the check's <span class="ref-mono">junit.xml</span>. For a <span class="ref-mono">screenshots</span> check it writes <span class="ref-mono">verdict.json</span> with a manifest of the images and their hashes. For any other kind (exploratory, api-calls) it writes nothing: report the check to the launcher as one the tool cannot attest yet.</li><li>Run <span class="ref-mono">bun run edd verify</span>. Done when it names only the checks CI cannot run as covered.</li><li>Push the branch and open the PR: the judge reads the signed commit for those checks and CI for the rest.</li><li>On a fresh clone, run <span class="ref-mono">bun run edd doctor --fix</span> before the push: it creates the <span class="ref-mono">.claude/skills</span> alias and the <span class="ref-mono">.session/evidence/artifacts/</span> folder.</li></ul>
+<h4>What attest checks</h4>
+<p>The script, not the agent, hashes every artifact and checks that each required check left at least one artifact of its <span class="ref-mono">kind</span>, that traces and screenshots are newer than the code commit, that traces hit the host of the declared environment, and that a <span class="ref-mono">test-run</span> report ran at least one test with none failing (zero tests pass only where the check sets <span class="ref-mono">allow_empty</span>). Then it creates an empty, signed commit on top of the code. It refuses with nothing written when a <span class="ref-mono">junit.xml</span> is missing or reports a failure, when a <span class="ref-mono">screenshots</span> folder holds no image or any symbolic link, or when a folder without <span class="ref-mono">verdict.json</span> belongs to a check of another kind.</p>
+<pre>test(evidence): attest 1a2b3c4 standard
+
+{"schema":"edd-agentic/1","subject":"1a2b3c4...","patch_id":"9f..","depth":"standard",
+ "contract_digest":"sha256:..","checks":[{"id":"changed-specs","verdict":"pass","verdict_by":"&lt;tester label&gt;",
+ "env":"staging","artifacts":[{"path":"trace.zip","sha256":"..","bytes":40211}]}]}
+
+Evidence-Subject: 1a2b3c4...
+Evidence-Patch-Id: 9f...
+Evidence-Digest: sha256:&lt;of the JSON line above&gt;
+Worktree: &lt;name|primary&gt;
+Session: &lt;label&gt;</pre>
+<div class="ref-notes">The example above is illustrative. Normal hooks run on the commit, and the forensic trailers stay last.</div>
+<h4>What the judge verifies in a signed commit</h4>
+<table><thead><tr><th>Rule</th><th>Why</th></tr></thead><tbody><tr><td>the evidence commit changes no file (its tree equals its parent's)</td><td>evidence never smuggles code</td></tr><tr><td>its subject is the commit below it, or the patch-id still matches</td><td>a clean merge of the base keeps the evidence; any change to the PR's own diff voids it</td></tr><tr><td>the signature is valid against the allowed-signers list read from the protected PR base</td><td>a PR cannot add its own key once a signer is listed</td></tr><tr><td>the contract digest matches the protected base's contract</td><td>a PR cannot weaken its own contract</td></tr><tr><td>recomputed depth is not above the attested depth</td><td>the attest cannot under-declare</td></tr><tr><td>at depth <span class="ref-mono">standard</span> or deeper, every <span class="ref-mono">verdict_by</span> differs from the <span class="ref-mono">Session:</span> trailer of the code commits</td><td>the author is never its own tester</td></tr></tbody></table>
+<p>The first signer is trusted on first use: <span class="ref-mono">bun run edd signers</span> writes the user's own public signing key to <span class="ref-mono">.agents/edd/allowed_signers</span>, and the first signer lands in a change of its own. Trust is per key, not per committer.</p>
+    </template>
+    <template id="doc12" data-phase="2" data-doc="12" data-label="What the evidence proves">
+<p class="ref-kicker">the gate catches mistakes and drift, not a deliberate forger</p>
+<h3 class="ref-h2">What this can and cannot guarantee</h3>
+<p>An agent that follows this doctrine cannot push red code, attest the wrong diff or test its own work without the gate noticing. An agent that sets out to cheat, using the owner's identity, can.</p>
+<table><thead><tr><th>Caught: mistakes and drift</th><th>Not caught: an agent that deliberately forges</th></tr></thead><tbody><tr><td>a static check that fails: the pre-push gate runs the <span class="ref-mono">pre-push</span> ones and CI runs every <span class="ref-mono">ci</span> one</td><td>junit forged by the PR's own code during the CI run: the judge counts what the run wrote, and the run executed the PR's code</td></tr><tr><td>a green <span class="ref-mono">edd/evidence</span> posted by a workflow the PR itself adds, when opted into GitHub App hardening</td><td>a change to the judge by anyone who can push to the default branch or bypass the ruleset</td></tr><tr><td>evidence attested for another diff, or left stale by a later code change (patch-id)</td><td>a weakened static level below the script a contract <span class="ref-mono">cmd</span> names</td></tr><tr><td>a contract, signer list or verifier weakened by the change it judges</td><td>that the agentic test happened as claimed: an agent holding the signing key and the tools can fabricate artifacts</td></tr><tr><td>the author giving its own agentic verdict</td><td>that session labels are real: they are self-declared</td></tr><tr><td>a status posted with a personal token</td><td>a direct push beyond the local hook: CI on the pushed branch catches a problem only after the fact</td></tr></tbody></table>
+<h4>Other cheap mitigations</h4>
+<p>A reader who opens every record flagged <span class="ref-mono">touches_gate</span>, a tester session separate from the author, artifacts a reader can open from the PR, an optional reviewer session, post-merge detection (CI on push, regression runs), and <span class="ref-mono">human-approves</span> for a team that wants a person on every merge.</p>
+<h4>Why not something simpler</h4>
+<table><thead><tr><th>Mechanism</th><th>Why it falls short alone</th></tr></thead><tbody><tr><td>a trailer on the code commit (<span class="ref-mono">Evidence: pass</span>)</td><td>the agent writes it before any check runs; it proves nothing</td></tr><tr><td>git notes</td><td>bound to a SHA but carry no origin, and two sessions pushing notes at once reject each other</td></tr><tr><td>a committed attestation file</td><td>changes the tree on every push, so format and lint see it</td></tr><tr><td>a commit status posted by the agent</td><td>any account with push access can post one</td></tr><tr><td>artifact attestation from CI</td><td>does not fit a check that runs on a local machine</td></tr></tbody></table>
+    </template>
+    <template id="doc13" data-phase="3" data-doc="13" data-label="Flow 2: branch and PR">
+<p class="ref-kicker">a feature branch into a protected branch</p>
+<h3 class="ref-h2">Branch and pull request</h3>
+<pre>branch -&gt; commits -&gt; push branch -&gt; gh pr create   (EDD Run executes the agentic checks; the judge posts edd/evidence)
+  -&gt; bun run git:policy verify --merge &lt;base&gt;
+       --host requires the checks--&gt; gh pr merge --auto --&lt;method&gt;   (auto, human-approves)
+       --nothing required, all green--&gt; gh pr merge --&lt;method&gt; --match-head-commit &lt;sha&gt;, now
+       --red or pending--&gt; wait (watcher), fix, run it again
+  -&gt; arm the PR watcher
+  -&gt; CI: static jobs + edd/evidence from the judge --red--&gt; wake: fix, push
+  -&gt; review agent pass, at depth standard or deeper or when the runner's files change
+  -&gt; [human-approves] review --changes requested--&gt; wake: address, push
+  -&gt; merged -&gt; wake: WATCH ENDED (MERGED) -&gt; confirm the merge commit is on the base</pre>
+<table><thead><tr><th>Step</th><th>Actor</th><th>Gate</th><th>On failure</th></tr></thead><tbody><tr><td>push the branch</td><td>author</td><td>the <span class="ref-mono">pre-push</span> static subset; no agentic requirement on a non-protected branch</td><td>push refused</td></tr><tr><td>open the PR</td><td>author</td><td>the body carries the rendered evidence (<span class="ref-mono">bun run edd render --pr</span>); labels and assignee set before review; a reviewer requested only under <span class="ref-mono">human-approves</span></td><td></td></tr><tr><td>merge</td><td>author</td><td><span class="ref-mono">bun run git:policy verify --merge &lt;base&gt;</span> exits 0</td><td>red or pending: wait and fix. Host unreadable: stop and tell the person</td></tr><tr><td>CI</td><td>Actions</td><td>the static jobs and <span class="ref-mono">edd/evidence</span></td><td>the watcher wakes the author</td></tr><tr><td>review bot, when <span class="ref-mono">evidence.review.bot</span> is set</td><td>author</td><td>fix and answer each finding, up to <span class="ref-mono">evidence.review.max_rounds</span> rounds</td><td>after the cap the finding goes to a person</td></tr><tr><td>merge</td><td>GitHub under <span class="ref-mono">forbidden</span>; the author where nothing on the host requires the checks</td><td>the ruleset, where the host requires the checks</td><td></td></tr><tr><td>close-out</td><td>author</td><td><span class="ref-mono">git fetch</span>, then <span class="ref-mono">git merge-base --is-ancestor &lt;merge-commit&gt; origin/&lt;base&gt;</span></td><td>report the discrepancy</td></tr></tbody></table>
+<p>CI evidence is the default. A signed evidence commit covers only the checks CI cannot run yet, and never a check CI can run.</p>
+    </template>
+    <template id="doc14" data-phase="3" data-doc="14" data-label="Verify and merge">
+<p class="ref-kicker">the auto-merge trap</p>
+<h3 class="ref-h2"><span class="ref-mono">verify --merge</span> comes first</h3>
+<p><span class="ref-mono">gh pr merge --auto</span> on a PR that GitHub already considers mergeable merges it at once. On a base that requires no check, auto-merge means merge now, red or not. That is why <span class="ref-mono">bun run git:policy verify --merge &lt;base&gt;</span> comes first.</p>
+<table><thead><tr><th>Exit</th><th>Meaning</th><th>The agent</th></tr></thead><tbody><tr><td>0, host requires <span class="ref-mono">edd/evidence</span></td><td><span class="ref-mono">gh pr merge --auto</span> is safe</td><td><span class="ref-mono">gh pr merge --auto --&lt;method&gt; --match-head-commit &lt;sha&gt;</span></td></tr><tr><td>0, nothing on the host requires a check</td><td>the declared <span class="ref-mono">evidence</span> solo-main exception, a stacked PR or an unprotected trunk, and every contract check is green on the head</td><td><span class="ref-mono">gh pr merge --&lt;method&gt; --match-head-commit &lt;sha&gt;</span> now, with the sha it read and no <span class="ref-mono">--auto</span></td></tr><tr><td>1, checks red or pending</td><td>not mergeable yet</td><td>wait through the watcher, fix, run it again</td></tr><tr><td>1, host unreadable (no GitHub origin, no auth, no network)</td><td>nothing shows the checks are green</td><td>stop and tell the person (human gate 10)</td></tr></tbody></table>
+<p>Nobody on the host enforces those checks when nothing requires them: the agent does. Under <span class="ref-mono">human-approves</span> that merge also waits for a person's approval of the head commit, and under <span class="ref-mono">manual</span> a person merges whatever the host requires.</p>
+<p>The method is a merge commit unless the repository declares another. A squash folds the evidence commit into a message body and loses its signature.</p>
+<h4><span class="ref-mono">merge_mode</span> at a glance</h4>
+<table><thead><tr><th><span class="ref-mono">merge_mode</span></th><th>A PR into a protected branch</th></tr></thead><tbody><tr><td><span class="ref-mono">auto</span></td><td>the agent verifies, then merges (host auto-merge or its own merge). No approval required</td></tr><tr><td><span class="ref-mono">human-approves</span></td><td>the merge waits for a person's approval of the head commit</td></tr><tr><td><span class="ref-mono">manual</span></td><td>the agent stops after opening the PR; a person merges</td></tr></tbody></table>
+<h4>What <span class="ref-mono">edd/evidence</span> looks like in a PR</h4>
+<p>The judge's output opens with a header block that names the depth, the required and skipped checks, which came from CI and which from the signed commit, and the sha256 of the record. Where review is required it says <span class="ref-mono">review: required</span>. The PR body carries the evidence block rendered by <span class="ref-mono">bun run edd render --pr</span>.</p>
+    </template>
+    <template id="doc15" data-phase="3" data-doc="15" data-label="The PR watcher">
+<p class="ref-kicker">a shell polls GitHub while the session sleeps</p>
+<h3 class="ref-h2">Waiting without spending tokens</h3>
+<p>A session that opened a PR owns that PR until it merges or closes. A shell watcher polls GitHub, and the session sleeps on a blocking <span class="ref-mono">wake</span> call that returns only when something changed. The watcher is bundled in the skill, so a clone, a CI runner and a cloud session have it with no install. It needs <span class="ref-mono">bash</span> (3.2 or newer), <span class="ref-mono">gh</span> and <span class="ref-mono">jq</span>. State lives under <span class="ref-mono">~/.edd-watch/</span> (override with <span class="ref-mono">EDD_WATCH_HOME</span>).</p>
+<pre>W=.agents/skills/edd/scripts/pr-watch.sh
+bash $W start pr-delivery &lt;repo&gt;-pr-&lt;n&gt; REPO=&lt;owner/name&gt; PR=&lt;n&gt;
+bash $W wake &lt;repo&gt;-pr-&lt;n&gt;   # as a background shell call; it returns when something changed</pre>
+<p>State is machine-wide, so the watch name carries the repository as well as the PR number. A watch that ended stays ended: a reopened PR gets a new name (<span class="ref-mono">&lt;repo&gt;-pr-&lt;n&gt;-2</span>). Arm it right after <span class="ref-mono">gh pr merge --auto</span>, right after opening the PR under <span class="ref-mono">manual</span>, or, where the agent merges its own PR, right after opening it. When <span class="ref-mono">wake</span> returns, read the events, act, and arm <span class="ref-mono">wake</span> again at once.</p>
+<table><thead><tr><th>Event line</th><th>Means</th><th>Act</th></tr></thead><tbody><tr><td><span class="ref-mono">CHECK &lt;workflow&gt;/&lt;name&gt; &lt;conclusion&gt; on &lt;head&gt;</span></td><td>a check finished on that head commit</td><td>on a failure: fix, re-attest if the diff changed, push</td></tr><tr><td><span class="ref-mono">MERGE STATE &lt;value&gt;</span></td><td>GitHub's mergeability moved (<span class="ref-mono">BEHIND</span>, <span class="ref-mono">DIRTY</span>, <span class="ref-mono">BLOCKED</span>, <span class="ref-mono">CLEAN</span>)</td><td><span class="ref-mono">DIRTY</span>: merge the base in</td></tr><tr><td><span class="ref-mono">AUTO-MERGE off</span></td><td>auto-merge was disabled</td><td><span class="ref-mono">verify --merge</span>, then re-enable</td></tr><tr><td><span class="ref-mono">HEAD moved &lt;sha&gt;</span></td><td>a new head commit, yours or someone else's</td><td>someone else's: read it first</td></tr><tr><td><span class="ref-mono">REVIEW &lt;login&gt; &lt;state&gt;</span>, <span class="ref-mono">PR COMMENT</span>, <span class="ref-mono">INLINE COMMENT</span></td><td>a review or a comment, edits included, from anyone</td><td>answer, or run the review-bot loop</td></tr><tr><td><span class="ref-mono">REVIEW DECISION &lt;value&gt;</span></td><td>the PR's review decision changed</td><td></td></tr><tr><td><span class="ref-mono">WATCH ENDED: ... MERGED ...</span> or <span class="ref-mono">... CLOSED ...</span></td><td>the last event: the watcher stopped itself</td><td>merged: confirm the merge commit is on the base. Closed: report it</td></tr><tr><td><span class="ref-mono">WATCH STOPPED on request</span></td><td>someone ran <span class="ref-mono">stop</span>; the watch stays ended</td><td>nothing to re-arm</td></tr><tr><td><span class="ref-mono">WATCH WARNING</span>, <span class="ref-mono">WATCH DEAD</span>, <span class="ref-mono">WATCH STALE</span></td><td>polling fails, or the watcher died or froze</td><td><span class="ref-mono">gh auth status</span>; <span class="ref-mono">start</span> with the same name restarts it</td></tr></tbody></table>
+<p><span class="ref-mono">wake</span> exits 0 with events, 2 when a watcher is dead or stale, and 3 when every watch it was given has ended. Other commands: <span class="ref-mono">status [name]</span>, <span class="ref-mono">log &lt;name&gt; [n]</span> and <span class="ref-mono">stop &lt;name&gt;</span>. After a resume, a handoff or any doubt, run <span class="ref-mono">status</span> first.</p>
+<p>Cost: three <span class="ref-mono">gh</span> calls per poll. At the default 120 s that is about 90 calls an hour per PR.</p>
+<h4>The tab label</h4>
+<p>On arm, note the current tab title and prefix it with <span class="ref-mono">PR#&lt;n&gt;</span>; on the last event, set the noted title back. Under Orca use <span class="ref-mono">orca terminal rename</span>; in any other terminal write the title escape to <span class="ref-mono">/dev/tty</span>. A label that fails is a warning, never a stop.</p>
+    </template>
+    <template id="doc16" data-phase="3" data-doc="16" data-label="Waiting on people">
+<p class="ref-kicker">some waits are for a human answer, not a PR event</p>
+<h3 class="ref-h2">Waiting on a person</h3>
+<p>Waiting must not depend on the owner watching the chat.</p>
+<ul><li>The wait goes through the Slack connector (the MCP server the harness exposes, signed in as the owner), because only the owner's own account can read their direct messages. A bot cannot.</li><li>A subagent on the harness's cheapest model polls the conversation through the connector and wakes the main session when the person answers, with the answer. The main session keeps working meanwhile.</li><li>A project that already runs a Slack bot may use <span class="ref-mono">slack api</span> with the bot's token instead, for channels the bot can read.</li><li>Each session owns its own waits, exactly as it owns its PR watcher.</li></ul>
+<h4>Messages to people</h4>
+<table><thead><tr><th>Message</th><th>How it goes out</th></tr></thead><tbody><tr><td>PR announcement (opened, merged)</td><td>posted automatically from the announcement template that the repository's git skill owns, through <span class="ref-mono">notify.provider</span> in <span class="ref-mono">.agents/project.yaml</span>; <span class="ref-mono">none</span> posts nothing</td></tr><tr><td>anything else to a person: a question, a reply in a thread, a heads-up</td><td>written as a Slack draft through the connector's draft tool; the owner reviews, edits and sends it</td></tr></tbody></table>
+<p>A draft shows up in Slack as pending, which doubles as the notice that something waits for the owner. The agent never sends those messages itself, because its wording may not be how the owner talks to that person.</p>
+    </template>
+    <template id="doc17" data-phase="3" data-doc="17" data-label="What still asks a person">
+<p class="ref-kicker">the closed list</p>
+<h3 class="ref-h2">The closed list</h3>
+<p>EDD removes the per-step OKs: the branch name, the commit set, the PR body, a direct push under <span class="ref-mono">evidence</span>, a merge under <span class="ref-mono">auto</span>. What is left is a closed list. An item on it is asked; anything off it is the agent's call, made and reported.</p>
+<table><thead><tr><th>#</th><th>Item</th><th>Why it survives EDD</th></tr></thead><tbody><tr><td>1</td><td>Product behaviour: what the expected result is</td><td>it is the oracle of every agentic check, and only a person owns it</td></tr><tr><td>2</td><td>Force push, <span class="ref-mono">--force-with-lease</span>, <span class="ref-mono">--no-verify</span>, a rewrite of pushed history, deleting a remote branch, a repo-wide discard</td><td>git invariants; no policy relaxes them</td></tr><tr><td>3</td><td>An admin bypass beyond the standing one the project declared, including the merge of a change while CI cannot produce <span class="ref-mono">edd/evidence</span>: a signed evidence commit never stands in for a check CI can run</td><td>outward and irreversible</td></tr><tr><td>4</td><td>Applying a schema migration to shared infrastructure when the project keeps migrations on confirm</td><td>irreversible, and it hits every concurrent agent</td></tr><tr><td>5</td><td>Writing the host's protection or the team's policy: <span class="ref-mono">git:policy apply --yes</span>, <span class="ref-mono">migrate --yes</span>, a strategy change, <span class="ref-mono">--allow-loosening</span>, or the Actions policy fix <span class="ref-mono">bun run edd doctor</span> names</td><td>it changes the rules every later delivery runs under</td></tr><tr><td>6</td><td>A final OK the project reserves for a person, such as moving work on as not fully tested</td><td>the project said the signature stays with a person</td></tr><tr><td>7</td><td>The approval under <span class="ref-mono">human-approves</span>, and the merge under <span class="ref-mono">manual</span></td><td>the team declared it wants the last word</td></tr><tr><td>8</td><td>A finding the author refutes after <span class="ref-mono">evidence.review.max_rounds</span>, or a required check that cannot run</td><td>skipping a check or lowering depth weakens the contract; the agent reports and waits</td></tr><tr><td>9</td><td>A new security posture, as opposed to applying a pattern already ratified</td><td>it decides what the system is allowed to do</td></tr><tr><td>10</td><td>A merge while <span class="ref-mono">git:policy verify --merge</span> cannot read the host</td><td>nothing shows the checks are green. Red or pending checks are not on this list: the agent waits and fixes</td></tr></tbody></table>
+<p>A change that touches the contract or gate itself is delivered like any other change: it takes depth <span class="ref-mono">standard</span> or deeper, passes only with CI evidence the judge posts for that head, marks <span class="ref-mono">touches_gate</span> in the record, and needs no approval label or extra account. The review agent's pass is not a person and not a status. Under <span class="ref-mono">team-review</span>, CODEOWNERS still puts a person on those paths on GitHub.</p>
+<h4>How to ask</h4>
+<p>Ask once, with the options, what each one costs and the one you recommend. The delivery of that change waits for the answer; other work continues. A session launched by another session asks its launcher, never the person directly, and the launcher relays.</p>
+    </template>
+    <template id="doc18" data-phase="3" data-doc="18" data-label="Chains and promotion">
+<p class="ref-kicker">more than one hop</p>
+<h3 class="ref-h2">Flow 3: chained or integration-trunk PRs</h3>
+<table><thead><tr><th>Hop</th><th>Base</th><th>Evidence</th><th>Merge</th></tr></thead><tbody><tr><td>each ticket PR</td><td>the integration trunk</td><td>its own static CI and its own <span class="ref-mono">edd/evidence</span></td><td><span class="ref-mono">--auto</span> only when the trunk carries a ruleset with the required checks; otherwise the author merges after green</td></tr><tr><td>final PR</td><td>the protected branch</td><td>static CI on the trunk tip and <span class="ref-mono">edd/evidence</span> judged for the whole range at the tip; a signed evidence commit only for the checks CI cannot run</td><td>the protected branch's <span class="ref-mono">merge_mode</span>, with a merge commit</td></tr><tr><td>stacked PRs straight to the protected branch</td><td>the protected branch, each</td><td>each its own <span class="ref-mono">edd/evidence</span></td><td>in order; open the next one only after the previous one merged</td></tr></tbody></table>
+<h3 class="ref-h2">Flow 4: promotion (merge_mode auto)</h3>
+<p>For a protected branch whose <span class="ref-mono">git_strategy.branch_policy.&lt;b&gt;.feeds</span> names another protected branch. One hop per run: <span class="ref-mono">bun run edd promote &lt;source&gt; &lt;target&gt;</span>, from the close-out of a merge into <span class="ref-mono">&lt;source&gt;</span>.</p>
+<pre>git fetch -&gt; contract from the default branch
+  -&gt; candidate C := origin/&lt;source&gt; | already on &lt;target&gt;: nothing to promote
+  -&gt; edd verify --promote on C --refused--&gt; blocked, no PR
+  -&gt; risk tier (evidence.promote) -&gt; open or update the one PR &lt;source&gt; -&gt; &lt;target&gt;
+  -&gt; wait for the required checks on C (bounded) --failed, timed out, head moved--&gt; blocked
+  -&gt; git:policy verify --merge &lt;target&gt; --head C --exit 1--&gt; blocked
+  -&gt; gh pr merge --merge --match-head-commit C -&gt; read back -&gt; release notice -&gt; exit 0</pre>
+<table><thead><tr><th>Step</th><th>Rule</th></tr></thead><tbody><tr><td>evidence per hop</td><td>a merged pull request in the range counts with a valid signed evidence commit or with the latest <span class="ref-mono">edd/evidence</span> check run posted by the judge's configured identity on its head</td></tr><tr><td>required checks</td><td><span class="ref-mono">edd/evidence</span>, every static check whose <span class="ref-mono">where</span> includes <span class="ref-mono">ci</span>, and the tier's pertinent and regression checks, each as a GitHub Actions check run on C</td></tr><tr><td>blocked</td><td>a refused range, a failed check, a check not green within <span class="ref-mono">--timeout</span> (30 minutes), a moved head or target. It never asks a person for an approval: fix forward on <span class="ref-mono">&lt;source&gt;</span>, or run the command again</td></tr><tr><td>release notice</td><td>first line <span class="ref-mono">Automatic EDD notice: release</span>, posted once per merge commit</td></tr><tr><td>resume</td><td>state in <span class="ref-mono">.session/edd/promote/&lt;source&gt;--&lt;target&gt;.json</span>; a run after a host error finds the open PR</td></tr></tbody></table>
+    </template>
+    <template id="doc19" data-phase="3" data-doc="19" data-label="When a PR changes">
+<p class="ref-kicker">events that move a PR under you</p>
+<h3 class="ref-h2">When a PR changes under you</h3>
+<table><thead><tr><th>Event</th><th>Act</th></tr></thead><tbody><tr><td>a required check fails</td><td>fix commit; push; EDD Run and the judge run again on the new head</td></tr><tr><td>the branch falls behind or conflicts</td><td>merge the base in (never rebase a pushed branch); EDD Run and the judge run again on the new head</td></tr><tr><td>auto-merge was disabled</td><td>run <span class="ref-mono">verify --merge</span> again and merge the way it says</td></tr><tr><td>someone else pushed</td><td>read what they pushed before acting; their commit needs its own evidence</td></tr></tbody></table>
+    </template>
+    <script>
+      const $ = id => document.getElementById(id);
+      const L = {"lang": "en", "title": "/edd · How it works", "tagline": "The agent delivers a change on evidence: it plans, pushes through the gate, lets CI judge it and merges when it passes.", "example": "Example", "details": "Details", "backMap": "Back to map", "checkpoint": "Checkpoint", "skill": "EDD", "skillMap": "Skill map", "phase": "Phase", "mapTitle": "From a ready change to a <span>verified delivery</span>", "overview": "The agent follows this path around a delivery. It plans, pushes through the gate, lets CI judge the evidence and only then merges.", "correctAnswers": "correct answers", "retry": "↻　Retry checkpoint", "choose": "Choose an answer to continue.", "correct": "Correct. ", "incorrect": "Incorrect. ", "restart": "Restart", "quiz": "Quiz", "next": "Next", "agent": "Agent", "message": "Message", "terminal": "Terminal", "dashApp": "Pull request", "nav": ["Code", "Pull requests", "Actions", "Settings"], "hero": {"from": "Person", "to": "/git-flow-master"}, "ghApp": "Pull request", "ghBase": "Base ← branch", "ghMerge": "Merge state", "chkHead": ["Source", "Status", "Check", "Detail"]};
+      const slides = [
+ {
+  "title": "The skill",
+  "words": [
+   ""
+  ],
+  "kind": "open"
+ },
+ {
+  "title": "Invocation",
+  "kind": "open",
+  "words": [
+   "Direct. A person asks to deliver a change by direct push or pull request, to wait on a PR until it merges, or to find out what still needs a person. The agent loads the skill and lets the gate decide.",
+   "Through a caller. /git-flow-master loads it before the first push, PR or merge of any change, and /autonomous-delivery and /sprint-development deliver under this doctrine. The PR watcher ships inside the skill."
+  ]
+ },
+ {
+  "title": "Files",
+  "kind": "open",
+  "words": [
+   "The agent reads SKILL.md first: the doctrine, the vocabulary, the compact rules and the table of the three flows.",
+   "In references/ it opens only the guide the task needs. For example contract.md to declare checks, flows.md for a push or a PR, waiting.md for the watcher and human-gates.md before asking a person.",
+   "scripts/ holds the PR watcher with its preset, its tests and its fixtures. The agent runs it with nothing to install: it only needs bash, gh and jq.",
+   "pr-watch.sh arms the pr-delivery preset and stops itself when the PR merges or closes. Next to scripts/, the evals/ folder checks when the skill should trigger: delivering through a PR triggers it; resolving a merge conflict belongs to the git skill and writing an E2E test to the automation skill."
+  ]
+ },
+ {
+  "title": "Map · Plan",
+  "kind": "map",
+  "phase": 0,
+  "words": [
+   "",
+   "The agent reads the project's contract and policy, runs the plan before the first commit and learns what evidence it will be asked for."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Change plan",
+  "meta": [
+   "demo-app"
+  ],
+  "phase": 0,
+  "doc": 4,
+  "cargo": "feat/profile",
+  "frames": [
+   [
+    "bun run edd doctor",
+    "contract-shape: core · tests-found ok · pr-flow: evidence (solo-main exception)"
+   ],
+   [
+    "bun run edd plan",
+    "base main · depth standard · app-screens, unit-run · next: open the PR"
+   ],
+   [
+    "bun run edd plan --depth deep",
+    "raised to deep for this delivery · never lowered"
+   ]
+  ],
+  "words": [
+   "The agent first runs bun run edd doctor after a setup or a sync. It verifies the contract, the tests, the signers and the host policy without blocking any push.",
+   "Before its first commit it runs bun run edd plan. It prints the depth the touched paths take, each agentic check with the command CI runs and the next step.",
+   "If it judges the change riskier than its paths say, it raises depth with --depth. Lowering it would mean editing the contract, which is a change like any other."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "Push policy",
+  "meta": [
+   "Dev · Chat",
+   "Agent"
+  ],
+  "phase": 0,
+  "doc": 5,
+  "cargo": "edd plan",
+  "frames": [
+   [
+    "Policy evidence",
+    "Push this docs change to main",
+    "direct_push_to_protected is evidence: I push without asking, and only if the pre-push gate passes. The change needs no agentic check."
+   ],
+   [
+    "Policy confirm",
+    "Push this docs change to main",
+    "direct_push_to_protected is confirm: before every push I ask you, with the option I recommend."
+   ],
+   [
+    "Policy allowed",
+    "Push this docs change to main",
+    "direct_push_to_protected is allowed: I push without asking and without a gate. Afterwards the judge posts edd/evidence (push) and, if it comes out red, I fix forward."
+   ],
+   [
+    "No value (default)",
+    "Push this docs change to main",
+    "With no value, or git_strategy null, it reads forbidden: I never push directly. I open a PR and merge by merge_mode."
+   ]
+  ],
+  "words": [
+   "Under evidence, the declared solo-main exception, the agent pushes without asking, but only when the gate passes. If the base contract requires an agentic check for the range, the gate refuses it and the change goes through a PR.",
+   "Under confirm, the agent asks before every push. The project decides the policy in .agents/project.yaml, never the skill.",
+   "Under allowed, the push is a standing authorization and there is no gate before it. The judge detects after the fact; a red verdict means fix forward.",
+   "With no readable policy it reads forbidden, the safe value: everything goes through a pull request, and merge_mode decides how it merges."
+  ]
+ },
+ {
+  "kind": "quiz",
+  "title": "Checkpoint · Plan",
+  "name": "Plan",
+  "phase": 0,
+  "questions": [
+   [
+    "When does the agent run bun run edd plan?",
+    [
+     "After the merge, for the report",
+     "Before the first commit of the change",
+     "Only when the gate fails"
+    ],
+    1,
+    "The plan prints the depth, the checks and the next step, so it goes before the first commit."
+   ],
+   [
+    "The agent thinks the change is riskier than its paths say. What can it do with the depth?",
+    [
+     "Raise it with --depth",
+     "Lower it for this delivery",
+     "Skip the slowest check"
+    ],
+    0,
+    "Depth can be raised, never lowered, and no required check is skipped."
+   ],
+   [
+    "The project has no value for direct_push_to_protected. How does the skill read it?",
+    [
+     "As allowed: push directly",
+     "As forbidden: everything goes through a PR",
+     "As confirm: ask every time"
+    ],
+    1,
+    "A missing or null value reads as forbidden. It is the safe value and sends the flow through a pull request."
+   ]
+  ],
+  "summary": "The agent reads the project's contract and policy, runs the plan before the first commit and learns what evidence it will be asked for."
+ },
+ {
+  "title": "Map · Gate",
+  "kind": "map",
+  "phase": 1,
+  "words": [
+   "The agent pushes by the route the policy allows. The pre-push gate decides and, if it fails, the agent fixes forward."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Push",
+  "meta": [
+   "demo-app"
+  ],
+  "phase": 1,
+  "doc": 6,
+  "cargo": "feat/profile",
+  "frames": [
+   [
+    "git push origin main",
+    "pre-push: lint ✓ · record .session/evidence/1a2b3c4.json · pushed"
+   ],
+   [
+    "git push origin main",
+    "✕ refused: the base contract requires app-screens for this range · open a PR"
+   ],
+   [
+    "git push -u origin feat/profile",
+    "branch pushed · no agentic requirement on a non-protected branch"
+   ]
+  ],
+  "words": [
+   "For a change that needs no agentic check, the pre-push gate runs only the static checks the contract marks pre-push, writes the record and prints its path. CI re-checks afterwards.",
+   "When the base contract requires an agentic check for the range, the gate refuses the direct push and prints what CI will run. It starts no heavy run on the person's machine.",
+   "A feature branch can be pushed: it carries no agentic requirement and is the way into the PR flow."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Fix forward",
+  "meta": [
+   "demo-app"
+  ],
+  "phase": 1,
+  "doc": 7,
+  "cargo": "1a2b3c4",
+  "frames": [
+   [
+    "git push origin main",
+    "✕ pre-push: lint failed · record written · push refused"
+   ],
+   [
+    "bun run lint:fix && git commit -am \"fix: lint\"",
+    "new commit 5e6f7a8 · never an amend"
+   ],
+   [
+    "git push origin main",
+    "pre-push gate: pass · pushed · CI re-checks after the push"
+   ]
+  ],
+  "words": [
+   "A red gate asks no permission and starts no conversation: no push, no question. The record is written, and only the gate writes it.",
+   "The agent fixes in a new commit. It never rewrites pushed history, and --no-verify is not an option.",
+   "The second attempt passes and the push goes out. If CI on push turns red afterwards, the path is the same: another commit that fixes forward."
+  ]
+ },
+ {
+  "kind": "quiz",
+  "title": "Checkpoint · Gate",
+  "name": "Gate",
+  "phase": 1,
+  "questions": [
+   [
+    "What does the pre-push gate run?",
+    [
+     "The contract's agentic checks",
+     "The static checks whose where names pre-push",
+     "The whole test suite"
+    ],
+    1,
+    "It runs only the light static checks. Never an agentic check or a heavy run."
+   ],
+   [
+    "The direct push was refused because the contract requires app-screens. What does the agent do?",
+    [
+     "Pushes with --no-verify",
+     "Lowers the depth to none",
+     "Opens a PR from a feature branch"
+    ],
+    2,
+    "That change goes through the PR flow, where EDD Run and the judge produce the evidence. Skipping the hook or lowering depth is not an option."
+   ],
+   [
+    "The gate failed on lint. How is it fixed?",
+    [
+     "With a new commit that fixes forward",
+     "With an amend of the last commit",
+     "With a force push"
+    ],
+    0,
+    "Pushed history is never rewritten. It is fixed in a new commit and retried."
+   ]
+  ],
+  "summary": "The agent pushes by the route the policy allows. The pre-push gate decides and, if it fails, the agent fixes forward."
+ },
+ {
+  "title": "Map · Evidence",
+  "kind": "map",
+  "phase": 2,
+  "words": [
+   "CI runs the agentic checks and the judge posts edd/evidence. Another session reviews, and only what CI cannot run carries a signed commit."
+  ]
+ },
+ {
+  "kind": "gh",
+  "title": "Open the PR",
+  "meta": [
+   "demo-app"
+  ],
+  "phase": 2,
+  "doc": 9,
+  "cargo": "PR #42",
+  "frames": [
+   [
+    "standard",
+    3,
+    [
+     "PENDING",
+     "PENDING",
+     "PENDING"
+    ],
+    "not merged · waiting for edd/evidence",
+    "OPEN"
+   ],
+   [
+    "standard",
+    2,
+    [
+     "SUCCESS",
+     "SUCCESS",
+     "PENDING"
+    ],
+    "not merged · waiting for edd/evidence",
+    "OPEN"
+   ],
+   [
+    "standard",
+    3,
+    [
+     "SUCCESS",
+     "SUCCESS",
+     "SUCCESS"
+    ],
+    "not merged · evidence green",
+    "OPEN"
+   ]
+  ],
+  "words": [
+   "With the branch pushed, the agent opens the PR. That is its whole agentic run: EDD Run executes what the base contract requires and the judge marks edd/evidence in progress as soon as the run is requested.",
+   "EDD Run runs on the head the checks CI can run, with the PR's code and a read-only token. It decides nothing: it uploads its output as an artifact.",
+   "The judge uses the default branch's code, recomputes everything and posts the verdict. The PR cannot edit the judge that evaluates it."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "Review",
+  "meta": [
+   "Dev · Chat",
+   "Reviewer"
+  ],
+  "phase": 2,
+  "doc": 10,
+  "cargo": "diff",
+  "frames": [
+   [
+    "Another session",
+    "Review git diff main...HEAD with the contract. Your label: sess-a/tester",
+    "I read the diff and the edd/evidence output: depth standard, review: required. Finding: ProfileCard does not cover the empty state."
+   ],
+   [
+    "Author fixes",
+    "Fix or refute the finding before the merge",
+    "I fix it and push. EDD Run and the judge run again on the new head."
+   ],
+   [
+    "Verdict",
+    "Verdict on the new head",
+    "Verdict: pass. No commit status records it or gates the merge: the skill requires it before merging."
+   ]
+  ],
+  "words": [
+   "At depth standard or deeper, the judge's output says review: required. A session other than the author does the review, under a label of its own such as sess-a/tester, and receives only the diff and the contract.",
+   "Each finding is fixed or refuted before the merge. The author reading its own evidence does not count as a review.",
+   "When the verdict is pass, the review is done. No commit status records it, because any account with push access could post one."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Signed commit",
+  "meta": [
+   "demo-app"
+  ],
+  "phase": 2,
+  "doc": 11,
+  "cargo": "attest",
+  "frames": [
+   [
+    "bun run edd plan",
+    "app-screens: no cmd, CI cannot run it · needs a signed commit from another session"
+   ],
+   [
+    "bun run edd attest --tester sess-a/tester --verdict pass",
+    "verdict.json from the screenshots · signed empty commit 9f3c2e1"
+   ],
+   [
+    "bun run edd verify",
+    "covered: only the ones CI cannot run · pass"
+   ]
+  ],
+  "words": [
+   "Only when the judge lists a check CI cannot run yet, and whoever launched the session asks, a tester session other than the author runs that command exactly as the plan prints it.",
+   "bun run edd attest does the script's work, not the agent's: it computes the hashes, writes verdict.json and creates an empty signed commit bound to the diff by its patch id. Evidence is never written by hand.",
+   "bun run edd verify confirms that commit covers only what CI cannot run. It never stands in for a check CI can run."
+  ]
+ },
+ {
+  "kind": "quiz",
+  "title": "Checkpoint · Evidence",
+  "name": "Evidence",
+  "phase": 2,
+  "questions": [
+   [
+    "Who posts the edd/evidence check?",
+    [
+     "The author agent, when it finishes",
+     "The judge, running the default branch's code",
+     "EDD Run, running the PR's code"
+    ],
+    1,
+    "EDD Run decides nothing. The judge recomputes everything with code the PR cannot edit and posts the verdict."
+   ],
+   [
+    "When is a signed evidence commit needed?",
+    [
+     "Only for the checks CI cannot run yet",
+     "In every PR",
+     "When the agent wants to skip CI"
+    ],
+    0,
+    "CI is the default evidence. The signed commit covers only what CI cannot run and never stands in for a check CI does run."
+   ],
+   [
+    "What counts as the review the skill requires at depth standard?",
+    [
+     "The author rereading its evidence",
+     "An edd/review status posted on the PR",
+     "Another session, under another label, that reads the diff and the contract"
+    ],
+    2,
+    "Another session does the review. The author does not review itself and a status neither records nor enforces it."
+   ]
+  ],
+  "summary": "CI runs the agentic checks and the judge posts edd/evidence. Another session reviews, and only what CI cannot run carries a signed commit."
+ },
+ {
+  "title": "Map · Merge",
+  "kind": "map",
+  "phase": 3,
+  "words": [
+   "The agent verifies how to merge, watches the PR until it lands, confirms the close-out and asks a person only for the closed list."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Verify the merge",
+  "meta": [
+   "demo-app"
+  ],
+  "phase": 3,
+  "doc": 14,
+  "cargo": "PR #42",
+  "frames": [
+   [
+    "bun run git:policy verify --merge main",
+    "the host requires edd/evidence · gh pr merge --auto is safe (exit 0)"
+   ],
+   [
+    "gh pr merge 42 --auto --merge --match-head-commit 1a2b3c4",
+    "auto-merge enabled · GitHub merges when the checks pass"
+   ],
+   [
+    "bun run git:policy verify --merge main",
+    "✕ exit 1 · checks pending on 1a2b3c4 · wait and run it again"
+   ],
+   [
+    "bun run git:policy verify --merge main",
+    "exit 0 · nothing on the host requires checks and all are green · merge now, no --auto"
+   ]
+  ],
+  "words": [
+   "Before any merge the agent runs bun run git:policy verify --merge. If the host requires edd/evidence, exit 0 says auto-merge is safe.",
+   "Then it enables gh pr merge --auto with a merge commit, pinned to the head it read with --match-head-commit.",
+   "With red or pending checks the exit is 1: wait through the watcher, fix, and run it again. The agent never tries --auto to see what happens.",
+   "Where nothing on the host requires a check (solo-main, a stacked PR, an unprotected trunk), --auto would merge now, red or not. So, with everything green, the agent merges itself and without --auto."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Arm the watcher",
+  "meta": [
+   "demo-app"
+  ],
+  "phase": 3,
+  "doc": 15,
+  "cargo": "1a2b3c4",
+  "frames": [
+   [
+    "bash .agents/skills/edd/scripts/pr-watch.sh start pr-delivery demo-app-pr-42 REPO=demo-org/demo-app PR=42",
+    "watch started · polling every 120 s"
+   ],
+   [
+    "bash .agents/skills/edd/scripts/pr-watch.sh wake demo-app-pr-42",
+    "CHECK ci/unit success on 1a2b3c4 · exit 0 with events · re-arm wake"
+   ]
+  ],
+  "words": [
+   "Right after enabling auto-merge, or after opening the PR under manual, the agent arms the watcher bundled in the skill. The name carries the repository and the PR number.",
+   "The session sleeps on a blocking wake call that spends no tokens. When it returns, the agent reads the events, acts and arms wake again at once."
+  ]
+ },
+ {
+  "kind": "gh",
+  "title": "The PR from inside",
+  "meta": [
+   "demo-app"
+  ],
+  "phase": 3,
+  "doc": 13,
+  "cargo": "PR #42",
+  "frames": [
+   [
+    "standard",
+    4,
+    [
+     "SUCCESS",
+     "SUCCESS",
+     "SUCCESS"
+    ],
+    "auto-merge on · merge commit",
+    "OPEN"
+   ],
+   [
+    "standard",
+    4,
+    [
+     "SUCCESS",
+     "SUCCESS",
+     "SUCCESS"
+    ],
+    "merged into main · 7d4e5f6",
+    "MERGED"
+   ]
+  ],
+  "words": [
+   "The PR shows what the agent knows: the static checks, EDD Run and the judge's edd/evidence check, and auto-merge already on.",
+   "When everything passes, GitHub merges with a merge commit. A squash would fold the evidence commit into the message and lose its signature."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Close-out",
+  "meta": [
+   "demo-app"
+  ],
+  "phase": 3,
+  "doc": 15,
+  "cargo": "7d4e5f6",
+  "frames": [
+   [
+    "bash .agents/skills/edd/scripts/pr-watch.sh wake demo-app-pr-42",
+    "WATCH ENDED: PR merged · the last event · the watcher stopped itself"
+   ],
+   [
+    "git fetch && git merge-base --is-ancestor 7d4e5f6 origin/main && echo ancestor",
+    "ancestor · the merge commit is on main · the tab title is restored"
+   ]
+  ],
+  "words": [
+   "The WATCH ENDED event arrives once and is the last. Had it been CLOSED, the agent reports it and re-arms nothing.",
+   "To close, the agent checks on the base that the merge commit is an ancestor of origin/main. A green from the watcher does not replace reading the destination."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "When to ask",
+  "meta": [
+   "Dev · Chat",
+   "Agent"
+  ],
+  "phase": 3,
+  "doc": 17,
+  "cargo": "gates",
+  "frames": [
+   [
+    "On the list",
+    "Tidy the history with --force-with-lease",
+    "I will not do that on my own: a force push is human gate 2. I offer two options with their cost and recommend a new commit."
+   ],
+   [
+    "Off the list",
+    "Open the PR with the title you prefer",
+    "The branch name, the commits and the PR body are my call: I open it and report it, with no per-step OK."
+   ],
+   [
+    "Launched session",
+    "A required check cannot run: the environment is down",
+    "I ask whoever launched me, never the person directly. This change's delivery waits and other work continues."
+   ]
+  ],
+  "words": [
+   "The human-gates list is closed: product behaviour, git invariants, an admin bypass, a shared migration, writing the host policy, and a few more. What is on it gets asked.",
+   "Everything outside it is the agent's call, made and reported. That is why EDD removes the per-step OKs.",
+   "A worker, a routine or a cloud session delivers just like an attended one. An item on the list goes to whoever launched it, as a question with options, and that delivery waits."
+  ]
+ },
+ {
+  "kind": "quiz",
+  "title": "Checkpoint · Merge",
+  "name": "Merge",
+  "phase": 3,
+  "questions": [
+   [
+    "Why does verify --merge go before gh pr merge --auto?",
+    [
+     "Because --auto merges at once a PR that is already mergeable, even if nothing requires checks",
+     "Because --auto requires a person's approval",
+     "Because verify --merge creates the PR"
+    ],
+    0,
+    "On a base with no required checks, auto-merge means merge now, red or not. verify --merge reads first what to do."
+   ],
+   [
+    "How does the PR watcher end?",
+    [
+     "The agent stops it at the third event",
+     "It stops itself with a WATCH ENDED event on merge or close",
+     "It keeps running until the machine restarts"
+    ],
+    1,
+    "MERGED or CLOSED is the last event. After MERGED the agent confirms the merge commit is on the base."
+   ],
+   [
+    "Which of these does get asked of a person?",
+    [
+     "The branch name",
+     "The PR body",
+     "A force push to tidy the history"
+    ],
+    2,
+    "A force push is a git invariant on the closed list. The branch name and the PR body are the agent's call."
+   ]
+  ],
+  "summary": "The agent verifies how to merge, watches the PR until it lands, confirms the close-out and asks a person only for the closed list."
+ }
+],
+        phases = [
+ [
+  "Plan",
+  "Contract and policy",
+  "The agent reads the project's contract and policy, runs the plan before the first commit and learns what evidence it will be asked for.",
+  3
+ ],
+ [
+  "Gate",
+  "Commit and push",
+  "The agent pushes by the route the policy allows. The pre-push gate decides and, if it fails, the agent fixes forward.",
+  7
+ ],
+ [
+  "Evidence",
+  "CI, review and signature",
+  "CI runs the agentic checks and the judge posts edd/evidence. Another session reviews, and only what CI cannot run carries a signed commit.",
+  11
+ ],
+ [
+  "Merge",
+  "Verify, watch, close",
+  "The agent verifies how to merge, watches the PR until it lands, confirms the close-out and asks a person only for the closed list.",
+  16
+ ]
+];
+      const opening = [...document.querySelectorAll('main section')].slice(0, 3);
+      const last = slides.length - 1;
+      const titles = slides.map(x => x.title);
+      const reviews = Object.fromEntries(
+        slides.map((x, i) => [i, x]).filter(([, x]) => x.kind === 'quiz')
+      );
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let page = 0,
+        step = 0;
+      const steps = slides.map(x => x.words?.length ?? x.questions.length + 1);
+      const responses = {};
+      const pad = n => String(n).padStart(2, '0');
+      titles.forEach((title, i) => {
+        const link = document.createElement('button');
+        link.dataset.page = i;
+        link.textContent = pad(i + 1) + '　' + title;
+        $('links').append(link);
+      });
+      function enter(node, dir = 1) {
+        if (!reduced.matches && node.animate) {
+          node.getAnimations().forEach(a => a.cancel());
+          node.animate(
+            [
+              { opacity: 0, transform: 'translateY(' + dir * 9 + 'px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 275, easing: 'cubic-bezier(.2,.7,.25,1)' }
+          );
+        }
+      }
+      const prompts = {"Claude Code": "/edd deliver the change on feat/profile", "Codex": "$edd deliver the change on feat/profile", "OpenCode": "/edd deliver the change on feat/profile", "Pi": "/skill:edd deliver the change on feat/profile"};
+      const implicit = {
+  "sentence": "Deliver the change on the feat/profile branch and wait until the PR merges",
+  "via": "The agent recognizes the request from the skill description. Other skills also trigger it this way: /git-flow-master loads it before the first push, PR or merge."
+};
+      let mode = 0,
+        at = 0;
+      const logos = [...document.querySelectorAll('.logos button')];
+      function type(i) {
+        at = i;
+        logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
+        const host = logos[i].querySelector('span').textContent;
+        $('example').textContent = L.example + ' · ' + (mode ? "any agent" : host);
+        $('typed').classList.toggle('nat', !!mode);
+        $('via').hidden = !mode;
+        $('via').textContent = implicit.via;
+        const text = mode ? implicit.sentence : prompts[host];
+        const run = document.createElement('span');
+        const ticket = document.createElement('bdi');
+        ticket.textContent = 'feat/profile';
+        const cut = text.indexOf(ticket.textContent);
+        if (cut >= 0) run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
+        $('typed').replaceChildren(run);
+        if (!reduced.matches && run.animate) {
+          const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+          if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
+            run.animate(seq, { duration: 1050, easing: 'steps(' + text.length + ',end)' });
+          else enter(run);
+        }
+      }
+      logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$('m-exp'), $('m-imp')].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $('m-exp').setAttribute('aria-pressed', !m);
+          $('m-imp').setAttribute('aria-pressed', !!m);
+          type(at);
+        };
+      });
+
+      const reader = $('reader'),
+        topic = $('topic'),
+        reading = $('reading');
+      function readTopic(idx) {
+        topic.selectedIndex = idx;
+        const source = $(topic.value);
+        reading.replaceChildren(source.content.cloneNode(true));
+        reading.querySelectorAll('thead').forEach(head => {
+          const names = Array.from(head.rows[0].cells, c => c.textContent);
+          for (const body of head.closest('table').tBodies)
+            for (const row of body.rows)
+              for (const [i, cell] of Array.from(row.cells).entries())
+                cell.dataset.column = names[i];
+        });
+        reading.scrollTop = 0;
+        $('beforeRef').disabled = idx === 0;
+        $('afterRef').disabled = idx === topic.length - 1;
+      }
+      $('details').onclick = () => {
+        const { phase, doc } = slides[page];
+        const pages = Array.from(document.querySelectorAll(`template[data-phase="${phase}"]`));
+        $('refTitle').textContent = `${L.details} · ${phase + 1} · ${phases[phase][0]}`;
+        topic.replaceChildren(
+          ...pages.map((t, i) => new Option(`${i + 1}/${pages.length}　${t.dataset.label}`, t.id))
+        );
+        readTopic(
+          Math.max(
+            0,
+            pages.findIndex(t => Number(t.dataset.doc) === doc)
+          )
+        );
+        reader.showModal();
+      };
+      topic.onchange = () => readTopic(topic.selectedIndex);
+      $('beforeRef').onclick = () => readTopic(topic.selectedIndex - 1);
+      $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
+
+      const skill = L.skill;
+      const icons = ["<circle cx=\"16\" cy=\"16\" r=\"12\"/><circle cx=\"16\" cy=\"16\" r=\"4\"/><path d=\"M16 1v6M16 25v6M1 16h6M25 16h6\"/>", "<path d=\"M16 3l11 4v8c0 7-5 12-11 14C10 27 5 22 5 15V7z\"/><path d=\"m11 16 4 4 7-8\"/>", "<path d=\"M8 4h12l5 5v19H8z\"/><path d=\"M20 4v5h5M12 15h9M12 20h9M12 25h5\"/>", "<circle cx=\"9\" cy=\"7\" r=\"3\"/><circle cx=\"9\" cy=\"25\" r=\"3\"/><circle cx=\"23\" cy=\"17\" r=\"3\"/><path d=\"M9 10v12M9 14c0 3 4 3 11 3\"/>"];
+      function emblem(i) {
+        return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
+      }
+      function crumb(x) {
+        return `<div class="crumb"><button data-map="${x.phase}" aria-label="${L.backMap} · ${phases[x.phase][0]}">${emblem(x.phase)} <span>${skill}　›</span> ${x.phase + 1} · ${phases[x.phase][0]}</button> ›　${x.kind === 'quiz' ? L.checkpoint : x.title}</div>`;
+      }
+      const center = el => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      };
+      function animate(el, frames, duration, delay = 0) {
+        if (el && !reduced.matches && el.animate)
+          el.animate(frames, {
+            duration,
+            delay,
+            easing: el.matches('.pointer,.pulse')
+              ? 'linear'
+              : duration > 950
+                ? 'ease-in-out'
+                : 'cubic-bezier(.25,.72,.2,1)',
+            fill: 'backwards',
+          });
+      }
+      function mapView(x, prev) {
+        const active = page === 3 && !step ? -1 : x.phase;
+        const title = L.mapTitle;
+        const overview = L.overview;
+        const stage = $('stage');
+        stage.className = 'map';
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? L.skillMap : L.phase + ' ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
+ <div class="route">${phases
+   .map(
+     (
+       [label, topic],
+       i
+     ) => `<button data-index="${i}" class="station ${active === i ? 'here' : active < 0 ? '' : 'quiet'}" ${active === i ? 'aria-current="step"' : ''}>
+ <span class="tile">${emblem(i)}</span><span><strong><small>${pad(i + 1)}</small> ${label}</strong><span>${topic}</span></span></button>`
+   )
+   .join('')}</div>
+ <p>${active < 0 ? overview : phases[active][2]}</p>`;
+        const tiles = [...stage.querySelectorAll('.tile')];
+        const start = prev.kind === 'quiz' && prev.phase === active - 1 ? prev.phase : -1;
+        if (active < 0)
+          tiles.forEach((el, i) =>
+            animate(
+              el,
+              [
+                { opacity: 0, transform: 'translateY(16px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              780,
+              240 * i
+            )
+          );
+        else {
+          if (start >= 0) {
+            const a = center(tiles[start]),
+              b = center(tiles[active]);
+            const dot = document.createElement('i');
+            dot.className = 'pulse';
+            tiles[active].append(dot);
+            animate(
+              dot,
+              [
+                { opacity: 0, transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)` },
+                { opacity: 1, offset: 0.32 },
+                { opacity: 1, offset: 0.75 },
+                { opacity: 0, transform: 'none' },
+              ],
+              1380
+            );
+          }
+          animate(
+            tiles[active],
+            [
+              { transform: 'scale(.9)' },
+              { transform: 'scale(1.09)', offset: 0.65 },
+              { transform: 'none' },
+            ],
+            1160,
+            start >= 0 ? 900 : 0
+          );
+          animate(
+            stage.querySelector('p'),
+            [{ opacity: 0 }, { opacity: 1 }],
+            820,
+            start >= 0 ? 910 : 250
+          );
+        }
+      }
+      function transfer(pane, oldPane, from, to, cargo) {
+        const frame = pane.parentElement;
+        const mobile = matchMedia('(max-width:720px)').matches;
+        const h = frame.clientHeight,
+          w = frame.clientWidth;
+        const scale = mobile ? 0.425 : 0.445;
+        const fromSide = mobile
+          ? `translate(0,${-h * 0.27}px) scale(${scale})`
+          : `translate(${-w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const toSide = mobile
+          ? `translate(0,${h * 0.27}px) scale(${scale})`
+          : `translate(${w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const bridge = document.createElement('div');
+        bridge.className = 'bridge';
+        bridge.setAttribute('aria-hidden', 'true');
+        bridge.innerHTML = `<div class="track"><strong>${from}</strong><div class="wire"><span>${cargo}</span></div><strong>${to}</strong></div>`;
+        oldPane.classList.add('outgoing');
+        oldPane.setAttribute('aria-hidden', 'true');
+        oldPane.querySelector('.pointer')?.remove();
+        frame.append(oldPane, bridge);
+        const token = bridge.querySelector('.wire span');
+        const dx = Math.max(0, (token.parentElement.clientWidth - token.offsetWidth) / 2);
+        const duration = 2840;
+        const clip = (el, frames) => el.animate(frames, { duration, easing: 'linear' });
+        clip(oldPane, [
+          { opacity: 1, transform: 'none', easing: 'ease-in-out' },
+          { opacity: 1, transform: fromSide, offset: 0.27 },
+          { opacity: 0.94, transform: fromSide, offset: 0.68 },
+          { opacity: 0, transform: fromSide, offset: 0.84 },
+          { opacity: 0 },
+        ]);
+        clip(pane, [
+          { opacity: 0, transform: toSide },
+          { opacity: 0, transform: toSide, offset: 0.16 },
+          { opacity: 0.74, transform: toSide, offset: 0.32 },
+          { opacity: 1, transform: toSide, offset: 0.74, easing: 'ease-in-out' },
+          { opacity: 1, transform: 'none' },
+        ]);
+        clip(token, [
+          { transform: `translateX(-${dx}px)` },
+          { transform: `translateX(-${dx}px)`, offset: 0.295, easing: 'ease-in-out' },
+          { transform: `translateX(${dx}px)`, offset: 0.705 },
+          { transform: `translateX(${dx}px)` },
+        ]);
+        const route = clip(bridge, [
+          { opacity: 0 },
+          { opacity: 0, offset: 0.16 },
+          { opacity: 1, offset: 0.28 },
+          { opacity: 1, offset: 0.74 },
+          { opacity: 0, offset: 0.88 },
+          { opacity: 0 },
+        ]);
+        const clean = () => {
+          oldPane.remove();
+          bridge.remove();
+        };
+        route.finished.then(clean, clean);
+        return duration - 120;
+      }
+      reduced.addEventListener('change', () => {
+        if (reduced.matches) document.getAnimations().forEach(a => a.cancel());
+      });
+
+      const escapeText = v =>
+        v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      function screenFor(x) {
+        const { kind, frames, meta: m } = x;
+        const row = frames[step],
+          [a, b, c] = row;
+        const past = frames.slice(0, step + 1);
+        const active = i => (i === step ? 'target' : '');
+        const status = v =>
+          `<span class="chip ${/ERROR|✕|FAILURE|CANCELED|\b5\d\d\b/.test(v) ? 'bad' : /SUCCESS|MERGED|READY|\b200\b/.test(v) ? 'ok' : ''}">${v}</span>`;
+        let app = '',
+          route = '',
+          view = '';
+        const table = (head, cls, rows) =>
+          `<div class="drow head ${cls}">${head.map(h => `<span>${h}</span>`).join('')}</div>` + rows.join('');
+        const nav = i =>
+          `<aside><strong><i class="dot"></i> demo-app</strong>${L.nav.map((n, k) => `<span class="${k === i ? 'selected' : ''}">${n}</span>`).join('')}</aside>`;
+        switch (kind) {
+          case 'chat':
+            app = m[0];
+            route = a;
+            view = `<div class="thread"><div class="bubble target">${escapeText(b)}</div><div class="reply reveal"><b>✦　${m[1]}</b>${escapeText(c)}</div><div class="composer">＋　${L.message} <b>↑</b></div></div>`;
+            break;
+          case 'term':
+            app = L.terminal;
+            route = m[0];
+            const from = Math.max(0, past.length - 3);
+            view = `<div class="shell">${past
+              .slice(from)
+              .map(
+                ([cmd, out], i) =>
+                  `<div class="${active(i + from)}"><code><b>${cmd.startsWith('#') ? '•' : '❯'}</b> ${escapeText(cmd)}</code><code class="output ${/✕/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`
+              )
+              .join('')}<b>❯　▍</b></div>`;
+            break;
+          case 'gh': {
+            app = L.ghApp;
+            route = 'demo-org / demo-app / ' + L.nav[1];
+            const [note, hl, [st, run, ev], merge, pr] = row;
+            const checks = [
+              ['CI', st, 'lint · types', 'pre-push · ci'],
+              ['CI', st, 'unit · repo-gates', 'ci'],
+              ['EDD Run', run, 'app-screens', 'depth ' + note],
+              ['judge', ev, 'edd/evidence', merge.startsWith('review') ? merge : 'review: required']
+            ];
+            const list = checks.map(
+              (r, i) =>
+                `<div class="drow chk ${i === hl ? 'target' : ''}"><span>${r[0]}</span>${status(r[1])}<code>${r[2]}</code><span>${escapeText(r[3])}</span></div>`
+            );
+            const body = `<div class="document compact"><div class="rowline"><h3>#42 feat: profile card <span>demo-app</span></h3>${status(pr)}</div><div class="entry base"><span>${L.ghBase}</span><strong>main ← feat/profile</strong></div><div class="entry ${hl === 4 ? 'target' : ''}"><span>${L.ghMerge}</span><strong>${escapeText(merge)}</strong></div>${table(L.chkHead, 'chk', list)}</div>`;
+            view = nav(1) + body;
+            break;
+          }
+        }
+        return `<div class="pane app-${kind}"><div class="titlebar"><i></i><strong>${app}</strong><span>${route}</span><small>${L.example}</small></div><div class="workspace">${view}</div></div>`;
+      }
+      function operate(stage, origin, oldCards, delay) {
+        const el = stage.querySelector('.target');
+        if (!el) return;
+        const cmd = el.querySelector('.shell code');
+        if (cmd) {
+          animate(
+            cmd,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1310,
+            delay
+          );
+          animate(el.querySelector('.output'), [{ opacity: 0 }, { opacity: 1 }], 610, delay + 1220);
+          return;
+        }
+        stage.querySelectorAll('.ticket').forEach(card => {
+          const prev = oldCards[card.dataset.id];
+          if (!prev) return;
+          const [x, y] = center(card);
+          animate(
+            card,
+            [{ transform: `translate(${prev[0] - x}px,${prev[1] - y}px)` }, { transform: 'none' }],
+            1250
+          );
+        });
+        const [x, y] = center(el);
+        const code = stage.querySelector('.line.target code');
+        if (code)
+          animate(
+            code,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1060,
+            delay + 575
+          );
+        const rail = stage.querySelectorAll('.compare span');
+        rail.forEach((line, i) =>
+          animate(line, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 720, delay + i * 550)
+        );
+        const selected = stage.querySelector('.editor');
+        if (selected && origin)
+          animate(
+            stage.querySelector('.line.target'),
+            [
+              { transform: 'translateY(' + (origin[1] - y) + 'px)', opacity: 0 },
+              { transform: 'none', opacity: 1 },
+            ],
+            1010
+          );
+        const dx = origin && Math.abs(origin[0] - x) > 30 ? origin[0] - x : 65;
+        const dy = origin && Math.abs(origin[1] - y) > 18 ? origin[1] - y : 47;
+        const pointer = document.createElement('div');
+        pointer.className = 'pointer';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.innerHTML =
+          '<svg viewBox="0 0 24 24"><path d="M2 2l7 19 3-9 9-3Z" fill="currentColor" stroke="var(--sky)" stroke-width="1.5"/></svg><b>' + L.agent + '</b>';
+        el.append(pointer);
+        animate(
+          pointer,
+          [
+            { opacity: 0, transform: `translate(${dx}px,${dy}px)` },
+            { opacity: 1, offset: 0.2 },
+            { opacity: 1, transform: 'none', offset: 0.5 },
+            { transform: 'scale(.8)', offset: 0.58 },
+            { opacity: 1, transform: 'none', offset: 0.75 },
+            { opacity: 0, transform: 'none' },
+          ],
+          1810,
+          delay
+        );
+        animate(
+          el,
+          [
+            { boxShadow: 'inset 0 0 0 2px var(--ink)' },
+            { boxShadow: 'inset 0 0 0 2px transparent' },
+          ],
+          915,
+          delay + 930
+        );
+        stage.querySelectorAll('.reveal,.entry.target strong').forEach(item =>
+          animate(
+            item,
+            [
+              { opacity: 0, transform: 'translateY(5px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            775,
+            delay + 957
+          )
+        );
+      }
+
+      function quiz() {
+        const review = reviews[page];
+        const checks = review.questions;
+        const answers = (responses[page] ??= []);
+        const q = checks[step];
+        $('choices').replaceChildren();
+        const title = L.checkpoint + ' ' + (Object.keys(reviews).indexOf(String(page)) + 1) + ' · ';
+        if (!q) {
+          const points = answers.filter((a, i) => a === checks[i][2]).length;
+          $('quizTitle').textContent = title + review.name;
+          $('prompt').textContent = points + ' / ' + checks.length + ' ' + L.correctAnswers;
+          $('why').textContent = review.summary;
+          const retry = document.createElement('button');
+          retry.textContent = L.retry;
+          retry.onclick = () => {
+            responses[page] = [];
+            go(page, 0);
+          };
+          $('choices').append(retry);
+          return;
+        }
+        $('quizTitle').textContent = title + (step + 1) + ' / ' + checks.length;
+        $('prompt').textContent = q[0];
+        function feedback() {
+          const chosen = answers[step],
+            key = q[2];
+          $('why').textContent =
+            chosen === undefined
+              ? L.choose
+              : (chosen === key ? L.correct : L.incorrect) + q[3];
+          if (chosen === undefined) return;
+          [...$('choices').children].forEach((b, i) => {
+            b.setAttribute('aria-disabled', 'true');
+            if (i === key || i === chosen) {
+              b.className = i === key ? 'right' : 'wrong';
+              b.firstChild.textContent = i === key ? '✓' : '×';
+            }
+          });
+        }
+        q[1].forEach((choice, i) => {
+          const b = document.createElement('button');
+          const mark = document.createElement('i');
+          mark.textContent = String.fromCharCode(65 + i);
+          b.append(mark, choice);
+          b.onclick = () => {
+            if (answers[step] !== undefined) return;
+            answers[step] = i;
+            feedback();
+            $('next').disabled = false;
+          };
+          $('choices').append(b);
+        });
+        feedback();
+      }
+      document.querySelector('main').addEventListener('click', e => {
+        const item = e.target.closest('[data-index],[data-map]');
+        if (!item) return;
+        const i = Number(item.dataset.index ?? item.dataset.map);
+        const n = phases[i][3];
+        if (item.hasAttribute('data-index') && page === n && (i || step)) next();
+        else go(n, i ? 0 : 1);
+      });
+      function go(n, s) {
+        const prev = slides[page],
+          x = slides[n];
+        const changed = n !== page,
+          dir = Math.sign(changed ? n - page : s - step);
+        const stage = $('stage');
+        const oldPage = page;
+        const oldPane = stage.querySelector('.viewport > .pane');
+        if (oldPane) oldPane.getAnimations({ subtree: true }).forEach(a => a.cancel());
+        $('details').hidden = x.kind === 'open';
+        const origin = center(stage.querySelector('.here .tile, .target'));
+        const oldCards = [...stage.querySelectorAll('.ticket')].map(center);
+        page = n;
+        step = s;
+        const node = opening[n] ?? (reviews[n] ? $('quiz') : stage);
+        for (const el of [...opening, stage, $('quiz')]) el.hidden = el !== node;
+        if (node !== stage) stage.replaceChildren();
+        node.dataset.step = s;
+        if (changed || reviews[n]) window.scrollTo(0, 0);
+        if (reviews[n]) {
+          $('quizCrumb').innerHTML = crumb(x);
+          quiz();
+          $('prompt').focus({ preventScroll: true });
+          enter(node, dir);
+        } else if (x.kind === 'map') {
+          mapView(x, prev);
+        } else if (x.kind === 'open') {
+          const caption = node.querySelector('.caption');
+          if (n) caption.innerHTML = x.words[s];
+          if (n === 2 && s === 0 && document.activeElement === $('browse'))
+            $('next').focus({ preventScroll: true });
+          if (n === 2)
+            node.querySelectorAll('.tree div').forEach((el, i) => {
+              el.classList.toggle('focus', i === s + 1);
+              el.classList.toggle('pending', i > s + 1);
+              if (i === s + 1 && dir) enter(el, dir);
+            });
+          if (dir) enter(changed ? node : caption, dir);
+        } else {
+          stage.className = 'drill';
+          stage.innerHTML =
+            crumb(x) +
+            '<div class="viewport">' +
+            screenFor(x) +
+            '</div>' +
+            `<p class="caption">${x.words[s]}</p>`;
+          const pane = stage.querySelector('.pane');
+          const from = oldPane?.querySelector('.titlebar strong').textContent;
+          const to = pane.querySelector('.titlebar strong').textContent;
+          const hop = from && from !== to && (Math.abs(n - oldPage) === 1 || !changed);
+          const cargo = (dir < 0 ? prev : x).cargo || x.meta[0];
+          let delay = 0;
+          if (hop) {
+            const path = from + ' → ' + to + ' · ' + cargo;
+            pane.setAttribute('aria-label', path);
+            pane.setAttribute('role', 'group');
+            if (reduced.matches) pane.querySelector('.titlebar span').textContent = path;
+            else delay = transfer(pane, oldPane, from, to, cargo);
+          } else if (prev.kind === 'map' && origin) {
+            const [cx, cy] = center(pane);
+            animate(
+              pane,
+              [
+                {
+                  opacity: 0.14,
+                  transform: `translate(${origin[0] - cx}px,${origin[1] - cy}px) scale(.11)`,
+                },
+                { opacity: 1, transform: 'none' },
+              ],
+              1320
+            );
+            delay = 1000;
+          } else if (changed) enter(pane, dir);
+          animate(
+            stage.querySelector('p'),
+            [
+              { opacity: 0, transform: 'translateY(7px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            560,
+            Math.max(0, delay - 410)
+          );
+          if (!reduced.matches)
+            operate(pane, changed ? null : origin, changed ? [] : oldCards, delay);
+        }
+        $('back').disabled = n === 0;
+        const end = n === last && s === steps[n] - 1;
+        $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
+        const label = end ? L.restart : reviews[n + 1] && s === steps[n] - 1 ? L.quiz : L.next;
+        $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
+        $('sample').textContent = '/edd　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
+        $('meter').setAttribute('aria-valuenow', n + 1);
+        $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
+        [...$('links').children].forEach((el, i) => {
+          if (n === i) el.setAttribute('aria-current', 'page');
+          else el.removeAttribute('aria-current');
+        });
+        $('announce').textContent =
+          titles[n] +
+          ', ' +
+          (n + 1) +
+          ' / ' +
+          slides.length +
+          '. ' +
+          (reviews[n] ? $('prompt').textContent : node.querySelector('p').textContent);
+      }
+      function next() {
+        if ($('next').disabled) return;
+        if (step + 1 < steps[page]) go(page, step + 1);
+        else if (page === last) {
+          for (const k in responses) delete responses[k];
+          go(0, 0);
+          type(0);
+        } else go(page + 1, 0);
+      }
+      function back() {
+        if (step) go(page, step - 1);
+        else if (page) {
+          const i = page - 1;
+          go(i, reviews[i] ? Math.min(responses[i]?.length || 0, steps[i] - 1) : steps[i] - 1);
+        }
+      }
+      $('demo').onclick = next;
+      $('next').onclick = next;
+      $('back').onclick = back;
+      const outline = document.querySelector('dialog');
+      $('contents').onclick = () => {
+        outline.showModal();
+        $('links').children[page].focus();
+      };
+      $('close').onclick = () => outline.close();
+      $('browse').onclick = () => $('files').showModal();
+      $('dismiss').onclick = () => $('files').close();
+      $('links').onclick = e => {
+        const link = e.target.closest('button');
+        if (link) {
+          outline.close();
+          go(Number(link.dataset.page), 0);
+        }
+      };
+      $('theme').onclick = () => document.body.classList.toggle('light');
+      addEventListener('keydown', e => {
+        if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+        if (
+          e.key === 'ArrowRight' ||
+          e.key === 'PageDown' ||
+          (e.key === ' ' && !e.target.closest('button'))
+        ) {
+          e.preventDefault();
+          next();
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          back();
+        }
+        if (e.key === 'Home') {
+          e.preventDefault();
+          go(0, 0);
+        }
+        if (e.key === 'End') {
+          e.preventDefault();
+          go(last, 0);
+        }
+        if (e.key === 't') $('theme').click();
+      });
+      go(0, 0);
+      type(0);
+    </script>
+    <!-- The site that serves the deck validates the id `upex-mobile-nav`. -->
+    <script id="upex-mobile-nav">
+      (function () {
+        var mobile =
+          window.matchMedia &&
+          window.matchMedia('(pointer: coarse)').matches &&
+          window.matchMedia('(max-width: 768px)').matches;
+        document.documentElement.setAttribute('data-mobile', mobile ? 'reflow' : 'off');
+      })();
+    </script>
+  </body>
+</html>

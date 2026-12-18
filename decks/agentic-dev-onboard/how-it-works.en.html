@@ -1,0 +1,4294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>/agentic-dev-onboard · How it works</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-size: clamp(14px, min(1.16vw, 1.88vh), 25px);
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+      }
+      body {
+        --sky: #11121d;
+        --text: #e1e6ff;
+        --body: #b5bfdc;
+        --dim: #939fc2;
+        --ink: #a5baff;
+        --violet: #c6aaff;
+        --aqua: #8fe1e6;
+        --good: #87e4c8;
+        --error: #ff98ac;
+        --sheet: #1b1e30;
+        --tint: #252a42;
+        --edge: #353a57;
+        --light: rgba(105, 97, 219, 0.12);
+        --shadow: #05061955;
+        --cut: #12121f;
+        color-scheme: dark;
+        background: var(--sky);
+        color: var(--text);
+        margin: 0;
+        font:
+          1.25rem/1.48 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: 5.25rem 1fr 5.25rem;
+        isolation: isolate;
+      }
+      body.light {
+        color-scheme: light;
+        --sky: #f7f8fe;
+        --text: #1a2140;
+        --body: #414f71;
+        --dim: #55638b;
+        --ink: #394fbc;
+        --violet: #7642bb;
+        --aqua: #186b97;
+        --good: #046656;
+        --error: #b01d45;
+        --sheet: white;
+        --edge: #d3d9ef;
+        --tint: #eef1ff;
+        --light: rgba(120, 124, 226, 0.13);
+        --shadow: #5368a721;
+        --cut: white;
+      }
+      body:before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: radial-gradient(ellipse 46% 58% at 50% 44%, var(--light), transparent);
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        padding: 0.35rem 0.65rem;
+        min-height: 44px;
+        border-radius: 0.65rem;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 4px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      button:hover:enabled {
+        color: var(--text);
+        background: var(--tint);
+      }
+      header,
+      footer {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 3rem;
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 550;
+      }
+      header svg {
+        width: 1.32rem;
+        height: 1.32rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-width: 1.75;
+      }
+      #contents,
+      #theme,
+      footer button {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        justify-self: start;
+      }
+      #theme,
+      #next {
+        justify-self: end;
+      }
+      #theme {
+        width: 3rem;
+        justify-content: center;
+        padding: 0.25rem;
+      }
+      #sample {
+        font-size: 0.9rem;
+        letter-spacing: 0.035em;
+        font-weight: 500;
+        min-width: 0;
+        display: flex;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
+      }
+      #next {
+        color: var(--ink);
+        min-width: 7.8rem;
+        justify-content: flex-end;
+      }
+      footer button span,
+      #back {
+        font-size: 1.6rem;
+        font-weight: 400;
+        line-height: 1;
+      }
+      #meter {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+      }
+      section {
+        width: min(72rem, 92vw);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-weight: 780;
+        letter-spacing: -0.031em;
+        line-height: 1.1;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: 6.1rem;
+        margin: 0.65rem 0 1.05rem;
+        letter-spacing: -0.036em;
+      }
+      h2 {
+        font-size: 3.55rem;
+        margin: 0.95rem 0 2.3rem;
+      }
+      h1 span,
+      h2 span {
+        color: var(--violet);
+        background: linear-gradient(110deg, var(--ink), var(--violet) 54%, var(--aqua));
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .eyebrow {
+        font-size: 0.86rem;
+        line-height: 1.5;
+        font-weight: 650;
+        color: var(--ink);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      p {
+        color: var(--body);
+        font-size: 1.42rem;
+        line-height: 1.5;
+        text-wrap: balance;
+      }
+      b,
+      strong {
+        color: var(--text);
+      }
+      .caption {
+        margin: 2.1rem auto 0;
+        max-width: 47rem;
+        min-height: 4.5em;
+        font-size: 1.36rem;
+      }
+      .caption b {
+        font-weight: 650;
+      }
+      code {
+        font-family: var(--mono);
+        color: var(--ink);
+        font-size: 0.88em;
+      }
+      .quiz h2 {
+        outline: none;
+        font-size: 2.6rem;
+        max-width: 42rem;
+        min-height: 2.25em;
+        display: grid;
+        align-items: center;
+        margin-bottom: 1.45rem;
+      }
+      #choices {
+        width: min(38rem, 100%);
+        display: grid;
+        gap: 0.7rem;
+      }
+      #choices button {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 1rem;
+        padding: 0.9rem 1.1rem;
+        font-size: 1.17rem;
+      }
+      #choices button:hover {
+        border-color: var(--ink);
+      }
+      #choices button i {
+        font: 1rem var(--mono);
+        color: var(--dim);
+      }
+      #choices .right {
+        border-color: var(--good);
+        color: var(--good);
+      }
+      #choices .wrong {
+        border-color: var(--error);
+        color: var(--error);
+      }
+      #why {
+        margin-top: 1.5rem;
+        font-size: 1.22rem;
+        max-width: 40rem;
+      }
+      dialog {
+        color: var(--text);
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        border-radius: 1.25rem;
+        width: min(39rem, 92vw);
+        padding: 1.5rem 2rem;
+        max-height: 85svh;
+      }
+      dialog::backdrop {
+        background: #080919b8;
+      }
+      dialog p,
+      dt,
+      dd,
+      #links button {
+        font-size: 1.02rem;
+        text-align: left;
+      }
+      #links {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.3rem;
+        margin: 0.65rem 0 1.45rem;
+      }
+      #links button {
+        background: var(--tint);
+        color: var(--ink);
+      }
+      #links button:hover {
+        color: var(--text);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 4.3rem 1fr;
+        gap: 0.52rem;
+      }
+      dt {
+        color: var(--ink);
+        font-family: var(--mono);
+      }
+      dd {
+        margin: 0;
+      }
+      dialog p {
+        font-size: 0.96rem;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .hero {
+        position: relative;
+        width: min(60rem, 100%);
+        height: 11.5rem;
+        display: grid;
+        place-items: center;
+      }
+      .hero:before {
+        content: '';
+        position: absolute;
+        inset: -20% 0;
+        background: radial-gradient(ellipse 29% 58% at 50% 53%, #8073fa26, transparent);
+        z-index: -1;
+      }
+      .rings {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        color: var(--ink);
+      }
+      .key {
+        width: 11rem;
+        height: 11rem;
+        filter: drop-shadow(0 0.9rem 1.4rem #5141bc4d);
+      }
+      h1 {
+        margin: 0.65rem 0 0.85rem;
+        font-size: min(6.4rem, calc(148vw / var(--len)));
+        white-space: nowrap;
+        letter-spacing: -0.048em;
+      }
+      .opening p {
+        font-size: 1.3rem;
+      }
+      .chat {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        box-shadow: 0 1.4rem 3.4rem var(--shadow);
+        border-radius: 1.26rem;
+        width: min(41rem, 100%);
+        text-align: left;
+      }
+      .chat {
+        width: min(38rem, 100%);
+        margin: 2.05rem auto 0.85rem;
+        padding: 1.05rem 1.25rem 0.82rem;
+        border-color: color-mix(in srgb, var(--ink) 40%, var(--edge));
+      }
+      #demo {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        width: 44px;
+        margin: -0.35rem 0;
+        border-radius: 50%;
+      }
+      .chat svg {
+        width: 1.85rem;
+        height: 1.85rem;
+        color: var(--ink);
+      }
+      .chat .bar {
+        font-size: 0.92rem;
+        color: var(--dim);
+        margin-top: 0.85rem;
+      }
+      #typed {
+        font: 1.15rem/1.55 var(--mono);
+        letter-spacing: -0.028em;
+      }
+      #typed span {
+        display: inline-block;
+      }
+      #typed bdi {
+        white-space: nowrap;
+      }
+      #typed span:after {
+        content: '';
+        display: inline-block;
+        width: 2px;
+        height: 1.12em;
+        background: var(--ink);
+        vertical-align: -0.15em;
+        margin-left: 0.1em;
+      }
+      .logos {
+        display: flex;
+        gap: 0.55rem;
+        color: var(--body);
+        justify-content: center;
+        align-items: center;
+      }
+      .logos button {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.99rem;
+        padding: 0.35rem 0.65rem;
+      }
+      .logos button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
+      .logos svg {
+        width: 1.44rem;
+        height: 1.44rem;
+        border-radius: 0.26rem;
+      }
+      .routes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: min(42rem, 100%);
+        justify-items: center;
+        align-items: center;
+      }
+      .source {
+        display: grid;
+        justify-items: center;
+        gap: 0.8rem;
+        color: var(--dim);
+        font: 1.25rem var(--mono);
+      }
+      .source svg,
+      .tree svg {
+        width: 2.4rem;
+        height: 2.4rem;
+        stroke: currentColor;
+        stroke-width: 2.1;
+        fill: none;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      [data-step='0'] .source:first-child,
+      [data-step='1'] .source:nth-child(2) {
+        color: var(--ink);
+      }
+      .fork {
+        grid-column: 1/-1;
+        width: 100%;
+        height: 6.4rem;
+        margin: 0.85rem 0 0;
+        stroke-width: 2.5;
+        fill: none;
+        stroke: var(--edge);
+      }
+      .fork path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+      }
+      [data-step='0'] .fork path:first-child,
+      [data-step='1'] .fork path {
+        stroke-dashoffset: 0;
+        stroke: var(--violet);
+      }
+      [data-step='1'] .fork path:first-child {
+        stroke: var(--edge);
+      }
+      .routes strong {
+        grid-column: 1/-1;
+        font: 600 1.75rem var(--mono);
+        letter-spacing: -0.05em;
+        background: var(--tint);
+        color: var(--violet);
+        padding: 0.6rem 1rem;
+        border-radius: 0.75rem;
+      }
+      .path {
+        text-transform: none;
+        letter-spacing: 0.025em;
+        font: 1.03rem var(--mono);
+      }
+      .caption code {
+        white-space: nowrap;
+      }
+      .tree {
+        display: grid;
+        gap: 0;
+        width: min(26rem, 100%);
+        padding-left: 1rem;
+        color: var(--dim);
+        font: 1.38rem var(--mono);
+        letter-spacing: -0.025em;
+      }
+      .tree div {
+        display: flex;
+        align-items: center;
+        gap: 0.78rem;
+        position: relative;
+        height: 3.1rem;
+      }
+      .tree div:first-child {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tree div:not(:first-child) {
+        margin-left: 2.65rem;
+      }
+      .tree div:last-child {
+        margin-left: 5.3rem;
+      }
+      .tree div:not(:first-child):before {
+        content: '';
+        position: absolute;
+        width: 1.4rem;
+        bottom: 50%;
+        left: -1.96rem;
+        height: 50%;
+        border-left: 1.6px solid var(--edge);
+        border-bottom: 1.6px solid var(--edge);
+        border-bottom-left-radius: 0.45rem;
+      }
+      .tree div:nth-child(2):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
+      .tree svg {
+        width: 1.55rem;
+        height: 1.55rem;
+        stroke-width: 1.7;
+        flex-shrink: 0;
+      }
+      .tree .focus {
+        color: var(--ink);
+      }
+      .tree .pending {
+        visibility: hidden;
+      }
+      #browse {
+        color: var(--ink);
+        font:
+          500 1rem -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        padding: 0.2rem 0.45rem;
+      }
+      #files ul {
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0 0;
+        font: 1.04rem var(--mono);
+        color: var(--ink);
+      }
+      #files li {
+        padding: 0.52rem 0;
+        border-top: 1px solid var(--edge);
+        overflow-wrap: anywhere;
+      }
+      #files li span {
+        display: block;
+        font:
+          1rem/1.4 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: var(--body);
+        margin-top: 0.2rem;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .fork path {
+          transition:
+            stroke-dashoffset 0.52s,
+            stroke 0.36s;
+        }
+        .source {
+          transition:
+            color 0.34s,
+            background-color 0.34s;
+        }
+      }
+      @media (max-width: 720px) {
+        body {
+          grid-template-rows: 4.5rem 1fr 4.5rem;
+        }
+        header,
+        footer {
+          padding: 0 0.55rem;
+        }
+        #contents span {
+          display: none;
+        }
+        #sample {
+          font-size: 0.77rem;
+        }
+        #meter {
+          gap: 0.22rem;
+        }
+        #next {
+          min-width: auto;
+          font-size: 0.95rem;
+          gap: 0.35rem;
+        }
+        h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.85rem;
+        }
+        .eyebrow {
+          font-size: 0.76rem;
+          letter-spacing: 0.09em;
+        }
+        p,
+        .caption,
+        .opening p {
+          font-size: 1.17rem;
+        }
+        .caption {
+          min-height: 6em;
+          margin-top: 1.8rem;
+        }
+        .hero {
+          height: 10rem;
+        }
+        .key {
+          width: 9rem;
+          height: 9rem;
+        }
+        .logos {
+          width: 100%;
+          gap: 0;
+          justify-content: space-evenly;
+        }
+        .logos button {
+          font-size: clamp(0.76rem, 3.2vw, 1rem);
+          padding: 0.5rem 0.35rem;
+          gap: 0.3rem;
+          flex-direction: column;
+          min-width: 44px;
+        }
+        .logos svg {
+          width: 1.55rem;
+          height: 1.55rem;
+        }
+        .mode button {
+          min-height: 44px;
+          padding: 0.2rem 0.8rem;
+        }
+        #typed.nat {
+          font-size: clamp(0.94rem, 3.55vw, 1.08rem);
+        }
+        .chat {
+          padding: 1rem 0.9rem 0.7rem;
+          margin-top: 1.75rem;
+        }
+        #typed {
+          font-size: clamp(0.94rem, 3.55vw, 1.15rem);
+          min-height: 3.1em;
+        }
+        .source {
+          font-size: clamp(0.83rem, 3.45vw, 1.2rem);
+        }
+        .routes strong {
+          font-size: 1.45rem;
+        }
+        .path {
+          font-size: 0.93rem;
+        }
+        .tree {
+          font-size: clamp(1rem, 4.1vw, 1.32rem);
+          padding-left: 0.3rem;
+          width: min(23rem, 100%);
+        }
+        .tree div {
+          gap: 0.45rem;
+        }
+        #browse {
+          font-size: 0.88rem;
+          padding: 0.2rem;
+        }
+        .quiz h2 {
+          font-size: 1.81rem;
+        }
+        #choices button {
+          font-size: 1.03rem;
+          padding: 0.72rem;
+        }
+        #why {
+          font-size: 1.1rem;
+        }
+        dialog {
+          padding: 1rem;
+        }
+      }
+      @media (max-height: 650px) {
+        body {
+          grid-template-rows: 3.6rem 1fr 3.6rem;
+        }
+        .hero {
+          height: 7rem;
+        }
+        .key {
+          width: 7rem;
+          height: 7rem;
+        }
+        .caption {
+          min-height: 0;
+          margin-top: 1.2rem;
+        }
+      }
+      @media (forced-colors: active) {
+        h1 span,
+        h2 span {
+          -webkit-text-fill-color: currentColor;
+        }
+      }
+      #meter {
+        height: 0.28rem;
+        width: min(24vw, 16rem);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--edge);
+      }
+      #meter:after {
+        content: '';
+        height: 100%;
+        width: 100%;
+        background: var(--ink);
+        transform-origin: left;
+        transform: scaleX(var(--n));
+      }
+      #quizBody {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      }
+      #links {
+        grid-template-columns: 1fr;
+      }
+      #links button[aria-current='page'] {
+        color: var(--text);
+        box-shadow: inset 3px 0 var(--ink);
+      }
+      #links button {
+        padding: 0.65rem 1rem;
+        overflow-wrap: anywhere;
+      }
+      #links {
+        margin-bottom: 0.15rem;
+      }
+      #sample {
+        font-variant-numeric: tabular-nums;
+      }
+      #typed {
+        min-height: 1.55em;
+      }
+
+      .map h2 {
+        text-wrap: balance;
+      }
+      .map p {
+        max-width: 48rem;
+        min-height: 4.5em;
+      }
+      .route {
+        --size: clamp(5rem, 8vw, 7rem);
+        display: grid;
+        grid-template-columns: repeat(var(--n, 4), 1fr);
+        width: 100%;
+        margin: 1.3rem 0 3.8rem;
+      }
+      .station {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.85rem;
+        position: relative;
+        padding: 0;
+        color: var(--body);
+        font-size: clamp(1rem, 1.3vw, 1.12rem);
+      }
+      .station:hover:enabled {
+        background: transparent;
+      }
+      .station.quiet {
+        opacity: 0.74;
+      }
+      .station strong {
+        display: block;
+        margin-bottom: 0.43rem;
+        font-size: clamp(1.22rem, 1.8vw, 1.55rem);
+        letter-spacing: -0.03em;
+      }
+      .station small {
+        font: 500 0.78em var(--mono);
+        color: var(--ink);
+      }
+      .station:after,
+      .station:before {
+        content: '';
+        position: absolute;
+        top: calc(var(--size) / 2);
+      }
+      .station:not(:last-child):after {
+        height: 2px;
+        background: linear-gradient(90deg, var(--edge), var(--ink));
+        left: calc(50% + var(--size) / 2 + 0.75rem);
+        width: calc(100% - var(--size) - 1.5rem);
+      }
+      .station:not(:first-child):before {
+        width: 0.6rem;
+        height: 0.6rem;
+        border: solid var(--ink);
+        border-width: 2px 2px 0 0;
+        transform: translateY(-40%) rotate(45deg);
+        right: calc(50% + var(--size) / 2 + 0.75rem);
+      }
+      .tile {
+        width: var(--size);
+        height: var(--size);
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+        --accent: var(--ink);
+        color: var(--accent);
+        background: linear-gradient(
+          155deg,
+          color-mix(in srgb, currentColor 20%, var(--sheet)),
+          var(--sheet) 90%
+        );
+        border: 1px solid color-mix(in srgb, currentColor 55%, var(--sheet));
+        border-radius: 28%;
+        box-shadow:
+          inset 0 2px 1px #ffffff24,
+          0 0.28rem var(--sheet),
+          0 0.34rem color-mix(in srgb, currentColor 40%, var(--sheet)),
+          0 0.65rem var(--tint),
+          0 0.72rem var(--edge),
+          0 1.5rem 2rem var(--shadow);
+      }
+      .station:nth-child(4n + 2) .tile {
+        --accent: var(--violet);
+      }
+      .station:nth-child(4n + 3) .tile {
+        --accent: var(--aqua);
+      }
+      .station:nth-child(4n + 4) .tile {
+        --accent: var(--good);
+      }
+      .here .tile {
+        outline: 2px solid;
+        outline-offset: 0.45rem;
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 40%, var(--sheet)),
+          var(--sheet)
+        );
+        box-shadow:
+          0 0.33rem var(--tint),
+          0 0 4rem color-mix(in srgb, var(--accent) 28%, transparent);
+      }
+      .tile svg {
+        width: 54%;
+      }
+      .pulse {
+        position: absolute;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 1.5rem currentColor;
+        opacity: 0;
+      }
+      .crumb,
+      .crumb button {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .crumb {
+        font-size: 1.08rem;
+        color: var(--body);
+        margin: 0 auto 1.25rem;
+        gap: 0.28rem;
+        text-align: left;
+      }
+      .crumb button {
+        color: var(--ink);
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      .crumb svg {
+        width: 1.35rem;
+      }
+      .crumb span {
+        color: var(--dim);
+        font-weight: 450;
+      }
+      .quiz h2 {
+        font-size: 1.76rem;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+      #why,
+      .drill .caption {
+        overflow-wrap: anywhere;
+      }
+      .drill .caption {
+        min-height: 4.5em;
+        max-width: 51rem;
+        margin-top: 1.8rem;
+        font-size: 1.32rem;
+      }
+      .pane {
+        width: min(60rem, 100%);
+        border: 1px solid color-mix(in srgb, var(--edge) 79%, var(--ink));
+        border-radius: 1.05rem;
+        background: var(--sheet);
+        box-shadow: 0 1.3rem 4rem var(--shadow);
+        text-align: left;
+        font-size: 1.12rem;
+        line-height: 1.38;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .titlebar,
+      .rowline,
+      .tabs,
+      .field,
+      .entry,
+      .line,
+      .compare,
+      .composer {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .titlebar {
+        padding: 0.85rem 1.5rem;
+        background: var(--tint);
+        border-bottom: 1px solid var(--edge);
+        font-size: 1rem;
+      }
+      .titlebar i {
+        display: block;
+        width: 0.68rem;
+        height: 0.68rem;
+        background: #f48486;
+        box-shadow:
+          1.08rem 0 #e8c468,
+          2.16rem 0 #69c8a2;
+        border-radius: 50%;
+        margin-right: 2.8rem;
+      }
+      .titlebar span {
+        flex: auto;
+        text-align: center;
+        color: var(--body);
+        font: 0.94rem var(--mono);
+      }
+      .titlebar small {
+        font-weight: 550;
+        color: var(--violet);
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        font-size: 0.79rem;
+      }
+      .workspace {
+        display: flex;
+        min-height: 21.5rem;
+      }
+      .workspace > * {
+        min-width: 0;
+      }
+      .workspace small {
+        font-size: 0.9rem;
+        color: var(--body);
+      }
+      .workspace h3 {
+        font-size: 1.5rem;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+      .workspace h3 span {
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .workspace aside {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        width: 21%;
+        background: color-mix(in srgb, var(--sky) 52%, var(--sheet));
+        border-right: 1px solid var(--edge);
+        font-size: 1rem;
+        color: var(--body);
+        padding: 1.6rem 0.85rem;
+        gap: 0.18rem;
+      }
+      .workspace aside > * {
+        padding: 0.58rem 0.8rem;
+      }
+      .workspace aside strong {
+        margin-bottom: 0.7rem;
+      }
+      .diamond {
+        display: inline-block;
+        background: linear-gradient(120deg, #3c6ce9 50%, #78bcff 50%);
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 2px;
+        transform: rotate(45deg);
+        margin-right: 0.5rem;
+      }
+      .selected,
+      .entry.target,
+      .line.target,
+      .testrow.target {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      .document,
+      .editor,
+      .browser,
+      .thread,
+      .shell {
+        flex: 1;
+      }
+      .document,
+      .shell,
+      .thread {
+        padding: 1.6rem 2.3rem;
+      }
+      .document {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .rowline,
+      .composer {
+        justify-content: space-between;
+        color: var(--body);
+      }
+      .rowline b,
+      .entry.target strong,
+      .testrow.target strong {
+        color: var(--ink);
+      }
+      .chip,
+      .action {
+        padding: 0.28rem 0.7rem;
+        color: var(--ink);
+        font-size: 0.96rem;
+        font-weight: 600;
+        background: var(--tint);
+        border-radius: 0.36rem;
+      }
+      .action,
+      .rowline .action {
+        color: var(--sheet);
+        background: var(--ink);
+        display: inline-block;
+        padding: 0.55rem 1.2rem;
+      }
+      .bad,
+      .warn {
+        color: var(--error);
+      }
+      .ok,
+      .literal {
+        color: var(--good);
+      }
+      .entry,
+      .field,
+      .testrow {
+        border-radius: 0.36rem;
+        padding: 0.83rem 1rem;
+      }
+      .entry {
+        border-top: 1px solid var(--edge);
+      }
+      .entry span {
+        flex: 0 0 32%;
+        font-size: 1rem;
+        color: var(--body);
+      }
+      .entry strong,
+      .testrow strong {
+        font-weight: 530;
+      }
+      .tabs {
+        border-bottom: 1px solid var(--edge);
+        font-size: 0.98rem;
+        color: var(--body);
+      }
+      .tabs b {
+        border-bottom: 2px solid var(--ink);
+        padding: 0.5rem 0.25rem;
+      }
+      .compare {
+        margin: auto 0;
+        gap: 0;
+      }
+      .compare span,
+      .compare b {
+        margin-top: 1.7rem;
+      }
+      .compare div {
+        text-align: center;
+      }
+      .compare small {
+        display: block;
+        margin-bottom: 0.45rem;
+      }
+      .compare code {
+        display: inline-block;
+      }
+      .compare span {
+        transform-origin: left;
+        flex: 1;
+        height: 2px;
+        background: var(--edge);
+      }
+      .compare b {
+        font-size: 1.5rem;
+        color: var(--violet);
+      }
+      .compare code,
+      .query {
+        padding: 0.8rem;
+        background: var(--tint);
+        border-radius: 0.5rem;
+        font-size: 1.08rem;
+      }
+      .diffbox,
+      .field,
+      .bubble,
+      .composer {
+        border: 1px solid var(--edge);
+        border-radius: 0.55rem;
+      }
+      .diffbox > strong {
+        display: block;
+        font: 1rem var(--mono);
+        padding: 0.75rem 1rem;
+      }
+      .comment b {
+        padding: 0.35rem 0.5rem;
+        background: var(--tint);
+        color: var(--violet);
+        border-radius: 50%;
+        font-size: 0.9rem;
+      }
+      .comment {
+        margin-top: 0.5rem;
+      }
+      .workspace .explorer {
+        width: 28%;
+        padding: 1rem 0.6rem;
+      }
+      .editor {
+        display: flex;
+        flex-direction: column;
+        padding-top: 0;
+        background: color-mix(in srgb, var(--sheet) 80%, var(--sky));
+      }
+      .filename {
+        background: var(--tint);
+        font-size: 1rem;
+        padding: 0.65rem 1.5rem;
+        border-top: 2px solid var(--ink);
+        align-self: flex-start;
+      }
+      .filename b,
+      .rowline code {
+        color: var(--aqua);
+      }
+      .filepath {
+        font-size: 0.94rem;
+        color: var(--body);
+        padding: 0.6rem 1.5rem;
+        margin-bottom: 0.9rem;
+        border-top: 1px solid var(--edge);
+      }
+      .statusbar {
+        margin-top: auto;
+        background: var(--tint);
+        color: var(--ink);
+        padding: 0.35rem 1rem;
+        text-align: right;
+        font-size: 0.9rem;
+      }
+      .line {
+        align-items: baseline;
+        padding: 0.4rem 0.85rem;
+        font: 1.08rem/1.48 var(--mono);
+      }
+      .line > span {
+        min-width: 2rem;
+        text-align: right;
+        color: var(--dim);
+        font-size: 0.93em;
+        white-space: nowrap;
+      }
+      .line code {
+        white-space: pre-wrap;
+        font-size: inherit;
+        color: var(--text);
+      }
+      .keyword {
+        color: var(--violet);
+      }
+      .line.plus {
+        background: color-mix(in srgb, var(--good) 11%, transparent);
+      }
+      .line.minus {
+        background: color-mix(in srgb, var(--error) 13%, transparent);
+      }
+      .shell {
+        background: color-mix(in srgb, var(--sky) 60%, var(--sheet));
+        font: 1.12rem/1.65 var(--mono);
+      }
+      .shell code {
+        display: block;
+        font: inherit;
+        color: var(--text);
+      }
+      .shell b {
+        color: var(--good);
+      }
+      .shell .output {
+        padding-left: 1.45rem;
+        margin-bottom: 1rem;
+        color: var(--aqua);
+      }
+      .shell .warn {
+        color: var(--error);
+      }
+      .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 1.6rem;
+      }
+      .bubble {
+        background: var(--tint);
+        padding: 1rem 1.35rem;
+        align-self: end;
+        color: var(--ink);
+        font: 1.1rem/1.5 var(--mono);
+      }
+      .reply {
+        max-width: 85%;
+      }
+      .reply b {
+        display: block;
+        color: var(--violet);
+        margin-bottom: 0.5rem;
+      }
+      .composer {
+        margin-top: auto;
+        padding: 0.75rem 1rem;
+        color: var(--dim);
+      }
+      .composer b {
+        color: var(--ink);
+      }
+      .kanban {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        flex: 1;
+      }
+      .kanban > div {
+        background: color-mix(in srgb, var(--sky) 60%, var(--tint));
+        border-radius: 0.65rem;
+        padding: 0.8rem;
+      }
+      .ticket {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        padding: 0.8rem;
+        border-radius: 0.52rem;
+        margin-top: 0.65rem;
+        box-shadow: 0 0.2rem 0.4rem var(--shadow);
+        font-size: 1.05rem;
+      }
+      .ticket .rowline {
+        font-size: 0.9rem;
+        gap: 0.5rem;
+        margin-top: 0.45rem;
+      }
+      .ticket.target,
+      .field.target {
+        border-color: var(--ink);
+      }
+      .ticket.target {
+        border-left-width: 4px;
+      }
+      .browser {
+        display: flex;
+        flex-direction: column;
+      }
+      .browser > .rowline,
+      .network {
+        padding: 0.8rem 1.8rem;
+        background: color-mix(in srgb, var(--tint) 42%, var(--sheet));
+      }
+      .formbody {
+        width: min(25rem, 88%);
+        margin: auto;
+        padding: 1rem 0;
+      }
+      .field {
+        background: var(--sky);
+        justify-content: space-between;
+      }
+      .formbody .field,
+      .network .rowline {
+        margin: 0.68rem 0;
+      }
+      .formbody > strong,
+      .formbody h3 {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.5rem;
+      }
+      .workspace table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .workspace td,
+      .workspace th {
+        border: 1px solid var(--edge);
+        padding: 0.8rem 1.3rem;
+      }
+      .workspace th {
+        background: var(--tint);
+      }
+      .workspace td:last-child {
+        color: var(--aqua);
+        font-family: var(--mono);
+      }
+      .target {
+        position: relative;
+      }
+      .pointer {
+        display: flex;
+        align-items: flex-start;
+        position: absolute;
+        left: 46%;
+        top: 48%;
+        opacity: 0;
+        pointer-events: none;
+        color: var(--violet);
+        z-index: 2;
+        transform-origin: top left;
+      }
+      .pointer svg {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      .pointer b {
+        font: 600 0.83rem/1.3 system-ui;
+        color: var(--sky);
+        background: var(--violet);
+        border-radius: 0.55rem;
+        padding: 0.2rem 0.55rem;
+        margin: 1.2rem 0 0 -0.65rem;
+      }
+      @media (max-width: 960px) {
+        .map h2 {
+          font-size: 3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.6rem;
+        }
+        .line {
+          font-size: 1.01rem;
+        }
+        .workspace .explorer {
+          width: 26%;
+          font-size: 0.92rem;
+        }
+        .workspace aside > * {
+          padding-inline: 0.5rem;
+        }
+      }
+      @media (max-width: 720px) {
+        #sample {
+          font-size: 0.85rem;
+        }
+        #typed {
+          min-height: 3.1em;
+        }
+        .map h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.2rem;
+        }
+        .route {
+          --size: 3.85rem;
+          grid-template-columns: 1fr;
+          width: fit-content;
+          margin: 0.3rem auto 1.25rem;
+        }
+        .station {
+          flex-direction: row;
+          text-align: left;
+          gap: 1.75rem;
+          padding: 1.32rem 0;
+        }
+        .station strong {
+          font-size: 1.25rem;
+          margin-bottom: 0.2rem;
+        }
+        .station:not(:last-child):after {
+          height: 1rem;
+          width: 2px;
+          left: calc(var(--size) / 2);
+          top: calc(100% - 0.4rem);
+          background: var(--ink);
+        }
+        .station:not(:first-child):before {
+          width: 0.44rem;
+          height: 0.44rem;
+          left: calc(var(--size) / 2 - 0.2rem);
+          top: 0.07rem;
+          transform: rotate(135deg);
+        }
+        .map p {
+          min-height: 6em;
+        }
+        .crumb,
+        .crumb button {
+          gap: 0.45rem;
+          font-size: 1rem;
+        }
+        .crumb {
+          margin-bottom: 1rem;
+        }
+        .crumb button {
+          padding-inline: 0.18rem;
+        }
+        .crumb span,
+        .titlebar i,
+        .workspace aside {
+          display: none;
+        }
+        .drill .caption {
+          font-size: 1.15rem;
+          margin-top: 1.5rem;
+          min-height: 7.5em;
+        }
+        .quiz h2 {
+          font-size: 1.45rem;
+        }
+        .pane {
+          font-size: 1.04rem;
+        }
+        .workspace .explorer {
+          display: none;
+        }
+        .titlebar {
+          font-size: 0.95rem;
+          padding: 0.85rem 0.8rem;
+          gap: 0.5rem;
+        }
+        .titlebar span {
+          font-size: 0.84rem;
+        }
+        .titlebar small {
+          font-size: 0.72rem;
+        }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .workspace {
+          min-height: 23rem;
+        }
+        .workspace h3 {
+          font-size: 1.24rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.2rem 0.95rem;
+          gap: 0.9rem;
+        }
+        .rowline,
+        .field,
+        .tabs {
+          gap: 0.65rem;
+        }
+        .entry {
+          display: block;
+          padding: 0.58rem 0.72rem;
+        }
+        .entry span {
+          display: block;
+          margin-bottom: 0.2rem;
+          font-size: 0.89rem;
+        }
+        .entry strong,
+        .testrow strong {
+          font-size: 0.99rem;
+        }
+        .chip,
+        .workspace small {
+          font-size: 0.82rem;
+        }
+        .compare code {
+          font-size: 0.98rem;
+          padding: 0.62rem 0.4rem;
+        }
+        .testrow {
+          padding: 0.6rem 0.45rem;
+        }
+        .kanban {
+          grid-template-columns: 1fr;
+          gap: 0.56rem;
+        }
+        .kanban > div,
+        .ticket {
+          padding: 0.5rem 0.66rem;
+        }
+        .ticket {
+          margin-top: 0.32rem;
+          font-size: 0.97rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .ticket .rowline {
+          margin-top: 0;
+        }
+        .line {
+          font-size: clamp(0.91rem, 3.5vw, 1rem);
+          gap: 0.66rem;
+          padding: 0.47rem 0.55rem;
+        }
+        .line > span {
+          min-width: 1.3rem;
+        }
+        .shell,
+        .bubble,
+        .query {
+          font-size: 1rem;
+        }
+        .browser > .rowline,
+        .network {
+          padding: 0.9rem 1.1rem;
+        }
+        .reply {
+          max-width: 100%;
+        }
+      }
+      @media (max-height: 760px) {
+        .route {
+          margin-block: 0.25rem 1.5rem;
+        }
+        .drill .caption {
+          min-height: 0;
+          margin-top: 1rem;
+        }
+        .crumb {
+          margin-bottom: 0.5rem;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .station {
+          transition: opacity 0.2s;
+        }
+      }
+
+      @media (min-width: 721px) and (max-width: 960px) and (min-height: 900px) {
+        .route {
+          --size: 6.25rem;
+          margin-block: 2.5rem 4rem;
+        }
+        .station {
+          gap: 2rem;
+          font-size: 1.1rem;
+        }
+        .station strong {
+          font-size: 1.34rem;
+        }
+        .pane {
+          font-size: 1.22rem;
+        }
+        .workspace {
+          min-height: 25.5rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2rem 1.65rem;
+          gap: 1.15rem;
+        }
+        .line {
+          padding-block: 0.67rem;
+        }
+        .drill .caption {
+          font-size: 1.44rem;
+          margin-top: 2.2rem;
+        }
+        .crumb,
+        .entry span {
+          font-size: 1.14rem;
+        }
+        .workspace h3 {
+          font-size: 1.66rem;
+        }
+      }
+      @media (max-width: 720px) {
+        .here .tile {
+          outline-offset: 0.24rem;
+        }
+        .tile {
+          box-shadow:
+            inset 0 2px 1px #ffffff24,
+            0 0.18rem var(--sheet),
+            0 0.23rem var(--edge),
+            0 0.4rem var(--tint),
+            0 0.46rem var(--edge);
+        }
+      }
+
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        justify-self: end;
+      }
+      #details {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--ink);
+      }
+      #details svg {
+        width: 1.18rem;
+      }
+      .station:hover strong {
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      dialog:modal,
+      dialog::backdrop,
+      #reading {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        overflow: hidden;
+      }
+      #reader {
+        width: min(51rem, 96vw);
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        inset: 0 0 0 auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-left: 1px solid var(--edge);
+        border-radius: 0;
+        box-shadow: -2rem 0 5rem var(--shadow);
+        font-size: clamp(16px, 1.1rem, 22px);
+      }
+      #reader[open] {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+      .refHead,
+      .refSelect {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.5rem 0;
+        gap: 0.65rem;
+      }
+      #refTitle {
+        font-size: 1.26em;
+        text-align: left;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      .refSelect {
+        padding-block: 0.6rem 1rem;
+        border-bottom: 1px solid var(--edge);
+      }
+      .refHead button,
+      .refSelect button {
+        font-size: 0.93em;
+        color: var(--ink);
+        min-width: 44px;
+        white-space: nowrap;
+      }
+      .refSelect button {
+        font-size: 1.3em;
+      }
+      #topic {
+        flex: 1;
+        min-width: 0;
+        max-width: 100%;
+        background: var(--tint);
+        color: var(--text);
+        border: 1px solid var(--edge);
+        font: inherit;
+        font-weight: 550;
+        min-height: 44px;
+        border-radius: 0.55rem;
+        padding: 0.48em;
+      }
+      #reading {
+        min-width: 0;
+        overflow: auto;
+        padding: 1.65em 1.9em 3em;
+        line-height: 1.55;
+        color: var(--body);
+        overflow-wrap: anywhere;
+        outline-offset: -3px;
+      }
+      #reading :is(p, li) {
+        font: inherit;
+        text-wrap: pretty;
+        margin: 0.42em 0;
+        color: inherit;
+      }
+      #reading :is(h3, h4) {
+        color: var(--text);
+        margin: 0 0 0.62em;
+        line-height: 1.22;
+        text-wrap: balance;
+      }
+      #reading h3 {
+        font-size: 1.5em;
+      }
+      #reading h4 {
+        font-size: 1.1em;
+      }
+      #reading .ref-kicker,
+      #reading .ref-eyebrow,
+      #reading .ref-lbl,
+      .ref-wlbl,
+      .ref-wn,
+      .ref-num,
+      .ref-wt {
+        color: var(--ink);
+        font-weight: 620;
+      }
+      #reading table {
+        width: 100%;
+        table-layout: fixed;
+        text-align: left;
+        border-spacing: 0;
+        border-collapse: collapse;
+        font-size: 0.97em;
+        margin: 1.3em 0;
+      }
+      #reading th,
+      #reading td {
+        vertical-align: top;
+        border: 1px solid var(--edge);
+        padding: 0.65em 0.72em;
+      }
+      #reading th {
+        background: var(--tint);
+        color: var(--text);
+      }
+      #reading a,
+      .ref-kw,
+      .ref-fn,
+      .ref-wg,
+      .ref-good {
+        color: var(--aqua);
+      }
+      #reading pre,
+      .ref-mono,
+      .ref-kbd {
+        font-family: var(--mono);
+        font-size: 0.94em;
+        color: var(--ink);
+      }
+      #reading pre {
+        white-space: pre-wrap;
+        background: var(--sky);
+        padding: 1em;
+        border-radius: 0.6em;
+      }
+      #reading ul {
+        padding-left: 1.2em;
+      }
+      .ref-card,
+      .ref-step,
+      .ref-wrow,
+      .ref-wf-node,
+      .ref-layer,
+      .ref-numbered,
+      .ref-callout {
+        margin: 0.9em 0;
+        border-top: 1px solid var(--edge);
+        padding-top: 0.9em;
+      }
+      .ref-notes {
+        padding: 1em;
+        margin-top: 1.45em;
+        border-left: 3px solid var(--violet);
+        background: var(--tint);
+      }
+      .ref-wlbl,
+      .ref-wn,
+      .ref-chip,
+      .ref-tag,
+      .ref-n,
+      .ref-lx {
+        display: inline-block;
+        margin: 0.2em 0.55em 0.2em 0;
+      }
+      .ref-wnode {
+        padding: 0.4em 0;
+      }
+      .ref-warr,
+      .ref-wchip {
+        display: block;
+        color: var(--violet);
+      }
+      .ref-num {
+        float: left;
+        margin-right: 0.55em;
+      }
+      .ref-warn,
+      .ref-bad,
+      .ref-stop {
+        color: var(--error);
+      }
+      @media (max-width: 720px) {
+        .tools {
+          gap: 0;
+        }
+        #details {
+          font-size: 0.91rem;
+          padding-inline: 0.34rem;
+        }
+        #details svg {
+          display: none;
+        }
+        header:has(#details:not([hidden])) #sample {
+          font-size: clamp(10px, 2.9vw, 12px);
+          letter-spacing: 0;
+          margin-right: 0.9rem;
+        }
+        #reader {
+          width: 100vw;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
+        }
+        #reading {
+          padding: 1.1em;
+        }
+        .refHead,
+        .refSelect {
+          padding-inline: 0.75rem;
+          gap: 0.2rem;
+        }
+        #refTitle {
+          font-size: 1.08em;
+        }
+        #reading h3 {
+          font-size: 1.33em;
+        }
+        #reading table:has(thead),
+        #reading table:has(thead) :is(tbody, tr, td) {
+          display: block;
+          width: 100%;
+        }
+        #reading table:has(thead) tr {
+          margin-bottom: 1em;
+        }
+        #reading table:has(thead) td + td {
+          border-top: 0;
+        }
+        #reading table:has(thead) td:before {
+          content: attr(data-column);
+          display: block;
+          color: var(--ink);
+          font-weight: 620;
+        }
+        #reading thead {
+          clip-path: inset(50%);
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+      }
+      @media (min-width: 961px) {
+        body:has(.drill:not([hidden])) {
+          grid-template-rows: 3.65rem 1fr 3.65rem;
+        }
+        .drill {
+          width: min(80rem, 91vw);
+        }
+        .drill .crumb {
+          margin-bottom: 0.65rem;
+        }
+        .drill .caption {
+          max-width: 58rem;
+          margin-top: 1rem;
+          min-height: 4.5em;
+        }
+        .pane {
+          width: 100%;
+          font-size: 1.39rem;
+        }
+        .workspace {
+          min-height: calc(61svh - 3.9rem);
+        }
+        .titlebar {
+          font-size: 1.22rem;
+          padding: 1rem 1.65rem;
+        }
+        .titlebar span {
+          font-size: 1.1rem;
+        }
+        .titlebar small {
+          font-size: 1rem;
+        }
+        .workspace h3 {
+          font-size: 1.87rem;
+        }
+        .workspace aside,
+        .workspace small,
+        .workspace .chip,
+        .tabs,
+        .entry span,
+        .ticket .rowline,
+        .filename,
+        .filepath,
+        .statusbar,
+        .comment,
+        .diffbox > strong {
+          font-size: 1.13rem;
+        }
+        .compare code,
+        .query,
+        .ticket,
+        .line,
+        .shell,
+        .bubble {
+          font-size: 1.3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2.1rem 2.7rem;
+        }
+        .document {
+          gap: 1.15rem;
+        }
+        .entry,
+        .testrow {
+          padding: 1.05rem 1.25rem;
+        }
+        .line {
+          padding: 0.63rem 1rem;
+        }
+        .formbody {
+          width: min(34rem, 80%);
+        }
+        .shell .output {
+          margin-bottom: 1.55rem;
+        }
+        .shell {
+          line-height: 1.77;
+        }
+        .titlebar i {
+          margin-right: 3rem;
+        }
+        .editor .line {
+          gap: 1.5rem;
+        }
+        .pointer b,
+        .comment b {
+          font-size: 1rem;
+        }
+        .kanban {
+          gap: 1.3rem;
+        }
+      }
+      @media (min-width: 961px) and (max-height: 800px) {
+        .drill .caption {
+          min-height: 0;
+          font-size: 1.24rem;
+        }
+        .document {
+          gap: 0.82rem;
+        }
+        .entry,
+        .testrow {
+          padding-block: 0.73rem;
+        }
+        .line {
+          padding-block: 0.4rem;
+        }
+        .shell {
+          line-height: 1.55;
+        }
+        .shell .output {
+          margin-bottom: 1rem;
+        }
+        .workspace {
+          min-height: calc(58svh - 3.9rem);
+        }
+      }
+
+      .viewport {
+        position: relative;
+        width: min(60rem, 100%);
+        isolation: isolate;
+      }
+      @media (min-width: 961px) {
+        .viewport {
+          width: 100%;
+        }
+      }
+      .outgoing {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .bridge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: grid;
+        place-items: start center;
+        padding-top: 4%;
+      }
+      .track {
+        width: 84%;
+        display: grid;
+        align-items: center;
+        grid-template-columns: 1fr 2fr 1fr;
+        gap: 0.65rem;
+        font-size: 1.32rem;
+      }
+      .wire {
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+      }
+      .wire:before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--ink), var(--violet), var(--aqua));
+      }
+      .wire:after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        right: 0;
+        width: 0.55rem;
+        height: 0.55rem;
+        border: solid var(--aqua);
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+      }
+      .wire span {
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--sky);
+        background: var(--violet);
+        box-shadow: 0 0.5rem 1.6rem var(--shadow);
+        font: 600 1.1rem var(--mono);
+        border-radius: 1.8rem;
+        padding: 0.7em 1.05em;
+      }
+      @media (max-width: 720px) {
+        .bridge {
+          padding: 0;
+          align-items: center;
+        }
+        .track {
+          width: 100%;
+          grid-template-columns: 1fr 1.9fr 1fr;
+          gap: 0.1rem;
+          font-size: 0.96rem;
+        }
+        .wire span {
+          font-size: 0.88rem;
+          padding: 0.39em 0.55em;
+        }
+      }
+
+      @media (max-width: 960px) {
+        .titlebar small {
+          font-size: 0.86rem;
+          letter-spacing: 0.015em;
+        }
+        .pointer b {
+          font-size: 0.9rem;
+        }
+        .line > span {
+          font-size: max(12px, 0.93em);
+        }
+        .titlebar span {
+          font-size: 0.9rem;
+        }
+        .workspace small,
+        .chip {
+          font-size: 0.88rem;
+        }
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button id="contents" aria-haspopup="dialog" aria-label="Outline">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h16" /></svg
+        ><span>Outline</span>
+      </button>
+      <span id="sample"></span>
+      <div class="tools">
+        <button id="details" hidden aria-haspopup="dialog" aria-controls="reader">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6c-3-2-7-2-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14" /></svg
+          >Details</button
+        ><button id="theme" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="opening">
+        <div class="hero" aria-hidden="true">
+          <svg viewBox="0 0 1000 240" class="rings">
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="278"
+              ry="30"
+              transform="rotate(-10.00 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.36"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="296"
+              ry="33"
+              transform="rotate(-9.05 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.33"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="314"
+              ry="36"
+              transform="rotate(-8.10 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.30"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="332"
+              ry="39"
+              transform="rotate(-7.15 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.27"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="350"
+              ry="42"
+              transform="rotate(-6.20 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.24"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="368"
+              ry="45"
+              transform="rotate(-5.25 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.21"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="386"
+              ry="48"
+              transform="rotate(-4.30 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.18"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="404"
+              ry="51"
+              transform="rotate(-3.35 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.15"
+            />
+            <circle cx="208" cy="167" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="808" cy="97" r="4" fill="currentColor" opacity=".8" />
+            <circle cx="343" cy="46" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="664" cy="206" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="726" cy="44" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="266" cy="97" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="136" cy="136" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="578" cy="38" r="2" fill="currentColor" opacity=".8" />
+          </svg>
+          <svg class="key" viewBox="0 0 220 210">
+            <defs>
+              <linearGradient id="cap" x1=".08" y1="0" x2=".92" y2="1">
+                <stop stop-color="#f6f5ff" />
+                <stop offset=".48" stop-color="#b2afff" />
+                <stop offset="1" stop-color="#8274f6" />
+              </linearGradient>
+              <linearGradient id="base" x1="0" y1=".4" x2="1" y2=".7">
+                <stop stop-color="#6057bb" />
+                <stop offset=".12" stop-color="#9185ff" />
+                <stop offset=".64" stop-color="#5848be" />
+                <stop offset=".92" stop-color="#887dff" />
+                <stop offset="1" stop-color="#473395" />
+              </linearGradient>
+              <linearGradient id="shine" x1=".2" y1="0" x2=".6" y2="1">
+                <stop stop-color="#fff" />
+                <stop offset="1" stop-color="#d0cdff" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-12 110 105)">
+              <path
+                d="M38 53Q40 29 64 29H156Q180 29 182 53L192 151Q195 184 163 184H57Q25 184 28 151Z"
+                fill="url(#base)"
+                stroke="#9894ff"
+                stroke-width="2"
+              />
+              <rect
+                x="38"
+                y="23"
+                width="144"
+                height="135"
+                rx="29"
+                fill="url(#cap)"
+                stroke="url(#shine)"
+                stroke-width="3"
+              />
+              <rect
+                x="44"
+                y="29"
+                width="132"
+                height="123"
+                rx="24"
+                fill="none"
+                stroke="white"
+                opacity=".45"
+              />
+              <path d="M78 132l46-76h18l-46 76Z" fill="#ded8ff" />
+              <path d="M78 129l46-76h18l-46 76Z" fill="#443793" />
+              <path
+                d="M71 169h78"
+                stroke="#bcbbff"
+                stroke-linecap="round"
+                opacity=".48"
+                stroke-width="2"
+              />
+            </g>
+          </svg>
+        </div>
+        <h1 style="--len: 20">/agentic-dev-<span>onboard</span></h1>
+        <p>The agent walks a newcomer through the repository once and leaves them with the skill to call next.</p>
+        <div class="chat">
+          <div class="mode" role="group" aria-label="Way to invoke">
+            <button id="m-exp" aria-pressed="true">Explicit</button>
+            <button id="m-imp" aria-pressed="false">Implicit</button>
+          </div>
+          <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
+          <div class="bar">
+            <span id="example">Example · Claude Code</span
+            ><button id="demo" aria-label="See how it starts">
+              <svg viewBox="0 0 30 30" aria-hidden="true">
+                <circle cx="15" cy="15" r="15" fill="currentColor" />
+                <path
+                  d="M15 22V8m-6 6 6-6 6 6"
+                  stroke="var(--sky)"
+                  stroke-width="2.2"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="logos" role="group" aria-label="Example by harness">
+          <button aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="#d97757">
+              <path
+                d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"
+              />
+            </svg>
+            <span>Claude Code</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <metadata>
+                Codex icon from LobeHub Icons. MIT License Copyright (c) 2023 LobeHub Permission is
+                hereby granted, free of charge, to any person obtaining a copy of this software and
+                associated documentation files (the "Software"), to deal in the Software without
+                restriction, including without limitation the rights to use, copy, modify, merge,
+                publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+                persons to whom the Software is furnished to do so, subject to the following
+                conditions: The above copyright notice and this permission notice shall be included
+                in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS
+                IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+                THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+                NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+                ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+                OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+                OTHER DEALINGS IN THE SOFTWARE.
+              </metadata>
+              <path
+                d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z"
+                fill="#fff"
+              ></path>
+              <path
+                d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z"
+                fill="url(#lobe-icons-codex-_R_0_)"
+              ></path>
+              <defs>
+                <linearGradient
+                  gradientUnits="userSpaceOnUse"
+                  id="lobe-icons-codex-_R_0_"
+                  x1="12"
+                  x2="12"
+                  y1="3"
+                  y2="21"
+                >
+                  <stop stop-color="#B1A7FF"></stop>
+                  <stop offset=".5" stop-color="#7A9DFF"></stop>
+                  <stop offset="1" stop-color="#3941FF"></stop>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span>Codex</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 512 512">
+              <rect width="512" height="512" fill="#131010"></rect>
+              <path d="M320 224V352H192V224H320Z" fill="#5A5858"></path>
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M384 416H128V96H384V416ZM320 160H192V352H320V160Z"
+                fill="white"
+              ></path>
+            </svg>
+            <span>OpenCode</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 560 560" fill="currentColor">
+              <path d="M420 280H280V140H0V0H420V280Z" />
+              <path d="M560 560H420V280H560V560Z" />
+              <path d="M140 560H0V140H140V280H280V420H140V560Z" />
+            </svg>
+            <span>Pi</span>
+          </button>
+        </div>
+      </section>
+      <section hidden class="origin">
+        <div class="eyebrow">Invocation</div>
+        <h2>Who starts <span>the skill?</span></h2>
+        <div class="routes">
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="11" r="7" />
+              <path d="M5 32v-4q0-7 13-7t13 7v4" /></svg
+            >Person
+          </div>
+          <div class="source">
+            <svg viewBox="0 0 36 36"><path d="M6 14l12-9 12 9v15H6Z" /><path d="M14 29v-9h8v9" /></svg>Adopted app
+          </div>
+          <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
+            <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
+          </svg>
+          <strong>/agentic-dev-onboard</strong>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section hidden class="folder">
+        <div class="eyebrow path">.agents/skills/agentic-dev-onboard/</div>
+        <h2>What’s <span>in the folder?</span></h2>
+        <div class="tree">
+<div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>agentic-dev-onboard/</div>
+<div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>SKILL.md</div>
+<div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>evals/</div>
+<div><svg viewBox="0 0 24 24"><path d="M8 3q-3 0-3 3v3q0 3-3 3 3 0 3 3v3q0 3 3 3M16 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3" /></svg>evals.json</div>
+</div>
+<p class="caption"></p>
+      </section>
+      <section id="stage" hidden></section>
+      <section hidden class="quiz" id="quiz">
+        <div id="quizCrumb"></div>
+        <div id="quizBody">
+          <div class="eyebrow" id="quizTitle"></div>
+          <h2 id="prompt" tabindex="-1"></h2>
+          <div id="choices"></div>
+          <p class="caption" id="why" role="status"></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <button id="back" aria-label="Back">←</button>
+      <div
+        id="meter"
+        role="progressbar"
+        aria-label="Slides"
+        aria-valuemin="1"
+        aria-valuemax="34"
+      ></div>
+      <button id="next">Next <span>→</span></button>
+    </footer>
+    <div id="announce" class="sr" aria-live="polite"></div>
+    <dialog aria-labelledby="toc">
+      <div class="bar">
+        <h3 id="toc">Outline · 34 slides</h3>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <div id="links"></div>
+    </dialog>
+    <dialog id="reader" aria-labelledby="refTitle" closedby="any">
+      <form method="dialog" class="refHead">
+        <h2 id="refTitle"></h2>
+        <button autofocus>Close ×</button>
+      </form>
+      <div class="refSelect">
+        <button id="beforeRef" aria-label="Previous topic">←</button
+        ><select id="topic" aria-label="Reference topic"></select
+        ><button id="afterRef" aria-label="Next topic">→</button>
+      </div>
+      <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
+    </dialog>
+    <template id="doc1" data-phase="0" data-doc="1" data-label="Welcome and paths"><p class="ref-kicker">welcome — what this repo is</p><h3>Two entry paths, one guided tour</h3><p>This is agentic-dev-boilerplate: a dev-only boilerplate for building Next.js apps on the Postgres family with AI agents in the loop. It ships skills, scripts and conventions that turn a Jira ticket into merged code through <span class="ref-mono">/sprint-development</span>. The tour opens by saying which path this repo took.</p><table><thead><tr><th>Path</th><th>How to tell</th><th>Where the app came from</th><th>First steps</th></tr></thead><tbody><tr><td>New project</td><td><span class="ref-mono">.template/installer.lock.json</span> absent or without <span class="ref-mono">adopted: true</span></td><td><span class="ref-mono">/project-bootstrap</span> scaffolds the backend and frontend on top of the boilerplate (<span class="ref-mono">bun run bootstrap:guard</span> exits 0 while no app exists yet)</td><td><span class="ref-mono">bun setup</span>, then <span class="ref-mono">/project-foundation</span>, <span class="ref-mono">/design-system</span> and <span class="ref-mono">/project-bootstrap</span>, in that order</td></tr><tr><td>Adopted app</td><td><span class="ref-mono">.template/installer.lock.json</span> records <span class="ref-mono">adopted: true</span></td><td>the team’s own code; <span class="ref-mono">bunx create-agentic-dev --adopt</span> installed the tooling around it and overwrote nothing</td><td>commit the adoption, load <span class="ref-mono">/project-adoption</span>, then follow the hand-off it prints</td></tr></tbody></table><p>On an adopted app the <span class="ref-mono">/project-bootstrap</span> base phases are refused (<span class="ref-mono">bun run bootstrap:guard</span> exits 2 and names the signals), so the person is never sent there. The adoption hand-off runs in this order, one session each:</p><ol><li><span class="ref-mono">/project-context refresh-all</span> builds the business maps from the code.</li><li><span class="ref-mono">/project-foundation</span> in Discovery-only mode writes the dev guide and the domain glossary, with no PRD or SRS.</li><li><span class="ref-mono">/git-flow-master</span> runs Strategy Setup.</li><li>Optionally <span class="ref-mono">/design-system extract</span> and <span class="ref-mono">/testability-guide</span>.</li></ol><p><span class="ref-mono">/sprint-development</span> works from the maps on such a repo. Install detail is in <span class="ref-mono">README.md</span> ("Adopt an existing app") and <span class="ref-mono">INSTALLER.md</span>. A fresh clone needs <span class="ref-mono">bun setup</span> first (on an adopted app, after the adoption commit).</p><div class="ref-notes"><p>Docs hub to read in a browser: <span class="ref-mono">https://upex-galaxy.github.io/agentic-dev-boilerplate/</span>. It holds the start-here page (<span class="ref-mono">onboarding.html</span>, also opened locally by <span class="ref-mono">bun run onboarding</span>), the multi-harness page and one deck per workflow skill. The agent hands this URL over in every tour. For learning a topic across several sessions, like a course, it says to type <span class="ref-mono">/teach</span>: it is installed at user level, only a person can start it (no skill can load it) and it keeps its own mission, lessons and learning record in the folder where it runs.</p></div></template>
+    <template id="doc2" data-phase="0" data-doc="2" data-label="Stack"><p class="ref-kicker">stack — read, never recited</p><h3>Every fact comes from the <span class="ref-mono">stack:</span> block of <span class="ref-mono">.agents/project.yaml</span></h3><p>The block ships the greenfield defaults (what <span class="ref-mono">/project-bootstrap</span> scaffolds). On an adopted app <span class="ref-mono">/project-adoption</span> replaced them with what the app runs, and <span class="ref-mono">bun run setup:doctor</span> reports any drift between the block and the repo.</p><table><thead><tr><th>Layer</th><th>Read from</th></tr></thead><tbody><tr><td>Framework</td><td><span class="ref-mono">stack.framework</span>; app code under <span class="ref-mono">stack.app_root</span></td></tr><tr><td>Database</td><td><span class="ref-mono">stack.database.engine</span> + <span class="ref-mono">provider</span>; schema changes route by <span class="ref-mono">stack.database.migrations_tool</span> (<span class="ref-mono">agentic-dev-core/references/db-change-doctrine.md</span>)</td></tr><tr><td>Package manager</td><td><span class="ref-mono">stack.package_manager</span>; an app command is <span class="ref-mono">&lt;manager&gt; run &lt;name from stack.scripts&gt;</span>, a null script is skipped and said so</td></tr><tr><td>UI</td><td><span class="ref-mono">stack.ui</span> (css, kit, icons)</td></tr><tr><td>Tests</td><td><span class="ref-mono">stack.test_runner</span> + <span class="ref-mono">stack.scripts.test</span> (the app’s own runner; <span class="ref-mono">/unit-testing</span> never adds a second one). This repo’s own tooling suite runs on Bun’s test runner</td></tr><tr><td>Hosting / CI</td><td><span class="ref-mono">stack.hosting</span>, <span class="ref-mono">stack.ci</span></td></tr><tr><td>Language</td><td>TypeScript</td></tr><tr><td>AI agent</td><td>Claude Code, OpenCode, Codex (CLI + Desktop), Pi: one instruction set (always-on <span class="ref-mono">AGENTS.md</span> plus sections under <span class="ref-mono">.agents/instructions/</span>) and one skill store</td></tr></tbody></table><div class="ref-notes"><p>Support: the skills support the set named by <span class="ref-mono">V1_SUPPORTED</span> in <span class="ref-mono">cli/lib/stack-descriptor.ts</span>: Next.js (App Router or Pages) on the Postgres family, with bun, one app per repo. A stack outside it stops at the adoption preflight or at <span class="ref-mono">/project-adoption</span>’s analysis, with the field and value that failed. The agent says so instead of touring workflows that would not fit.</p></div></template>
+    <template id="doc3" data-phase="0" data-doc="3" data-label="Evals"><p class="ref-kicker">evals — when it triggers and when it yields</p><h3>Eleven requests in <span class="ref-mono">evals/evals.json</span></h3><p>Eight requests should start the tour and three belong to another skill. In every case the skill only reads and explains: it never implements anything. The evals are independent of the app’s own tests.</p><table><thead><tr><th>Case</th><th>Request</th><th>Kind</th></tr></thead><tbody><tr><td><span class="ref-mono">should-trigger-first-time-orientation</span></td><td>First time: where do I start?</td><td>positive</td></tr><tr><td><span class="ref-mono">should-trigger-onboard-me</span></td><td>"Onboard me", no AI-workflow experience</td><td>positive</td></tr><tr><td><span class="ref-mono">should-trigger-explain-this-repo</span></td><td>Explain what the repo does and how the dev flow works</td><td>positive</td></tr><tr><td><span class="ref-mono">should-trigger-spanish-first-time</span></td><td>First time, in Spanish: what do I run first?</td><td>positive</td></tr><tr><td><span class="ref-mono">adopted-app-tours-the-adoption-hand-off</span></td><td>Just-adopted app: tours the adoption hand-off, not the base phases</td><td>positive</td></tr><tr><td><span class="ref-mono">should-trigger-spanish-adopted-next-step</span></td><td>Adoption in Spanish: what next?</td><td>positive</td></tr><tr><td><span class="ref-mono">should-trigger-spanish-how-it-works</span></td><td>New on the team, in Spanish: how it works and where to start</td><td>positive</td></tr><tr><td><span class="ref-mono">unsupported-stack-said-plainly</span></td><td>Remix on MySQL with pnpm: said plainly</td><td>positive</td></tr><tr><td><span class="ref-mono">should-not-trigger-implement-story</span></td><td>Implement a story: goes to <span class="ref-mono">/sprint-development</span></td><td>negative</td></tr><tr><td><span class="ref-mono">should-not-trigger-write-unit-tests</span></td><td>Write unit tests: goes to <span class="ref-mono">/unit-testing</span></td><td>negative</td></tr><tr><td><span class="ref-mono">should-not-trigger-create-epic</span></td><td>Create an epic: goes to <span class="ref-mono">/product-management</span></td><td>negative</td></tr></tbody></table></template>
+    <template id="doc4" data-phase="1" data-doc="4" data-label="Setup and agent"><p class="ref-kicker">setup — once after cloning</p><h3><span class="ref-mono">bun setup</span>, the agent opened with its own binary, and <span class="ref-mono">.env</span></h3><pre>bun setup</pre><p>The interactive installer bootstraps <span class="ref-mono">.agents/</span>, records the harnesses the person picks in <span class="ref-mono">.agents/project.yaml</span> (<span class="ref-mono">harnesses:</span>), wires Engram (persistent memory) per agent with <span class="ref-mono">engram setup</span>, offers RTK on Claude Code (optional, user level), asks where secret values live (<span class="ref-mono">.env</span> by default, or a secret manager), wires the <span class="ref-mono">.env</span> keys for every MCP server <span class="ref-mono">.mcp.json</span> declares and prints how to connect web search at harness level. Full details are in <span class="ref-mono">INSTALLER.md</span>. After setup, fill <span class="ref-mono">.env</span>.</p><p>Open the agent with its own binary in the project folder (<span class="ref-mono">claude</span>, <span class="ref-mono">opencode</span>, <span class="ref-mono">codex</span> or <span class="ref-mono">pi</span>) or with its desktop app, with no wrapper, so the agent process holds no <span class="ref-mono">.env</span> value (ADR-0016). MCP servers get their credentials from the <span class="ref-mono">.env</span> loader they start through (<span class="ref-mono">varlock run --filter &lt;its vars&gt;</span>), and a command that needs a <span class="ref-mono">.env</span> value runs through <span class="ref-mono">bunx varlock run -- sh -c '...'</span>. Restart the agent session after a <span class="ref-mono">.env</span> change. A second working tree (<span class="ref-mono">git worktree add</span>) needs <span class="ref-mono">bun run worktree:provision</span> first (<span class="ref-mono">/git-flow-master</span>, <span class="ref-mono">references/worktrees.md</span>).</p><div class="ref-notes"><p>Critical Rule #10 (AGENTS.md §1): for build, test and lint commands, read <span class="ref-mono">package.json</span> directly. Scripts drift and <span class="ref-mono">package.json</span> is canonical, so a command quoted in a doc is never the source.</p></div></template>
+    <template id="doc5" data-phase="1" data-doc="5" data-label="Critical env vars"><p class="ref-kicker">variables — names only</p><h3>What goes in <span class="ref-mono">.env</span> before touching a real environment</h3><table><thead><tr><th>Var</th><th>Used by</th></tr></thead><tbody><tr><td><span class="ref-mono">QA_E2E_USER_EMAIL</span> / <span class="ref-mono">QA_E2E_USER_PASSWORD</span></td><td>The automation identity: the account live-UI validation and authenticated probes log in as. Declare the names in the key <span class="ref-mono">testing.automation_identity</span> of <span class="ref-mono">.agents/project.yaml</span>. Use a dedicated non-production account. A missing slot stops the sprint, because improvising a login is worse than waiting. See <span class="ref-mono">sprint-development/references/live-ui-identity.md</span></td></tr><tr><td><span class="ref-mono">LOCAL_USER_EMAIL</span> / <span class="ref-mono">LOCAL_USER_PASSWORD</span></td><td>Local dev login (manual or ad-hoc)</td></tr><tr><td><span class="ref-mono">STAGING_USER_EMAIL</span> / <span class="ref-mono">STAGING_USER_PASSWORD</span></td><td>Staging smoke tests, manual login</td></tr><tr><td><span class="ref-mono">ATLASSIAN_EMAIL</span> / <span class="ref-mono">ATLASSIAN_API_TOKEN</span></td><td><span class="ref-mono">acli</span> Jira CLI, scripts/sync-jira-* (the site host is not here: it lives in the key <span class="ref-mono">issue_tracker.atlassian_url</span> of <span class="ref-mono">.agents/project.yaml</span>; read it with <span class="ref-mono">bun run --silent jira:url</span>)</td></tr><tr><td><span class="ref-mono">NEXT_PUBLIC_SUPABASE_URL</span> / <span class="ref-mono">SUPABASE_PUBLISHABLE_KEY</span> / <span class="ref-mono">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</span> / <span class="ref-mono">SUPABASE_SECRET_KEY</span></td><td>App runtime, when <span class="ref-mono">stack.database.provider</span> is <span class="ref-mono">supabase</span> (the full set is <span class="ref-mono">.env.example</span>; an adopted app keeps its own variable names, inside or beside the sentinel block the adoption appended)</td></tr><tr><td><span class="ref-mono">N8N_API_URL</span> / <span class="ref-mono">N8N_API_KEY</span></td><td>Only a project that picked the community <span class="ref-mono">n8n-mcp</span> server; the instance’s built-in MCP uses OAuth and no value</td></tr></tbody></table><p><span class="ref-mono">.mcp.json</span> is committed, like <span class="ref-mono">opencode.jsonc</span>, <span class="ref-mono">.codex/config.toml</span> and <span class="ref-mono">.pi/mcp.json</span>. On every host, each server that needs <span class="ref-mono">.env</span> values starts through the <span class="ref-mono">.env</span> loader (<span class="ref-mono">bunx -p varlock@&lt;pin&gt; varlock run --no-redact-stdout --inject vars --filter &lt;its vars&gt; -- &lt;server&gt;</span>), which hands it only the variables it names. The secret values live in <span class="ref-mono">.env</span> (gitignored), so keep real tokens out of <span class="ref-mono">.mcp.json</span>.</p><div class="ref-notes"><p>To see which variables are set, run <span class="ref-mono">bun run setup:doctor</span> (or <span class="ref-mono">bunx varlock load --agent</span>, redacted). <span class="ref-mono">bun run vars:check</span> validates template-variable references, not <span class="ref-mono">.env</span>. Check <span class="ref-mono">package.json</span> for the canonical script name (Critical Rule #10).</p></div></template>
+    <template id="doc6" data-phase="1" data-doc="6" data-label="MCP"><p class="ref-kicker">mcp — capabilities, not servers</p><h3>Skills ask for a capability and it resolves by name suffix</h3><p>Skills resolve by tool-name suffix, whatever the server prefix (<span class="ref-mono">agentic-dev-core/references/mcp-capabilities.md</span>). The committed servers are whatever <span class="ref-mono">.mcp.json</span> declares; web search runs at harness level, connected once per machine.</p><table><thead><tr><th>Capability</th><th>Provided by</th><th>Use it for</th></tr></thead><tbody><tr><td><span class="ref-mono">library-docs</span></td><td>Context7 (committed)</td><td>Official library docs (Next.js, Supabase and others)</td></tr><tr><td><span class="ref-mono">web-search</span></td><td>Exa or Tavily at harness level (<span class="ref-mono">bun run setup:doctor</span>)</td><td>Web search, troubleshooting community Q&amp;A</td></tr><tr><td><span class="ref-mono">db</span></td><td>The DB MCP for <span class="ref-mono">stack.database.provider</span> (Supabase when the block says <span class="ref-mono">supabase</span>)</td><td>DB queries, schema changes per <span class="ref-mono">db-change-doctrine.md</span>, type generation</td></tr><tr><td><span class="ref-mono">automation-flows</span></td><td>n8n (opt-in: the project’s own instance MCP)</td><td>Workflow automation, scheduled jobs</td></tr></tbody></table><p>The Atlassian MCP is opt-in (<span class="ref-mono">docs/mcp/</span>); Jira and Confluence go through <span class="ref-mono">/acli</span>.</p><div class="ref-notes"><p>Decision rule: <span class="ref-mono">library-docs</span> for "how to use X", <span class="ref-mono">web-search</span> for "how to solve X", Atlassian only as a fallback because <span class="ref-mono">/acli</span> costs fewer tokens and is faster.</p></div></template>
+    <template id="doc7" data-phase="1" data-doc="7" data-label="RTK (full prompt)"><p class="ref-kicker">rtk — token savings, optional</p><h3>Compresses command output before the agent reads it</h3><p>RTK (<span class="ref-mono">rtk-ai/rtk</span>) compresses the output of shell commands such as <span class="ref-mono">git status</span> before the agent reads it, so sessions spend fewer tokens. <span class="ref-mono">rtk gain</span> shows the savings. It installs once per machine, in the user-level Claude Code config, and works only with Claude Code here. <span class="ref-mono">bun setup</span> already offers it in an interactive run (<span class="ref-mono">INSTALLER.md</span>, "RTK").</p><p>The agent offers the prompt only to a newcomer on Claude Code who does not have RTK (<span class="ref-mono">rtk gain</span> fails or <span class="ref-mono">rtk</span> is missing), and asks first: it edits the user-level Claude Code settings. It never installs it on its own, and never when the person declined it. The prompt itself shows a dry run and waits for a confirmation before it changes anything.</p><pre>Install RTK (rtk-ai/rtk), the token-saving output compressor, for Claude Code on this machine.
+
+First, check the machine state. If `rtk` is already installed (`rtk gain` exits 0) and its Claude Code hook is already in the user-level Claude Code settings (a PreToolUse command containing "rtk hook claude"), report that and change nothing.
+
+Otherwise:
+1. Detect the OS and the package manager, then install with the matching command:
+   - macOS or Linux with Homebrew: brew install rtk
+   - Windows: winget install rtk-ai.rtk
+   - Anything else: curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh
+2. Verify with `rtk --version` and `rtk gain`. A different crate also named "rtk" exists: if `rtk gain` fails, it is the wrong binary, so stop and explain.
+3. Run `rtk -v init --global --dry-run`, show me the full output and wait for my confirmation.
+4. After I confirm, run `rtk init --global --auto-patch`.
+5. Tell me to restart Claude Code so the hook loads.
+6. Validate: `rtk rewrite "git status"` must print a rewritten command, and `rtk rewrite "supabase db diff"` must exit 1 (not rewritten, by design).
+
+Do not use rtk-proxy or any pipeline feature. If any step fails, stop and explain what happened instead of working around it.
+To uninstall later: rtk init --global --uninstall</pre></template>
+    <template id="doc8" data-phase="1" data-doc="8" data-label="Persistent memory via Engram"><p class="ref-kicker">memory — survives sessions and compaction</p><h3>Engram, wired per agent</h3><p><span class="ref-mono">bun setup</span> wires Engram per agent with <span class="ref-mono">engram setup &lt;agent&gt;</span> and offers the Engram Claude Code plugin, so memory survives across sessions and compactions. No gentle-ai bundle is installed. <span class="ref-mono">AGENTS.md</span> §12 has the proactive-save protocol (<span class="ref-mono">mem_save</span> after a decision, a fix or a non-obvious finding) and <span class="ref-mono">INSTALLER.md</span> the details.</p></template>
+    <template id="doc9" data-phase="2" data-doc="9" data-label="/sprint-development flow"><p class="ref-kicker">primary workflow — from ticket to merged code</p><h3><span class="ref-mono">/sprint-development</span> drives the story from start to finish</h3><p><span class="ref-mono">/sprint-development</span> is the mega-orchestrator for ticket-driven work. Call it with a Jira issue key (<span class="ref-mono">/sprint-development UPEX-123</span>) and it drives the per-story dev loop from start to finish.</p><p>The default Jira state machine is below. The real statuses and transitions of this instance are in <span class="ref-mono">.agents/jira-workflows.json</span>, so read them there before naming one.</p><pre>Ready For Dev → In Progress → In Review → Ready For QA</pre><table><thead><tr><th>Stage</th><th>Name</th><th>What happens</th></tr></thead><tbody><tr><td>1</td><td>Planning</td><td>Read the ticket, load module context, produce an implementation plan, transition to In Progress</td></tr><tr><td>2</td><td>Implementation</td><td>Write code per plan, run unit tests, lint and types, commit on the feature branch</td></tr><tr><td>3</td><td>Code Review</td><td>Open the PR, run review</td></tr><tr><td>4</td><td>Staging Deploy</td><td>Deploy to the integration target (<span class="ref-mono">git_strategy.branches.integration</span> in <span class="ref-mono">.agents/project.yaml</span>, or a Preview under <span class="ref-mono">solo-main</span>), verify by commit SHA, smoke-check, transition to Ready For QA</td></tr><tr><td>5</td><td>Production Deploy</td><td>Optional: promote to production (<span class="ref-mono">git_strategy.branches.production</span>) through the git policy, deploy with a rollback plan</td></tr></tbody></table><div class="ref-notes"><p>The skill handles Jira transitions, branch creation, commits, the PR, the merge and the deploy. None of them waits for a per-step OK: a push follows Critical Rule #4 and a merge follows <span class="ref-mono">git_strategy.policy.merge_mode</span>, once the evidence passes. The person is asked only for what <span class="ref-mono">.agents/skills/edd/references/human-gates.md</span> lists, plus the push ask under <span class="ref-mono">direct_push_to_protected: confirm</span>.</p></div></template>
+    <template id="doc10" data-phase="2" data-doc="10" data-label="Screen design flow"><p class="ref-kicker">screen design — optional, for UI-heavy projects</p><h3>UI stories built against agreed mockups</h3><p>UI stories can be built against agreed screen mockups instead of improvised UI. This is the loop behind Critical Rule 14, the UI Fidelity Contract in <span class="ref-mono">AGENTS.md</span>:</p><pre>/design-system (screen-mapping, opt-in)
+  -&gt; generates a portable DESIGN BRIEF (frozen tokens + your stories' functional intent)
+  -&gt; YOU paste it into Claude Design (claude.ai/design) or Open Design (open-design.ai),
+     iterate, export the bundle into .context/designs/&lt;project&gt;/&lt;batch&gt;/
+  -&gt; the skill maps the mockups into .context/design/master-design-plan.md
+     (per-screen specs + US-to-Screen map)
+  -&gt; /sprint-development builds every UI story with the mockup as inspiration;
+     the fidelity reference is the live UI + DESIGN.md tokens, and an
+     unratified divergence from THEM is a review defect</pre><div class="ref-notes"><p>The agent does not hand-author mockups on its own. It commissions them through a design tool (Open Design MCP or equivalent), generates the HTML only through a loaded design skill (the <span class="ref-mono">frontend-ui</span> category), or hands the user the brief to design in the external tool. The user ratifies every mockup. Without a master design plan, UI fidelity falls back to the <span class="ref-mono">DESIGN.md</span> tokens alone.</p></div></template>
+    <template id="doc11" data-phase="2" data-doc="11" data-label="Skills and decks"><p class="ref-kicker">skills — the catalog lives in one place</p><h3>Where to read the list and where each skill’s deck lives</h3><p>The committed skill catalog is <span class="ref-mono">.agents/skills/REGISTRY.md</span> (generated by <span class="ref-mono">bun run skills:registry</span>) and the table in <span class="ref-mono">.agents/instructions/agent-skills-and-mcps.md</span> §5. Read the list there, never from a copy. Repo skills live in <span class="ref-mono">.agents/skills/</span>.</p><p>Community stack skills install at project level into the same store through <span class="ref-mono">bun setup</span> (the list is <span class="ref-mono">PROJECT_LEVEL_SKILLS</span> in <span class="ref-mono">cli/install.ts</span>). Only the repo-agnostic ones stay user-level and harness-specific (<span class="ref-mono">USER_LEVEL_SKILLS</span> there). A workflow step that writes in a stack domain names and loads its stack skills at that step (<span class="ref-mono">agentic-dev-core/references/skill-composition-strategy.md</span> §3.5), and reports a missing one once with its install path.</p><p>Invocation: on Claude Code <span class="ref-mono">/&lt;skill&gt; &lt;mode&gt;</span>; on Codex <span class="ref-mono">$&lt;skill&gt; &lt;mode&gt;</span>; on Pi <span class="ref-mono">/skill:&lt;skill&gt; &lt;mode&gt;</span>; on OpenCode <span class="ref-mono">/&lt;skill&gt; &lt;mode&gt;</span>.</p><p>Every workflow skill has a deck on the docs hub at <span class="ref-mono">https://upex-galaxy.github.io/agentic-dev-boilerplate/decks/&lt;skill&gt;/how-it-works.es.html</span>, unless the table says otherwise. The agent points to the deck of the skill it hands off to. The decks are written in Spanish; every deck has an English twin, <span class="ref-mono">how-it-works.en.html</span>, next to it (same slides, same shell).</p><table><thead><tr><th>Deck path (under the hub URL)</th><th>Teaches</th></tr></thead><tbody><tr><td><span class="ref-mono">decks/&lt;skill&gt;/how-it-works.es.html</span></td><td>the workflow skill <span class="ref-mono">&lt;skill&gt;</span>: every <span class="ref-mono">kind: workflow</span> skill in <span class="ref-mono">REGISTRY.md</span>, except <span class="ref-mono">design-system</span> and this skill</td></tr><tr><td><span class="ref-mono">decks/design-system/flujo-mockups.es.html</span></td><td><span class="ref-mono">design-system</span>: token phase and screen phase</td></tr><tr><td><span class="ref-mono">decks/context-skills/how-it-works.es.html</span></td><td>the business context skills (<span class="ref-mono">business-data-context</span>, <span class="ref-mono">business-feature-context</span>, <span class="ref-mono">business-api-context</span>) and <span class="ref-mono">bun run context:map</span></td></tr><tr><td><span class="ref-mono">decks/tooling/how-it-works.es.html</span></td><td>the utility skills (<span class="ref-mono">acli</span>, <span class="ref-mono">vercel-cli</span>), the CLI-to-skill auto-load, launch, and the MCP <span class="ref-mono">.env</span> loader</td></tr><tr><td><span class="ref-mono">decks/agentic-dev-core/capa-comportamental.es.html</span></td><td>how the agent writes back (<span class="ref-mono">AGENTS.md</span> §2)</td></tr><tr><td><span class="ref-mono">decks/agentic-dev-core/pbi-jira-cache.es.html</span></td><td><span class="ref-mono">.context/PBI/</span> as a Jira cache (<span class="ref-mono">.agents/instructions/agent-local-context-pbi.md</span> §9)</td></tr><tr><td><span class="ref-mono">decks/progressive-disclosure/how-it-works.es.html</span></td><td>how the instructions load: always-on <span class="ref-mono">AGENTS.md</span>, routed sections, the hook’s <span class="ref-mono">ROUTE:</span> line, budgets (ADR-0009)</td></tr><tr><td><span class="ref-mono">decks/user-level-skills/how-it-works.es.html</span></td><td>the user-level skills <span class="ref-mono">setup</span> installs (portal: what each does, who calls it, a link to its own deck)</td></tr><tr><td><span class="ref-mono">harnesses.es.html</span></td><td>the supported hosts (<span class="ref-mono">.agents/instructions/agent-harnesses.md</span> §5.5)</td></tr></tbody></table><p>Each user-level skill from <span class="ref-mono">upex-galaxy/agentic-user-skills</span> also ships its own deck inside its installed folder (<span class="ref-mono">how-it-works.es.html</span>, English twin <span class="ref-mono">.en.html</span>), next to its <span class="ref-mono">SKILL.md</span>. The agent asks before opening it in the browser.</p><div class="ref-notes"><p>Browser automation is <span class="ref-mono">/playwright-cli</span>, a community skill from <span class="ref-mono">microsoft/playwright-cli</span> that setup installs. When the context window runs high or work must outlive the session, <span class="ref-mono">/session-handoff</span> writes the handoff and launches the successor in the same worktree and harness.</p></div></template>
+    <template id="doc12" data-phase="2" data-doc="12" data-label="User-level skills"><p class="ref-kicker">community skills — every installed one needs a loader</p><h3>What <span class="ref-mono">bun setup</span> installs at user level</h3><p><span class="ref-mono">bun setup</span> also runs <span class="ref-mono">bunx skills add --global</span> for the cross-project skills in the <span class="ref-mono">USER_LEVEL_SKILLS</span> array of <span class="ref-mono">cli/install.ts</span>; that array is the list, so this table follows it row for row and never replaces it. Setup asks per skill with every box pre-checked, records an unchecked skill as declined and does not offer it again, and a non-interactive run installs every skill not declined.</p><p>Every installed skill needs a loader, or it should not be installed: an install no flow reaches costs tokens for a capability nobody invokes, and the failure is silent. So the third column names the file and the moment that reaches the skill, or says it is user-invoked only. <span class="ref-mono">bun run skills:check</span> (<span class="ref-mono">T4-LOADER</span>) fails when a <span class="ref-mono">USER_LEVEL_SKILLS</span> slug has no row.</p><p>A step that loads one of these says <span class="ref-mono">Call the Skill tool with "&lt;name&gt;"</span> and states what happens when the skill is not installed: the step runs inline and the report says so, and nothing blocks.</p><table><thead><tr><th>Skill</th><th>Source</th><th>Loaded by / when</th></tr></thead><tbody><tr><td><span class="ref-mono">find-skills</span></td><td>vercel-labs/skills</td><td>Automatic, as a last resort: only when a task domain still has no match after scanning T1, T3 and T4. It asks before installing</td></tr><tr><td><span class="ref-mono">github-actions-docs</span></td><td>xixu-me/skills</td><td><span class="ref-mono">/project-bootstrap</span> CI phase and <span class="ref-mono">/sprint-development</span>, through the <span class="ref-mono">ci-cd</span> category (T4: asks before loading)</td></tr><tr><td><span class="ref-mono">html-ppt</span></td><td>lewislulu/html-ppt-skill</td><td>User-invoked only: <span class="ref-mono">packages/decks/</span> is hand-authored</td></tr><tr><td><span class="ref-mono">playwright-cli</span></td><td>microsoft/playwright-cli</td><td><span class="ref-mono">/sprint-development</span> live-UI validation, where <span class="ref-mono">[AUTOMATION_TOOL]</span> resolves to it</td></tr><tr><td><span class="ref-mono">mkd</span></td><td>upex-galaxy/agentic-user-skills</td><td>Any flow that reaches the heavy-decision threshold (real tradeoffs, architecture, a larger change); small decisions are swept with the harness question tool</td></tr><tr><td><span class="ref-mono">humanizer</span></td><td>upex-galaxy/agentic-user-skills</td><td>The prose pass of skill creation and instruction editing, and Step 6 of the PR review; when it is not installed the pass runs inline</td></tr><tr><td><span class="ref-mono">writing-for-agents</span></td><td>upex-galaxy/agentic-user-skills</td><td>The structure pass of skill creation and instruction editing; when it is not installed the pass runs inline</td></tr><tr><td><span class="ref-mono">agent-orchestration</span></td><td>upex-galaxy/agentic-user-skills</td><td>Loaded before any <span class="ref-mono">orca</span> call, by a conductor (<span class="ref-mono">/sprint-development</span> fleet mode, <span class="ref-mono">/autonomous-delivery</span> Phase 3 workers) and by a worker; when it is not installed, the fleet runs on subagents plus <span class="ref-mono">launch.txt</span> lines</td></tr><tr><td><span class="ref-mono">show-me-your-work</span></td><td>upex-galaxy/agentic-user-skills</td><td>An unattended or long run calls it for the log format; when it is not installed the log keeps the same six columns by hand</td></tr><tr><td><span class="ref-mono">retro</span></td><td>upex-galaxy/agentic-user-skills</td><td>The harvest at the close of a <span class="ref-mono">/agent-orchestration</span> run; when it is not installed it runs inline</td></tr><tr><td><span class="ref-mono">diagnosing-bugs</span></td><td>upex-galaxy/agentic-user-skills</td><td><span class="ref-mono">/sprint-development</span> Stage 2 "Bug fix": a bug whose cause is not obvious; when it is not installed the step writes the failing command first and says the method was missing</td></tr><tr><td><span class="ref-mono">blast-radius</span></td><td>upex-galaxy/agentic-user-skills</td><td><span class="ref-mono">/sprint-development</span> Stage 3: a diff not trusted to be contained; when it is not installed the merge danger is judged by hand</td></tr><tr><td><span class="ref-mono">grilling</span></td><td>upex-galaxy/agentic-user-skills</td><td><span class="ref-mono">/product-management</span> and <span class="ref-mono">/project-foundation</span>: open questions that decide scope; when it is not installed the same questions are asked as a numbered list</td></tr><tr><td><span class="ref-mono">domain-modeling</span></td><td>upex-galaxy/agentic-user-skills</td><td>Epic creation for large epics and <span class="ref-mono">/project-foundation</span> Phase 4: settles the domain terms; when it is not installed the questions run inline</td></tr><tr><td><span class="ref-mono">research</span></td><td>upex-galaxy/agentic-user-skills</td><td>An epic too big to plan: a <span class="ref-mono">research</span> decision ticket given to a fresh subagent; when it is not installed the subagent researches inline</td></tr><tr><td><span class="ref-mono">teach</span></td><td>upex-galaxy/agentic-user-skills</td><td>User-invoked only: <span class="ref-mono">/teach</span> is manual (<span class="ref-mono">disable-model-invocation</span>), so no flow loads it; the tour tells a person to type it for a multi-session course</td></tr></tbody></table></template>
+    <template id="doc13" data-phase="2" data-doc="13" data-label="With nobody at the keyboard"><p class="ref-kicker">unattended run — what it does and does not do</p><h3>It only reads and explains</h3><p>The tour only reads and explains. Its one question is the T4 ask of skill composition; when nobody can answer it, <span class="ref-mono">agentic-dev-core/references/decision-protocol.md</span> says where the answer comes from, and without a delegating brief the T4 load is skipped and the report says so. Installing is a person’s job at a terminal, so a run with nobody there reports what is missing and stops.</p><h4>Composable Skills (auto-resolved at skill entry)</h4><p>This skill is a static walkthrough and rarely dispatches subagents, so composition is minimal. Resolve once at entry, following <span class="ref-mono">agentic-dev-core/references/skill-composition-strategy.md</span>:</p><ol><li>Read <span class="ref-mono">complementary_categories</span> from this skill’s frontmatter.</li><li>Scan the skills actually installed (strategy doc §3.1): the session’s skill list plus every <span class="ref-mono">.agents/skills/*/SKILL.md</span> on disk, git-ignored community folders included. <span class="ref-mono">.agents/skills/REGISTRY.md</span> lists committed skills only, so it is not this scan.</li><li>Apply the threshold rule of strategy doc §3.2 (T1 and T3 silent; T4 asks).</li><li>Only when this skill dispatches a subagent, inject a <span class="ref-mono">## Composable Skills</span> block per §5.2.</li></ol><div class="ref-notes"><p>When the catalog is unavailable, skip the step and log <span class="ref-mono">skill_resolution: "fallback-inline"</span> plus <span class="ref-mono">missing: [&lt;categories&gt;]</span> per §3.4.</p></div></template>
+    <template id="doc14" data-phase="3" data-doc="14" data-label="Where to learn more"><p class="ref-kicker">AGENTS.md pointers — before the first ticket</p><h3>An always-loaded core and one file per section</h3><p><span class="ref-mono">AGENTS.md</span> at the repo root is always loaded. It carries the binding core and a router, and the detail lives in one file per section under <span class="ref-mono">.agents/instructions/</span>, read on demand. Before the first ticket, skim these:</p><ul><li>The router and LOAD PROTOCOL say which section file each kind of request loads. A <span class="ref-mono">ROUTE: read &lt;file&gt;</span> line from the prompt hook names the same file and is binding. A rule only this project has lives in <span class="ref-mono">.agents/instructions/agent-project.md</span>; <span class="ref-mono">.agents/instructions/README.md</span> explains how the sections work and how to edit them.</li><li>§1 CRITICAL RULES: binding sentences in <span class="ref-mono">AGENTS.md</span>, full text in <span class="ref-mono">.agents/instructions/agent-critical-rules.md</span>. They override defaults.</li><li>§4 CONTEXT LOADING MAP (<span class="ref-mono">.agents/instructions/agent-context-map.md</span>) maps a task to its trigger phrase, skill, context files and primary tool.</li><li>§5 SKILLS + MODES + MCPs REGISTRY (<span class="ref-mono">.agents/instructions/agent-skills-and-mcps.md</span>) holds the T1/T3/T4 skill model, the modes and the MCP capabilities.</li><li>§5.5 MULTI-HARNESS (<span class="ref-mono">.agents/instructions/agent-harnesses.md</span>) covers what is generated per host, the hook, MCP parity and launch gotchas.</li><li>§12 PROACTIVE MEMORY TRIGGERS says when to call <span class="ref-mono">mem_save</span> without being asked.</li></ul></template>
+    <template id="doc15" data-phase="3" data-doc="15" data-label="Next steps checklist"><p class="ref-kicker">next steps — the closing checklist</p><h3>The tour is done when the person can tick this list</h3><p>And knows which skill to call next:</p><ul><li>Adopted app only: is the adoption committed, and does <span class="ref-mono">/project-adoption check</span> report every signal <span class="ref-mono">ADOPTED</span>?</li><li>Did you run the setup script (<span class="ref-mono">bun setup</span>, name verified in <span class="ref-mono">package.json</span>)?</li><li>Is <span class="ref-mono">.env</span> filled with your own credentials (<span class="ref-mono">LOCAL_*</span>, <span class="ref-mono">STAGING_*</span>, <span class="ref-mono">ATLASSIAN_*</span>, <span class="ref-mono">SUPABASE_*</span>, <span class="ref-mono">N8N_*</span>), and is a web-search provider connected at harness level (<span class="ref-mono">bun run setup:doctor</span>)?</li><li>Is the agent open in the project folder (<span class="ref-mono">claude</span>, <span class="ref-mono">opencode</span>, <span class="ref-mono">codex</span>, <span class="ref-mono">pi</span>, or the desktop app; Pi needs <span class="ref-mono">/trust</span> on the folder first), with its MCP servers connected and Engram in the active list (restart the agent if not)?</li><li>Does <span class="ref-mono">bun run vars:check</span> (name per <span class="ref-mono">package.json</span>) exit with 0 errors?</li><li>Did you open the docs hub and the deck of the skill you are about to use?</li><li>Ready for your first ticket: <span class="ref-mono">/sprint-development &lt;UPEX-XXX&gt;</span>.</li></ul><div class="ref-notes"><p>If a box is unchecked, fix that first, because the downstream skills assume a green foundation.</p></div></template>
+    <template id="doc16" data-phase="3" data-doc="16" data-label="What it does not do"><p class="ref-kicker">limits — who owns what</p><h3>The neighbours that own the work the tour only points at</h3><p>Once the user knows which skill to call next, the tour ends and that skill takes over.</p><table><thead><tr><th>Request</th><th>Skill</th></tr></thead><tbody><tr><td>Implement features</td><td><span class="ref-mono">/sprint-development</span></td></tr><tr><td>Write unit tests</td><td><span class="ref-mono">/unit-testing</span></td></tr><tr><td>Refine acceptance criteria</td><td><span class="ref-mono">/product-management</span></td></tr><tr><td>Define a brand-new product</td><td><span class="ref-mono">/project-foundation</span></td></tr><tr><td>Scaffold backend or frontend code</td><td><span class="ref-mono">/project-bootstrap</span> (greenfield only; <span class="ref-mono">bun run bootstrap:guard</span> refuses its base phases on an existing app)</td></tr><tr><td>Teach the agentic layer an existing app</td><td><span class="ref-mono">/project-adoption</span></td></tr><tr><td>Generate the in-app <span class="ref-mono">/qa</span> page and credentials artifact</td><td><span class="ref-mono">/testability-guide</span></td></tr></tbody></table><div class="ref-notes"><p>Entry path: <span class="ref-mono">.template/installer.lock.json</span> with <span class="ref-mono">adopted: true</span> is an adopted app (tour the adoption hand-off, never the <span class="ref-mono">/project-bootstrap</span> base phases); otherwise it is a new project. Stack facts come from the <span class="ref-mono">stack:</span> block of <span class="ref-mono">.agents/project.yaml</span>, never from this skill’s defaults.</p></div></template>
+    <script>
+      const $ = id => document.getElementById(id);
+      const slides = [
+  {
+    "title": "The skill",
+    "words": [
+      ""
+    ],
+    "kind": "open"
+  },
+  {
+    "title": "Invocation",
+    "kind": "open",
+    "words": [
+      "Direct. A newcomer asks where to start or types /agentic-dev-onboard. The agent tells the tour and executes nothing.",
+      "After adopting. When <code>create-agentic-dev --adopt<\/code> has installed the tooling and the next step is unclear, the agent tells the adoption route. No other skill invokes it."
+    ]
+  },
+  {
+    "title": "Files",
+    "kind": "open",
+    "words": [
+      "The agent reads SKILL.md: welcome, stack, setup, the /sprint-development flow, MCPs, variables and next steps. Everything lives in that one file: the skill has no references/ folder.",
+      "The evals/ folder checks when the skill should trigger and when the request belongs to another one.",
+      "evals.json holds eleven requests: eight should start the tour (first time, adopted app, unsupported stack) and three belong to /sprint-development, /unit-testing or /product-management."
+    ]
+  },
+  {
+    "title": "Map · Orient",
+    "kind": "map",
+    "phase": 0,
+    "words": [
+      "",
+      "The agent identifies whether the repo is new or adopted and reads the project’s real stack."
+    ]
+  },
+  {
+    "kind": "chat",
+    "title": "First request",
+    "meta": [
+      "Dev · Chat",
+      "/agentic-dev-onboard"
+    ],
+    "frames": [
+      [
+        "New project",
+        "First time using this repo, what do I run first?",
+        "The agent first reads .template/installer.lock.json to learn which path this repo took."
+      ],
+      [
+        "Adopted app",
+        "We just ran create-agentic-dev --adopt on our app and committed it. What now?",
+        "With adopted: true it tells the adoption route. It never sends anyone to the /project-bootstrap base phases."
+      ]
+    ],
+    "words": [
+      "The agent opens the tour by saying which path the repo took. When the request does not say whether it is a new project or an adopted app, it checks the file instead of guessing.",
+      "An adopted app gets the adoption hand-off. The /project-bootstrap base phases stay out because the guard refuses them."
+    ],
+    "phase": 0,
+    "doc": 1,
+    "cargo": ""
+  },
+  {
+    "kind": "edit",
+    "title": "Adoption signal",
+    "meta": [
+      "dev / project",
+      ".template"
+    ],
+    "frames": [
+      [
+        "installer.lock.json",
+        "{",
+        "  \"adopted\": true",
+        "}",
+        " ",
+        " ",
+        "2"
+      ],
+      [
+        "README.md",
+        "## Adopt an existing app",
+        "bunx create-agentic-dev --adopt",
+        "Installs the tooling, overwrites nothing",
+        "Detail: INSTALLER.md",
+        " ",
+        "2"
+      ]
+    ],
+    "words": [
+      "The agent reads .template/installer.lock.json. Without the file, or without adopted: true, the repo is a new project. With adopted: true it is the team’s own app and the installer only added tooling around it.",
+      "The adoption install detail lives in the README and INSTALLER.md. The tour only points to it and does not repeat it."
+    ],
+    "phase": 0,
+    "doc": 1,
+    "cargo": "adopted"
+  },
+  {
+    "kind": "term",
+    "title": "Bootstrap guard",
+    "meta": [
+      "dev / project"
+    ],
+    "frames": [
+      [
+        "bun run bootstrap:guard",
+        "✓ exit 0   ·   no app yet"
+      ],
+      [
+        "bun run bootstrap:guard",
+        "✕ exit 2   ·   an app exists: names the signals"
+      ]
+    ],
+    "words": [
+      "In a new project the guard exits 0 while no app exists. That lets /project-bootstrap scaffold the backend and the frontend.",
+      "In an adopted app the guard exits 2 and names the signals. The agent never sends the person to the /project-bootstrap base phases."
+    ],
+    "phase": 0,
+    "doc": 1,
+    "cargo": "bootstrap"
+  },
+  {
+    "kind": "edit",
+    "title": "Real stack",
+    "meta": [
+      "dev / project",
+      ".agents"
+    ],
+    "frames": [
+      [
+        "project.yaml",
+        "stack:",
+        "  app_root: .",
+        "  framework: nextjs-app-router",
+        "  package_manager: bun",
+        " ",
+        "3"
+      ],
+      [
+        "project.yaml",
+        "  scripts:",
+        "    dev: dev",
+        "    build: build",
+        "    lint: lint:check",
+        "    types: types:check",
+        "1"
+      ],
+      [
+        "project.yaml",
+        "  database:",
+        "    engine: postgres",
+        "    provider: supabase",
+        "  hosting: vercel",
+        "  ci: github-actions",
+        "3"
+      ]
+    ],
+    "words": [
+      "The agent reads the stack: block of .agents/project.yaml and presents it as a table. It never recites a default stack from memory.",
+      "The package manager and scripts come from the same block. A null script is skipped and the agent says so. For a concrete command it opens package.json.",
+      "Database, UI, hosting and CI are read there too. On an adopted app /project-adoption replaced the values with what the app runs, and bun run setup:doctor reports any drift between the block and the repo."
+    ],
+    "phase": 0,
+    "doc": 2,
+    "cargo": "stack"
+  },
+  {
+    "kind": "chat",
+    "title": "Unsupported stack",
+    "meta": [
+      "Dev · Chat",
+      "/agentic-dev-onboard"
+    ],
+    "frames": [
+      [
+        "Out of support",
+        "Onboard me. Our app is Remix on MySQL with pnpm, can we use this?",
+        "Support is Next.js on the Postgres family, with bun and one app per repo. This app would stop at the adoption preflight, and the agent names the framework, database and package manager."
+      ]
+    ],
+    "words": [
+      "The agent says plainly what the support set is (V1_SUPPORTED in cli/lib/stack-descriptor.ts). It does not tour the flow as if it applied and does not suggest switching the package manager or rewriting the app."
+    ],
+    "phase": 0,
+    "doc": 2,
+    "cargo": "Remix"
+  },
+  {
+    "title": "Review · Orient",
+    "kind": "quiz",
+    "name": "Orient",
+    "phase": 0,
+    "questions": [
+      [
+        "Which file decides whether the repo is an adopted app?",
+        [
+          "package.json",
+          ".template/installer.lock.json",
+          "AGENTS.md"
+        ],
+        1,
+        "With adopted: true the tour follows the adoption route. Without that mark it is a new project."
+      ],
+      [
+        "Where does the stack the agent describes come from?",
+        [
+          "A fixed list in the skill",
+          "The stack: block of .agents/project.yaml",
+          "The model’s memory"
+        ],
+        1,
+        "The skill never recites a default stack: it describes the app this repo holds."
+      ],
+      [
+        "What does the agent do with a Remix app on MySQL?",
+        [
+          "Tours the flow as if it applied",
+          "Says it is out of support and names the values",
+          "Rewrites the app to Next.js"
+        ],
+        1,
+        "The agent stops with the field and value that failed, without proposing stack changes."
+      ]
+    ],
+    "summary": "The agent identifies whether the repo is new or adopted and reads the project’s real stack."
+  },
+  {
+    "title": "Map · Set up",
+    "kind": "map",
+    "phase": 1,
+    "words": [
+      "The agent explains setup, variables and MCPs, and checks that everything is green."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "Setup",
+    "meta": [
+      "dev / project"
+    ],
+    "frames": [
+      [
+        "bun setup",
+        "◆ .agents/ ready   ·   chosen agents in project.yaml"
+      ],
+      [
+        "bun setup  ›  memory",
+        "◆ Engram per agent   ·   optional RTK"
+      ],
+      [
+        "bun setup  ›  .env and MCP",
+        "◆ keys per server   ·   web search separate"
+      ]
+    ],
+    "words": [
+      "After cloning, the agent says to run bun setup once. It is interactive: it prepares .agents/ and records the agents the person picks in project.yaml. On an adopted app it runs after the adoption commit.",
+      "The same installer wires Engram, the persistent memory, into each agent and offers RTK on Claude Code. Installing is a person’s job at a terminal: with nobody there, the agent reports what is missing and stops.",
+      "Then it asks where secret values live, wires the .env keys of every server in .mcp.json and explains how to connect web search at harness level."
+    ],
+    "phase": 1,
+    "doc": 4,
+    "cargo": "bun setup"
+  },
+  {
+    "kind": "edit",
+    "title": "Environment variables",
+    "meta": [
+      "dev / project",
+      ".agents"
+    ],
+    "frames": [
+      [
+        ".env.example",
+        "ATLASSIAN_EMAIL=",
+        "ATLASSIAN_API_TOKEN=",
+        "SUPABASE_SECRET_KEY=",
+        "QA_E2E_USER_EMAIL=",
+        "QA_E2E_USER_PASSWORD=",
+        "5"
+      ],
+      [
+        "project.yaml",
+        "testing:",
+        "  automation_identity:",
+        "    email_var: QA_E2E_USER_EMAIL",
+        "    password_var: QA_E2E_USER_PASSWORD",
+        " ",
+        "3"
+      ],
+      [
+        "project.yaml",
+        "issue_tracker:",
+        "  atlassian_url: example.atlassian.net",
+        " ",
+        " ",
+        " ",
+        "2"
+      ]
+    ],
+    "words": [
+      "The agent lists the variables that go in .env before touching a real environment: local and staging accounts, Atlassian credentials and the Supabase keys when that is the provider. It only quotes names: it never opens or pastes a value.",
+      "The automation identity declares its variable names in testing.automation_identity. It uses a dedicated non-production account: a missing value stops the sprint, because improvising a login is worse than waiting.",
+      "The Atlassian host is not in .env: it lives in issue_tracker.atlassian_url and is read with the jira:url script."
+    ],
+    "phase": 1,
+    "doc": 5,
+    "cargo": "claves"
+  },
+  {
+    "kind": "term",
+    "title": "Check",
+    "meta": [
+      "dev / project"
+    ],
+    "frames": [
+      [
+        "bun run setup:doctor",
+        "✓ stack and MCP · web search connected"
+      ],
+      [
+        "bunx varlock load --agent",
+        "✓ variables defined · values hidden"
+      ],
+      [
+        "bun run vars:check",
+        "✓ 0 errors · template references"
+      ]
+    ],
+    "words": [
+      "The agent checks which variables are set with setup:doctor, which also reports drift between the stack: block and the repository.",
+      "The redacted alternative is varlock load --agent: it confirms presence without showing any value. The agent never prints a secret.",
+      "vars:check validates template references, not .env. The canonical name of each script is confirmed in package.json (Rule 10)."
+    ],
+    "phase": 1,
+    "doc": 5,
+    "cargo": "setup:doctor"
+  },
+  {
+    "kind": "term",
+    "title": "Open the agent",
+    "meta": [
+      "dev / project"
+    ],
+    "frames": [
+      [
+        "claude · opencode · codex · pi",
+        "own binary in the folder, no wrapper"
+      ],
+      [
+        "bun run worktree:provision",
+        "✓ .env copied to the second working tree"
+      ]
+    ],
+    "words": [
+      "The agent asks to be opened with its own binary in the project folder, or with its desktop app, with no wrapper, so the process holds no .env value. Pi needs /trust on the folder first.",
+      "A second working tree (git worktree add) needs the worktree:provision script first. After changing .env the session must restart, because MCP servers cache the environment when they spawn."
+    ],
+    "phase": 1,
+    "doc": 4,
+    "cargo": "claude"
+  },
+  {
+    "kind": "chat",
+    "title": "Optional RTK",
+    "meta": [
+      "Dev · Chat",
+      "/agentic-dev-onboard"
+    ],
+    "frames": [
+      [
+        "Offer",
+        "I am new and use Claude Code. Is there a way to spend fewer tokens?",
+        "Only for someone on Claude Code without RTK. The agent asks first: it edits the user-level Claude Code settings and never installs it on its own."
+      ],
+      [
+        "Dry run",
+        "Yes, install it.",
+        "Runs rtk -v init --global --dry-run, shows the full output and waits for your confirmation before changing anything."
+      ],
+      [
+        "Validation",
+        "Confirmed.",
+        "Applies rtk init --global --auto-patch, asks to restart Claude Code and validates with rtk rewrite \"git status\"."
+      ]
+    ],
+    "words": [
+      "RTK compresses command output such as git status before the agent reads it. It is offered only to someone who lacks it, and never after they declined.",
+      "The full prompt shows a dry run first and waits for the person’s confirmation. If a step fails it stops and explains.",
+      "rtk rewrite \"git status\" must print a rewritten command. supabase db diff exits 1 by design: it is not rewritten."
+    ],
+    "phase": 1,
+    "doc": 7,
+    "cargo": "RTK"
+  },
+  {
+    "kind": "list",
+    "title": "MCP servers",
+    "app": "MCP",
+    "meta": [
+      ".mcp.json",
+      "Capabilities",
+      "What each one is for"
+    ],
+    "frames": [
+      [
+        "library-docs",
+        "Context7 · official docs for each library"
+      ],
+      [
+        "web-search",
+        "Exa or Tavily · connected once per machine"
+      ],
+      [
+        "db",
+        "MCP of stack.database.provider · queries and types"
+      ]
+    ],
+    "words": [
+      "Skills ask for a capability and it resolves by tool-name suffix. library-docs answers how to use X: official, current documentation.",
+      "web-search answers how to solve X: community fixes. It is connected at harness level, not inside .mcp.json.",
+      "db is the MCP for the database provider the stack declares. Atlassian is opt-in: Jira and Confluence go through /acli, which costs fewer tokens."
+    ],
+    "phase": 1,
+    "doc": 6,
+    "cargo": "MCP"
+  },
+  {
+    "title": "Review · Set up",
+    "kind": "quiz",
+    "name": "Set up",
+    "phase": 1,
+    "questions": [
+      [
+        "Which command prepares the repo after cloning?",
+        [
+          "bun setup",
+          "bun run vars:check",
+          "bun run bootstrap:guard"
+        ],
+        0,
+        "bun setup is interactive and prepares .agents/, Engram and the MCP keys."
+      ],
+      [
+        "Where does the Atlassian host live?",
+        [
+          ".env",
+          "In issue_tracker.atlassian_url of project.yaml",
+          ".mcp.json"
+        ],
+        1,
+        "The host is not a secret: .env only holds the email and the token."
+      ],
+      [
+        "What does the agent do when a .env value is missing?",
+        [
+          "Invents a placeholder",
+          "Names the missing variable and stops",
+          "Asks for it and pastes it in chat"
+        ],
+        1,
+        "The person types the value into their own .env. The agent never guesses or prints it."
+      ]
+    ],
+    "summary": "The agent explains setup, variables and MCPs, and checks that everything is green."
+  },
+  {
+    "title": "Map · Tour",
+    "kind": "map",
+    "phase": 2,
+    "words": [
+      "The agent shows the flow of one story, the screen design loop and where the skills and their decks live."
+    ]
+  },
+  {
+    "kind": "jira",
+    "title": "The story",
+    "meta": [
+      "DEMO-42",
+      "Example story",
+      "Ready For Dev"
+    ],
+    "frames": [
+      [
+        "Call",
+        "/sprint-development DEMO-42"
+      ],
+      [
+        "States",
+        "Ready For Dev → In Progress → In Review → Ready For QA"
+      ],
+      [
+        "Source",
+        ".agents/jira-workflows.json"
+      ]
+    ],
+    "words": [
+      "The primary workflow is /sprint-development: it takes a Jira issue key and drives the story from start to finish. The agent only names it and does not run it.",
+      "This is the default state machine. The agent presents it as an example, not as this instance’s own.",
+      "The real statuses and transitions are in .agents/jira-workflows.json. The agent reads them there before naming one."
+    ],
+    "phase": 2,
+    "doc": 9,
+    "cargo": "DEMO-42"
+  },
+  {
+    "kind": "chat",
+    "title": "Five stages",
+    "meta": [
+      "Dev · Chat",
+      "/agentic-dev-onboard"
+    ],
+    "frames": [
+      [
+        "Stage 1",
+        "Planning",
+        "Reads the ticket, loads the module context, writes the implementation plan and moves to In Progress."
+      ],
+      [
+        "Stage 2",
+        "Implementation",
+        "Writes the code per plan, runs tests, types and lint, and commits on the branch."
+      ],
+      [
+        "Stage 3",
+        "Code Review",
+        "Opens the PR and runs the review."
+      ],
+      [
+        "Stage 4",
+        "Staging Deploy",
+        "Deploys to the integration target, verifies by SHA, smoke-checks and moves to Ready For QA."
+      ],
+      [
+        "Stage 5",
+        "Production Deploy",
+        "Optional: promotes to production through the git policy, with a rollback plan."
+      ]
+    ],
+    "words": [
+      "Planning comes first: no code is written without a plan.",
+      "Implementation follows the plan and verifies tests, types and lint before the commit.",
+      "Review happens before deploying, on an already open PR.",
+      "The integration target comes from git_strategy.branches.integration, or is a Preview under solo-main.",
+      "Production is optional and always carries a rollback plan."
+    ],
+    "phase": 2,
+    "doc": 9,
+    "cargo": "DEMO-42"
+  },
+  {
+    "kind": "edit",
+    "title": "No OK per step",
+    "meta": [
+      "dev / project",
+      ".agents"
+    ],
+    "frames": [
+      [
+        "project.yaml",
+        "git_strategy:",
+        "  policy:",
+        "    direct_push_to_protected: forbidden",
+        "    merge_mode: auto",
+        " ",
+        "3"
+      ],
+      [
+        "human-gates.md",
+        "# Human gates",
+        "closed list of what still asks a person",
+        "everything else runs on evidence",
+        " ",
+        " ",
+        "2"
+      ]
+    ],
+    "words": [
+      "Branch, commit, push, PR and merge wait for no per-step OK: a push follows Rule 4 and a merge follows merge_mode, once the evidence passes. The values in this example are illustrative.",
+      "The person is asked only for what human-gates.md lists, plus the push when direct_push_to_protected is confirm."
+    ],
+    "phase": 2,
+    "doc": 9,
+    "cargo": "política"
+  },
+  {
+    "kind": "chat",
+    "title": "Screen design",
+    "meta": [
+      "Dev · Chat",
+      "/agentic-dev-onboard"
+    ],
+    "frames": [
+      [
+        "Brief",
+        "/design-system (screen-mapping)",
+        "Generates a portable brief with the frozen tokens and your stories’ functional intent."
+      ],
+      [
+        "External tool",
+        "Claude Design · Open Design",
+        "The person pastes the brief, iterates and exports the bundle to .context/designs/&lt;project&gt;/&lt;batch&gt;/."
+      ],
+      [
+        "Map",
+        "master-design-plan.md",
+        "The skill maps the mockups into .context/design/master-design-plan.md and /sprint-development builds each UI story with them."
+      ]
+    ],
+    "words": [
+      "It is optional and suits UI-heavy projects. It is the loop behind Rule 14, the UI fidelity contract.",
+      "The agent does not hand-author mockups: it commissions them from a design tool or hands over the brief. The person ratifies every mockup.",
+      "The fidelity reference is the live UI plus the DESIGN.md tokens. An unratified divergence from them is a review defect. Without a master plan only the tokens apply."
+    ],
+    "phase": 2,
+    "doc": 10,
+    "cargo": "brief"
+  },
+  {
+    "kind": "web",
+    "title": "Docs hub",
+    "host": "upex-galaxy.github.io/agentic-dev-boilerplate",
+    "meta": [
+      "hub"
+    ],
+    "frames": [
+      [
+        "Docs hub",
+        "/",
+        "200",
+        "Start-here page, multi-harness page and one deck per workflow skill"
+      ],
+      [
+        "Skill deck",
+        "/decks/sprint-development/how-it-works.es.html",
+        "200",
+        "Each deck is written in Spanish"
+      ],
+      [
+        "English twin",
+        "/decks/sprint-development/how-it-works.en.html",
+        "200",
+        "Same slides, same shell"
+      ]
+    ],
+    "words": [
+      "The agent hands over the hub URL in every tour. It holds the start-here page (onboarding.html, also opened by the onboarding script), the multi-harness page and one deck per skill.",
+      "Before handing off to a skill, the agent points to that skill’s deck: decks/&lt;skill&gt;/how-it-works.es.html under the hub URL.",
+      "Every deck has an .en.html twin, which the agent offers to English speakers. User-level skill decks live in their installed folder, and the agent asks before opening them."
+    ],
+    "phase": 2,
+    "doc": 11,
+    "cargo": "hub"
+  },
+  {
+    "kind": "term",
+    "title": "Skill catalog",
+    "meta": [
+      "dev / repo"
+    ],
+    "frames": [
+      [
+        "ls .agents/skills",
+        "agentic-dev-core   sprint-development   unit-testing   …"
+      ],
+      [
+        "cat .agents/skills/REGISTRY.md",
+        "committed catalog · generated from the skills"
+      ]
+    ],
+    "words": [
+      "Repo skills live in .agents/skills/. The agent reads the catalog in REGISTRY.md and in the table of agent-skills-and-mcps.md, never from a copy.",
+      "Community skills install into the same store through bun setup. A step that writes in a stack domain names and loads its stack skills, and reports a missing one once."
+    ],
+    "phase": 2,
+    "doc": 11,
+    "cargo": "REGISTRY"
+  },
+  {
+    "kind": "list",
+    "title": "User-level skills",
+    "app": "Skills",
+    "meta": [
+      "USER_LEVEL_SKILLS",
+      "Installed by bun setup",
+      "Who loads them"
+    ],
+    "frames": [
+      [
+        "mkd",
+        "A heavy decision with real tradeoffs"
+      ],
+      [
+        "humanizer · writing-for-agents",
+        "Prose and structure passes"
+      ],
+      [
+        "diagnosing-bugs · blast-radius",
+        "A bug with no obvious cause · a doubtful diff"
+      ],
+      [
+        "agent-orchestration",
+        "Before any orca call"
+      ],
+      [
+        "teach",
+        "Manual only: the person types /teach"
+      ]
+    ],
+    "words": [
+      "mkd opens a decision deck when a flow reaches a heavy decision. Small ones are swept with the agent’s question tool. The list lives in USER_LEVEL_SKILLS of cli/install.ts.",
+      "humanizer and writing-for-agents load in the prose and structure passes of skills and instructions. When missing, the pass runs inline.",
+      "diagnosing-bugs enters /sprint-development for a bug with a non-obvious cause. blast-radius, for a diff nobody trusts to be contained.",
+      "agent-orchestration loads before any orca call, by a conductor or a worker. Without it, the fleet runs on subagents.",
+      "teach is manual only: no flow loads it. For a multi-session course the agent says to type /teach; the tour stays for quick explanations."
+    ],
+    "phase": 2,
+    "doc": 12,
+    "cargo": "skills"
+  },
+  {
+    "title": "Review · Tour",
+    "kind": "quiz",
+    "name": "Tour",
+    "phase": 2,
+    "questions": [
+      [
+        "Where are the instance’s real Jira statuses?",
+        [
+          "In this skill",
+          ".agents/jira-workflows.json",
+          "README.md"
+        ],
+        1,
+        "The skill only shows the default flow. The real ones are read from the file."
+      ],
+      [
+        "Who draws the UI mockups?",
+        [
+          "The agent on its own",
+          "A design tool, and the person ratifies them",
+          "/sprint-development"
+        ],
+        1,
+        "The agent does not hand-author mockups (Rule 14): it commissions them or hands over the brief."
+      ],
+      [
+        "How does someone follow a long course on the repo?",
+        [
+          "With this tour",
+          "With /teach, which only a person can start",
+          "mkd"
+        ],
+        1,
+        "/teach is manual and keeps its own progress. The tour stays for quick explanations."
+      ]
+    ],
+    "summary": "The agent shows the flow of one story, the screen design loop and where the skills and their decks live."
+  },
+  {
+    "title": "Map · Hand off",
+    "kind": "map",
+    "phase": 3,
+    "words": [
+      "The agent says where to read next, closes with the checklist and names the skill that follows."
+    ]
+  },
+  {
+    "kind": "edit",
+    "title": "Where to read next",
+    "meta": [
+      "dev / repo",
+      ".agents/instructions"
+    ],
+    "frames": [
+      [
+        "AGENTS.md",
+        "# AGENTS.md: AI Persistent Memory",
+        "## LOAD PROTOCOL + ROUTER",
+        "ROUTE line: read its file first",
+        "## 1. CRITICAL RULES",
+        " ",
+        "3"
+      ],
+      [
+        "agent-context-map.md",
+        "## 4. Context loading map",
+        "task, trigger phrase, skill, context",
+        "Which skill for X",
+        " ",
+        " ",
+        "1"
+      ],
+      [
+        "agent-skills-and-mcps.md",
+        "## 5. Skills, modes and MCPs",
+        "T1, T3 and T4 skill model",
+        "MCP capabilities",
+        " ",
+        " ",
+        "1"
+      ]
+    ],
+    "words": [
+      "AGENTS.md is always loaded: it carries the binding core and a router. The detail lives in one file per section under .agents/instructions/, and a ROUTE: line from the hook names the file to read.",
+      "The context map (§4) ties each task to its trigger phrase, skill, context and tool.",
+      "agent-skills-and-mcps.md (§5) holds the skill model and the MCP capabilities. agent-harnesses.md (§5.5) covers what is generated per host, and §12 says when to save memory unprompted."
+    ],
+    "phase": 3,
+    "doc": 14,
+    "cargo": "AGENTS.md"
+  },
+  {
+    "kind": "chat",
+    "title": "New project route",
+    "meta": [
+      "Dev · Chat",
+      "/agentic-dev-onboard"
+    ],
+    "frames": [
+      [
+        "Step 1",
+        "/project-foundation",
+        "Defines the product: PRD, SRS and discovery."
+      ],
+      [
+        "Step 2",
+        "/design-system",
+        "Defines the design system (DESIGN.md)."
+      ],
+      [
+        "Step 3",
+        "/project-bootstrap",
+        "Scaffolds the backend, frontend, auth and env on top of the boilerplate."
+      ]
+    ],
+    "words": [
+      "A new project runs bun setup and then follows this order. The product is defined first.",
+      "Then the design system is defined, which /project-bootstrap needs to scaffold the UI.",
+      "The code is scaffolded last. The guard only admits these phases while no app exists."
+    ],
+    "phase": 3,
+    "doc": 15,
+    "cargo": "nuevo"
+  },
+  {
+    "kind": "chat",
+    "title": "Adopted app route",
+    "meta": [
+      "Dev · Chat",
+      "/agentic-dev-onboard"
+    ],
+    "frames": [
+      [
+        "Session 1",
+        "/project-context refresh-all",
+        "Builds the business maps from the code."
+      ],
+      [
+        "Session 2",
+        "/project-foundation (Discovery)",
+        "Writes the dev guide and the domain glossary, with no PRD or SRS."
+      ],
+      [
+        "Session 3",
+        "/git-flow-master",
+        "Runs Strategy Setup to settle the branch strategy."
+      ],
+      [
+        "Optional",
+        "/design-system extract",
+        "Extracts the design system; /testability-guide generates the /qa page."
+      ]
+    ],
+    "words": [
+      "After the adoption commit the agent loads /project-adoption and follows the hand-off it prints: one session each, in this order.",
+      "The guide and glossary come from /project-foundation in Discovery mode, without the PRD or SRS of a new project.",
+      "The branch strategy is settled before the first story.",
+      "The last two are optional. After that /sprint-development works from the maps."
+    ],
+    "phase": 3,
+    "doc": 15,
+    "cargo": "adopción"
+  },
+  {
+    "kind": "list",
+    "title": "Closing checklist",
+    "app": "Checklist",
+    "meta": [
+      "agentic-dev-onboard",
+      "Before the first ticket",
+      "Next steps"
+    ],
+    "frames": [
+      [
+        "Adoption",
+        "Adopted app only: committed, and /project-adoption check clean"
+      ],
+      [
+        "Setup",
+        "bun setup run and .env filled with your own credentials"
+      ],
+      [
+        "Agent",
+        "Open in the folder, MCP connected and Engram active"
+      ],
+      [
+        "Validation",
+        "vars:check clean and web search connected"
+      ],
+      [
+        "First ticket",
+        "Hub + deck → /sprint-development DEMO-42"
+      ]
+    ],
+    "words": [
+      "Only on an adopted app: the adoption committed and /project-adoption check showing every signal ADOPTED.",
+      "bun setup run (name verified in package.json) and .env filled with your own credentials.",
+      "The agent open in the folder (Pi with /trust), with its MCP servers connected and Engram in the active list. If not, restart the agent.",
+      "The vars:check script reporting 0 errors and a web search provider connected, checked with setup:doctor.",
+      "With the hub and the skill’s deck open, the person calls /sprint-development with their first key. If a box is unchecked, fix it first: downstream skills assume a green foundation."
+    ],
+    "phase": 3,
+    "doc": 15,
+    "cargo": "checklist"
+  },
+  {
+    "kind": "chat",
+    "title": "Hand-off to the next skill",
+    "meta": [
+      "Dev · Chat",
+      "/agentic-dev-onboard"
+    ],
+    "frames": [
+      [
+        "Stories",
+        "/sprint-development DEMO-42",
+        "Implements the story, from plan to production."
+      ],
+      [
+        "Tests",
+        "/unit-testing",
+        "Writes unit tests or drives a change test-first."
+      ],
+      [
+        "Backlog",
+        "/product-management",
+        "Refines stories and acceptance criteria."
+      ]
+    ],
+    "words": [
+      "The tour ends when the person knows which skill to call. That skill does the work: this tour implements nothing.",
+      "Writing unit tests belongs to /unit-testing, not to the tour.",
+      "Refining acceptance criteria belongs to /product-management. Defining a new product, scaffolding code, adopting an app or generating the /qa page each has its own skill."
+    ],
+    "phase": 3,
+    "doc": 16,
+    "cargo": "DEMO-42"
+  },
+  {
+    "title": "Review · Hand off",
+    "kind": "quiz",
+    "name": "Hand off",
+    "phase": 3,
+    "questions": [
+      [
+        "What order does a new project follow after bun setup?",
+        [
+          "/project-foundation, /design-system, /project-bootstrap",
+          "Only /project-bootstrap",
+          "Straight to /sprint-development"
+        ],
+        0,
+        "Product first, then design, then code."
+      ],
+      [
+        "What follows an adoption commit?",
+        [
+          "/project-bootstrap",
+          "/project-adoption and the hand-off it prints",
+          "/unit-testing"
+        ],
+        1,
+        "The /project-bootstrap base phases are refused on an adopted app."
+      ],
+      [
+        "When does the tour end?",
+        [
+          "When the agent implements the first story",
+          "When the person knows which skill to call next",
+          "When bun setup finishes"
+        ],
+        1,
+        "The skill only reads and explains. The next skill does the work."
+      ]
+    ],
+    "summary": "The agent says where to read next, closes with the checklist and names the skill that follows."
+  }
+],
+        phases = [
+  [
+    "Orient",
+    "Route and stack",
+    "The agent identifies whether the repo is new or adopted and reads the project’s real stack.",
+    3
+  ],
+  [
+    "Set up",
+    "Install and connect",
+    "The agent explains setup, variables and MCPs, and checks that everything is green.",
+    10
+  ],
+  [
+    "Tour",
+    "Flow and skills",
+    "The agent shows the flow of one story, the screen design loop and where the skills and their decks live.",
+    18
+  ],
+  [
+    "Hand off",
+    "Next skill",
+    "The agent says where to read next, closes with the checklist and names the skill that follows.",
+    27
+  ]
+];
+      const opening = [...document.querySelectorAll('main section')].slice(0, 3);
+      const last = slides.length - 1;
+      const titles = slides.map(x => x.title);
+      const reviews = Object.fromEntries(
+        slides.map((x, i) => [i, x]).filter(([, x]) => x.kind === 'quiz')
+      );
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let page = 0,
+        step = 0;
+      const steps = slides.map(x => x.words?.length ?? x.questions.length + 1);
+      const responses = {};
+      const pad = n => String(n).padStart(2, '0');
+      titles.forEach((title, i) => {
+        const link = document.createElement('button');
+        link.dataset.page = i;
+        link.textContent = pad(i + 1) + '　' + title;
+        $('links').append(link);
+      });
+      function enter(node, dir = 1) {
+        if (!reduced.matches && node.animate) {
+          node.getAnimations().forEach(a => a.cancel());
+          node.animate(
+            [
+              { opacity: 0, transform: 'translateY(' + dir * 9 + 'px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 275, easing: 'cubic-bezier(.2,.7,.25,1)' }
+          );
+        }
+      }
+      const prompts = {"Claude Code": "/agentic-dev-onboard", "Codex": "$agentic-dev-onboard", "OpenCode": "/agentic-dev-onboard", "Pi": "/skill:agentic-dev-onboard"};
+      const implicit = {
+        sentence: "I’m new on the team. Can you explain how this repo works and where I should start?",
+        via: "The agent recognizes the request from the skill’s description. No other skill calls it: it is a front door for people.",
+      };
+      let mode = 0,
+        at = 0;
+      const logos = [...document.querySelectorAll('.logos button')];
+      function type(i) {
+        at = i;
+        logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
+        $('example').textContent = mode
+          ? 'Example · any agent'
+          : 'Example · ' + logos[i].querySelector('span').textContent;
+        $('typed').classList.toggle('nat', !!mode);
+        $('via').hidden = !mode;
+        $('via').textContent = implicit.via;
+        const host = logos[i].querySelector('span').textContent;
+        const text = mode ? implicit.sentence : prompts[host];
+        const run = document.createElement('span');
+        const ticket = document.createElement('bdi');
+        ticket.textContent = '';
+        const cut = text.indexOf(ticket.textContent);
+        if (cut > 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
+        $('typed').replaceChildren(run);
+        if (!reduced.matches && run.animate) {
+          const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+          if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
+            run.animate(seq, { duration: 1050, easing: 'steps(' + text.length + ',end)' });
+          else enter(run);
+        }
+      }
+      logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$('m-exp'), $('m-imp')].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $('m-exp').setAttribute('aria-pressed', !m);
+          $('m-imp').setAttribute('aria-pressed', !!m);
+          type(at);
+        };
+      });
+
+      const reader = $('reader'),
+        topic = $('topic'),
+        reading = $('reading');
+      function readTopic(idx) {
+        topic.selectedIndex = idx;
+        const source = $(topic.value);
+        reading.replaceChildren(source.content.cloneNode(true));
+        reading.querySelectorAll('thead').forEach(head => {
+          const names = Array.from(head.rows[0].cells, c => c.textContent);
+          for (const body of head.closest('table').tBodies)
+            for (const row of body.rows)
+              for (const [i, cell] of Array.from(row.cells).entries())
+                cell.dataset.column = names[i];
+        });
+        reading.scrollTop = 0;
+        $('beforeRef').disabled = idx === 0;
+        $('afterRef').disabled = idx === topic.length - 1;
+      }
+      $('details').onclick = () => {
+        const { phase, doc } = slides[page];
+        const pages = Array.from(document.querySelectorAll(`template[data-phase="${phase}"]`));
+        $('refTitle').textContent = `Details · ${phase + 1} · ${phases[phase][0]}`;
+        topic.replaceChildren(
+          ...pages.map((t, i) => new Option(`${i + 1}/${pages.length}　${t.dataset.label}`, t.id))
+        );
+        readTopic(
+          Math.max(
+            0,
+            pages.findIndex(t => Number(t.dataset.doc) === doc)
+          )
+        );
+        reader.showModal();
+      };
+      topic.onchange = () => readTopic(topic.selectedIndex);
+      $('beforeRef').onclick = () => readTopic(topic.selectedIndex - 1);
+      $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
+
+      const skill = 'Agentic dev onboard';
+      const icons = ["<circle cx=\"16\" cy=\"16\" r=\"13\"/><path d=\"m22 10-4 8-8 4 4-8Z\"/>", "<path d=\"M12 6H7v23h18V6h-5M12 4h8v5h-8ZM12 15h8m-8 5h8m-8 5h4\"/>", "<path d=\"M4 8l8-3 8 3 8-3v19l-8 3-8-3-8 3ZM12 5v19M20 8v19\"/>", "<path d=\"M19 3H6v26h20V10Zm0 0v7h7M11 19l4 4 7-8\"/>"];
+      function emblem(i) {
+        return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
+      }
+      function crumb(x) {
+        return `<div class="crumb"><button data-map="${x.phase}" aria-label="Back to map · ${phases[x.phase][0]}">${emblem(x.phase)} <span>${skill}　›</span> ${x.phase + 1} · ${phases[x.phase][0]}</button> ›　${x.kind === 'quiz' ? 'Checkpoint' : x.title}</div>`;
+      }
+      const center = el => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      };
+      function animate(el, frames, duration, delay = 0) {
+        if (el && !reduced.matches && el.animate)
+          el.animate(frames, {
+            duration,
+            delay,
+            easing: el.matches('.pointer,.pulse')
+              ? 'linear'
+              : duration > 950
+                ? 'ease-in-out'
+                : 'cubic-bezier(.25,.72,.2,1)',
+            fill: 'backwards',
+          });
+      }
+      function mapView(x, prev) {
+        const active = page === 3 && !step ? -1 : x.phase;
+        const title = "From the first visit to <span>the next skill</span>";
+        const overview = "The agent follows this route without executing anything: it explains, checks and hands off to another skill.";
+        const stage = $('stage');
+        stage.className = 'map';
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>
+ <div class="route" style="--n: ${phases.length}">${phases
+   .map(
+     (
+       [label, topic],
+       i
+     ) => `<button data-index="${i}" class="station ${active === i ? 'here' : active < 0 ? '' : 'quiet'}" ${active === i ? 'aria-current="step"' : ''}>
+ <span class="tile">${emblem(i)}</span><span><strong><small>${pad(i + 1)}</small> ${label}</strong><span>${topic}</span></span></button>`
+   )
+   .join('')}</div>
+ <p>${active < 0 ? overview : phases[active][2]}</p>`;
+        const tiles = [...stage.querySelectorAll('.tile')];
+        const start = prev.kind === 'quiz' && prev.phase === active - 1 ? prev.phase : -1;
+        if (active < 0)
+          tiles.forEach((el, i) =>
+            animate(
+              el,
+              [
+                { opacity: 0, transform: 'translateY(16px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              780,
+              240 * i
+            )
+          );
+        else {
+          if (start >= 0) {
+            const a = center(tiles[start]),
+              b = center(tiles[active]);
+            const dot = document.createElement('i');
+            dot.className = 'pulse';
+            tiles[active].append(dot);
+            animate(
+              dot,
+              [
+                { opacity: 0, transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)` },
+                { opacity: 1, offset: 0.32 },
+                { opacity: 1, offset: 0.75 },
+                { opacity: 0, transform: 'none' },
+              ],
+              1380
+            );
+          }
+          animate(
+            tiles[active],
+            [
+              { transform: 'scale(.9)' },
+              { transform: 'scale(1.09)', offset: 0.65 },
+              { transform: 'none' },
+            ],
+            1160,
+            start >= 0 ? 900 : 0
+          );
+          animate(
+            stage.querySelector('p'),
+            [{ opacity: 0 }, { opacity: 1 }],
+            820,
+            start >= 0 ? 910 : 250
+          );
+        }
+      }
+      function transfer(pane, oldPane, from, to, cargo) {
+        const frame = pane.parentElement;
+        const mobile = matchMedia('(max-width:720px)').matches;
+        const h = frame.clientHeight,
+          w = frame.clientWidth;
+        const scale = mobile ? 0.425 : 0.445;
+        const fromSide = mobile
+          ? `translate(0,${-h * 0.27}px) scale(${scale})`
+          : `translate(${-w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const toSide = mobile
+          ? `translate(0,${h * 0.27}px) scale(${scale})`
+          : `translate(${w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const bridge = document.createElement('div');
+        bridge.className = 'bridge';
+        bridge.setAttribute('aria-hidden', 'true');
+        bridge.innerHTML = `<div class="track"><strong>${from}</strong><div class="wire"><span>${cargo}</span></div><strong>${to}</strong></div>`;
+        oldPane.classList.add('outgoing');
+        oldPane.setAttribute('aria-hidden', 'true');
+        oldPane.querySelector('.pointer')?.remove();
+        frame.append(oldPane, bridge);
+        const token = bridge.querySelector('.wire span');
+        const dx = Math.max(0, (token.parentElement.clientWidth - token.offsetWidth) / 2);
+        const duration = 2840;
+        const clip = (el, frames) => el.animate(frames, { duration, easing: 'linear' });
+        clip(oldPane, [
+          { opacity: 1, transform: 'none', easing: 'ease-in-out' },
+          { opacity: 1, transform: fromSide, offset: 0.27 },
+          { opacity: 0.94, transform: fromSide, offset: 0.68 },
+          { opacity: 0, transform: fromSide, offset: 0.84 },
+          { opacity: 0 },
+        ]);
+        clip(pane, [
+          { opacity: 0, transform: toSide },
+          { opacity: 0, transform: toSide, offset: 0.16 },
+          { opacity: 0.74, transform: toSide, offset: 0.32 },
+          { opacity: 1, transform: toSide, offset: 0.74, easing: 'ease-in-out' },
+          { opacity: 1, transform: 'none' },
+        ]);
+        clip(token, [
+          { transform: `translateX(-${dx}px)` },
+          { transform: `translateX(-${dx}px)`, offset: 0.295, easing: 'ease-in-out' },
+          { transform: `translateX(${dx}px)`, offset: 0.705 },
+          { transform: `translateX(${dx}px)` },
+        ]);
+        const route = clip(bridge, [
+          { opacity: 0 },
+          { opacity: 0, offset: 0.16 },
+          { opacity: 1, offset: 0.28 },
+          { opacity: 1, offset: 0.74 },
+          { opacity: 0, offset: 0.88 },
+          { opacity: 0 },
+        ]);
+        const clean = () => {
+          oldPane.remove();
+          bridge.remove();
+        };
+        route.finished.then(clean, clean);
+        return duration - 120;
+      }
+      reduced.addEventListener('change', () => {
+        if (reduced.matches) document.getAnimations().forEach(a => a.cancel());
+      });
+
+      const escapeText = v =>
+        v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      function highlight(line) {
+        return escapeText(line).replace(
+          /('[^']*'|"[^"]*"|\b(?:async|await|const|private|class|type|test|expect|extends|SELECT|FROM|WHERE)\b|@atc|^#.*$)/g,
+          m => `<span class="${m.match(/^['"]/) ? 'literal' : 'keyword'}">${m}</span>`
+        );
+      }
+      function screenFor(x) {
+        const { kind, frames, meta: m } = x;
+        const row = frames[step],
+          [a, b, c, d, e] = row;
+        const past = frames.slice(0, step + 1);
+        const active = i => (i === step ? 'target' : '');
+        const jira = 'Jira',
+          github = 'GitHub';
+        let app = jira,
+          route = 'Projects / DEMO',
+          view = '';
+        const sidebar = `<aside><strong><i class="diamond"></i> DEMO</strong><span>Roadmap</span><span>Backlog</span><span class="selected">Board</span><span>Reports</span><span>Issues</span></aside>`;
+        const status = v =>
+          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|\b200\b|merged|Automated/.test(v) ? 'ok' : ''}">${v}</span>`;
+        switch (kind) {
+          case 'jira':
+            view =
+              sidebar +
+              `<div class="document"><div class="rowline"><b>☑　${m[0]}</b>${status(m[2] + '　⌄')}</div><h3>${m[1]}</h3>
+ ${past.map(([key, value], i) => `<div class="entry ${active(i)}"><span>${key}</span><strong>${value}</strong></div>`).join('')}</div>`;
+            break;
+          case 'edit': {
+            app = 'VS Code';
+            route = m[0];
+            const files = [...new Set(frames.map(f => f[0]))];
+            view = `<aside class="explorer"><small>EXPLORER</small><strong>⌄　${m[1]}</strong>${files.map(f => `<span class="${a === f ? 'selected' : ''}">${f}</span>`).join('')}</aside>
+ <div class="editor"><div class="filename"><b>${a.endsWith('ts') ? 'TS' : '≡'}</b>　${a}　 ×</div><div class="filepath">${m[1]}　›　${a}</div>
+ ${row
+   .slice(1, -1)
+   .map(
+     (line, i) =>
+       `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
+   )
+   .join('')}
+ <div class="statusbar">⑂　${x.branch || 'main'}　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+            break;
+          }
+          case 'term':
+            app = 'Terminal';
+            route = m[0];
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 |cat |bunx )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            break;
+          case 'chat':
+            app = m[0];
+            route = a;
+            view = `<div class="thread"><div class="bubble target">${b}</div><div class="reply reveal"><b>✦　${m[1]}</b>${c}</div><div class="composer">＋　Message <b>↑</b></div></div>`;
+            break;
+          case 'list':
+            app = x.app;
+            route = m[0];
+            view = `<div class="document"><div class="rowline"><b>${m[1]}</b></div><h3>${m[2]}</h3>
+ ${past.map(([key, value], i) => `<div class="entry ${active(i)}"><span>${key}</span><strong>${value}</strong></div>`).join('')}</div>`;
+            break;
+          case 'web': {
+            app = 'Browser';
+            route = x.host + b;
+            view = `<div class="browser"><div class="rowline"><strong>◈　Docs</strong><span>☰</span></div><div class="formbody"><h3 class="target">${a}</h3><div class="reveal">${d}</div></div>
+ <div class="network"><div class="tabs">Elements　 Console <b>Network</b></div><div class="rowline reveal"><code>GET ${b}</code> ${status(c)}</div></div></div>`;
+            break;
+          }
+        }
+        return `<div class="pane app-${kind}"><div class="titlebar"><i></i><strong>${app}</strong><span>${route}</span><small>Example</small></div><div class="workspace">${view}</div></div>`;
+      }
+      function operate(stage, origin, oldCards, delay) {
+        const el = stage.querySelector('.target');
+        if (!el) return;
+        const cmd = el.querySelector('.shell code');
+        if (cmd) {
+          animate(
+            cmd,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1310,
+            delay
+          );
+          animate(el.querySelector('.output'), [{ opacity: 0 }, { opacity: 1 }], 610, delay + 1220);
+          return;
+        }
+        stage.querySelectorAll('.ticket').forEach(card => {
+          const prev = oldCards[card.dataset.id];
+          if (!prev) return;
+          const [x, y] = center(card);
+          animate(
+            card,
+            [{ transform: `translate(${prev[0] - x}px,${prev[1] - y}px)` }, { transform: 'none' }],
+            1250
+          );
+        });
+        const [x, y] = center(el);
+        const code = stage.querySelector('.line.target code');
+        if (code)
+          animate(
+            code,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1060,
+            delay + 575
+          );
+        const rail = stage.querySelectorAll('.compare span');
+        rail.forEach((line, i) =>
+          animate(line, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 720, delay + i * 550)
+        );
+        const selected = stage.querySelector('.editor');
+        if (selected && origin)
+          animate(
+            stage.querySelector('.line.target'),
+            [
+              { transform: 'translateY(' + (origin[1] - y) + 'px)', opacity: 0 },
+              { transform: 'none', opacity: 1 },
+            ],
+            1010
+          );
+        const dx = origin && Math.abs(origin[0] - x) > 30 ? origin[0] - x : 65;
+        const dy = origin && Math.abs(origin[1] - y) > 18 ? origin[1] - y : 47;
+        const pointer = document.createElement('div');
+        pointer.className = 'pointer';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.innerHTML =
+          '<svg viewBox="0 0 24 24"><path d="M2 2l7 19 3-9 9-3Z" fill="currentColor" stroke="var(--sky)" stroke-width="1.5"/></svg><b>Agent</b>';
+        el.append(pointer);
+        animate(
+          pointer,
+          [
+            { opacity: 0, transform: `translate(${dx}px,${dy}px)` },
+            { opacity: 1, offset: 0.2 },
+            { opacity: 1, transform: 'none', offset: 0.5 },
+            { transform: 'scale(.8)', offset: 0.58 },
+            { opacity: 1, transform: 'none', offset: 0.75 },
+            { opacity: 0, transform: 'none' },
+          ],
+          1810,
+          delay
+        );
+        animate(
+          el,
+          [
+            { boxShadow: 'inset 0 0 0 2px var(--ink)' },
+            { boxShadow: 'inset 0 0 0 2px transparent' },
+          ],
+          915,
+          delay + 930
+        );
+        stage.querySelectorAll('.reveal,.entry.target strong').forEach(item =>
+          animate(
+            item,
+            [
+              { opacity: 0, transform: 'translateY(5px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            775,
+            delay + 957
+          )
+        );
+      }
+
+      function quiz() {
+        const review = reviews[page];
+        const checks = review.questions;
+        const answers = (responses[page] ??= []);
+        const q = checks[step];
+        $('choices').replaceChildren();
+        const title = 'Checkpoint ' + (Object.keys(reviews).indexOf(String(page)) + 1) + ' · ';
+        if (!q) {
+          const points = answers.filter((a, i) => a === checks[i][2]).length;
+          $('quizTitle').textContent = title + review.name;
+          $('prompt').textContent = points + ' / ' + checks.length + ' correct answers';
+          $('why').textContent = review.summary;
+          const retry = document.createElement('button');
+          retry.textContent = '↻　Retry checkpoint';
+          retry.onclick = () => {
+            responses[page] = [];
+            go(page, 0);
+          };
+          $('choices').append(retry);
+          return;
+        }
+        $('quizTitle').textContent = title + (step + 1) + ' / ' + checks.length;
+        $('prompt').textContent = q[0];
+        function feedback() {
+          const chosen = answers[step],
+            key = q[2];
+          $('why').textContent =
+            chosen === undefined
+              ? 'Choose an answer to continue.'
+              : (chosen === key ? 'Correct. ' : 'Incorrect. ') + q[3];
+          if (chosen === undefined) return;
+          [...$('choices').children].forEach((b, i) => {
+            b.setAttribute('aria-disabled', 'true');
+            if (i === key || i === chosen) {
+              b.className = i === key ? 'right' : 'wrong';
+              b.firstChild.textContent = i === key ? '✓' : '×';
+            }
+          });
+        }
+        q[1].forEach((choice, i) => {
+          const b = document.createElement('button');
+          const mark = document.createElement('i');
+          mark.textContent = String.fromCharCode(65 + i);
+          b.append(mark, choice);
+          b.onclick = () => {
+            if (answers[step] !== undefined) return;
+            answers[step] = i;
+            feedback();
+            $('next').disabled = false;
+          };
+          $('choices').append(b);
+        });
+        feedback();
+      }
+      document.querySelector('main').addEventListener('click', e => {
+        const item = e.target.closest('[data-index],[data-map]');
+        if (!item) return;
+        const i = Number(item.dataset.index ?? item.dataset.map);
+        const n = phases[i][3];
+        if (item.hasAttribute('data-index') && page === n && (i || step)) next();
+        else go(n, i ? 0 : 1);
+      });
+      function go(n, s) {
+        const prev = slides[page],
+          x = slides[n];
+        const changed = n !== page,
+          dir = Math.sign(changed ? n - page : s - step);
+        const stage = $('stage');
+        const oldPage = page;
+        const oldPane = stage.querySelector('.viewport > .pane');
+        if (oldPane) oldPane.getAnimations({ subtree: true }).forEach(a => a.cancel());
+        $('details').hidden = x.kind === 'open';
+        const origin = center(stage.querySelector('.here .tile, .target'));
+        const oldCards = [...stage.querySelectorAll('.ticket')].map(center);
+        page = n;
+        step = s;
+        const node = opening[n] ?? (reviews[n] ? $('quiz') : stage);
+        for (const el of [...opening, stage, $('quiz')]) el.hidden = el !== node;
+        if (node !== stage) stage.replaceChildren();
+        node.dataset.step = s;
+        if (changed || reviews[n]) window.scrollTo(0, 0);
+        if (reviews[n]) {
+          $('quizCrumb').innerHTML = crumb(x);
+          quiz();
+          $('prompt').focus({ preventScroll: true });
+          enter(node, dir);
+        } else if (x.kind === 'map') {
+          mapView(x, prev);
+        } else if (x.kind === 'open') {
+          const caption = node.querySelector('.caption');
+          if (n) caption.innerHTML = x.words[s];
+          if (n === 2 && s === 0 && document.activeElement === $('browse'))
+            $('next').focus({ preventScroll: true });
+          if (n === 2)
+            node.querySelectorAll('.tree div').forEach((el, i) => {
+              el.classList.toggle('focus', i === s + 1);
+              el.classList.toggle('pending', i > s + 1);
+              if (i === s + 1 && dir) enter(el, dir);
+            });
+          if (dir) enter(changed ? node : caption, dir);
+        } else {
+          stage.className = 'drill';
+          stage.innerHTML =
+            crumb(x) +
+            '<div class="viewport">' +
+            screenFor(x) +
+            '</div>' +
+            `<p class="caption">${x.words[s]}</p>`;
+          const pane = stage.querySelector('.pane');
+          const from = oldPane?.querySelector('.titlebar strong').textContent;
+          const to = pane.querySelector('.titlebar strong').textContent;
+          const hop = from && from !== to && (Math.abs(n - oldPage) === 1 || !changed);
+          const cargo = (dir < 0 ? prev : x).cargo || x.meta[0];
+          let delay = 0;
+          if (hop) {
+            const path = from + ' → ' + to + ' · ' + cargo;
+            pane.setAttribute('aria-label', path);
+            pane.setAttribute('role', 'group');
+            if (reduced.matches) pane.querySelector('.titlebar span').textContent = path;
+            else delay = transfer(pane, oldPane, from, to, cargo);
+          } else if (prev.kind === 'map' && origin) {
+            const [cx, cy] = center(pane);
+            animate(
+              pane,
+              [
+                {
+                  opacity: 0.14,
+                  transform: `translate(${origin[0] - cx}px,${origin[1] - cy}px) scale(.11)`,
+                },
+                { opacity: 1, transform: 'none' },
+              ],
+              1320
+            );
+            delay = 1000;
+          } else if (changed) enter(pane, dir);
+          animate(
+            stage.querySelector('p'),
+            [
+              { opacity: 0, transform: 'translateY(7px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            560,
+            Math.max(0, delay - 410)
+          );
+          if (!reduced.matches)
+            operate(pane, changed ? null : origin, changed ? [] : oldCards, delay);
+        }
+        $('back').disabled = n === 0;
+        const end = n === last && s === steps[n] - 1;
+        $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
+        const label = end ? 'Restart' : reviews[n + 1] && s === steps[n] - 1 ? 'Quiz' : 'Next';
+        $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
+        $('sample').innerHTML =
+          '<span class="nm">/agentic-dev-onboard</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
+        $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
+        $('meter').setAttribute('aria-valuenow', n + 1);
+        $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
+        [...$('links').children].forEach((el, i) => {
+          if (n === i) el.setAttribute('aria-current', 'page');
+          else el.removeAttribute('aria-current');
+        });
+        $('announce').textContent =
+          titles[n] +
+          ', ' +
+          (n + 1) +
+          ' / ' +
+          slides.length +
+          '. ' +
+          (reviews[n] ? $('prompt').textContent : node.querySelector('p').textContent);
+      }
+      function next() {
+        if ($('next').disabled) return;
+        if (step + 1 < steps[page]) go(page, step + 1);
+        else if (page === last) {
+          for (const k in responses) delete responses[k];
+          go(0, 0);
+          type(0);
+        } else go(page + 1, 0);
+      }
+      function back() {
+        if (step) go(page, step - 1);
+        else if (page) {
+          const i = page - 1;
+          go(i, reviews[i] ? Math.min(responses[i]?.length || 0, steps[i] - 1) : steps[i] - 1);
+        }
+      }
+      $('demo').onclick = next;
+      $('next').onclick = next;
+      $('back').onclick = back;
+      const outline = document.querySelector('dialog');
+      $('contents').onclick = () => {
+        outline.showModal();
+        $('links').children[page].focus();
+      };
+      $('close').onclick = () => outline.close();
+      $('links').onclick = e => {
+        const link = e.target.closest('button');
+        if (link) {
+          outline.close();
+          go(Number(link.dataset.page), 0);
+        }
+      };
+      $('theme').onclick = () => document.body.classList.toggle('light');
+      addEventListener('keydown', e => {
+        if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+        if (
+          e.key === 'ArrowRight' ||
+          e.key === 'PageDown' ||
+          (e.key === ' ' && !e.target.closest('button'))
+        ) {
+          e.preventDefault();
+          next();
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          back();
+        }
+        if (e.key === 'Home') {
+          e.preventDefault();
+          go(0, 0);
+        }
+        if (e.key === 'End') {
+          e.preventDefault();
+          go(last, 0);
+        }
+        if (e.key === 't') $('theme').click();
+      });
+      go(0, 0);
+      type(0);
+    </script>
+  </body>
+</html>
