@@ -664,6 +664,15 @@ describe('never a destructive default for project-only content', () => {
     expect(findings.map(f => f.path)).not.toContain('.pi/mcp.json');
   });
 
+  test('a Copilot MCP error is attributed to .github/mcp.json', () => {
+    const findings = collectParityFindings({
+      ...base(temporaryRoot(), temporaryRoot()),
+      compatErrors: ['MCP dbhub missing from copilot: declared in .mcp.json, absent from .github/mcp.json'],
+    });
+    expect(findings.map(f => f.path)).toContain('.github/mcp.json');
+    expect(findings.find(f => f.path === '.github/mcp.json')).toMatchObject({ surface: 'mcp' });
+  });
+
   test('an MCP host with project-only servers suggests merge and names the other registries in use; missing-only still takes upstream', () => {
     const root = temporaryRoot();
     mkdirSync(join(root, '.agents'), { recursive: true });
