@@ -56,6 +56,7 @@ Una skill de flujo nueva sin deck es la próxima fila `todo`. La lista real de s
 | Session handoff · cómo funciona                | `session-handoff/how-it-works.es.html`     | **hecho**  | |
 | Autonomous delivery · cómo funciona            | `autonomous-delivery/how-it-works.es.html` | **hecho**  | |
 | Jira administration · cómo funciona            | `jira-administration/how-it-works.es.html` | **hecho**  | |
+| GitHub Projects · cómo funciona                | `github-projects/how-it-works.es.html`     | **hecho**  | recorrido guiado de la skill `github-projects`: tracker, issues con hito, tarjetas por nombre y cierre de release |
 | Herramientas: acli, vercel-cli y el arranque   | `tooling/how-it-works.es.html`             | **hecho**  | categoría: reemplaza los cookbooks separados de `acli` y `vercel-cli` |
 | Vercel CLI · cómo funciona                     | `vercel-cli/how-it-works.es.html`          | **hecho**  | recorrido guiado de la skill `vercel-cli`: sondeo, claves, verificación por SHA y recuperación |
 
