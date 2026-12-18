@@ -2,7 +2,7 @@
 name: jira-instance-migration
 description: Repoint this repo at a new Atlassian/Jira instance after a site migration and regenerate the `.agents/` catalogs whose custom-field IDs the migration invalidated. Takes a source and a target instance, detects the source from the repo and asks for what is missing before touching anything. Not for first-time Jira setup (`docs/setup/README.md`, section "Jira (lado dev)"), a routine catalog refresh with no instance change (run `bun run jira:sync-*` directly), or Jira ticket operations (`/acli`).
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi]
 ---
 
 # Jira Instance Migration

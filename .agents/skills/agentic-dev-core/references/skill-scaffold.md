@@ -27,7 +27,7 @@ What this repo adds on top of the canon is below: frontmatter, kinds, context sk
 name: <slug>                                   # equals the directory name
 description: "<Leading word> <what it does>. Use when <branch>; <branch>."   # form per class, §6
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi]
 complementary_categories: [<from strategy §4.1>] # optional, audited when present
 compact_rules: |                               # authoritative registry block (skill-resolver.md)
   - <binding rule, self-contained>
@@ -91,7 +91,7 @@ Who loads them: a context skill triggers by its `description` in the main thread
 name: <aspect>-context
 description: "<Aspect> judgment layer over <the source it sits over>. Use when <aspect question>; <domain words>."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi]
 compact_rules: |
   - <the one reading rule a subagent must not miss>
 metadata:

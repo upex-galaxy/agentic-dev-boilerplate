@@ -2,7 +2,7 @@
 name: project-bootstrap
 description: "Scaffolds a new project's backend and frontend, plus API add-ons, once the PRD and SRS exist. Use when standing up the repo before stories start; adding OpenAPI, API routes, bearer auth, env URLs or Supabase types later. Refuses an existing app: that is /project-adoption."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi]
 phase: foundation
 complementary_categories:
   - frontend-framework

@@ -2,7 +2,7 @@
 name: business-api-context
 description: "The business meaning of the API: auth model and roles, route groups, who calls them, journeys, errors, integrations. Use when a task adds or changes a route handler, server action, OpenAPI contract or auth rule; a status code looks wrong; someone asks which route does what; the API map needs a fix. Payload shapes are the OpenAPI spec; entities are business-data-context; screens are business-feature-context."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi]
 metadata:
   kind: context
   writes: [references/]
