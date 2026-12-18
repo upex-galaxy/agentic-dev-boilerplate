@@ -4,8 +4,8 @@
     "packages/decks/product-management/how-it-works.es.html",
     "packages/decks/product-management/how-it-works.en.html"
   ],
-  "duration_min": 22,
-  "checks": "pass: format:check, docs:check, review.cjs (parity true, no errors); lint:check see notes",
+  "duration_min": 40,
+  "checks": "pass: format:check, docs:check, review.cjs (ES/EN parity true, no errors, no hscroll or clip), hop.cjs, header gap 13 px at 390 (ES and EN), lessons 1 to 39 applied",
   "verified_widths": [1440, 768, 390],
   "blocked": null
 }

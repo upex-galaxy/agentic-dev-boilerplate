@@ -134,6 +134,17 @@
         font-size: 0.9rem;
         letter-spacing: 0.035em;
         font-weight: 500;
+        min-width: 0;
+        display: flex;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
       }
       #next {
         color: var(--ink);
@@ -356,7 +367,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 8.4vw);
+        font-size: min(6.4rem, calc(148vw / var(--len)));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -819,7 +830,7 @@
       .route {
         --size: clamp(5rem, 8vw, 7rem);
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(var(--n, 4), 1fr);
         width: 100%;
         margin: 1.3rem 0 3.8rem;
       }
@@ -893,13 +904,13 @@
           0 0.72rem var(--edge),
           0 1.5rem 2rem var(--shadow);
       }
-      .station:nth-child(2) .tile {
+      .station:nth-child(4n + 2) .tile {
         --accent: var(--violet);
       }
-      .station:nth-child(3) .tile {
+      .station:nth-child(4n + 3) .tile {
         --accent: var(--aqua);
       }
-      .station:nth-child(4) .tile {
+      .station:nth-child(4n + 4) .tile {
         --accent: var(--good);
       }
       .here .tile {
@@ -1528,6 +1539,16 @@
         .titlebar small {
           font-size: 0.72rem;
         }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
         .workspace {
           min-height: 23rem;
         }
@@ -1755,6 +1776,7 @@
       #topic {
         flex: 1;
         min-width: 0;
+        max-width: 100%;
         background: var(--tint);
         color: var(--text);
         border: 1px solid var(--edge);
@@ -1900,9 +1922,14 @@
         header:has(#details:not([hidden])) #sample {
           font-size: clamp(10px, 2.9vw, 12px);
           letter-spacing: 0;
+          margin-right: 0.9rem;
         }
         #reader {
           width: 100vw;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
         }
         #reading {
           padding: 1.1em;
@@ -2124,14 +2151,16 @@
         transform: rotate(45deg);
       }
       .wire span {
-        max-width: 80%;
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         color: var(--sky);
         background: var(--violet);
         box-shadow: 0 0.5rem 1.6rem var(--shadow);
         font: 600 1.1rem var(--mono);
         border-radius: 1.8rem;
         padding: 0.7em 1.05em;
-        overflow-wrap: anywhere;
       }
       @media (max-width: 720px) {
         .bridge {
@@ -2167,6 +2196,16 @@
         .workspace small,
         .chip {
           font-size: 0.88rem;
+        }
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
         }
       }
     </style>
@@ -2350,7 +2389,7 @@
             </g>
           </svg>
         </div>
-        <h1>/product-<span>management</span></h1>
+        <h1 style="--len: 19">/product-<span>management</span></h1>
         <p>El agente convierte el PRD en épicas e historias en Jira, las refina y calcula en qué orden se empiezan.</p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Forma de invocar">
@@ -2577,8 +2616,8 @@
     <template id="doc1" data-phase="0" data-doc="1" data-label="Portada">
 <div>
       <div>
-        <p class="ref-tag">00 · el backlog antes del código</p>
-        <h3 class="ref-h2">Historias listas antes de que alguien codee.</h3>
+        <p class="ref-kicker">el backlog antes del código</p>
+        <h3>Historias listas antes de que alguien codee.</h3>
         <p><span class="ref-mono">/product-management</span> es el trabajo continuo de producto: convierte
           el PRD en épicas e historias dentro de <b>Jira</b>, las refina hasta que cualquiera del
           equipo pueda tomarlas, y calcula <b>en qué orden se pueden empezar</b>. La calidad del
@@ -2627,8 +2666,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">01 · cuándo usarla</p>
-          <h3 class="ref-h2">Trabajo de backlog, cada vez que aparece</h3>
+          <p class="ref-kicker">cuándo usarla</p>
+          <h3>Trabajo de backlog, cada vez que aparece</h3>
           <p>A diferencia de <span class="ref-mono">/project-foundation</span>, que corre una vez, esta
             skill se vuelve a invocar siempre que surja trabajo de producto: una feature nueva, un
             criterio ambiguo, una historia que no cumple INVEST a mitad de sprint.</p>
@@ -2687,8 +2726,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">02 · el mapa</p>
-          <h3 class="ref-h2">Flujos A a H: crear, refinar, ordenar y mirar</h3>
+          <p class="ref-kicker">el mapa</p>
+          <h3>Flujos A a H: crear, refinar, ordenar y mirar</h3>
           <p>Cada flujo tiene su propia referencia con el protocolo exacto. No los eliges por nombre:
             describes lo que necesitas y la skill enruta al flujo que corresponde.</p>
         </div>
@@ -2724,8 +2763,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">04 · plan antes de escribir</p>
-          <h3 class="ref-h2">A, B y C arrancan con un plan que apruebas</h3>
+          <p class="ref-kicker">plan antes de escribir</p>
+          <h3>A, B y C arrancan con un plan que apruebas</h3>
           <p>Los tres flujos que crean issues siguen el mismo contrato de sesión: primero se fija si
             hay trabajo a medio hacer, después escriben un plan, y recién con tu aprobación tocan
             Jira.</p>
@@ -2766,8 +2805,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">15 · qué le dices a la IA</p>
-          <h3 class="ref-h2">Invocarla en cada terminal</h3>
+          <p class="ref-kicker">qué le dices a la IA</p>
+          <h3>Invocarla en cada terminal</h3>
           <p>Esta skill no tiene modos con nombre: el flujo sale de tu frase. Nombras la skill y
             describes lo que quieres, en español o en inglés. También puedes pedirlo sin nombrar la skill: el agente la reconoce por su descripción.</p>
         </div>
@@ -2844,8 +2883,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">03 · el mecanismo</p>
-          <h3 class="ref-h2">Jira primero, la copia local después</h3>
+          <p class="ref-kicker">el mecanismo</p>
+          <h3>Jira primero, la copia local después</h3>
           <p>Todo lo que la skill escribe va a Jira. Lo que ves en
             <span class="ref-mono">.context/PBI/</span> es una caché de solo lectura que materializa un
             script. Nadie la escribe a mano: ni tú ni la IA.</p>
@@ -2923,8 +2962,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">05 · flujo A</p>
-          <h3 class="ref-h2">Siembra inicial: del PRD al primer backlog</h3>
+          <p class="ref-kicker">flujo A</p>
+          <h3>Siembra inicial: del PRD al primer backlog</h3>
           <p>Corre una vez, cuando hay PRD y SRS frescos y cero issues en Jira. Avanza épica por
             épica para mantener el contexto acotado.</p>
         </div>
@@ -2982,8 +3021,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">06 · flujo B</p>
-          <h3 class="ref-h2">Feature nueva: primero se mide, después se crea</h3>
+          <p class="ref-kicker">flujo B</p>
+          <h3>Feature nueva: primero se mide, después se crea</h3>
           <p>Un pedido del PO, una oportunidad, feedback de un cliente. Antes de crear nada, la IA
             clasifica la idea en uno de tres niveles. La clasificación decide el camino.</p>
         </div>
@@ -3026,8 +3065,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">07 · flujo C</p>
-          <h3 class="ref-h2">Una épica es un módulo, no una lista de tareas</h3>
+          <p class="ref-kicker">flujo C</p>
+          <h3>Una épica es un módulo, no una lista de tareas</h3>
           <p>Agrupa historias relacionadas bajo un mismo padre, cuenta el "por qué" de la capacidad
             y mide el avance a escala de feature. Si no se describe en dos oraciones, son dos
             épicas.</p>
@@ -3080,8 +3119,8 @@
     </template>
     <template id="doc10" data-phase="1" data-doc="10" data-label="Dependencias">
 <div>
-          <p class="ref-tag">11 · dependencias y flujo H</p>
-          <h3 class="ref-h2">Qué empezamos primero?</h3>
+          <p class="ref-kicker">dependencias y flujo H</p>
+          <h3>Qué empezamos primero?</h3>
           <p>El orden sale del grafo de links de Jira, no de una intuición. Por eso antes de ordenar
             hay que descubrir las dependencias reales y publicarlas.</p>
         </div><div>
@@ -3113,8 +3152,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">08 · antes de cada escritura en Jira</p>
-          <h3 class="ref-h2">Un título que se lee en el board, y un control previo</h3>
+          <p class="ref-kicker">antes de cada escritura en Jira</p>
+          <h3>Un título que se lee en el board, y un control previo</h3>
           <p>El título de una historia no es la frase "Como… quiero… para…". Esa frase es larga para
             una tarjeta y entierra la acción. Va en la descripción; el título usa otro formato.</p>
         </div>
@@ -3181,8 +3220,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">13 · historias con interfaz</p>
-          <h3 class="ref-h2">No espera el mockup, pero deja la fila</h3>
+          <p class="ref-kicker">historias con interfaz</p>
+          <h3>No espera el mockup, pero deja la fila</h3>
           <p>Una historia se escribe, se refina y queda lista sin que exista ninguna pantalla
             dibujada. No se posterga, no se bloquea y no se degrada por eso.</p>
         </div>
@@ -3226,8 +3265,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">09 · flujo D</p>
-          <h3 class="ref-h2">De "existe en Jira" a "cualquiera la puede tomar"</h3>
+          <p class="ref-kicker">flujo D</p>
+          <h3>De "existe en Jira" a "cualquiera la puede tomar"</h3>
           <p>Una buena historia entra en un sprint, está en la voz de la persona y no deja dudas
             sobre qué es "terminada". Si dos devs la leen e imaginan cosas distintas, no está
             refinada.</p>
@@ -3323,8 +3362,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">10 · flujos E y F</p>
-          <h3 class="ref-h2">Criterios que se pueden verificar, y bordes que no se pierden</h3>
+          <p class="ref-kicker">flujos E y F</p>
+          <h3>Criterios que se pueden verificar, y bordes que no se pierden</h3>
           <p>Un criterio sin un "dado", un "cuando" y un "entonces" concretos no es un criterio: es
             un deseo. El objetivo es quitar cada "depende" antes de que la historia entre al sprint.</p>
         </div>
@@ -3356,8 +3395,8 @@ Scenario: User cannot create a note with empty title
           </div>
         </div>
         <div>
-          <p class="ref-tag">10b · flujo F</p>
-          <h3 class="ref-h2">Edge cases: encontrarlos y decidir</h3>
+          <p class="ref-kicker">flujo F</p>
+          <h3>Edge cases: encontrarlos y decidir</h3>
         </div>
         <div>
           <div class="ref-card">
@@ -3392,8 +3431,8 @@ Scenario: User cannot create a note with empty title
     </template>
     <template id="doc15" data-phase="3" data-doc="15" data-label="Flujo H · orden">
 <div>
-          <p class="ref-tag">11 · dependencias y flujo H</p>
-          <h3 class="ref-h2">Qué empezamos primero?</h3>
+          <p class="ref-kicker">dependencias y flujo H</p>
+          <h3>Qué empezamos primero?</h3>
           <p>El orden sale del grafo de links de Jira, no de una intuición. Por eso antes de ordenar
             hay que descubrir las dependencias reales y publicarlas.</p>
         </div><div>
@@ -3459,8 +3498,8 @@ Scenario: User cannot create a note with empty title
 <div>
       <div>
         <div>
-          <p class="ref-tag">12 · flujo G</p>
-          <h3 class="ref-h2">Reporte de sprint: mirar sin tocar</h3>
+          <p class="ref-kicker">flujo G</p>
+          <h3>Reporte de sprint: mirar sin tocar</h3>
           <p>Una foto del sprint y del backlog orientada a desarrollo. Es de solo lectura: no cambia
             estados, no crea issues, no escribe en <span class="ref-mono">.context/</span>. Se muestra en
             la conversación y se guarda solo si lo pides.</p>
@@ -3509,8 +3548,8 @@ Scenario: User cannot create a note with empty title
 <div>
       <div>
         <div>
-          <p class="ref-tag">14 · rieles de seguridad</p>
-          <h3 class="ref-h2">Lo que la skill nunca hace</h3>
+          <p class="ref-kicker">rieles de seguridad</p>
+          <h3>Lo que la skill nunca hace</h3>
           <p>Las invariantes completas viven en las reglas compactas de
             <span class="ref-mono">SKILL.md</span> (el cuerpo ya no repite la lista). Estas son las que
             un PM nota primero.</p>
@@ -3555,8 +3594,8 @@ Scenario: User cannot create a note with empty title
 <div>
       <div>
         <div>
-          <p class="ref-tag">16 · después de esta skill</p>
-          <h3 class="ref-h2">A quién le pasa la posta</h3>
+          <p class="ref-kicker">después de esta skill</p>
+          <h3>A quién le pasa la posta</h3>
         </div>
         <div>
           <div>
@@ -3637,7 +3676,7 @@ Scenario: User cannot create a note with empty title
     "kind": "chat",
     "title": "Pedido",
     "meta": [
-      "PM · Chat",
+      "Dev · Chat",
       "/product-management"
     ],
     "phase": 0,
@@ -3651,7 +3690,7 @@ Scenario: User cannot create a note with empty title
       ],
       [
         "Refinar",
-        "Refiná los criterios de DEMO-46",
+        "Refina los criterios de DEMO-46",
         "Flujo E. Corto: no abre carpeta de sesión."
       ],
       [
@@ -3670,11 +3709,11 @@ Scenario: User cannot create a note with empty title
     "kind": "term",
     "title": "Insumos",
     "meta": [
-      "qa / project"
+      "proyecto"
     ],
     "phase": 0,
     "doc": 2,
-    "cargo": "project.yaml",
+    "cargo": "project.yml",
     "frames": [
       [
         "ls .agents/jira-*",
@@ -3697,9 +3736,10 @@ Scenario: User cannot create a note with empty title
   },
   {
     "kind": "edit",
+    "branch": "main",
     "title": "Plan",
     "meta": [
-      "workspace",
+      "repo",
       ".session"
     ],
     "phase": 0,
@@ -3794,7 +3834,7 @@ Scenario: User cannot create a note with empty title
     ],
     "phase": 1,
     "doc": 8,
-    "cargo": "Notificaciones",
+    "cargo": "DEMO-E3",
     "frames": [
       [
         "Nivel 1",
@@ -3848,9 +3888,10 @@ Scenario: User cannot create a note with empty title
   },
   {
     "kind": "edit",
+    "branch": "main",
     "title": "Título y voz",
     "meta": [
-      "workspace",
+      "repo",
       "DEMO-46"
     ],
     "phase": 1,
@@ -3932,7 +3973,7 @@ Scenario: User cannot create a note with empty title
     "kind": "term",
     "title": "Caché local",
     "meta": [
-      "qa / project"
+      "proyecto"
     ],
     "phase": 1,
     "doc": 6,
@@ -4045,7 +4086,7 @@ Scenario: User cannot create a note with empty title
     "kind": "chat",
     "title": "3 amigos",
     "meta": [
-      "PM · Chat",
+      "Dev · Chat",
       "grilling"
     ],
     "phase": 2,
@@ -4076,9 +4117,10 @@ Scenario: User cannot create a note with empty title
   },
   {
     "kind": "edit",
+    "branch": "main",
     "title": "Criterios Gherkin",
     "meta": [
-      "workspace",
+      "repo",
       "DEMO-46"
     ],
     "phase": 2,
@@ -4267,11 +4309,11 @@ Scenario: User cannot create a note with empty title
     "kind": "term",
     "title": "Roadmap",
     "meta": [
-      "qa / project"
+      "proyecto"
     ],
     "phase": 3,
     "doc": 15,
-    "cargo": "dev-roadmap.md",
+    "cargo": "roadmap.md",
     "frames": [
       [
         "/project-context dev-roadmap",
@@ -4291,7 +4333,7 @@ Scenario: User cannot create a note with empty title
     "kind": "chat",
     "title": "Reporte",
     "meta": [
-      "PM · Chat",
+      "Dev · Chat",
       "/product-management"
     ],
     "phase": 3,
@@ -4324,7 +4366,7 @@ Scenario: User cannot create a note with empty title
     "kind": "term",
     "title": "Archivo",
     "meta": [
-      "qa / project"
+      "proyecto"
     ],
     "phase": 3,
     "doc": 18,
@@ -4348,7 +4390,7 @@ Scenario: User cannot create a note with empty title
     "kind": "chat",
     "title": "Entrega",
     "meta": [
-      "PM · Chat",
+      "Dev · Chat",
       "/sprint-development"
     ],
     "phase": 3,
@@ -4481,7 +4523,7 @@ Scenario: User cannot create a note with empty title
         Pi: "/skill:product-management refinar los criterios de DEMO-46",
       };
       const implicit = {
-        sentence: "Refiná los criterios de aceptación de DEMO-46: escenarios Gherkin y casos de borde",
+        sentence: "Refina los criterios de aceptación de DEMO-46: escenarios Gherkin y casos de borde",
         via: "El agente reconoce el pedido por la descripción de la skill. Otras skills también la activan así, por ejemplo /autonomous-delivery en modo discovery cuando encuentra un hueco de refinamiento.",
       };
       let mode = 0,
@@ -4502,7 +4544,9 @@ Scenario: User cannot create a note with empty title
         const ticket = document.createElement('bdi');
         ticket.textContent = 'DEMO-46';
         const cut = text.indexOf(ticket.textContent);
-        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -4596,8 +4640,8 @@ Scenario: User cannot create a note with empty title
         const overview = "El agente sigue esta ruta cada vez que hay trabajo de backlog. Los flujos D a H son cortos y no abren sesión.";
         const stage = $('stage');
         stage.className = 'map';
-        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
- <div class="route">${phases
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>
+ <div class="route" style="--n: ${phases.length}">${phases
    .map(
      (
        [label, topic],
@@ -4789,14 +4833,14 @@ Scenario: User cannot create a note with empty title
             break;
           case 'diff':
             app = 'VS Code';
-            route = 'demo / tests / profile';
+            route = x.route || 'demo / tests / profile';
             view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
  <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
    .map(([line], i) => {
      const minus = i === 0 && frames.length === 3;
      return `<div class="line ${minus ? 'minus' : 'plus'} ${active(i)}"><span>${i + 32} ${minus ? '−' : '+'}</span><code>${highlight(line)}</code></div>`;
    })
-   .join('')}</div><div class="comment reveal"><b>QA</b>　${b}</div></div>`;
+   .join('')}</div><div class="comment reveal"><b>${x.label || 'QA'}</b>　${b}</div></div>`;
             break;
           case 'edit': {
             app = 'VS Code';
@@ -4811,13 +4855,13 @@ Scenario: User cannot create a note with empty title
        `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
    )
    .join('')}
- <div class="statusbar">⑂　qa　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+ <div class="statusbar">⑂　${x.branch || 'qa'}　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
             break;
           }
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];
@@ -4826,7 +4870,7 @@ Scenario: User cannot create a note with empty title
             break;
           case 'db':
             app = 'DBHub';
-            route = 'staging / public';
+            route = x.route || 'staging / public';
             view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
  <table><thead><tr><th>id</th><th>state</th></tr></thead><tbody><tr><td>42</td><td class="reveal">${a}</td></tr></tbody></table><small>1 row　·　${b}</small></div>`;
             break;
@@ -5095,7 +5139,12 @@ Scenario: User cannot create a note with empty title
             ? 'Repaso'
             : 'Siguiente';
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/product-management　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('sample').innerHTML =
+          '<span class="nm">/product-management</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
         $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);

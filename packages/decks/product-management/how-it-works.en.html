@@ -134,6 +134,17 @@
         font-size: 0.9rem;
         letter-spacing: 0.035em;
         font-weight: 500;
+        min-width: 0;
+        display: flex;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
       }
       #next {
         color: var(--ink);
@@ -356,7 +367,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 8.4vw);
+        font-size: min(6.4rem, calc(148vw / var(--len)));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -819,7 +830,7 @@
       .route {
         --size: clamp(5rem, 8vw, 7rem);
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(var(--n, 4), 1fr);
         width: 100%;
         margin: 1.3rem 0 3.8rem;
       }
@@ -893,13 +904,13 @@
           0 0.72rem var(--edge),
           0 1.5rem 2rem var(--shadow);
       }
-      .station:nth-child(2) .tile {
+      .station:nth-child(4n + 2) .tile {
         --accent: var(--violet);
       }
-      .station:nth-child(3) .tile {
+      .station:nth-child(4n + 3) .tile {
         --accent: var(--aqua);
       }
-      .station:nth-child(4) .tile {
+      .station:nth-child(4n + 4) .tile {
         --accent: var(--good);
       }
       .here .tile {
@@ -1528,6 +1539,16 @@
         .titlebar small {
           font-size: 0.72rem;
         }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
         .workspace {
           min-height: 23rem;
         }
@@ -1755,6 +1776,7 @@
       #topic {
         flex: 1;
         min-width: 0;
+        max-width: 100%;
         background: var(--tint);
         color: var(--text);
         border: 1px solid var(--edge);
@@ -1900,9 +1922,14 @@
         header:has(#details:not([hidden])) #sample {
           font-size: clamp(10px, 2.9vw, 12px);
           letter-spacing: 0;
+          margin-right: 0.9rem;
         }
         #reader {
           width: 100vw;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
         }
         #reading {
           padding: 1.1em;
@@ -2124,14 +2151,16 @@
         transform: rotate(45deg);
       }
       .wire span {
-        max-width: 80%;
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         color: var(--sky);
         background: var(--violet);
         box-shadow: 0 0.5rem 1.6rem var(--shadow);
         font: 600 1.1rem var(--mono);
         border-radius: 1.8rem;
         padding: 0.7em 1.05em;
-        overflow-wrap: anywhere;
       }
       @media (max-width: 720px) {
         .bridge {
@@ -2167,6 +2196,16 @@
         .workspace small,
         .chip {
           font-size: 0.88rem;
+        }
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
         }
       }
     </style>
@@ -2350,7 +2389,7 @@
             </g>
           </svg>
         </div>
-        <h1>/product-<span>management</span></h1>
+        <h1 style="--len: 19">/product-<span>management</span></h1>
         <p>The agent turns the PRD into Jira epics and stories, refines them and works out the order to start them.</p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Way to invoke">
@@ -2577,8 +2616,8 @@
     <template id="doc1" data-phase="0" data-doc="1" data-label="Cover">
 <div>
       <div>
-        <p class="ref-tag">00 · the backlog before the code</p>
-        <h3 class="ref-h2">Stories ready before anyone codes.</h3>
+        <p class="ref-kicker">the backlog before the code</p>
+        <h3>Stories ready before anyone codes.</h3>
         <p><span class="ref-mono">/product-management</span> is the ongoing product work: it turns
           the PRD into epics and stories inside <b>Jira</b>, refines them until anyone on the
           team can pick them up, and works out <b>the order in which they can start</b>. The quality of the
@@ -2627,8 +2666,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">01 · when to use it</p>
-          <h3 class="ref-h2">Backlog work, every time it appears</h3>
+          <p class="ref-kicker">when to use it</p>
+          <h3>Backlog work, every time it appears</h3>
           <p>Unlike <span class="ref-mono">/project-foundation</span>, which runs once, this
             skill is invoked again whenever product work comes up: a new feature, an
             ambiguous criterion, a story that fails INVEST mid-sprint.</p>
@@ -2687,8 +2726,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">02 · the map</p>
-          <h3 class="ref-h2">Flows A to H: create, refine, order and look</h3>
+          <p class="ref-kicker">the map</p>
+          <h3>Flows A to H: create, refine, order and look</h3>
           <p>Each flow has its own reference with the exact protocol. You don't pick them by name:
             you describe what you need and the skill routes to the right flow.</p>
         </div>
@@ -2724,8 +2763,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">04 · plan before writing</p>
-          <h3 class="ref-h2">A, B and C start with a plan you approve</h3>
+          <p class="ref-kicker">plan before writing</p>
+          <h3>A, B and C start with a plan you approve</h3>
           <p>The three flows that create issues follow the same session contract: first it checks whether
             there is half-finished work, then they write a plan, and only with your approval do they touch
             Jira.</p>
@@ -2766,8 +2805,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">15 · what you tell the AI</p>
-          <h3 class="ref-h2">Invoking it in each terminal</h3>
+          <p class="ref-kicker">what you tell the AI</p>
+          <h3>Invoking it in each terminal</h3>
           <p>This skill has no named modes: the flow comes from your sentence. You name the skill and
             describe what you want, in Spanish or English. You can also ask without naming the skill: the agent recognizes it from its description.</p>
         </div>
@@ -2844,8 +2883,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">03 · the mechanism</p>
-          <h3 class="ref-h2">Jira first, the local copy after</h3>
+          <p class="ref-kicker">the mechanism</p>
+          <h3>Jira first, the local copy after</h3>
           <p>Everything the skill writes goes to Jira. What you see in
             <span class="ref-mono">.context/PBI/</span> is a read-only cache that a script
             materializes. Nobody writes it by hand: not you, not the AI.</p>
@@ -2923,8 +2962,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">05 · flow A</p>
-          <h3 class="ref-h2">Initial seed: from the PRD to the first backlog</h3>
+          <p class="ref-kicker">flow A</p>
+          <h3>Initial seed: from the PRD to the first backlog</h3>
           <p>It runs once, when there is a fresh PRD and SRS and zero issues in Jira. It goes epic by
             epic to keep the context contained.</p>
         </div>
@@ -2982,8 +3021,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">06 · flow B</p>
-          <h3 class="ref-h2">New feature: measure first, create after</h3>
+          <p class="ref-kicker">flow B</p>
+          <h3>New feature: measure first, create after</h3>
           <p>A request from the PO, an opportunity, customer feedback. Before creating anything, the AI
             classifies the idea into one of three levels. The classification decides the path.</p>
         </div>
@@ -3026,8 +3065,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">07 · flow C</p>
-          <h3 class="ref-h2">An epic is a module, not a task list</h3>
+          <p class="ref-kicker">flow C</p>
+          <h3>An epic is a module, not a task list</h3>
           <p>It groups related stories under one parent, tells the "why" of the capability
             and measures progress at feature scale. If it can't be described in two sentences, it is two
             epics.</p>
@@ -3080,8 +3119,8 @@
     </template>
     <template id="doc10" data-phase="1" data-doc="10" data-label="Dependencies">
 <div>
-          <p class="ref-tag">11 · dependencies and flow H</p>
-          <h3 class="ref-h2">What do we start first?</h3>
+          <p class="ref-kicker">dependencies and flow H</p>
+          <h3>What do we start first?</h3>
           <p>The order comes from the Jira link graph, not from a hunch. That is why, before ordering,
             you have to discover the real dependencies and publish them.</p>
         </div><div>
@@ -3113,8 +3152,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">08 · before every write to Jira</p>
-          <h3 class="ref-h2">A title that reads on the board, and a pre-check</h3>
+          <p class="ref-kicker">before every write to Jira</p>
+          <h3>A title that reads on the board, and a pre-check</h3>
           <p>A story's title is not the "As a… I want… so that…" sentence. That sentence is too long for
             a card and buries the action. It goes in the description; the title uses another format.</p>
         </div>
@@ -3181,8 +3220,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">13 · stories with an interface</p>
-          <h3 class="ref-h2">It doesn't wait for the mockup, but it leaves the row</h3>
+          <p class="ref-kicker">stories with an interface</p>
+          <h3>It doesn't wait for the mockup, but it leaves the row</h3>
           <p>A story is written, refined and left ready without any screen having been
             drawn. It is not postponed, not blocked and not downgraded because of that.</p>
         </div>
@@ -3226,8 +3265,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">09 · flow D</p>
-          <h3 class="ref-h2">From "it exists in Jira" to "anyone can pick it up"</h3>
+          <p class="ref-kicker">flow D</p>
+          <h3>From "it exists in Jira" to "anyone can pick it up"</h3>
           <p>A good story fits in a sprint, is in the persona's voice and leaves no doubt
             about what "done" is. If two devs read it and imagine different things, it isn't
             refined.</p>
@@ -3323,8 +3362,8 @@
 <div>
       <div>
         <div>
-          <p class="ref-tag">10 · flows E and F</p>
-          <h3 class="ref-h2">Criteria that can be verified, and edges that don't get lost</h3>
+          <p class="ref-kicker">flows E and F</p>
+          <h3>Criteria that can be verified, and edges that don't get lost</h3>
           <p>A criterion without a concrete "given", "when" and "then" is not a criterion: it is
             a wish. The goal is to remove every "it depends" before the story enters the sprint.</p>
         </div>
@@ -3356,8 +3395,8 @@ Scenario: User cannot create a note with empty title
           </div>
         </div>
         <div>
-          <p class="ref-tag">10b · flow F</p>
-          <h3 class="ref-h2">Edge cases: find them and decide</h3>
+          <p class="ref-kicker">flow F</p>
+          <h3>Edge cases: find them and decide</h3>
         </div>
         <div>
           <div class="ref-card">
@@ -3392,8 +3431,8 @@ Scenario: User cannot create a note with empty title
     </template>
     <template id="doc15" data-phase="3" data-doc="15" data-label="Flow H · order">
 <div>
-          <p class="ref-tag">11 · dependencies and flow H</p>
-          <h3 class="ref-h2">What do we start first?</h3>
+          <p class="ref-kicker">dependencies and flow H</p>
+          <h3>What do we start first?</h3>
           <p>The order comes from the Jira link graph, not from a hunch. That is why, before ordering,
             you have to discover the real dependencies and publish them.</p>
         </div><div>
@@ -3459,8 +3498,8 @@ Scenario: User cannot create a note with empty title
 <div>
       <div>
         <div>
-          <p class="ref-tag">12 · flow G</p>
-          <h3 class="ref-h2">Sprint report: look without touching</h3>
+          <p class="ref-kicker">flow G</p>
+          <h3>Sprint report: look without touching</h3>
           <p>A snapshot of the sprint and the backlog aimed at development. It is read-only: it changes no
             statuses, creates no issues, writes nothing in <span class="ref-mono">.context/</span>. It is shown in
             the conversation and saved only if you ask.</p>
@@ -3509,8 +3548,8 @@ Scenario: User cannot create a note with empty title
 <div>
       <div>
         <div>
-          <p class="ref-tag">14 · safety rails</p>
-          <h3 class="ref-h2">What the skill never does</h3>
+          <p class="ref-kicker">safety rails</p>
+          <h3>What the skill never does</h3>
           <p>The full invariants live in the compact rules of
             <span class="ref-mono">SKILL.md</span> (the body no longer repeats the list). These are the ones
             a PM notices first.</p>
@@ -3555,8 +3594,8 @@ Scenario: User cannot create a note with empty title
 <div>
       <div>
         <div>
-          <p class="ref-tag">16 · after this skill</p>
-          <h3 class="ref-h2">Who it hands the baton to</h3>
+          <p class="ref-kicker">after this skill</p>
+          <h3>Who it hands the baton to</h3>
         </div>
         <div>
           <div>
@@ -3637,7 +3676,7 @@ Scenario: User cannot create a note with empty title
     "kind": "chat",
     "title": "Request",
     "meta": [
-      "PM · Chat",
+      "Dev · Chat",
       "/product-management"
     ],
     "phase": 0,
@@ -3670,11 +3709,11 @@ Scenario: User cannot create a note with empty title
     "kind": "term",
     "title": "Inputs",
     "meta": [
-      "qa / project"
+      "project"
     ],
     "phase": 0,
     "doc": 2,
-    "cargo": "project.yaml",
+    "cargo": "project.yml",
     "frames": [
       [
         "ls .agents/jira-*",
@@ -3697,9 +3736,10 @@ Scenario: User cannot create a note with empty title
   },
   {
     "kind": "edit",
+    "branch": "main",
     "title": "Plan",
     "meta": [
-      "workspace",
+      "repo",
       ".session"
     ],
     "phase": 0,
@@ -3794,7 +3834,7 @@ Scenario: User cannot create a note with empty title
     ],
     "phase": 1,
     "doc": 8,
-    "cargo": "Notificaciones",
+    "cargo": "DEMO-E3",
     "frames": [
       [
         "Level 1",
@@ -3848,9 +3888,10 @@ Scenario: User cannot create a note with empty title
   },
   {
     "kind": "edit",
+    "branch": "main",
     "title": "Title and voice",
     "meta": [
-      "workspace",
+      "repo",
       "DEMO-46"
     ],
     "phase": 1,
@@ -3932,7 +3973,7 @@ Scenario: User cannot create a note with empty title
     "kind": "term",
     "title": "Local cache",
     "meta": [
-      "qa / project"
+      "project"
     ],
     "phase": 1,
     "doc": 6,
@@ -4045,7 +4086,7 @@ Scenario: User cannot create a note with empty title
     "kind": "chat",
     "title": "3 amigos",
     "meta": [
-      "PM · Chat",
+      "Dev · Chat",
       "grilling"
     ],
     "phase": 2,
@@ -4076,9 +4117,10 @@ Scenario: User cannot create a note with empty title
   },
   {
     "kind": "edit",
+    "branch": "main",
     "title": "Gherkin criteria",
     "meta": [
-      "workspace",
+      "repo",
       "DEMO-46"
     ],
     "phase": 2,
@@ -4267,11 +4309,11 @@ Scenario: User cannot create a note with empty title
     "kind": "term",
     "title": "Roadmap",
     "meta": [
-      "qa / project"
+      "project"
     ],
     "phase": 3,
     "doc": 15,
-    "cargo": "dev-roadmap.md",
+    "cargo": "roadmap.md",
     "frames": [
       [
         "/project-context dev-roadmap",
@@ -4291,7 +4333,7 @@ Scenario: User cannot create a note with empty title
     "kind": "chat",
     "title": "Report",
     "meta": [
-      "PM · Chat",
+      "Dev · Chat",
       "/product-management"
     ],
     "phase": 3,
@@ -4324,7 +4366,7 @@ Scenario: User cannot create a note with empty title
     "kind": "term",
     "title": "Archive",
     "meta": [
-      "qa / project"
+      "project"
     ],
     "phase": 3,
     "doc": 18,
@@ -4348,7 +4390,7 @@ Scenario: User cannot create a note with empty title
     "kind": "chat",
     "title": "Hand-off",
     "meta": [
-      "PM · Chat",
+      "Dev · Chat",
       "/sprint-development"
     ],
     "phase": 3,
@@ -4502,7 +4544,9 @@ Scenario: User cannot create a note with empty title
         const ticket = document.createElement('bdi');
         ticket.textContent = 'DEMO-46';
         const cut = text.indexOf(ticket.textContent);
-        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -4596,8 +4640,8 @@ Scenario: User cannot create a note with empty title
         const overview = "The agent follows this route whenever there is backlog work. Flows D to H are short and open no session.";
         const stage = $('stage');
         stage.className = 'map';
-        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
- <div class="route">${phases
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>
+ <div class="route" style="--n: ${phases.length}">${phases
    .map(
      (
        [label, topic],
@@ -4789,14 +4833,14 @@ Scenario: User cannot create a note with empty title
             break;
           case 'diff':
             app = 'VS Code';
-            route = 'demo / tests / profile';
+            route = x.route || 'demo / tests / profile';
             view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
  <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
    .map(([line], i) => {
      const minus = i === 0 && frames.length === 3;
      return `<div class="line ${minus ? 'minus' : 'plus'} ${active(i)}"><span>${i + 32} ${minus ? '−' : '+'}</span><code>${highlight(line)}</code></div>`;
    })
-   .join('')}</div><div class="comment reveal"><b>QA</b>　${b}</div></div>`;
+   .join('')}</div><div class="comment reveal"><b>${x.label || 'QA'}</b>　${b}</div></div>`;
             break;
           case 'edit': {
             app = 'VS Code';
@@ -4811,13 +4855,13 @@ Scenario: User cannot create a note with empty title
        `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
    )
    .join('')}
- <div class="statusbar">⑂　qa　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+ <div class="statusbar">⑂　${x.branch || 'qa'}　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
             break;
           }
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];
@@ -4826,7 +4870,7 @@ Scenario: User cannot create a note with empty title
             break;
           case 'db':
             app = 'DBHub';
-            route = 'staging / public';
+            route = x.route || 'staging / public';
             view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
  <table><thead><tr><th>id</th><th>state</th></tr></thead><tbody><tr><td>42</td><td class="reveal">${a}</td></tr></tbody></table><small>1 row　·　${b}</small></div>`;
             break;
@@ -5091,7 +5135,12 @@ Scenario: User cannot create a note with empty title
         $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
         const label = end ? 'Restart' : reviews[n + 1] && s === steps[n] - 1 ? 'Quiz' : 'Next';
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/product-management　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('sample').innerHTML =
+          '<span class="nm">/product-management</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
         $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);

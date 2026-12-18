@@ -5,3 +5,4 @@ CONFLICT: Production section 03 and 02 text was kept as is; nothing else contrad
 STANDARD: Production section 11 mixes dependency discovery and flow H; split into two Detail topics (phases 2 and 4) so each slide's Detail matches its phase.
 STANDARD: Board frame needed custom columns (Execution Sprints); added optional `cols`, `at`, `titles`, `keys` fields to the board case.
 DOUBT: Pre-existing production links to other decks (PBI cache deck, design deck) became plain text in Detail topics; Ely may want them restored.
+LESSON: Rebuilt from the updated kit pilot (lessons 18 to 39): header name and counter are separate spans (gap 13 px at 390), `--len: 19` on the cover title, tuteo in the ES implicit sentence, `Dev · Chat`, `branch: 'main'` on edit frames, U+2011 hyphen in the `#via` line.
