@@ -2329,6 +2329,24 @@
       }
 
 
+      #sample {
+        display: flex;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
+      }
+      @media (max-width: 720px) {
+        header:has(#details:not([hidden])) #sample {
+          margin-right: 0.9rem;
+        }
+      }
       #reader[open] {
         grid-template-columns: minmax(0, 1fr);
       }
@@ -4201,7 +4219,7 @@ bun run github:releases:sync --apply --adopt &lt;milestone-number&gt;   # write 
         $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
         const label = end ? L.restart : reviews[n + 1] && s === steps[n] - 1 ? L.quiz : L.next;
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/github-projects　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('sample').innerHTML = '<span class="nm">/github-projects</span><span class="ct">　·　' + pad(n + 1) + ' / ' + slides.length + '</span>';
         $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
