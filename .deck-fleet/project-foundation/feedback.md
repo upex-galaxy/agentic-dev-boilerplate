@@ -16,3 +16,8 @@
 ## DOUBT
 - DOUBT: the terminal outputs in the frames (`bun run context:map ...` printing "sections: ...") are illustrative; the skill only says it prints sections or a placeholder notice. Confirm the wording is acceptable.
 - DOUBT: the `screenFor` branches for Jira, GitHub and others stay in the script unused (pilot code), including a few `DEMO-42` literals. Remove them in a shared cleanup if wanted.
+
+## Audit round
+
+- Rebuilt both decks from the updated pilot instead of patching: lessons 20 and 35 now come from the pilot (name and counter in separate spans, only the name truncates, `margin-right: .9rem` under 720 px). Gap between counter and Detalle at 390 is 15 px ES and 16 px EN.
+- Shortened cargo tokens so they do not ellipsize at 390 (lesson 36): `Contratos`, `Mapa listo`, `adopted`, `Mapa datos`.

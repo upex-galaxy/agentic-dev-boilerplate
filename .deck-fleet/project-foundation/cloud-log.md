@@ -15,3 +15,11 @@ Session: session_01Q6W2tyrrT5ZNVbNHsYZFAj (started on branch claude/deck-project
 | 8 to 10 Evidence and push | 2026-12-17T22:45:00Z | 2026-12-17T22:45:09Z | grids, notes, feedback, delivery |
 
 Errors: none. Bugs found and fixed while building: a regex replacement with a literal `$1` (cover subtitle and h1 vanished), caught on the first screenshot.
+
+## Audit round (conductor final audit)
+
+| Step | Start | End | Notes |
+| --- | --- | --- | --- |
+| Re-pull kit and rebuild | 2026-12-17T23:20:00Z | 2026-12-18T00:05:00Z | new pilot already carries lessons 18, 19, 20, 35 (name and counter spans, margin-right under 720 px); generator rebuilt from it, h1 `--len: 19`, cargo tokens shortened (lesson 36), statusbar branch `main` (lesson 30), U+2011 in `/project‑adoption` (lesson 37) |
+| Verify | 2026-12-18T00:05:00Z | 2026-12-18T00:22:00Z | gap.cjs 390/360/768/1440 in ES and EN, review.cjs, hop.cjs, mid.cjs, flow.cjs |
+| Checks and evidence | 2026-12-18T00:22:00Z | 2026-12-18T00:30:00Z | grids regenerated, format:check, lint:check, docs:check pass |

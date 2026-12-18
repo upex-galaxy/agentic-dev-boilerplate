@@ -4,8 +4,8 @@
     "packages/decks/project-foundation/how-it-works.es.html",
     "packages/decks/project-foundation/how-it-works.en.html"
   ],
-  "duration_min": 25,
-  "checks": "pass: format:check, lint:check, docs:check; review.cjs parity true, no errors; hop.cjs all tool changes from-cargo-to",
+  "duration_min": 45,
+  "checks": "pass: format:check, lint:check, docs:check; review.cjs parity true, no errors, no hscroll; hop.cjs all tool changes from-cargo-to; header gap between counter and Detalle at 390 measured 15 px ES / 16 px EN (360: 13 px), name never truncates; flow test ES and EN all quizzes, retry and Detail topics",
   "verified_widths": [1440, 768, 390],
   "blocked": null
 }
