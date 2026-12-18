@@ -1,2 +1,0 @@
-LESSON: The legacy cover (first batch) keyed prompts by array index and used prose ("Usa vercel-cli para...") for Codex and OpenCode. Detect: grep the deck for `const prompts = [` and `Usa .* para` / `Use .* to`. Fix: key by logo name, as in LESSONS 6, and read the typed text after clicking every logo in Explicit.
-LESSON: In Playwright checks, do not select logo buttons with `has-text("Pi")`: it is a case-insensitive substring and matches the Codex license metadata ("copies"). Use `.logos button` with `.nth(i)`.
