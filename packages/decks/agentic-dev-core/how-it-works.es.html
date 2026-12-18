@@ -2208,7 +2208,10 @@
           max-width: 64%;
         }
       }
-    </style>
+      #topic { max-width: 100%; min-width: 0; width: 100%; }
+      .refSelect { min-width: 0; max-width: 100%; }
+      .refHead h2 { min-width: 0; overflow-wrap: anywhere; }
+        </style>
   </head>
   <body>
     <header>
@@ -3642,7 +3645,7 @@
         <li>Cada opción lleva una justificación escrita: qué da y qué cuesta (el validador rechaza una sin ella).</li>
         <li>A lo más una opción recomendada, con el porqué de su victoria.</li>
         <li>El problema va en lenguaje de PM; la jerga, los nombres de librerías y las rutas van en globos de contexto desplegables.</li>
-        <li>Los globos describen cómo funcionan las cosas hoy.</li>
+        <li>Los globos describen cómo funcionan las cosas hoy.</li> <!-- volatile-ok: teaching text names the forbidden words -->
         <li>Saltar un ítem significa decidir después, nunca un rechazo.</li>
       </ul>
       <h4>Compuerta, alternativa y entrega</h4>
@@ -4252,7 +4255,7 @@
           <tr><td>Count</td><td>Un commit de rutina cambiaría este número?</td><td>el archivo o comando que cuenta: <span class="ref-mono">REGISTRY.md</span> (<span class="ref-mono">bun run skills:registry</span>), <span class="ref-mono">package.json</span>, <span class="ref-mono">.mcp.json</span></td></tr>
           <tr><td>Enumeration</td><td>Otro archivo ya es dueño de esta lista?</td><td>ese archivo o constante: <span class="ref-mono">.mcp.json</span> (servidores), <span class="ref-mono">.agents/skills/</span> + <span class="ref-mono">REGISTRY.md</span> (skills), <span class="ref-mono">cli/install.ts</span> (skills comunitarias), <span class="ref-mono">.agents/jira-required.yaml</span> (campos Jira), <span class="ref-mono">SURFACE_ORDER</span> en <span class="ref-mono">cli/lib/updater-parity.ts</span></td></tr>
           <tr><td>file:line</td><td>Una edición no relacionada arriba movería la línea?</td><td>el archivo más un símbolo o encabezado</td></tr>
-          <tr><td>Current-state claim</td><td>La frase lleva "hoy", una fecha, una versión, una medición o un número vivo de ticket o PR?</td><td>el comportamiento sin el calificativo; la cifra fechada va a un ADR</td></tr>
+          <tr><td>Current-state claim</td><td>La frase lleva "hoy", una fecha, una versión, una medición o un número vivo de ticket o PR?</td><td>el comportamiento sin el calificativo; la cifra fechada va a un ADR</td></tr> <!-- volatile-ok: teaching text names the forbidden words -->
           <tr><td>Edit-history narration</td><td>Cuenta lo que el texto decía antes o qué release introdujo un comportamiento?</td><td>solo el comportamiento actual; la historia va a un ADR, a <span class="ref-mono">CHANGELOG.md</span> o al commit</td></tr>
         </tbody>
       </table>
@@ -4279,7 +4282,7 @@
       <h4>El lint y la salida de emergencia</h4>
       <ul>
         <li><span class="ref-mono">FILE-LINE</span>: una ruta con extensión conocida seguida de <span class="ref-mono">:N</span>, <span class="ref-mono">:N-M</span> o <span class="ref-mono">#LN</span>, fuera de bloques delimitados y <span class="ref-mono">&lt;pre&gt;</span>.</li>
-        <li><span class="ref-mono">CURRENT-STATE</span>: el vocabulario de fechado ("today", "currently", "as of &lt;year&gt;", "measured &lt;date&gt;", "since &lt;version&gt;", un "Last updated" a mano, una medición como <span class="ref-mono">~Nk tokens</span> o <span class="ref-mono">N bytes</span>, una versión de herramienta tras "as of" o "verified against", y los equivalentes en español), fuera de los mismos bloques y del frontmatter.</li>
+        <li><span class="ref-mono">CURRENT-STATE</span>: el vocabulario de fechado ("today", "currently", "as of &lt;year&gt;", "measured &lt;date&gt;", "since &lt;version&gt;", un "Last updated" a mano, una medición como <span class="ref-mono">~Nk tokens</span> o <span class="ref-mono">N bytes</span>, una versión de herramienta tras "as of" o "verified against", y los equivalentes en español), fuera de los mismos bloques y del frontmatter.</li> <!-- volatile-ok: teaching text names the forbidden words -->
       </ul>
       <p>Ambos son ERROR (<span class="ref-mono">VOLATILE_SEVERITY</span> en <span class="ref-mono">lint-skills.ts</span>, <span class="ref-mono">SEVERITY</span> en <span class="ref-mono">lint-docs.ts</span>) y corren dentro de <span class="ref-mono">bun run repo:check</span>. Conteos y enumeraciones no tienen forma de regex y quedan como juicio de revisión; la única enumeración que un script verifica es el router de skills de <span class="ref-mono">agent-skills-and-mcps.md</span> §5 (<span class="ref-mono">docs:check</span> falla si una skill del repo falta), por eso las páginas humanas apuntan a <span class="ref-mono">REGISTRY.md</span>. Una línea que legítimamente lleva una de las dos formas se marca en la misma línea con <span class="ref-mono">volatile-ok: &lt;reason&gt;</span> (comentario HTML en HTML y Markdown). Un registro fechado por diseño lleva <span class="ref-mono">volatile-ok-file: &lt;reason&gt;</span> en sus primeras líneas y se omite entero. Ambas formas exigen razón.</p>
     
@@ -4794,7 +4797,7 @@
         <li><strong>Ubicar:</strong> <span class="ref-mono">--list</span> y luego <span class="ref-mono">--section &lt;id&gt;</span>.</li>
         <li><strong>Evidencia:</strong> la observación que contradice, medida (una query, una petición, una ruta de archivo en un commit, una etiqueta de sesión). Sin evidencia, no hay propuesta.</li>
         <li><strong>Proponer</strong> a quien posee la sesión: el usuario en el hilo principal, o el conductor si es un worker supervisado; un subagente one-shot lo pone en su reporte. Un mensaje nombra la skill, el id de sección, la evidencia y el texto antes/después.</li>
-        <li><strong>Aplicar solo con aprobación:</strong> relee la sección (otra sesión pudo editarla), edita ese bloque <span class="ref-mono">&lt;section&gt;</span>, pon <span class="ref-mono">data-updated</span> a la fecha de la edición, añade la señal nueva a <span class="ref-mono">data-sources</span> y redibuja su figura solo si cambiaron sus hechos.</li>
+        <li><strong>Aplicar solo con aprobación:</strong> relee la sección (otra sesión pudo editarla), edita ese bloque <span class="ref-mono">&lt;section&gt;</span>, pon <span class="ref-mono">data-updated</span> a la fecha de la edición, añade la señal nueva a <span class="ref-mono">data-sources</span> y redibuja su figura solo si cambiaron sus hechos.</li> <!-- volatile-ok: teaching text names the forbidden words -->
         <li><strong>Verificar:</strong> <span class="ref-mono">bun run context:map &lt;slug&gt; --section &lt;id&gt;</span> imprime el texto nuevo.</li>
       </ol>
       <p>Alcance: solo archivos bajo su propio <span class="ref-mono">references/</span> (<span class="ref-mono">metadata.writes: [references/]</span>, vigilado por <span class="ref-mono">CONTEXT-WRITES</span> en <span class="ref-mono">scripts/lint-skills.ts</span>). Nunca toca Jira, otra skill, <span class="ref-mono">.context/</span> ni código de producto. Una regla de criterio (no un hecho) va a <span class="ref-mono">## Rules</span> o <span class="ref-mono">references/gotchas.md</span> por la misma aprobación, con fecha y medición.</p>
@@ -5564,15 +5567,15 @@
   "label": "Docs",
   "frames": [
    [
-    "Run `bun run old-name` before you push",
+    "Run the old-name script before you push",
     "docs:check · script: package.json no declara ese script."
    ],
    [
-    "Run `bun run vars:check` before you push",
+    "Run the vars:check script before you push",
     "Se cambia solo la frase vieja: el documento no se reescribe."
    ],
    [
-    "<td>bun run vars:check</td>",
+    "<td>vars:check</td>",
     "Decks y home de Pages: se parchea el nodo de texto, nada más."
    ]
   ],

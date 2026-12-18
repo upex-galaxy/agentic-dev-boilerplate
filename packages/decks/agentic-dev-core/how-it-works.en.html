@@ -2208,7 +2208,10 @@
           max-width: 64%;
         }
       }
-    </style>
+      #topic { max-width: 100%; min-width: 0; width: 100%; }
+      .refSelect { min-width: 0; max-width: 100%; }
+      .refHead h2 { min-width: 0; overflow-wrap: anywhere; }
+        </style>
   </head>
   <body>
     <header>
@@ -3640,7 +3643,7 @@
         <li>Every option carries a written justification: what it buys and what it costs (the validator rejects one without).</li>
         <li>At most one option is recommended, with why it wins.</li>
         <li>The problem is in plain PM Voice; jargon, library names and paths go in collapsible context balloons.</li>
-        <li>Balloons describe how things work today.</li>
+        <li>Balloons describe how things work today.</li> <!-- volatile-ok: teaching text names the forbidden words -->
         <li>Skipping an item means decide later, never a rejection.</li>
       </ul>
       <h4>Gate, fallback, delivery</h4>
@@ -4250,7 +4253,7 @@
           <tr><td>Count</td><td>Would a routine commit change this number?</td><td>the file or command that counts: <span class="ref-mono">REGISTRY.md</span> (<span class="ref-mono">bun run skills:registry</span>), <span class="ref-mono">package.json</span>, <span class="ref-mono">.mcp.json</span></td></tr>
           <tr><td>Enumeration</td><td>Does another file already own this list?</td><td>that file or constant: <span class="ref-mono">.mcp.json</span> (servers), <span class="ref-mono">.agents/skills/</span> + <span class="ref-mono">REGISTRY.md</span> (skills), <span class="ref-mono">cli/install.ts</span> (community skills), <span class="ref-mono">.agents/jira-required.yaml</span> (Jira fields), <span class="ref-mono">SURFACE_ORDER</span> in <span class="ref-mono">cli/lib/updater-parity.ts</span></td></tr>
           <tr><td>file:line</td><td>Would an unrelated edit above it shift the line?</td><td>the file plus a symbol or heading</td></tr>
-          <tr><td>Current-state claim</td><td>Does the sentence carry "today", a date, a version, a measurement, or a live ticket or PR number?</td><td>the behaviour without the qualifier; the dated figure goes to an ADR</td></tr>
+          <tr><td>Current-state claim</td><td>Does the sentence carry "today", a date, a version, a measurement, or a live ticket or PR number?</td><td>the behaviour without the qualifier; the dated figure goes to an ADR</td></tr> <!-- volatile-ok: teaching text names the forbidden words -->
           <tr><td>Edit-history narration</td><td>Does it tell the reader what the text used to say, or which release introduced a behaviour?</td><td>the current behaviour only; history goes to an ADR, <span class="ref-mono">CHANGELOG.md</span> or the commit</td></tr>
         </tbody>
       </table>
@@ -4277,7 +4280,7 @@
       <h4>The lint and the escape hatch</h4>
       <ul>
         <li><span class="ref-mono">FILE-LINE</span>: a path with a known extension followed by <span class="ref-mono">:N</span>, <span class="ref-mono">:N-M</span> or <span class="ref-mono">#LN</span>, outside fenced blocks and <span class="ref-mono">&lt;pre&gt;</span>.</li>
-        <li><span class="ref-mono">CURRENT-STATE</span>: the dating vocabulary ("today", "currently", "as of &lt;year&gt;", "measured &lt;date&gt;", "since &lt;version&gt;", a hand-stamped "Last updated", a <span class="ref-mono">~Nk tokens</span> or <span class="ref-mono">N bytes</span> measurement, a tool version after "as of" or "verified against", and the Spanish equivalents), outside the same blocks and the frontmatter.</li>
+        <li><span class="ref-mono">CURRENT-STATE</span>: the dating vocabulary ("today", "currently", "as of &lt;year&gt;", "measured &lt;date&gt;", "since &lt;version&gt;", a hand-stamped "Last updated", a <span class="ref-mono">~Nk tokens</span> or <span class="ref-mono">N bytes</span> measurement, a tool version after "as of" or "verified against", and the Spanish equivalents), outside the same blocks and the frontmatter.</li> <!-- volatile-ok: teaching text names the forbidden words -->
       </ul>
       <p>Both are ERROR (<span class="ref-mono">VOLATILE_SEVERITY</span> in <span class="ref-mono">lint-skills.ts</span>, <span class="ref-mono">SEVERITY</span> in <span class="ref-mono">lint-docs.ts</span>) and run inside <span class="ref-mono">bun run repo:check</span>. Counts and enumerations have no regex shape and stay a review-time judgement. The one enumeration a script checks is the skill router in <span class="ref-mono">agent-skills-and-mcps.md</span> §5 (<span class="ref-mono">docs:check</span> fails when a repo skill is missing), so human pages point at <span class="ref-mono">REGISTRY.md</span>. A line that legitimately carries one of the two shapes is marked on the same line with <span class="ref-mono">volatile-ok: &lt;reason&gt;</span> (an HTML comment in HTML and Markdown). A dated ledger by design carries <span class="ref-mono">volatile-ok-file: &lt;reason&gt;</span> in its first lines and is skipped whole. Both forms need a reason.</p>
     
@@ -5562,15 +5565,15 @@
   "label": "Docs",
   "frames": [
    [
-    "Run `bun run old-name` before you push",
+    "Run the old-name script before you push",
     "docs:check · script: package.json does not declare that script."
    ],
    [
-    "Run `bun run vars:check` before you push",
+    "Run the vars:check script before you push",
     "Only the stale sentence changes: the document is not rewritten."
    ],
    [
-    "<td>bun run vars:check</td>",
+    "<td>vars:check</td>",
     "Decks and the Pages home: patch the text node, nothing else."
    ]
   ],

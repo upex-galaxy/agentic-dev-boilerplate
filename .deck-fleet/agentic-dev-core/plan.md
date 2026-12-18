@@ -12,7 +12,7 @@ Skill kind: passive doctrine host (`metadata.kind: core`). It creates no file an
 Not a route: the install (`create-agentic-dev`) and `/agentic-dev-onboard` (explicitly excluded by the description).
 
 ## Folder
-`agentic-dev-core/`: `SKILL.md`, `references/` (31 files, browsable), `evals/`, `evals.json`.
+`agentic-dev-core/`: `SKILL.md`, `references/` (28 files, browsable), `evals/`, `evals.json`.
 
 ## Phases (4) and tools
 | # | Phase | Question the phase answers | Tools (frames) | Carried object |
@@ -25,7 +25,7 @@ Not a route: the install (`create-agentic-dev`) and `/agentic-dev-onboard` (expl
 Checkpoints: one per phase, three questions each. Last slide offers restart.
 
 ## Coverage (source -> phase -> Detail topic)
-Every file under `references/` plus `SKILL.md` and `evals/evals.json` gets a Detail topic (31 topics). Narrative scenes carry the decisions, Detail carries the depth.
+Every file under `references/` (28) plus `SKILL.md` and `evals/evals.json` gets a Detail topic (31 topics). Narrative scenes carry the decisions, Detail carries the depth.
 
 | Source | Phase | Doc |
 |---|---|---|
