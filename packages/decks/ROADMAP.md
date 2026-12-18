@@ -57,6 +57,7 @@ Una skill de flujo nueva sin deck es la próxima fila `todo`. La lista real de s
 | Jira administration · cómo funciona            | `jira-administration/how-it-works.es.html` | **hecho**  | |
 | GitHub Projects · cómo funciona                | `github-projects/how-it-works.es.html`     | **hecho**  | recorrido guiado de la skill `github-projects`: tracker, issues con hito, tarjetas por nombre y cierre de release |
 | Herramientas: acli, vercel-cli y el arranque   | `tooling/how-it-works.es.html`             | **hecho**  | categoría: reemplaza los cookbooks separados de `acli` y `vercel-cli` |
+| EDD · entrega con evidencia                    | `edd/how-it-works.es.html`                 | **hecho**  | recorrido guiado de la skill `edd`: plan, compuerta de push, evidencia de CI, revisión y fusión verificada |
 | Agentic dev onboard · cómo funciona                       | `agentic-dev-onboard/how-it-works.es.html` | **hecho**  | recorrido guiado de la skill `agentic-dev-onboard`: ruta nueva o adoptada, stack, instalación, flujo y siguiente skill |
 | Vercel CLI · cómo funciona                     | `vercel-cli/how-it-works.es.html`          | **hecho**  | recorrido guiado de la skill `vercel-cli`: sondeo, claves, verificación por SHA y recuperación |
 
