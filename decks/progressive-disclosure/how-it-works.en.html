@@ -847,8 +847,8 @@
                 <td>L0</td>
                 <td><code>AGENTS.md</code></td>
                 <td>
-                  every session, on every host. Claude Code arrives through <code>CLAUDE.md</code>, which is
-                  exactly <code>@AGENTS.md</code> plus a newline
+                  every session, on every host, read natively (Claude Code included, with no
+                  <code>CLAUDE.md</code>)
                 </td>
               </tr>
               <tr>
@@ -1303,7 +1303,7 @@
               </tr>
               <tr>
                 <td><code>CLAUDE.md</code></td>
-                <td>nothing: it is the generated shim (Critical Rule #15)</td>
+                <td>never create one: it would hide <code>AGENTS.md</code> (Critical Rule #15)</td>
               </tr>
             </tbody>
           </table>
