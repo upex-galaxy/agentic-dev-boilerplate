@@ -17,7 +17,8 @@
  *    gets its text, verbatim, in a project-local `<app>-context` skill
  *    (`./adopt-app-context.ts`) plus a pointer in `agent-project.md`, and ONE
  *    proposal for the always-on file (upstream `AGENTS.md` with one router
- *    row to that skill, `CLAUDE.md` as the `@AGENTS.md` shim, originals in
+ *    row to that skill, `CLAUDE.md` deleted because Claude Code reads
+ *    `AGENTS.md` natively, originals in
  *    the run's backup), applied only on an explicit yes. Otherwise the
  *    composed file is saved for review and the row blocks.
  *  - `.template/installer.lock.json` records `adopted: true`, which
@@ -42,7 +43,7 @@ import { parse as parseYaml } from 'yaml';
 import { appContextSlug, appIdentity, buildAppContextSkill, composeAdoptedL0, withAppContextPointer } from './adopt-app-context.ts';
 import { hiddenUntracked, reincludeCovers } from './adopt-gitignore.ts';
 import { ADOPT_ISOLATION_PROMPT, analyzeIsolation, isolationFindings, isolationPrompt } from './adopt-isolation.ts';
-import { CLAUDE_INSTRUCTIONS_SHIM } from './agent-compatibility.ts';
+import { isRetiredClaudeShim } from './agent-compatibility.ts';
 import { SCHEMA_FILE, SCHEMA_SOURCE, seedFromSchema } from './agents-schema.ts';
 import { BOILERPLATE_TEST_PATHS, BOILERPLATE_TEST_PATTERNS } from './boilerplate-only.ts';
 import { resetGitStrategyProvenance } from './git-strategy-provenance.ts';
@@ -220,18 +221,16 @@ export interface AdoptInstructionSource {
 }
 
 export type AdoptInstructionsPlan
-  /** `AGENTS.md` is upstream's and `CLAUDE.md` is the exact shim: nothing to do. */
+  /** `AGENTS.md` is upstream's and there is no `CLAUDE.md`: nothing to do. */
   = | { kind: 'none' }
-  /** `AGENTS.md` is upstream's; `CLAUDE.md` is absent or a loose shim: write the exact shim. */
+  /** `AGENTS.md` is upstream's; `CLAUDE.md` is the retired `@AGENTS.md` shim: delete it (Claude Code reads `AGENTS.md` natively). */
     | { kind: 'shim' }
-  /** No instruction text anywhere: deliver upstream `AGENTS.md` and the shim. */
+  /** No instruction text anywhere: deliver upstream `AGENTS.md` (and delete a retired shim). */
     | { kind: 'deliver' }
   /** The app carries its own instruction text: one proposal, applied only on approval. */
     | { kind: 'compose', sources: AdoptInstructionSource[] };
 
-function isShim(text: string): boolean {
-  return text.trim() === CLAUDE_INSTRUCTIONS_SHIM.trim();
-}
+const isShim = isRetiredClaudeShim;
 
 /** What the app's instruction files need. `upstreamAgents` null = upstream ships none (nothing to deliver). */
 export function planAdoptInstructions(root: string, upstreamAgents: string | null): AdoptInstructionsPlan {
@@ -250,7 +249,7 @@ export function planAdoptInstructions(root: string, upstreamAgents: string | nul
   if (sources.length > 0) { return { kind: 'compose', sources }; }
 
   if (!agentsIsUpstream) { return { kind: 'deliver' }; }
-  return claude === CLAUDE_INSTRUCTIONS_SHIM ? { kind: 'none' } : { kind: 'shim' };
+  return claude === null ? { kind: 'none' } : { kind: 'shim' };
 }
 
 /**
@@ -506,7 +505,7 @@ export function adoptFindings(input: AdoptRowsInput): Omit<ParityFinding, 'id'>[
           evidence: `the app's instructions (${files}) ${ins.where ? `are in ${home}, but` : `would move to ${home}, and`} ${AGENTS_FILE} is not replaced yet: the proposal (upstream ${AGENTS_FILE} with one router row to that skill, ${CLAUDE_FILE} as the @AGENTS.md shim) needs an explicit yes; ${ins.where ? `saved for review in ${ins.where}` : 'not saved (--dry-run)'}`,
           suggested: 'decide',
           blocking: true,
-          note: `Review the composed file, copy it over ${AGENTS_FILE}, write ${CLAUDE_FILE} as the single line \`@AGENTS.md\`, then run \`bun run agents:compat\`. --adopt is first-run only, so this step is by hand.`,
+          note: `Review the composed file, copy it over ${AGENTS_FILE}, delete ${CLAUDE_FILE} (Claude Code reads ${AGENTS_FILE} natively), then run \`bun run agents:compat\`. --adopt is first-run only, so this step is by hand.`,
         });
   }
 
@@ -751,12 +750,13 @@ export async function runAdopt(input: AdoptHookInput): Promise<AdoptOutcome> {
   if (plan.kind === 'deliver' && upstreamAgents !== null) {
     if (!dryRun) {
       fs.writeFileSync(path.join(root, AGENTS_FILE), upstreamAgents);
-      fs.writeFileSync(path.join(root, CLAUDE_FILE), CLAUDE_INSTRUCTIONS_SHIM);
+      fs.rmSync(path.join(root, CLAUDE_FILE), { force: true });
     }
-    input.step(`${dryRun ? '[dry-run] se entregarían' : 'Entregados'} ${AGENTS_FILE} y el shim ${CLAUDE_FILE} (la app no tenía instrucciones).`);
+    input.step(`${dryRun ? '[dry-run] se entregaría' : 'Entregado'} ${AGENTS_FILE} (la app no tenía instrucciones; Claude Code lo lee de forma nativa, sin ${CLAUDE_FILE}).`);
   }
   else if (plan.kind === 'shim') {
-    if (!dryRun) { fs.writeFileSync(path.join(root, CLAUDE_FILE), CLAUDE_INSTRUCTIONS_SHIM); }
+    if (!dryRun) { fs.rmSync(path.join(root, CLAUDE_FILE), { force: true }); }
+    input.step(`${dryRun ? '[dry-run] se borraría' : 'Borrado'} el shim ${CLAUDE_FILE} (\`@AGENTS.md\`): Claude Code lee ${AGENTS_FILE} de forma nativa.`);
   }
   else if (plan.kind === 'compose' && upstreamAgents !== null) {
     instructions.files = plan.sources.map(s => s.file);
@@ -776,7 +776,7 @@ export async function runAdopt(input: AdoptHookInput): Promise<AdoptOutcome> {
       input.warn(`${skillRel} ya existe con otro contenido: las instrucciones de la app no se movieron (fila bloqueante).`);
     }
     else {
-      const ask = `La app tiene instrucciones propias (${instructions.files.join(' y ')}). Su texto pasa literal al skill local ${slug}, que no se carga en cada sesión. Reemplazar ${AGENTS_FILE} por el de upstream con una fila de router hacia ese skill, con ${CLAUDE_FILE} como shim y los originales en el backup?`;
+      const ask = `La app tiene instrucciones propias (${instructions.files.join(' y ')}). Su texto pasa literal al skill local ${slug}, que no se carga en cada sesión. Reemplazar ${AGENTS_FILE} por el de upstream con una fila de router hacia ese skill, sin ${CLAUDE_FILE} (Claude Code lee ${AGENTS_FILE} de forma nativa) y con los originales en el backup?`;
       const approved = !dryRun && !input.nonInteractive && await input.confirm(ask);
       let archiveRel: string | null = null;
       if (approved) {
@@ -799,7 +799,7 @@ export async function runAdopt(input: AdoptHookInput): Promise<AdoptOutcome> {
       input.step(`${dryRun ? '[dry-run] Se movería' : 'Movido'} el texto de la app (${instructions.files.join(' y ')}) literal a ${skillRel}/references/app-instructions.md, con un puntero en ${PROJECT_INSTRUCTIONS_FILE}.`);
       if (approved) {
         fs.writeFileSync(path.join(root, AGENTS_FILE), composed);
-        fs.writeFileSync(path.join(root, CLAUDE_FILE), CLAUDE_INSTRUCTIONS_SHIM);
+        fs.rmSync(path.join(root, CLAUDE_FILE), { force: true });
         instructions.applied = true;
         instructions.where = archiveRel;
         input.step(`${AGENTS_FILE} compuesto (upstream + una fila de router a ${slug}); originales en ${archiveRel}/ (restaurables con --rollback).`);

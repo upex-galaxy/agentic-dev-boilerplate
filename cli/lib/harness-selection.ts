@@ -51,7 +51,7 @@ export const HARNESS_LABEL: Record<Harness, string> = {
  * `.github/` as a directory, because workflows and templates live there.
  */
 export const HARNESS_FILES: Record<Harness, readonly string[]> = {
-  claude: ['CLAUDE.md', '.mcp.json', '.claude/settings.json'],
+  claude: ['.mcp.json', '.claude/settings.json'],
   opencode: ['opencode.jsonc', '.opencode/plugins/personality-reinject.js'],
   codex: ['.codex/config.toml', '.codex/hooks.json', '.codex/environments/environment.toml'],
   pi: ['.pi/mcp.json', '.pi/extensions/agentic-dev.js'],
@@ -214,7 +214,7 @@ export function withHarnesses(yamlText: string, harnesses: readonly Harness[]): 
  * everything under it.
  */
 export const HARNESS_SYNC_PATHS: Record<Harness, readonly string[]> = {
-  claude: ['CLAUDE.md', '.mcp.json', '.claude/settings.json', 'docs/mcp/claude.template.json'],
+  claude: ['.mcp.json', '.claude/settings.json', 'docs/mcp/claude.template.json'],
   opencode: ['opencode.jsonc', '.opencode/plugins', 'docs/mcp/opencode.template.json'],
   codex: ['.codex', 'docs/mcp/codex.template.toml'],
   // Single files, so a project's own extensions and Pi's runtime state stay out of the sync.

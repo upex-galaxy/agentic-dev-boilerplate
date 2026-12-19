@@ -156,12 +156,12 @@ describe('planAdoptInstructions', () => {
     expect(planAdoptInstructions(root, UPSTREAM_AGENTS)).toEqual({ kind: 'deliver' });
   });
 
-  test('upstream AGENTS.md plus the exact shim: none; a missing shim: shim', () => {
+  test('upstream AGENTS.md and no CLAUDE.md: none; the retired shim: shim (deleted)', () => {
     const root = tempRoot();
     write(root, 'AGENTS.md', UPSTREAM_AGENTS);
-    expect(planAdoptInstructions(root, UPSTREAM_AGENTS)).toEqual({ kind: 'shim' });
-    write(root, 'CLAUDE.md', CLAUDE_INSTRUCTIONS_SHIM);
     expect(planAdoptInstructions(root, UPSTREAM_AGENTS)).toEqual({ kind: 'none' });
+    write(root, 'CLAUDE.md', CLAUDE_INSTRUCTIONS_SHIM);
+    expect(planAdoptInstructions(root, UPSTREAM_AGENTS)).toEqual({ kind: 'shim' });
   });
 
   test('app text in CLAUDE.md, AGENTS.md or both: one compose proposal with every source', () => {
@@ -385,7 +385,7 @@ describe('runAdopt', () => {
     write(upstream, '.agents/instructions/agent-project.md.template', '---\nid: project\ntitle: "P"\nload_when: "x"\ntriggers: []\npaths: []\n---\n\n# Project instructions\n');
     const out = await runAdopt(input(root, upstream, { nonInteractive: false }));
     expect(out.instructions.skill).toBe('.agents/skills/shop-web-context');
-    expect(read(root, 'CLAUDE.md')).toBe(CLAUDE_INSTRUCTIONS_SHIM);
+    expect(existsSync(join(root, 'CLAUDE.md'))).toBe(false);
     const l0 = read(root, 'AGENTS.md');
     expect(l0).not.toContain(ADOPT_INSTRUCTIONS_HEADING);
     expect(l0).not.toContain('# App memory');
@@ -484,14 +484,14 @@ describe('runAdopt', () => {
     expect(dry.findings.find(f => f.path === 'tsconfig.json')?.blocking).toBe(true);
   });
 
-  test('no instructions anywhere: upstream AGENTS.md and the shim are delivered without asking', async () => {
+  test('no instructions anywhere: upstream AGENTS.md is delivered without asking, and no CLAUDE.md', async () => {
     const { root, upstream } = fixture();
     rmSync(join(root, 'CLAUDE.md'));
     let asked = false;
     await runAdopt(input(root, upstream, { confirm: async () => { asked = true; return false; } }));
     expect(asked).toBe(false);
     expect(read(root, 'AGENTS.md')).toBe(UPSTREAM_AGENTS);
-    expect(read(root, 'CLAUDE.md')).toBe(CLAUDE_INSTRUCTIONS_SHIM);
+    expect(existsSync(join(root, 'CLAUDE.md'))).toBe(false);
   });
 });
 

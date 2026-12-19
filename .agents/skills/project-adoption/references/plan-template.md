@@ -79,7 +79,7 @@ Required fields missing on the instance (never created here; fallback per `.agen
 <None pending | `.agents/prompts/adopt-instructions.md` saved by the adoption run: apply verbatim (Phase 6). The app's own text already sits, verbatim, in `.agents/skills/<app>-context/references/app-instructions.md`.>
 
 - [ ] Apply the saved instruction merge (own approval line: `AGENTS.md` becomes upstream's plus one
-      router row to the `<app>-context` skill, `CLAUDE.md` becomes the shim, originals backed up)
+      router row to the `<app>-context` skill, `CLAUDE.md` deleted, originals backed up)
 - [ ] Legacy layout only: move the `## 0. Project instructions (pre-adoption)` block verbatim into the
       `<app>-context` skill (own approval line, coverage proven before the block is removed)
 - [ ] Rewrite the `<app>-context` skill's `description` from the analysis (the preserved text is never touched)

@@ -33,7 +33,7 @@ Load `AGENTS.md` and the sections its router names for this review (`.agents/ins
 An external repo may not mirror this one, even when it was visibly scaffolded from the same boilerplate. An `.agents/skills/sprint-development/` folder or a `.context/PBI/` tree is a strong signal, not proof: the fork may have diverged, been partly updated, or never committed `AGENTS.md`. Probe before assuming:
 
 ```bash
-# Root AGENTS.md (CLAUDE.md may only be a one-line import of it)
+# Root AGENTS.md (read natively by every harness; there is no CLAUDE.md)
 gh api "repos/<owner>/<repo>/contents/AGENTS.md" -q '.content' 2>/dev/null | base64 -d
 
 # Its own skill tree

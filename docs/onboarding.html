@@ -795,10 +795,10 @@
               <code>.agents/instructions/</code>, y una única carpeta de workflows,
               <code>.agents/skills/</code>. Claude Code, OpenCode, Codex, Pi, Antigravity y Copilot
               CLI leen las dos. <code>AGENTS.md</code> es el núcleo que carga en cada sesión; cada
-              sección se lee cuando el pedido la necesita. Claude Code entra por
-              <code>CLAUDE.md</code>, que es solo un import de una línea (<code>@AGENTS.md</code>),
-              y por <code>.claude/skills</code>, un alias generado. Nada se duplica: lo que difiere
-              entre harnesses (formato de MCP, API de hooks) vive en adaptadores finos.
+              sección se lee cuando el pedido la necesita. Claude Code también lee
+              <code>AGENTS.md</code> de forma nativa, sin <code>CLAUDE.md</code>, y las skills por
+              <code>.claude/skills</code>, un alias generado. Nada se duplica: lo que difiere entre
+              harnesses (formato de MCP, API de hooks) vive en adaptadores finos.
             </p>
             <p>
               La segunda idea es la del nombre de la casa, <b>Planos</b>: el agente escribe un plan

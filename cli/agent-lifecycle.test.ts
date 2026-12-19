@@ -37,7 +37,7 @@ import {
   USER_LEVEL_SKILLS,
 } from './install.ts';
 import { declaredMcpIds } from './lib/agent-compatibility-contracts.ts';
-import { CLAUDE_INSTRUCTIONS_SHIM, claudeSkillsAliasPlan, repairClaudeSkillsAlias } from './lib/agent-compatibility.ts';
+import { claudeSkillsAliasPlan, repairClaudeSkillsAlias } from './lib/agent-compatibility.ts';
 import { makeAgentCompatibilityHook } from './update-boilerplate.ts';
 
 const REPO_ROOT = resolve(import.meta.dir, '..');
@@ -67,7 +67,7 @@ function copyFromRepo(root: string, relativePath: string): void {
  * harness skips.
  */
 const HAS_CODEX = existsSync(join(REPO_ROOT, '.codex/hooks.json')) && existsSync(join(REPO_ROOT, '.codex/config.toml'));
-const HAS_CLAUDE = existsSync(join(REPO_ROOT, 'CLAUDE.md'));
+const HAS_CLAUDE = existsSync(join(REPO_ROOT, '.claude/settings.json'));
 const HAS_ALL_HARNESSES = HAS_CODEX && HAS_CLAUDE && existsSync(join(REPO_ROOT, 'opencode.jsonc')) && existsSync(join(REPO_ROOT, '.opencode/plugins/personality-reinject.js'))
   && existsSync(join(REPO_ROOT, '.pi/extensions/agentic-dev.js')) && existsSync(join(REPO_ROOT, '.pi/mcp.json'));
 
@@ -78,7 +78,6 @@ const HAS_ALL_HARNESSES = HAS_CODEX && HAS_CLAUDE && existsSync(join(REPO_ROOT, 
 function compatibilityFixture(): string {
   const root = temporaryRoot();
   write(root, 'AGENTS.md', '# AGENTS.md\n\nCanonical instructions.\n');
-  if (HAS_CLAUDE) { write(root, 'CLAUDE.md', CLAUDE_INSTRUCTIONS_SHIM); }
   write(root, '.agents/skills/project-context/SKILL.md', '---\nname: project-context\n---\n\nModes: `data`, `dev-roadmap`.\n');
   for (const path of [
     '.agents/hooks/personality-reinject.mjs',
@@ -505,7 +504,7 @@ describe('doctor diagnosis', () => {
 
     expect(diagnostic.file_correct).toBe(true);
     expect(diagnostic.errors).toEqual([]);
-    expect(diagnostic.instructions).toEqual({ agents_md: true, claude_shim: true, canonical_skills: true, claude_alias: true });
+    expect(diagnostic.instructions).toEqual({ agents_md: true, claude_md: true, canonical_skills: true, claude_alias: true });
     expect(diagnostic.hooks).toEqual({ claude: true, opencode: true, codex: true, pi: true, antigravity: true, copilot: true, ok: true });
     expect(diagnostic.mcp).toEqual({
       expected_servers: declaredMcpIds(root).length,
@@ -528,16 +527,16 @@ describe('doctor diagnosis', () => {
     });
   });
 
-  test.skipIf(!HAS_CLAUDE || !HAS_CODEX)('flags a CLAUDE.md that is not the exact shim', () => {
+  test.skipIf(!HAS_CLAUDE || !HAS_CODEX)('flags a CLAUDE.md that hides AGENTS.md', () => {
     const root = compatibilityFixture();
     repairRepositoryCompatibility(root, 'linux');
-    writeFileSync(join(root, 'CLAUDE.md'), '# Real instructions\n\nNot a shim.\n');
+    writeFileSync(join(root, 'CLAUDE.md'), '# Real instructions\n\nNo AGENTS.md import.\n');
 
     const diagnostic = diagnoseAgentCompatibility(root, { platform: 'linux', codexCliDetected: true });
     expect(diagnostic.file_correct).toBe(false);
-    expect(diagnostic.instructions.claude_shim).toBe(false);
+    expect(diagnostic.instructions.claude_md).toBe(false);
     expect(diagnostic.instructions.agents_md).toBe(true);
-    expect(diagnostic.errors.some(error => error.includes('CLAUDE.md must contain exactly'))).toBe(true);
+    expect(diagnostic.errors.some(error => error.includes('CLAUDE.md hides AGENTS.md'))).toBe(true);
     expect(diagnostic.codex.cli_detected).toBe(true);
   });
 

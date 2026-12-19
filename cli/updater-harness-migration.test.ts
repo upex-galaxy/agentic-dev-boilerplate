@@ -6,7 +6,8 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { isInside } from './lib/agent-compatibility.ts';
+import { isInside, removeRetiredClaudeShim } from './lib/agent-compatibility.ts';
+import { dirtyTreeExemptions, foreignDirtyPaths, isWithinWriteSurface } from './lib/updater-core.ts';
 import {
   applyHarnessMigration,
   describeHarnessMigration,
@@ -51,12 +52,12 @@ function fakeEnv(vars: Record<string, string> = {}): NodeJS.ProcessEnv {
  * skills committed under `.claude/skills/` next to the generated REGISTRY.md, the
  * personality hook under `.claude/hooks/`, no AGENTS.md, no `.agents/skills/`.
  */
-const PROJECT_MEMORY = '# ACME Memory\n\nJira: ACME. Never touch billing.\n';
+const PROJECT_MEMORY = '# ACME QA Memory\n\nJira: ACME. Never touch billing tests.\n';
 
 function legacyConsumer(): string {
   const root = temporaryRoot();
   write(root, 'CLAUDE.md', PROJECT_MEMORY);
-  write(root, '.claude/skills/sprint-development/SKILL.md', 'upstream body\n');
+  write(root, '.claude/skills/sprint-testing/SKILL.md', 'upstream body\n');
   write(root, '.claude/skills/acme-internal/SKILL.md', 'work nobody else has\n');
   write(root, '.claude/skills/REGISTRY.md', '# generated\n');
   write(root, LEGACY_CLAUDE_HOOK, 'console.log("legacy hook");\n');
@@ -98,7 +99,7 @@ describe('cross-harness migration plan', () => {
     const root = temporaryRoot();
     write(root, 'AGENTS.md', '# canonical\n');
     write(root, 'CLAUDE.md', '@AGENTS.md\n');
-    write(root, '.agents/skills/sprint-development/SKILL.md', 'body\n');
+    write(root, '.agents/skills/sprint-testing/SKILL.md', 'body\n');
     write(root, '.agents/hooks/personality-reinject.mjs', 'export const PERSONALITY_CONTRACT = "x";\n');
     mkdirSync(join(root, '.claude'), { recursive: true });
     symlinkSync('../.agents/skills', join(root, '.claude/skills'), 'dir');
@@ -114,7 +115,7 @@ describe('cross-harness migration plan', () => {
     const plan = planHarnessMigration(legacyConsumer());
 
     expect(plan.instructions).toBe('promote-claude-md');
-    expect(plan.skillsToMove.sort()).toEqual(['acme-internal', 'sprint-development']);
+    expect(plan.skillsToMove.sort()).toEqual(['acme-internal', 'sprint-testing']);
     expect(plan.skillsToArchive).toEqual([]);
     expect(plan.replacesClaudeSkillsDirectory).toBe(true);
     expect(plan.archivesLegacyHook).toBe(true);
@@ -141,30 +142,42 @@ describe('cross-harness migration plan', () => {
   });
 
   test('refuses when AGENTS.md and a prose CLAUDE.md coexist, and touches neither', () => {
-    // Guessing which file is canonical would silently drop somebody's rules; the
-    // compatibility check would reject the prose shim anyway.
+    // Guessing which file is canonical would silently drop somebody's rules, and
+    // while this CLAUDE.md exists Claude Code never reads AGENTS.md.
     const root = temporaryRoot();
     write(root, 'AGENTS.md', '# canonical\n');
-    write(root, 'CLAUDE.md', '@AGENTS.md\n\nAlso: Claude-only notes.\n');
+    write(root, 'CLAUDE.md', '# Claude-only notes\n');
 
     const plan = planHarnessMigration(root);
     expect(plan.instructions).toBe('conflicting-instructions');
     expect(plan.blockers[0]).toContain('only one may be canonical');
     expect(() => applyHarnessMigration(root, plan)).toThrow('Cross-harness migration refused');
-    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n\nAlso: Claude-only notes.\n');
+    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('# Claude-only notes\n');
     expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe('# canonical\n');
   });
 
-  test('normalizes a shim that only differs by whitespace', () => {
+  test('keeps a project CLAUDE.md that imports AGENTS.md: Claude Code still reads both', () => {
     const root = temporaryRoot();
     write(root, 'AGENTS.md', '# canonical\n');
-    write(root, 'CLAUDE.md', '@AGENTS.md');
+    write(root, 'CLAUDE.md', '@AGENTS.md\n\nAlso: Claude-only notes.\n');
 
     const plan = planHarnessMigration(root);
-    expect(plan.instructions).toBe('normalize-shim');
-    expect(plan.blockers).toEqual([]);
-    applyHarnessMigration(root, plan);
-    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n');
+    expect(plan).toMatchObject({ instructions: 'none', needed: false, blockers: [] });
+    expect(removeRetiredClaudeShim(root)).toBe(false);
+    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n\nAlso: Claude-only notes.\n');
+  });
+
+  test('plans nothing for the retired shim, exact or loose; the compat repair deletes it', () => {
+    for (const shim of ['@AGENTS.md\n', '@AGENTS.md', '  @AGENTS.md\r\n\n']) {
+      const root = temporaryRoot();
+      write(root, 'AGENTS.md', '# canonical\n');
+      write(root, 'CLAUDE.md', shim);
+
+      expect(planHarnessMigration(root)).toMatchObject({ instructions: 'none', needed: false, blockers: [] });
+      expect(removeRetiredClaudeShim(root)).toBe(true);
+      expect(existsSync(join(root, 'CLAUDE.md'))).toBe(false);
+      expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe('# canonical\n');
+    }
   });
 
   test('refuses a symlink escaping the canonical skills store, and touches nothing', () => {
@@ -209,14 +222,14 @@ describe('cross-harness migration plan', () => {
 });
 
 describe('cross-harness migration apply', () => {
-  test('promotes project memory to AGENTS.md and leaves CLAUDE.md as the shim', () => {
+  test('promotes project memory to AGENTS.md and deletes CLAUDE.md', () => {
     const root = legacyConsumer();
     const result = applyHarnessMigration(root);
 
     expect(result.promotedInstructions).toBe(true);
     // The memory MOVED, byte for byte: this is the file the sync would have destroyed.
     expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe(PROJECT_MEMORY);
-    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n');
+    expect(existsSync(join(root, 'CLAUDE.md'))).toBe(false);
     // And the original is still recoverable.
     expect(readFileSync(join(root, MIGRATION_BACKUP_DIR, 'CLAUDE.md'), 'utf8')).toBe(PROJECT_MEMORY);
   });
@@ -225,25 +238,25 @@ describe('cross-harness migration apply', () => {
     const root = legacyConsumer();
     const result = applyHarnessMigration(root);
 
-    expect(result.movedSkills.sort()).toEqual(['acme-internal', 'sprint-development']);
+    expect(result.movedSkills.sort()).toEqual(['acme-internal', 'sprint-testing']);
     expect(result.archivedSkills).toEqual([]);
     expect(readFileSync(join(root, '.agents/skills/acme-internal/SKILL.md'), 'utf8')).toBe('work nobody else has\n');
-    expect(readFileSync(join(root, '.agents/skills/sprint-development/SKILL.md'), 'utf8')).toBe('upstream body\n');
+    expect(readFileSync(join(root, '.agents/skills/sprint-testing/SKILL.md'), 'utf8')).toBe('upstream body\n');
     expect(existsSync(join(root, '.claude/skills'))).toBe(false);
   });
 
   test('archives a legacy skill instead of overwriting the canonical one', () => {
     const root = legacyConsumer();
-    write(root, '.agents/skills/sprint-development/SKILL.md', 'canonical body\n');
+    write(root, '.agents/skills/sprint-testing/SKILL.md', 'canonical body\n');
 
     const result = applyHarnessMigration(root);
 
-    expect(result.archivedSkills).toEqual(['sprint-development']);
+    expect(result.archivedSkills).toEqual(['sprint-testing']);
     expect(result.movedSkills).toEqual(['acme-internal']);
     // Canonical wins...
-    expect(readFileSync(join(root, '.agents/skills/sprint-development/SKILL.md'), 'utf8')).toBe('canonical body\n');
+    expect(readFileSync(join(root, '.agents/skills/sprint-testing/SKILL.md'), 'utf8')).toBe('canonical body\n');
     // ...and the project's copy is preserved, never silently dropped.
-    expect(readFileSync(join(root, MIGRATION_BACKUP_DIR, 'skills/sprint-development/SKILL.md'), 'utf8')).toBe('upstream body\n');
+    expect(readFileSync(join(root, MIGRATION_BACKUP_DIR, 'skills/sprint-testing/SKILL.md'), 'utf8')).toBe('upstream body\n');
   });
 
   test('archives the Claude-only hook and removes its now-empty directory', () => {
@@ -348,6 +361,82 @@ describe('cross-harness migration apply', () => {
   });
 });
 
+describe('first non-interactive migration vs the dirty-tree guard', () => {
+  // Issue #28 bug 1: on v7.0 the migration wrote to disk in the preflight and the
+  // guard that ran afterwards counted that output as the user's uncommitted work,
+  // so `bun sync` (non-interactive) aborted on every first cross-harness
+  // migration — three times in a row, from a clean tree. The pieces of the fix are
+  // unit-tested separately (`harnessMigrationTouchedPaths` below, and
+  // `dirtyTreeExemptions` in updater-core.test.ts); this joins them on a real repo
+  // so the regression cannot come back through the seam between the two.
+
+  /** Shape of `runUpdate`'s guard: what it would refuse, given this porcelain. */
+  function blockingPaths(root: string, owned: string[]): string[] {
+    const porcelain = spawnSync(
+      'git',
+      ['-C', root, 'status', '--porcelain', '--untracked-files=all'],
+      { encoding: 'utf8' },
+    ).stdout ?? '';
+    // The production shape, trimmed to what the migration can touch: the skills
+    // store and `.gitignore` are inside the write surface (so they WOULD block),
+    // `AGENTS.md` is on the watchlist and `CLAUDE.md` is generated (so they never do).
+    const cfg = {
+      components: [
+        { name: 'skills', type: 'directory' as const, paths: ['.agents/skills'] },
+        { name: 'cli', type: 'directory' as const, paths: ['cli'] },
+      ],
+      selfUpdateComponent: 'cli',
+      versionFile: '.template/boilerplate.lock.json',
+      ignoreFiles: [{ path: '.gitignore', sentinel: '# ===== Synced from boilerplate' }],
+      packageJsonSpecs: [],
+      deprecatedFiles: [],
+      excludePaths: ['CLAUDE.md'],
+      repoOnlyPaths: [],
+      bootstrapOnlyPaths: ['AGENTS.md'],
+    };
+    const foreign = foreignDirtyPaths(porcelain, dirtyTreeExemptions(cfg, { updaterOwnedPaths: owned }, fakeEnv()));
+    return foreign.filter(p => isWithinWriteSurface(cfg, p)).sort();
+  }
+
+  test('a clean legacy repo migrates and the guard finds nothing of its own to refuse', () => {
+    const root = legacyConsumer();
+    write(root, 'cli/update-boilerplate.ts', 'old cli\n');
+    write(root, '.gitignore', '.backups/\n');
+    git(root, ['init', '--quiet', '--initial-branch=main']);
+    git(root, ['config', 'user.email', 'test@example.com']);
+    git(root, ['config', 'user.name', 'test']);
+    git(root, ['add', '-A']);
+    git(root, ['commit', '--quiet', '-m', 'baseline']);
+    expect(git(root, ['status', '--porcelain', '--untracked-files=all']).trim()).toBe('');
+
+    const result = applyHarnessMigration(root);
+    expect(result.applied).toBe(true);
+    // The preflight really did dirty the tree — that is the premise of the bug.
+    expect(git(root, ['status', '--porcelain', '--untracked-files=all']).trim()).not.toBe('');
+
+    expect(blockingPaths(root, harnessMigrationTouchedPaths(result))).toEqual([]);
+    // Without the exemption list the same tree is refused: the guard is doing its job,
+    // the exemption is what makes the first migration pass in one non-interactive run.
+    expect(blockingPaths(root, []).length).toBeGreaterThan(0);
+  });
+
+  test('genuine user work is still refused across the migration', () => {
+    const root = legacyConsumer();
+    write(root, 'cli/update-boilerplate.ts', 'old cli\n');
+    write(root, '.gitignore', '.backups/\n');
+    git(root, ['init', '--quiet', '--initial-branch=main']);
+    git(root, ['config', 'user.email', 'test@example.com']);
+    git(root, ['config', 'user.name', 'test']);
+    git(root, ['add', '-A']);
+    git(root, ['commit', '--quiet', '-m', 'baseline']);
+    // Uncommitted work inside a synced component, there before `bun sync` started.
+    write(root, 'cli/update-boilerplate.ts', 'hand-edited, never committed\n');
+
+    const result = applyHarnessMigration(root);
+    expect(blockingPaths(root, harnessMigrationTouchedPaths(result))).toEqual(['cli/update-boilerplate.ts']);
+  });
+});
+
 describe('settings hook repoint + touched paths', () => {
   // `.claude/settings.json` is protected (never synced), so once the migration
   // archives the emitter nobody else would repoint the hook command: Claude Code
@@ -391,7 +480,7 @@ describe('settings hook repoint + touched paths', () => {
   test('touched paths name exactly what the migration wrote, so the dirty-tree guard can exempt them', () => {
     const root = legacyConsumer();
     write(root, '.claude/settings.json', LEGACY_SETTINGS);
-    write(root, '.agents/skills/sprint-development/SKILL.md', 'canonical\n');
+    write(root, '.agents/skills/sprint-testing/SKILL.md', 'canonical\n');
     git(root, ['init', '--quiet']);
 
     const result = applyHarnessMigration(root);
@@ -412,9 +501,9 @@ describe('settings hook repoint + touched paths', () => {
 
   test('an applied result survives the trip through the re-exec child\'s environment', () => {
     const root = legacyConsumer();
-    write(root, '.agents/skills/sprint-development/SKILL.md', 'canonical\n');
+    write(root, '.agents/skills/sprint-testing/SKILL.md', 'canonical\n');
     const result = applyHarnessMigration(root);
-    expect(result.archivedSkills).toEqual(['sprint-development']);
+    expect(result.archivedSkills).toEqual(['sprint-testing']);
 
     const env = fakeEnv({ [HARNESS_MIGRATION_RESULT_ENV]: JSON.stringify(result) });
     expect(readHarnessMigrationResultFromEnv(env)).toEqual(result);
