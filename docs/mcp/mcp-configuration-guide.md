@@ -29,6 +29,7 @@ Referencia de sintaxis para los hosts del contrato (`HARNESSES` en `cli/lib/harn
 | **Codex CLI + Desktop** | `.codex/config.toml` (solo en un repo trusted) | `~/.codex/config.toml` | TOML |
 | **Pi**              | `.pi/mcp.json` (solo en una carpeta trusted) | `~/.pi/agent/mcp.json` | JSON    |
 | **Antigravity**     | `.agents/mcp_config.json` (solo en un workspace trusted) | `~/.gemini/config/mcp_config.json` | JSON    |
+| **Copilot CLI**     | `.github/mcp.json` (solo en una carpeta trusted) | `~/.copilot/mcp-config.json` | JSON    |
 
 **En este repo** los archivos de proyecto de cada host están commiteados con el mismo conjunto de servidores: el que declara `.mcp.json`. `bun run agents:compat:check` los normaliza y compara; un servidor que falte en un host, o que exista en uno solo, falla el gate. En un proyecto que declara `harnesses:` en `.agents/project.yaml`, solo se comparan los hosts en uso. Los servidores que trae el boilerplate (`KNOWN_MCP_IDS` en `cli/lib/agent-compatibility-contracts.ts`) reciben además un chequeo estricto de forma por host; cualquier otro, solo el chequeo genérico de variables de `.env`.
 
@@ -223,6 +224,24 @@ agy mcp add server-name https://mcp.example.com/mcp
 ```
 
 Engram se conecta a mano, una vez por máquina (`engram setup` no nombra a Antigravity): agregá `{"mcpServers":{"engram":{"command":"engram","args":["mcp","--tools=agent"]}}}` a `~/.gemini/config/mcp_config.json`. Los conectores de claude.ai no existen en Antigravity. Antigravity Remote es opcional y no se entrega: su script de setup y las variables por proyecto se configuran en la app web. Los datos de Antigravity salen de antigravity.google/docs (2026-12-18), no se midieron en vivo.
+
+---
+
+## Copilot CLI
+
+**Archivo de proyecto:** `.github/mcp.json`, con la forma `mcpServers` de Claude más `"type": "local"` y `"tools": ["*"]` en cada server (la referencia del CLI marca `tools` como obligatorio, así que la paridad lo exige en un server que el boilerplate trae); no hay template propio, se parte de `claude.template.json`. Abrilo sin wrapper en la carpeta del repo con `copilot`. Copilot pide confiar en la carpeta la primera vez, y el MCP del proyecto solo carga en una carpeta confiada (`trustedFolders` en `~/.copilot/config.json`; `bun run setup:doctor` lo lee y avisa). Un server de `.mcp.json` con el mismo nombre puede tener precedencia en Copilot; los dos lanzan el mismo loader, así que cualquiera sirve.
+
+El adapter `.github/hooks/agentic-dev.json` corre los emisores compartidos de `.agents/hooks/`. Las rutas por prompt viajan por `userPromptTransformed`, porque `userPromptSubmitted` no puede inyectar nada. Copilot también corre los hooks de `.claude/settings.json`, así que los emisores callan cuando corre el registro de Claude dentro de un checkout que tiene el adapter de Copilot. El bloqueo de secretos es un cinturón de seguridad, no un límite: Copilot no tiene config de deny (solo los flags `--deny-tool`, `--excluded-tools` y `--deny-url`), y el hook `preToolUse` (`.agents/hooks/secret-block.mjs`, el mismo módulo que usa Pi) rechaza lecturas directas de secretos; las variantes de shell pasan. Lo que obliga es la Regla Crítica #1.
+
+```bash
+# Instalar (Node 22+): npm, Homebrew o winget
+npm install -g @github/copilot
+
+# Server de usuario (fuera de este repo); queda en ~/.copilot/mcp-config.json
+copilot mcp add server-name
+```
+
+Iniciá sesión con `/login`, o con un token fine-grained con el permiso "Copilot Requests" en `COPILOT_GITHUB_TOKEN`, en tu propio shell y nunca en el repo. Engram se conecta a mano, una vez por máquina (`engram setup` no nombra a Copilot CLI): agregá `{"mcpServers":{"engram":{"type":"local","command":"engram","args":["mcp","--tools=agent"],"tools":["*"]}}}` a `~/.copilot/mcp-config.json`. El agente de nube de Copilot es opcional y no se entrega: se suma con `.github/workflows/copilot-setup-steps.yml` (un job llamado `copilot-setup-steps`) y los servers MCP de nube van en Settings > Copilot > MCP servers del repo, con secrets `COPILOT_MCP_*`. Los datos de Copilot CLI salen de docs.github.com (2026-12-18), no se midieron en vivo.
 
 ---
 

@@ -2,7 +2,7 @@
 name: github-projects
 description: "GitHub Issues and Projects v2 operator for projects whose `issue_tracker` is `github`. Use when creating or refining an issue, moving a card on the Kanban board, bootstrapping or checking the GitHub Project, or defining and closing a release milestone. Not for Jira (/acli), git or PRs (/git-flow-master) or story delivery (/sprint-development)."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi, antigravity]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 allowed-tools: Bash(gh:*), Bash(bun:*)
 phase: planning
 complementary_categories: []

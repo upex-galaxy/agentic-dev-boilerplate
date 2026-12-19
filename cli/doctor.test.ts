@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { describe, expect, test } from 'bun:test';
 
-import { antigravityTrustStatus, codexTrustStatus, envVarApplies, issueTrackerDiagnostic, legacyCredentialKeys, oneLsRemotePerSource, piTrustStatus, readOnlyGit, repoCheckRunsAppWideLegs, skillDrift, userSkillInstalled, worktreeSetupAction } from './doctor.ts';
+import { antigravityTrustStatus, codexTrustStatus, copilotTrustStatus, envVarApplies, issueTrackerDiagnostic, legacyCredentialKeys, oneLsRemotePerSource, piTrustStatus, readOnlyGit, repoCheckRunsAppWideLegs, skillDrift, userSkillInstalled, worktreeSetupAction } from './doctor.ts';
 import { VAR_MANIFEST } from './lib/variables-manifest.ts';
 
 describe('worktreeSetupAction', () => {
@@ -176,6 +176,43 @@ describe('piTrustStatus', () => {
   test('no agent directory at all is unknown', () => {
     const { root } = workspace();
     expect(piTrustStatus(root, { PI_CODING_AGENT_DIR: join(root, 'nowhere') })).toBe('unknown');
+  });
+});
+
+describe('copilotTrustStatus', () => {
+  const workspace = (config?: string): { root: string, home: string } => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'copilot-trust-')));
+    const root = join(base, 'group', 'repo');
+    const home = join(base, 'home');
+    mkdirSync(root, { recursive: true });
+    mkdirSync(join(home, '.copilot'), { recursive: true });
+    if (config !== undefined) { writeFileSync(join(home, '.copilot', 'config.json'), config.replaceAll('{base}', base)); }
+    return { root, home };
+  };
+
+  test('a folder listed in trustedFolders, or under a listed one, is trusted', () => {
+    const exact = workspace('{"trustedFolders": ["{base}/group/repo"]}');
+    expect(copilotTrustStatus(exact.root, exact.home)).toBe('trusted');
+    const parent = workspace('{"trustedFolders": ["{base}/group"]}');
+    expect(copilotTrustStatus(parent.root, parent.home)).toBe('trusted');
+  });
+
+  test('a readable config that does not list the folder is untrusted', () => {
+    const other = workspace('{"trustedFolders": ["{base}/elsewhere"]}');
+    expect(copilotTrustStatus(other.root, other.home)).toBe('untrusted');
+    const none = workspace('{"trustedFolders": []}');
+    expect(copilotTrustStatus(none.root, none.home)).toBe('untrusted');
+  });
+
+  test('a missing, malformed or differently shaped config is unknown, never untrusted (the shape is UNVERIFIED)', () => {
+    const missing = workspace();
+    expect(copilotTrustStatus(missing.root, missing.home)).toBe('unknown');
+    const broken = workspace('{ not json');
+    expect(copilotTrustStatus(broken.root, broken.home)).toBe('unknown');
+    const otherShape = workspace('{"trustedFolders": {"a": true}}');
+    expect(copilotTrustStatus(otherShape.root, otherShape.home)).toBe('unknown');
+    const noHome = workspace('{}');
+    expect(copilotTrustStatus(noHome.root, join(noHome.home, 'nowhere'))).toBe('unknown');
   });
 });
 

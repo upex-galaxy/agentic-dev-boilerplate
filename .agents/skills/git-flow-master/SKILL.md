@@ -2,7 +2,7 @@
 name: git-flow-master
 description: "Git operator that adapts to the repo's branching strategy. Use when creating a branch, committing, pushing, opening a pull request, fixing a merge conflict or a rejected push, splitting a large change into stacked PRs, isolating work in a worktree, or choosing or setting up the git strategy. Not for implementing features (/sprint-development)."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi, antigravity]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 phase: implementation
 complementary_categories: []
 # compact_rules is read verbatim by scripts/build-skill-registry.ts (frontmatter first, never truncated).

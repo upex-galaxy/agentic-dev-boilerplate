@@ -2,7 +2,7 @@
 name: sprint-development
 description: "Drives the per-story dev loop from tracker ticket to deployed code: plan, implement, review, staging deploy, production deploy on evidence. Use when implementing a story or fixing a bug, reviewing or merging a PR, deploying to staging or production, rolling back, resuming interrupted work, or processing a sprint. Not for backlog or AC work (/product-management), scaffolding (/project-bootstrap) or standalone TDD (/unit-testing)."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi, antigravity]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 phase: implementation
 complementary_categories:
   - frontend-ui

@@ -14,9 +14,11 @@ import {
   buildInitialState,
   detectEngram,
   ENGRAM_ANTIGRAVITY_MANUAL,
+  ENGRAM_COPILOT_MANUAL,
   ENGRAM_PI_MANUAL,
   ENGRAM_PLUGIN_COMMAND_LINE,
   engramAntigravityNotice,
+  engramCopilotNotice,
   engramPiNotice,
   engramSetupArgs,
   offerEngramClaudePlugin,
@@ -94,6 +96,14 @@ describe('engram setup per agent', () => {
     expect(engramAntigravityNotice(['antigravity'])).toContain('~/.gemini/config/mcp_config.json');
     expect(engramAntigravityNotice(['claude-code', 'codex', 'pi'])).toBeNull();
     expect(JSON.parse(ENGRAM_ANTIGRAVITY_MANUAL)).toEqual({ mcpServers: { engram: { command: 'engram', args: ['mcp', '--tools=agent'] } } });
+    expect(engramPiNotice(['copilot'])).toBeNull();
+  });
+
+  test('the Copilot Engram line is owed to every run with a Copilot agent, and only to those', () => {
+    expect(engramCopilotNotice(['claude-code', 'copilot'])).toContain(ENGRAM_COPILOT_MANUAL);
+    expect(engramCopilotNotice(['copilot'])).toContain('~/.copilot/mcp-config.json');
+    expect(engramCopilotNotice(['claude-code', 'codex', 'pi'])).toBeNull();
+    expect(JSON.parse(ENGRAM_COPILOT_MANUAL)).toEqual({ mcpServers: { engram: { type: 'local', command: 'engram', args: ['mcp', '--tools=agent'], tools: ['*'] } } });
   });
 
   test('runs the engram binary, never gentle-ai, and surfaces the failure reason', () => {

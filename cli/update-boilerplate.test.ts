@@ -237,7 +237,7 @@ describe('one-harness projects (ADR-0013)', () => {
       writeFileSync(join(root, file), '{}\n');
     }
     const unused = unusedHarnessPaths(root);
-    expect(unused).toEqual(['opencode.jsonc', '.opencode/plugins', 'docs/mcp/opencode.template.json', '.codex', 'docs/mcp/codex.template.toml', '.pi/mcp.json', '.pi/extensions/agentic-dev.js', '.agents/mcp_config.json', '.agents/hooks.json']);
+    expect(unused).toEqual(['opencode.jsonc', '.opencode/plugins', 'docs/mcp/opencode.template.json', '.codex', 'docs/mcp/codex.template.toml', '.pi/mcp.json', '.pi/extensions/agentic-dev.js', '.agents/mcp_config.json', '.agents/hooks.json', '.github/mcp.json', '.github/hooks/agentic-dev.json']);
 
     const watched = resolveProtectedWatchlist(root).map(e => e.path);
     expect(watched).toContain('.mcp.json');
@@ -275,6 +275,27 @@ describe('one-harness projects (ADR-0013)', () => {
     expect(adapter?.bootstrapOnly).toBeUndefined();
     expect(registry).toMatchObject({ paths: ['.agents'], files: ['mcp_config.json'], bootstrapOnly: true });
     expect(resolveProtectedWatchlist(root).map(e => e.path)).toContain('.agents/mcp_config.json');
+    expect(isRepoOnlyPath('.github/mcp.json', unused)).toBe(true);
+    expect(isRepoOnlyPath('.github/hooks/agentic-dev.json', unused)).toBe(true);
+    expect(isRepoOnlyPath('.github/hooks/mine.json', unused)).toBe(false);
+    expect(isRepoOnlyPath('.github/workflows/build.yml', unused)).toBe(false);
+    expect(isRepoOnlyPath('.agents/hooks/secret-block.mjs', unused)).toBe(false);
+  });
+
+  test('a project that declares Copilot later receives the adapter and, once, its registry', () => {
+    const root = temporaryRoot();
+    mkdirSync(join(root, '.agents'), { recursive: true });
+    writeFileSync(join(root, '.agents', 'project.yaml'), 'harnesses: [claude, copilot]\n');
+    const unused = unusedHarnessPaths(root);
+    expect(isRepoOnlyPath('.github/mcp.json', unused)).toBe(false);
+    expect(isRepoOnlyPath('.github/hooks/agentic-dev.json', unused)).toBe(false);
+
+    const adapter = COMPONENTS.find(c => c.name === 'copilot-adapter');
+    const registry = COMPONENTS.find(c => c.name === 'copilot-config');
+    expect(adapter).toMatchObject({ paths: ['.github/hooks'], files: ['agentic-dev.json'] });
+    expect(adapter?.bootstrapOnly).toBeUndefined();
+    expect(registry).toMatchObject({ paths: ['.github'], files: ['mcp.json'], bootstrapOnly: true });
+    expect(resolveProtectedWatchlist(root).map(e => e.path)).toContain('.github/mcp.json');
   });
 
   test('a project that declares Pi later receives the adapter and, once, its registry', () => {

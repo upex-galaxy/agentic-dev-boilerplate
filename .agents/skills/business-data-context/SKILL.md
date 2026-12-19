@@ -2,7 +2,7 @@
 name: business-data-context
 description: "The product's data model: entities, RLS, migrations, state machines and background jobs. Use when a task writes a migration, changes RLS, seeds data, follows an entity lifecycle or touches a trigger, cron job or webhook; when the data map needs a fix. Route contracts are business-api-context; screens and features are business-feature-context."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi, antigravity]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 metadata:
   kind: context
   writes: [references/]

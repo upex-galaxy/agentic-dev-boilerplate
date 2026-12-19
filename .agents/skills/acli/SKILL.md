@@ -2,7 +2,7 @@
 name: acli
 description: "Atlassian CLI (`acli`) for Jira, Confluence and org admin. Use when creating, viewing, searching, editing, transitioning, commenting on, linking or bulk-editing Jira work items; managing projects, boards, sprints, filters or field definitions; managing Confluence spaces, blogs or pages; activating org users; logging in or switching sites; publishing rich text to Jira or scripting it in CI. Not for the Atlassian MCP, Bitbucket or the Appfire acli."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi, antigravity]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 allowed-tools: Bash(acli:*)
 complementary_categories: [issue-tracker]
 # compact_rules reaches briefings verbatim through scripts/build-skill-registry.ts and is never

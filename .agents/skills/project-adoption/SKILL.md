@@ -2,7 +2,7 @@
 name: project-adoption
 description: "Adopts an existing app into the agentic layer after the `--adopt` install, with one approved plan and no change to the app. Use when adopting a brownfield app, or checking whether an adoption has drifted. For a new project use /project-foundation, then /project-bootstrap."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi, antigravity]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 complementary_categories: [issue-tracker, meta-skill]
 # compact_rules is read verbatim by scripts/build-skill-registry.ts (frontmatter first, no
 # truncation). It is the authoritative copy; the "## Compact Rules" body section only points at

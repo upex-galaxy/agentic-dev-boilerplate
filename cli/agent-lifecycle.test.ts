@@ -84,6 +84,7 @@ function compatibilityFixture(): string {
     '.agents/hooks/personality-reinject.mjs',
     '.agents/hooks/secret-block.mjs',
     '.agents/hooks/secret-block-antigravity.mjs',
+    '.agents/hooks/secret-block.mjs',
     '.claude/settings.json',
     '.opencode/plugins/personality-reinject.js',
     '.pi/extensions/agentic-dev.js',
@@ -94,6 +95,8 @@ function compatibilityFixture(): string {
     '.pi/mcp.json',
     '.agents/mcp_config.json',
     '.agents/hooks.json',
+    '.github/mcp.json',
+    '.github/hooks/agentic-dev.json',
   ].filter(path => existsSync(join(REPO_ROOT, path)))) { copyFromRepo(root, path); }
   return root;
 }
@@ -134,6 +137,7 @@ describe('installer harness detection', () => {
       codexConfigured: false,
       pi: false,
       antigravity: false,
+      copilot: false,
     });
   });
 
@@ -153,12 +157,28 @@ describe('installer harness detection', () => {
     expect(mergedHarnesses(['claude'], ['claude-code', 'antigravity'])).toEqual(['claude', 'antigravity']);
   });
 
+  test('detects Copilot CLI by its binary or by ~/.copilot, and only then', async () => {
+    const root = temporaryRoot();
+    const base = { root, binaryExists: () => false };
+    expect((await detectAgents({ ...base, home: join(root, 'home') })).copilot).toBe(false);
+    expect((await detectAgents({ ...base, home: join(root, 'home'), binaryExists: binary => binary === 'copilot' })).copilot).toBe(true);
+    mkdirSync(join(root, 'home', '.copilot'), { recursive: true });
+    expect((await detectAgents({ ...base, home: join(root, 'home') })).copilot).toBe(true);
+  });
+
+  test('Copilot CLI is an agent id of its own, mapped to its own harness', () => {
+    expect(parseAgentsEnv('copilot,claude-code,copilot')).toEqual(['copilot', 'claude-code']);
+    expect(migrateAgentIds(['copilot', 'unknown', 'pi'])).toEqual(['copilot', 'pi']);
+    expect(harnessOfAgent('copilot')).toBe('copilot');
+    expect(mergedHarnesses(['claude'], ['claude-code', 'copilot'])).toEqual(['claude', 'copilot']);
+  });
+
   test('distinguishes the Codex CLI from a Desktop-only repository configuration', async () => {
     const root = temporaryRoot();
     write(root, '.codex/config.toml', '[shell_environment_policy]\ninherit = "core"\n');
 
     const cliAndConfig = await detectAgents({ home: join(root, 'home'), root, binaryExists: binary => binary === 'codex' });
-    expect(cliAndConfig).toEqual({ claudeCode: false, opencode: false, codexCli: true, codexConfigured: true, pi: false, antigravity: false });
+    expect(cliAndConfig).toEqual({ claudeCode: false, opencode: false, codexCli: true, codexConfigured: true, pi: false, antigravity: false, copilot: false });
     expect(describeAgentDetection(cliAndConfig)).toContain('Codex: CLI found');
 
     const configOnly = await detectAgents({ home: join(root, 'home'), root, binaryExists: () => false });
@@ -166,7 +186,7 @@ describe('installer harness detection', () => {
     expect(describeAgentDetection(configOnly)).toContain('repository configured for Desktop');
 
     const nothing = await detectAgents({ home: join(root, 'home'), root: join(root, 'empty'), binaryExists: () => false });
-    expect(nothing).toEqual({ claudeCode: false, opencode: false, codexCli: false, codexConfigured: false, pi: false, antigravity: false });
+    expect(nothing).toEqual({ claudeCode: false, opencode: false, codexCli: false, codexConfigured: false, pi: false, antigravity: false, copilot: false });
     expect(describeAgentDetection(nothing)).toContain('Codex: not found');
   });
 
@@ -184,8 +204,8 @@ describe('installer harness detection', () => {
         return binary === 'claude' || binary === 'codex';
       },
     });
-    expect(probed.sort()).toEqual(['agy', 'claude', 'codex', 'opencode', 'pi']);
-    expect(detected).toEqual({ claudeCode: true, opencode: false, codexCli: true, codexConfigured: false, pi: false, antigravity: false });
+    expect(probed.sort()).toEqual(['agy', 'claude', 'codex', 'copilot', 'opencode', 'pi']);
+    expect(detected).toEqual({ claudeCode: true, opencode: false, codexCli: true, codexConfigured: false, pi: false, antigravity: false, copilot: false });
   });
 });
 
@@ -395,6 +415,11 @@ describe('agentsWithFilesHere (nobody to ask)', () => {
     expect(agentsWithFilesHere(['claude-code', 'antigravity'], repo(['.mcp.json', '.agents/mcp_config.json']))).toEqual(['claude-code', 'antigravity']);
   });
 
+  test('Copilot counts through its two files, never through the rest of .github/', () => {
+    expect(agentsWithFilesHere(['claude-code', 'copilot'], repo(['.mcp.json', '.github/workflows/build.yml']))).toEqual(['claude-code']);
+    expect(agentsWithFilesHere(['claude-code', 'copilot'], repo(['.mcp.json', '.github/mcp.json']))).toEqual(['claude-code', 'copilot']);
+  });
+
   test('a repo with no harness file keeps what was detected', () => {
     expect(agentsWithFilesHere(['pi'], repo([]))).toEqual(['pi']);
   });
@@ -481,7 +506,7 @@ describe('doctor diagnosis', () => {
     expect(diagnostic.file_correct).toBe(true);
     expect(diagnostic.errors).toEqual([]);
     expect(diagnostic.instructions).toEqual({ agents_md: true, claude_shim: true, canonical_skills: true, claude_alias: true });
-    expect(diagnostic.hooks).toEqual({ claude: true, opencode: true, codex: true, pi: true, antigravity: true, ok: true });
+    expect(diagnostic.hooks).toEqual({ claude: true, opencode: true, codex: true, pi: true, antigravity: true, copilot: true, ok: true });
     expect(diagnostic.mcp).toEqual({
       expected_servers: declaredMcpIds(root).length,
       claude: true,
@@ -489,6 +514,7 @@ describe('doctor diagnosis', () => {
       codex: true,
       pi: true,
       antigravity: true,
+      copilot: true,
       parity: true,
     });
     expect(diagnostic.pi).toMatchObject({ mcp_config_exists: true, adapter_exists: true });
@@ -544,6 +570,23 @@ describe('doctor diagnosis', () => {
     expect(dropped.hooks.antigravity).toBe(true);
     expect(dropped.mcp.antigravity).toBe(true);
     expect(dropped.harnesses).not.toContain('antigravity');
+  });
+
+  test.skipIf(!HAS_CLAUDE || !HAS_CODEX)('reports the Copilot files and rows only for a project that uses Copilot', () => {
+    const root = compatibilityFixture();
+    repairRepositoryCompatibility(root, 'linux');
+    const used = diagnoseAgentCompatibility(root, { platform: 'linux', codexCliDetected: false });
+    if (existsSync(join(root, '.github/mcp.json'))) {
+      expect(used.copilot).toMatchObject({ mcp_config_exists: true, adapter_exists: true });
+      expect(used.hooks.copilot).toBe(true);
+      expect(used.mcp.copilot).toBe(true);
+    }
+    rmSync(join(root, '.github'), { recursive: true, force: true });
+    const dropped = diagnoseAgentCompatibility(root, { platform: 'linux', codexCliDetected: false });
+    expect(dropped.copilot).toMatchObject({ mcp_config_exists: false, adapter_exists: false, trust_status: 'unknown' });
+    expect(dropped.hooks.copilot).toBe(true);
+    expect(dropped.mcp.copilot).toBe(true);
+    expect(dropped.harnesses).not.toContain('copilot');
   });
 
   test.skipIf(!HAS_ALL_HARNESSES)('reports a missing alias and missing Codex config without throwing', () => {

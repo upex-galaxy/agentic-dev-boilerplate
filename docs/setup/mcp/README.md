@@ -283,6 +283,7 @@ Este boilerplate corre sobre varios harnesses desde una sola fuente de instrucci
 | Codex CLI + Desktop | `.codex/config.toml` (commiteada; requiere repo trusted) | loader de `.env` (`--filter`) + `startup_timeout_sec` | `codex` o Codex Desktop       |
 | Pi                  | `.pi/mcp.json` (commiteada; requiere carpeta trusted: `/trust`) | loader de `.env` (`--filter`) + `"exposure": "deferred"` | `pi`                          |
 | Antigravity         | `.agents/mcp_config.json` (commiteada; requiere workspace trusted) | loader de `.env` (`--filter`), sin clave `type` (un server remoto usa `serverUrl`) | `agy`                         |
+| Copilot CLI         | `.github/mcp.json` (commiteada; requiere carpeta trusted) | loader de `.env` (`--filter`) + `"type": "local"` y `"tools": ["*"]` | `copilot`                     |
 
 Ningún lanzamiento usa un script envoltorio: el binario pelado, la app de escritorio y un worker supervisado no cargan `.env` en el proceso del agente (ADR-0016), y el loader lo lee igual para cada MCP. Después de un cambio de `.env`, reiniciá la sesión (OpenCode: también `opencode service restart`).
 
@@ -292,6 +293,7 @@ Ningún lanzamiento usa un script envoltorio: el binario pelado, la app de escri
 - [Codex CLI + Desktop](./codex.md)
 - Pi: la sección Pi de [`docs/mcp/mcp-configuration-guide.md`](../../mcp/mcp-configuration-guide.md) y [`docs/mcp/README.md`](../../mcp/README.md#pi) (`pi mcp add <nombre> --url <url>` para un server de usuario, en `~/.pi/agent/mcp.json`)
 - Antigravity: la sección Antigravity de [`docs/mcp/mcp-configuration-guide.md`](../../mcp/mcp-configuration-guide.md) y [`docs/mcp/README.md`](../../mcp/README.md#antigravity) (`agy mcp add <nombre> <comando-o-url>` para un server de usuario, en `~/.gemini/config/mcp_config.json`)
+- Copilot CLI: la sección Copilot CLI de [`docs/mcp/mcp-configuration-guide.md`](../../mcp/mcp-configuration-guide.md) y [`docs/mcp/README.md`](../../mcp/README.md#copilot-cli) (`copilot mcp add <nombre>` para un server de usuario, en `~/.copilot/mcp-config.json`)
 - OpenCode: los comentarios de `opencode.jsonc` y la sección OpenCode de [`docs/mcp/mcp-configuration-guide.md`](../../mcp/mcp-configuration-guide.md)
 - Templates opt-in y cómo sumar un servidor: [`docs/mcp/README.md`](../../mcp/README.md)
 

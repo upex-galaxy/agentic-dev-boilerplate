@@ -155,6 +155,8 @@ const PI_ADAPTER_FILES = ['agentic-dev.js'];
 const PI_CONFIG_FILES = ['mcp.json'];
 const ANTIGRAVITY_ADAPTER_FILES = ['hooks.json'];
 const ANTIGRAVITY_CONFIG_FILES = ['mcp_config.json'];
+const COPILOT_ADAPTER_FILES = ['agentic-dev.json'];
+const COPILOT_CONFIG_FILES = ['mcp.json'];
 export { EDD_WORKFLOW_FILES };
 const CLAUDE_ROOT_CONFIG_FILES = ['settings.json'];
 // The gitignored files a Claude Code or Codex-managed worktree copies in.
@@ -324,6 +326,11 @@ export const COMPONENTS: Component[] = [
   // registry follows the Pi one: delivered once when missing, then project-owned.
   { name: 'antigravity-adapter', type: 'file-list', paths: ['.agents'], files: ANTIGRAVITY_ADAPTER_FILES },
   { name: 'antigravity-config', type: 'file-list', paths: ['.agents'], files: ANTIGRAVITY_CONFIG_FILES, bootstrapOnly: true },
+  // The Copilot adapter alone, never `.github/hooks` as a directory: a project's
+  // own hook files and its workflows live beside it. The MCP registry follows
+  // the Pi one: delivered once when missing, then project-owned.
+  { name: 'copilot-adapter', type: 'file-list', paths: ['.github/hooks'], files: COPILOT_ADAPTER_FILES },
+  { name: 'copilot-config', type: 'file-list', paths: ['.github'], files: COPILOT_CONFIG_FILES, bootstrapOnly: true },
   { name: 'codex-config', type: 'directory', paths: ['.codex'], bootstrapOnly: true, frameworkFiles: CODEX_FRAMEWORK_FILES },
   // Delivered once when missing, then project-owned (watchlist). A file-list on
   // the `.claude` root: `.claude/commands` is the project's own (never synced),
@@ -488,7 +495,7 @@ REPORTE DE PARIDAD (al final de cada corrida, incluido --dry-run):
   sugiere "merge", nunca un reemplazo, y una fila "merge" siempre dice que
   portar (lo que upstream agrego) y que conservar (lo que solo tiene el
   proyecto). Los archivos protegidos (AGENTS.md, .agents/project.yaml,
-  .mcp.json, .pi/mcp.json, .agents/mcp_config.json, .claude/settings.json, .husky/pre-commit, .husky/pre-push,
+  .mcp.json, .pi/mcp.json, .github/mcp.json, .agents/mcp_config.json, .claude/settings.json, .husky/pre-commit, .husky/pre-push,
   .husky/commit-msg, …)
   nunca se sobrescriben: solo aparecen en ese reporte. .claude/settings.json,
   .codex/ y los hooks de .husky/ se entregan UNA vez si faltan. De
@@ -1022,6 +1029,7 @@ const PROTECTED_WATCHLIST: ProtectedWatchEntry[] = [
   { path: '.codex/config.toml', reason: 'Codex MCP registry (paired with .mcp.json / opencode.jsonc; `agents:compat:check` enforces parity across the hosts)' },
   { path: '.pi/mcp.json', reason: 'Pi MCP registry (paired with .mcp.json; `agents:compat:check` enforces parity across the hosts)' },
   { path: '.agents/mcp_config.json', reason: 'Antigravity MCP registry (paired with .mcp.json; `agents:compat:check` enforces parity across the hosts)' },
+  { path: '.github/mcp.json', reason: 'Copilot CLI MCP registry (paired with .mcp.json; `agents:compat:check` enforces parity across the hosts)' },
   { path: '.claude/settings.json', reason: 'project permissions and hook wiring; never overwritten' },
   // Same split as the husky gates: the boilerplate half (`.env.core.schema`) is
   // generated and synced; this importer holds the project's own variables and

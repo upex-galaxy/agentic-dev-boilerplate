@@ -247,7 +247,7 @@ async function main(): Promise<number> {
   const steps = [
     ...(cdCmd ? [pc.cyan(cdCmd)] : []),
     ...(args.noSetup ? [`${pc.cyan('bun setup')}  ${pc.dim('# the installer this run skipped')}`] : []),
-    `${pc.cyan('claude')}     ${pc.dim('# or: opencode, codex, pi, agy')}`,
+    `${pc.cyan('claude')}     ${pc.dim('# or: opencode, codex, pi, agy, copilot')}`,
   ];
   const nextLines = [
     pc.green(`${figures.tick ?? '✔'}  Project ready at ${projectDir}`),

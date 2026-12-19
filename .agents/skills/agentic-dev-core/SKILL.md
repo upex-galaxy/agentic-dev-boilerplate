@@ -2,7 +2,7 @@
 name: agentic-dev-core
 description: 'Shared doctrine host for the workflow skills: briefing, dispatch, decisions, secrets, ADRs, DB changes. Use when editing AGENTS.md or an instruction section; adding a skill; closing a change with the docs follow-through; briefing a subagent; deciding whether to ask the person; recording an ADR. Not for onboarding (agentic-dev-onboard).'
 license: MIT
-compatibility: [claude-code, codex, opencode, pi, antigravity]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 phase: foundation
 complementary_categories:
   - language

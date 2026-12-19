@@ -6,7 +6,7 @@
     <title>Una fuente, todos los harnesses</title>
     <meta
       name="description"
-      content="Cómo se comporta agentic-dev-boilerplate en Claude Code, OpenCode, Codex, Pi y Antigravity: un solo juego de instrucciones (un núcleo que siempre carga y secciones a pedido), skills por nombre y modo, un hook con la línea de identidad, MCP con un formato por host y las credenciales de cada arranque."
+      content="Cómo se comporta agentic-dev-boilerplate en Claude Code, OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI: un solo juego de instrucciones (un núcleo que siempre carga y secciones a pedido), skills por nombre y modo, un hook con la línea de identidad, MCP con un formato por host y las credenciales de cada arranque."
     />
     <style>
       /* ============================================================
@@ -37,6 +37,7 @@
         --agent-solid: #6d28d9;
         --good: #15803d;
         --antigravity: #a21caf;
+        --copilot: #0e7490;
         --warn: #b45309;
         --font-display:
           'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
@@ -66,6 +67,7 @@
           --agent-wash: rgba(196, 181, 253, 0.12);
           --good: #4ade80;
           --antigravity: #f0abfc;
+          --copilot: #22d3ee;
           --warn: #fbbf24;
         }
       }
@@ -89,6 +91,7 @@
         --agent-wash: rgba(109, 40, 217, 0.08);
         --good: #15803d;
         --antigravity: #a21caf;
+        --copilot: #0e7490;
         --warn: #b45309;
       }
       :root[data-theme='dark'] {
@@ -111,6 +114,7 @@
         --agent-wash: rgba(196, 181, 253, 0.12);
         --good: #4ade80;
         --antigravity: #f0abfc;
+        --copilot: #22d3ee;
         --warn: #fbbf24;
       }
 
@@ -661,11 +665,15 @@
       .h-antigravity {
         color: var(--antigravity);
       }
+      .h-copilot {
+        color: var(--copilot);
+      }
       table.plain td.h-claude,
       table.plain td.h-opencode,
       table.plain td.h-codex,
       table.plain td.h-pi,
-      table.plain td.h-antigravity {
+      table.plain td.h-antigravity,
+      table.plain td.h-copilot {
         color: inherit;
       }
       table.plain td.h-claude {
@@ -683,11 +691,15 @@
       table.plain td.h-antigravity {
         color: var(--antigravity);
       }
+      table.plain td.h-copilot {
+        color: var(--copilot);
+      }
       .tag.h-claude,
       .tag.h-opencode,
       .tag.h-codex,
       .tag.h-pi,
-      .tag.h-antigravity {
+      .tag.h-antigravity,
+      .tag.h-copilot {
         font-weight: 600;
       }
       .pill {
@@ -736,6 +748,9 @@
       .card .n.h-antigravity {
         color: var(--antigravity);
       }
+      .card .n.h-copilot {
+        color: var(--copilot);
+      }
       @media (max-width: 760px) {
         .topbar .brand {
           font-size: 0.7rem;
@@ -775,10 +790,10 @@
         <p class="kick">Multi-harness · cómo se comporta el repo</p>
         <h1>Una fuente, <em>todos los harnesses</em> que la leen</h1>
         <p class="lede">
-          El repo corre en Claude Code, OpenCode, Codex (CLI y Desktop), Pi y Antigravity. Cada
-          instrucción y cada skill existe una sola vez. Donde los harnesses difieren de verdad
-          (formato de MCP, API de hooks) cada uno tiene un adaptador fino, versionado o generado, y
-          un check lo compara contra la fuente.
+          El repo corre en Claude Code, OpenCode, Codex (CLI y Desktop), Pi, Antigravity y GitHub
+          Copilot CLI. Cada instrucción y cada skill existe una sola vez. Donde los harnesses
+          difieren de verdad (formato de MCP, API de hooks) cada uno tiene un adaptador fino,
+          versionado o generado, y un check lo compara contra la fuente.
         </p>
         <div class="meta">
           <span class="tag h-claude">Claude Code</span>
@@ -786,6 +801,7 @@
           <span class="tag h-codex">Codex CLI + Desktop</span>
           <span class="tag h-pi">Pi</span>
           <span class="tag h-antigravity">Antigravity</span>
+          <span class="tag h-copilot">Copilot CLI</span>
           <span class="tag"
             >fuente de verdad: <code>.agents/instructions/agent-harnesses.md</code> §5.5</span
           >
@@ -795,7 +811,7 @@
       <section id="superficies" class="r">
         <h2><span class="num">01</span>Qué lee cada harness</h2>
         <p class="sub">
-          OpenCode, Codex, Pi y Antigravity leen <code>AGENTS.md</code> y
+          OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI leen <code>AGENTS.md</code> y
           <code>.agents/skills/</code> de forma nativa (Pi solo en una carpeta de confianza), así
           que ahí no hay adaptador. Las secciones de <code>.agents/instructions/</code> no las carga
           ningún host por su cuenta: el router de <code>AGENTS.md</code> dice cuándo leer cada una,
@@ -813,6 +829,7 @@
                 <th class="h-codex">Codex CLI + Desktop</th>
                 <th class="h-pi">Pi</th>
                 <th class="h-antigravity">Antigravity</th>
+                <th class="h-copilot">Copilot CLI</th>
               </tr>
             </thead>
             <tbody>
@@ -861,6 +878,11 @@
                   <code>.agents/hooks.json</code> → <code>SessionStart</code>,
                   <code>PreInvocation</code>, <code>PostInvocation</code>, <code>PreToolUse</code>
                 </td>
+                <td>
+                  <code>.github/hooks/agentic-dev.json</code> → <code>sessionStart</code>,
+                  <code>userPromptTransformed</code>, <code>postToolUse</code>,
+                  <code>preCompact</code>, <code>preToolUse</code>
+                </td>
               </tr>
               <tr>
                 <td>MCP</td>
@@ -869,6 +891,7 @@
                 <td><code>.codex/config.toml</code></td>
                 <td><code>.pi/mcp.json</code></td>
                 <td><code>.agents/mcp_config.json</code></td>
+                <td><code>.github/mcp.json</code></td>
               </tr>
             </tbody>
           </table>
@@ -985,6 +1008,12 @@
                 <td class="h-antigravity">Antigravity</td>
                 <td><code>/project-context data</code>, cada skill es un slash</td>
               </tr>
+              <tr>
+                <td class="h-copilot">Copilot CLI</td>
+                <td>
+                  <code>/project-context data</code>, el slash de la skill, como en Claude Code
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -1038,13 +1067,14 @@
             cada sección. Un <code>SessionStart</code> con <code>compact</code> o
             <code>clear</code> las re-arma en Claude Code y Codex; Pi las re-arma con
             <code>session_compact</code>; Antigravity no tiene evento de compactación y las re-arma
-            en <code>SessionStart</code>; OpenCode rutea desde <code>chat.message</code> (OpenCode
-            1) o desde el hook de sesión <code>prompt</code> (OpenCode 2) y re-arma al compactar.
+            en <code>SessionStart</code>; Copilot CLI con <code>preCompact</code>; OpenCode rutea
+            desde <code>chat.message</code> (OpenCode 1) o desde el hook de sesión
+            <code>prompt</code> (OpenCode 2) y re-arma al compactar.
           </li>
         </ol>
         <pre
           class="block"
-        ><span class="k">AGENT IDENTITY:</span> worktree=&lt;nombre|primary&gt; session=&lt;etiqueta&gt; harness=&lt;claude-code|codex|opencode|pi|antigravity&gt;</pre>
+        ><span class="k">AGENT IDENTITY:</span> worktree=&lt;nombre|primary&gt; session=&lt;etiqueta&gt; harness=&lt;claude-code|codex|opencode|pi|antigravity|copilot&gt;</pre>
         <div class="cards">
           <div class="card">
             <span class="n h-claude">Claude Code</span>
@@ -1112,11 +1142,28 @@
               seguridad, no un límite (ver la sección 08).
             </p>
           </div>
+          <div class="card">
+            <span class="n h-copilot">Copilot CLI</span>
+            <h4><code>.github/hooks/agentic-dev.json</code></h4>
+            <p>
+              Corre el mismo emisor como hook de comando. Como <code>userPromptSubmitted</code> no
+              puede inyectar nada, las líneas <code>ROUTE:</code> viajan en
+              <code>userPromptTransformed</code>, que reescribe el prompt que ve el modelo;
+              <code>sessionStart</code> y <code>postToolUse</code> devuelven
+              <code>additionalContext</code> y <code>preCompact</code> re-arma las rutas.
+            </p>
+            <p>
+              Copilot también corre los hooks de <code>.claude/settings.json</code>: los emisores se
+              quedan callados cuando los llama ese registro dentro de un checkout con este
+              adaptador.
+            </p>
+          </div>
         </div>
         <p>
           Hay un segundo hook, separado de este: <code>.agents/hooks/doc-contracts.mjs</code>.
-          Claude Code y Codex lo corren después de cada edición de archivo
-          (<code>PostToolUse</code>). Cuando la edición cae dentro de una región marcada con
+          Claude Code, Codex y Copilot CLI lo corren después de cada edición de archivo
+          (<code>PostToolUse</code>; los nombres de las herramientas de edición de Copilot no están
+          verificados). Cuando la edición cae dentro de una región marcada con
           <code>LINT.IfChange</code>, agrega una línea <code>DOCS:</code> con las páginas que
           describen ese código, una vez por sesión. El que bloquea es el gate de pre-push y de CI;
           el hook solo adelanta el aviso al momento de editar. OpenCode y Antigravity no lo
@@ -1178,8 +1225,9 @@
           el archivo del primer harness declarado). Cada uno tiene que existir también en la
           configuración de los otros harnesses en uso (<code>opencode.jsonc</code>,
           <code>.codex/config.toml</code>, <code>.pi/mcp.json</code>,
-          <code>.agents/mcp_config.json</code>), con las mismas dependencias de <code>.env</code> y
-          los mismos valores literales. Todos los archivos declaran solo servidores locales.
+          <code>.agents/mcp_config.json</code>, <code>.github/mcp.json</code>), con las mismas
+          dependencias de <code>.env</code> y los mismos valores literales. Todos los archivos
+          declaran solo servidores locales.
         </p>
         <div class="tbl-scroll">
           <table class="plain">
@@ -1232,6 +1280,15 @@
                   el mismo cargador, el mismo filtro; la forma <code>mcpServers</code> de Claude sin
                   clave <code>type</code>; un servidor remoto va en <code>serverUrl</code>. No lee
                   <code>.mcp.json</code>
+                </td>
+                <td>igual: falla en la primera llamada autenticada</td>
+              </tr>
+              <tr>
+                <td class="h-copilot">Copilot CLI</td>
+                <td><code>.github/mcp.json</code></td>
+                <td>
+                  el mismo cargador, el mismo filtro; la forma <code>mcpServers</code> de Claude más
+                  <code>"type": "local"</code> y <code>"tools": ["*"]</code> en cada servidor
                 </td>
                 <td>igual: falla en la primera llamada autenticada</td>
               </tr>
@@ -1308,7 +1365,8 @@
             <span class="n">Desde la terminal</span>
             <h4>
               <code>claude</code> · <code>opencode</code> · <code>codex</code> · <code>pi</code> ·
-              <code>agy</code>
+              <code>agy</code> ·
+              <code>copilot</code>
             </h4>
             <p>
               El binario pelado, sin script envoltorio: nada carga <code>.env</code> en el proceso
@@ -1398,15 +1456,17 @@
                 <td>
                   Diagnóstico por superficie (instrucciones, alias, comandos, hooks, MCP, lint), la
                   línea de estado del alias, las copias en texto plano de credenciales MCP que
-                  quedan, de dónde salen los secretos y la confianza de Codex, de Pi y de
-                  Antigravity como aviso.
+                  quedan, de dónde salen los secretos y la confianza de Codex, de Pi, de Antigravity
+                  y de Copilot como aviso.
                 </td>
               </tr>
               <tr>
                 <td><code>bun setup</code></td>
                 <td>
-                  Detecta los harnesses y pregunta cuáles configurar, Pi y Antigravity incluidos
-                  (<code>INSTALL_AGENTS=claude-code,opencode,codex,pi,antigravity</code>
+                  Detecta los harnesses y pregunta cuáles configurar, Pi, Antigravity y GitHub
+                  Copilot CLI incluidos (<code
+                    >INSTALL_AGENTS=claude-code,opencode,codex,pi,antigravity</code
+                  >
                   para un run sin preguntas; sin esa variable, un run no interactivo declara un
                   harness detectado solo si el repo tiene sus archivos), guarda la elección en
                   <code>harnesses:</code> y ofrece borrar los archivos de los que quedaron afuera
@@ -1486,6 +1546,37 @@
             tiene bloqueo. Lo que vincula es la Regla Crítica #1.
           </li>
           <li>
+            <strong>Confianza en Copilot CLI</strong>: Copilot pregunta la primera vez y guarda la
+            respuesta en <code>trustedFolders</code> de <code>~/.copilot/config.json</code>. El MCP
+            del proyecto solo carga en una carpeta de confianza y
+            <code>bun run setup:doctor</code> la lee, solo lectura, y avisa. Para entrar:
+            <code>/login</code> o un token con el permiso "Copilot Requests" en
+            <code>COPILOT_GITHUB_TOKEN</code>, puesto en tu propio shell y nunca en el repo. Se
+            instala con <code>npm install -g @github/copilot</code> (Node 22+),
+            <code>brew install --cask copilot-cli</code> o
+            <code>winget install GitHub.Copilot</code>.
+          </li>
+          <li>
+            <strong>El bloqueo de secretos de Copilot también es un cinturón</strong>: no tiene
+            config de deny, solo flags y hooks. El hook <code>preToolUse</code> rechaza lecturas
+            directas de secretos, pero los nombres de sus herramientas internas no están verificados
+            y las variantes por shell pasan.
+          </li>
+          <li>
+            <strong>Copilot carga <code>AGENTS.md</code> y el shim <code>CLAUDE.md</code></strong
+            >, así que el texto podría llegar dos veces; si deduplica, no está verificado. Un
+            servidor de la raíz <code>.mcp.json</code> con el mismo nombre que uno de
+            <code>.github/mcp.json</code> puede tener prioridad; da igual, los dos usan el mismo
+            cargador.
+          </li>
+          <li>
+            <strong>El agente en la nube de Copilot no se trae</strong>: es otra superficie. Un
+            proyecto que la quiera agrega <code>.github/workflows/copilot-setup-steps.yml</code> con
+            un job llamado <code>copilot-setup-steps</code>, configura los servidores MCP en los
+            ajustes del repositorio con secretos <code>COPILOT_MCP_*</code>, y sabe que sus hooks
+            solo honran <code>bash</code>.
+          </li>
+          <li>
             <strong>Pi y el estado de runtime</strong>: los paquetes de Pi escriben loops, tareas y
             subagentes bajo <code>.pi/</code>. <code>.gitignore</code> ignora <code>.pi/*</code> y
             deja pasar <code>mcp.json</code>, <code>settings.json</code>, <code>SYSTEM.md</code>,
@@ -1496,8 +1587,8 @@
           <li>
             <strong>Los plugins de harness siguen siendo de su harness</strong>: el plugin de Engram
             (hooks de sesión) es de Claude Code; <code>engram setup &lt;agente&gt;</code> registra
-            el servidor MCP de Engram en los hosts que nombra (Pi y Antigravity no están: se
-            conectan a mano, una vez por máquina; Pi con
+            el servidor MCP de Engram en los hosts que nombra (Pi, Antigravity y GitHub Copilot CLI
+            no están: se conectan a mano, una vez por máquina; Pi con
             <code>pi mcp add engram --exposure deferred -- engram mcp --tools=agent</code> y
             Antigravity con <code>agy mcp add</code> o una entrada en
             <code>~/.gemini/config/mcp_config.json</code>), y las reglas de memoria no hacen nada
@@ -1511,6 +1602,7 @@
         <span
           >Fuente de verdad: <code>.agents/instructions/agent-harnesses.md</code> §5.5 · hechos de
           Antigravity de antigravity.google/docs, revisados el 2026-12-18, no medidos en vivo ·
+          hechos de Copilot CLI de docs.github.com, 2026-12-18, no medidos en vivo ·
           <a href="https://upex-galaxy.github.io/agentic-qa-boilerplate/harnesses.es.html"
             >versión QA</a
           ></span

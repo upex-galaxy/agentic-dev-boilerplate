@@ -114,7 +114,7 @@ Thumbs.db
 .backups/
 
 # ===== MCP Configuration =====
-# .mcp.json, opencode.jsonc, .codex/config.toml, .pi/mcp.json and .agents/mcp_config.json are COMMITTED: a server that
+# .mcp.json, opencode.jsonc, .codex/config.toml, .pi/mcp.json, .agents/mcp_config.json and .github/mcp.json are COMMITTED: a server that
 # needs secrets starts through the .env loader (`varlock run --filter <its
 # vars>`), so they hold variable names only. Real values live in .env (ignored above).
 # Local per-developer overrides go in *.local.* files (ignored below).
@@ -175,6 +175,9 @@ dbhub.local.toml
 !.pi/skills/
 !.pi/prompts/
 !.pi/themes/
+
+# ===== Copilot CLI local settings =====
+.github/copilot/settings.local.json
 
 # ===== Auto-generated AI prompts (single-use, written by bun sync) =====
 /.agents/prompts/

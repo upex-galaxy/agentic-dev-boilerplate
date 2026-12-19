@@ -2,7 +2,7 @@
 name: project-foundation
 description: "Defines a product before code: Constitution, PRD, SRS and discovery docs (business maps, dev guide, glossary). Use when ideating a new product; writing the PRD, personas, MVP scope or SRS; mapping the system and its API; documenting an existing app (discovery only). Not for scaffolding (/project-bootstrap), backlog seeding (/product-management) or story work (/sprint-development)."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi, antigravity]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 phase: foundation
 # compact_rules is read verbatim by scripts/build-skill-registry.ts (frontmatter first, no
 # truncation). It is the only copy of the F1 to F9 rules; the body points here.
