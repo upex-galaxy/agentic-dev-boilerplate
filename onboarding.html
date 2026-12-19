@@ -793,12 +793,12 @@
             <p>
               El repo tiene una única fuente de reglas, <code>AGENTS.md</code> con sus secciones en
               <code>.agents/instructions/</code>, y una única carpeta de workflows,
-              <code>.agents/skills/</code>. Claude Code, OpenCode, Codex, Pi y Antigravity leen las
-              dos. <code>AGENTS.md</code> es el núcleo que carga en cada sesión; cada sección se lee
-              cuando el pedido la necesita. Claude Code entra por <code>CLAUDE.md</code>, que es
-              solo un import de una línea (<code>@AGENTS.md</code>), y por
-              <code>.claude/skills</code>, un alias generado. Nada se duplica: lo que difiere entre
-              harnesses (formato de MCP, API de hooks) vive en adaptadores finos.
+              <code>.agents/skills/</code>. Claude Code, OpenCode, Codex, Pi, Antigravity y Copilot
+              CLI leen las dos. <code>AGENTS.md</code> es el núcleo que carga en cada sesión; cada
+              sección se lee cuando el pedido la necesita. Claude Code entra por
+              <code>CLAUDE.md</code>, que es solo un import de una línea (<code>@AGENTS.md</code>),
+              y por <code>.claude/skills</code>, un alias generado. Nada se duplica: lo que difiere
+              entre harnesses (formato de MCP, API de hooks) vive en adaptadores finos.
             </p>
             <p>
               La segunda idea es la del nombre de la casa, <b>Planos</b>: el agente escribe un plan
@@ -1386,8 +1386,9 @@
               sufijo del nombre de la herramienta, con el prefijo que sea. Los servidores
               comprometidos en el repo son los que declara <code>.mcp.json</code>, con su
               equivalente en <code>opencode.jsonc</code>, <code>.codex/config.toml</code>,
-              <code>.pi/mcp.json</code> y <code>.agents/mcp_config.json</code>. La búsqueda web se
-              conecta a nivel del harness, nunca en esos archivos.
+              <code>.pi/mcp.json</code>, <code>.agents/mcp_config.json</code> y
+              <code>.github/mcp.json</code>. La búsqueda web se conecta a nivel del harness, nunca
+              en esos archivos.
             </p>
           </div>
           <div class="callout sig">
