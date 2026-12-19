@@ -185,6 +185,7 @@ These files have stable names and locations. Any skill, command, or doc can refe
 | `/jira-administration` | Jira admin, one mode per run: `components` or `instance-migration`; sealed behind explicit approval                                                                                                           |
 | `/acli`                | Atlassian CLI cookbook for Jira Cloud + Confluence Cloud                                                                                                                                                      |
 | `/github-projects`     | GitHub Issues and Projects v2 operator for the `github` tracker: issues, board moves with read-back, bootstrap, release milestones |
+| `issue-attention`     | Attends this repo's GitHub issues: author comments on start, PR and merge, one `status:*` label, the weekly unattended pass |
 | `/vercel-cli`          | Vercel CLI cookbook: deployment verification (poll commit SHA + `inspect --wait`), env sync, debug, rollback. Auto-loads on `vercel` Bash calls                                                               |
 | `/agentic-dev-onboard` | Walk a new user through the repo's dev flow, MCPs, env vars, skills                                                                                                                                           |
 
