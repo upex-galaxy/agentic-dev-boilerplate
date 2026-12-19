@@ -46,7 +46,7 @@ import {
   UPDATER_UPSTREAM_DIR_ENV,
 } from './lib/updater-core';
 import { DOCTRINE_FILE, ruleLinesFinding, runDoctrineLedger } from './lib/updater-doctrine.ts';
-import { detectProtectedDrift, mergeProtectedWatchlist, persistMarkers, readProjectProtectedPaths, splitFirstProjectAdvice } from './lib/updater-drift';
+import { detectProtectedDrift, mergeProtectedWatchlist, persistMarkers, readProjectProtectedPaths, readProjectRepoOnlyPatterns, splitFirstProjectAdvice } from './lib/updater-drift';
 import {
   applyHarnessMigration,
   describeHarnessMigration,
@@ -2367,6 +2367,10 @@ async function main(): Promise<void> {
   // drift rows below.
   const watchlist = resolveProtectedWatchlist(process.cwd(), msg => sink.warn(msg));
   const adoptedRepo = parsed.adopt || isAdopted(process.cwd());
+  const projectRepoOnly = readProjectRepoOnlyPatterns(process.cwd());
+  for (const r of projectRepoOnly.rejected) {
+    sink.warn(`updater.repo_only_patterns (.agents/project.yaml): entrada ignorada "${r.value}": ${r.reason}.`);
+  }
 
   const cfg: UpdaterConfig = {
     templateRepo: TEMPLATE_REPO,
@@ -2412,7 +2416,8 @@ async function main(): Promise<void> {
     // The tooling's own tests and snapshots reach no project. An adopted app
     // (this --adopt run, or any run after one) also keeps the boilerplate's
     // numbered ADRs out of its decision log.
-    repoOnlyPatterns: adoptedRepo ? ADOPT_REPO_ONLY_PATTERNS : BOILERPLATE_TEST_PATTERNS,
+    // Plus the project's own `updater.repo_only_patterns`, on every run.
+    repoOnlyPatterns: [...(adoptedRepo ? ADOPT_REPO_ONLY_PATTERNS : BOILERPLATE_TEST_PATTERNS), ...projectRepoOnly.patterns],
     // A project that still holds upstream's unedited copies of them (they
     // travelled before) loses those copies, with a backup and a row; inert in
     // the boilerplate's own checkout, where they are the source.

@@ -79,6 +79,20 @@ updater:
 - **Validation**: a path outside the repo (absolute, `..`), under `.git`, a directory, or a non-string is reported at the start of the run (`updater.protected_paths (.agents/project.yaml): entrada ignorada "...": <reason>.`) and ignored; the run continues. Duplicates and paths already on the upstream watchlist are folded silently.
 - **Bootstrap-only**: `project.yaml` is never synced, so the list is entirely yours. Both keys are allowlisted in `external_consumers` (not `{{VAR}}` sources).
 
+### `updater.repo_only_patterns`
+
+Upstream paths this project never wants delivered, as regular expressions.
+
+```yaml
+updater:
+  repo_only_patterns:
+    - '^\.context/ADR/ADR-\d{4}-' # upstream's numbered ADRs; this project keeps its own log
+```
+
+- **Matching**: each entry is a regular expression source, anchored by its author, tested against the repo-relative POSIX path. A match is never delivered, on every run (`bun sync --dry-run` included), adopted or not. An adopted app already gets the ADR pattern on its own.
+- **Not `protected_paths`**: that list keeps a file the project has; this one stops a path the project does not have from arriving at all.
+- **Validation**: an entry that is not a string or does not compile is reported at the start of the run (`updater.repo_only_patterns (.agents/project.yaml): entrada ignorada "...": <reason>.`) and ignored. Absent or empty means no change. Read directly by the updater: add `repo_only_patterns` to `external_consumers` when you set it, like `protected_paths`.
+
 ### `updater.schema_exempt`
 
 Top-level blocks of `project.yaml` this project has deliberately removed and does not want offered back.

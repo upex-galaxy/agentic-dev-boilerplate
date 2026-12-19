@@ -139,6 +139,42 @@ export function readProjectProtectedPaths(root: string): ProjectProtectedPaths {
   return projectProtectedPaths(text);
 }
 
+export interface ProjectRepoOnlyPatterns {
+  patterns: RegExp[]
+  rejected: Array<{ value: string, reason: string }>
+}
+
+/** Upstream paths the project never wants delivered; a bad entry is reported, never fatal. */
+export function projectRepoOnlyPatterns(projectYaml: string | null): ProjectRepoOnlyPatterns {
+  const out: ProjectRepoOnlyPatterns = { patterns: [], rejected: [] };
+  if (projectYaml === null || projectYaml.trim() === '') { return out; }
+  let parsed: unknown;
+  try { parsed = parseYaml(projectYaml); }
+  catch { return out; }
+  const updater = (parsed as { updater?: unknown } | null)?.updater;
+  if (typeof updater !== 'object' || updater === null || Array.isArray(updater)) { return out; }
+  const raw = (updater as Record<string, unknown>).repo_only_patterns;
+  if (raw === undefined || raw === null) { return out; }
+  if (!Array.isArray(raw)) {
+    out.rejected.push({ value: 'updater.repo_only_patterns', reason: 'must be a list of regular expressions' });
+    return out;
+  }
+  for (const item of raw) {
+    if (typeof item !== 'string' || item.trim() === '') {
+      out.rejected.push({ value: String(item), reason: 'not a regular expression (expected a non-empty string)' });
+      continue;
+    }
+    try { out.patterns.push(new RegExp(item)); }
+    catch (err) { out.rejected.push({ value: item, reason: `invalid regular expression: ${err instanceof Error ? err.message : String(err)}` }); }
+  }
+  return out;
+}
+
+export function readProjectRepoOnlyPatterns(root: string): ProjectRepoOnlyPatterns {
+  try { return projectRepoOnlyPatterns(fs.readFileSync(path.join(root, '.agents', 'project.yaml'), 'utf8')); }
+  catch { return { patterns: [], rejected: [] }; }
+}
+
 /**
  * The effective watchlist for a run: the upstream entries plus every valid
  * project-declared path that is not already listed. Project entries carry
