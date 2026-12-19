@@ -88,7 +88,7 @@ The AI never hand-authors mockups outside a design skill (design-system D7). It 
 
 ## 15. Harness surfaces are generated
 
-Never hand-edit `CLAUDE.md` (a shim) or `.claude/skills` (an alias). Edit the source (`AGENTS.md`, `.agents/skills/`, `.agents/hooks/`) and run `bun run agents:compat`; `bun run agents:compat:check` is the gate. A skill is invoked by its name plus a mode, no command file ships, and a command named like a skill is refused (ADR-0006). Full wiring: §5.5.
+Never create a `CLAUDE.md` (Claude Code reads `AGENTS.md` natively, and a `CLAUDE.md` hides it) and never hand-edit `.claude/skills` (an alias). Edit the source (`AGENTS.md`, `.agents/skills/`, `.agents/hooks/`) and run `bun run agents:compat`; `bun run agents:compat:check` is the gate. A skill is invoked by its name plus a mode, no command file ships, and a command named like a skill is refused (ADR-0006). Full wiring: §5.5.
 
 ## 16. A success code describes the call, never the outcome: verify at the destination
 

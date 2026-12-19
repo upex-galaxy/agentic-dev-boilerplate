@@ -4,7 +4,7 @@ The project instructions are split in two layers so every session pays only for 
 
 | Layer | File | Loaded |
 |---|---|---|
-| L0 | `AGENTS.md` | every session, on every host (Claude Code through the `CLAUDE.md` shim) |
+| L0 | `AGENTS.md` | every session, on every host, read natively (Claude Code included) |
 | L1 | one file per section in this folder | on demand: the router table in `AGENTS.md` names when to read each one |
 | L2 | skill `references/` | on demand, named by the section or the skill that needs them |
 

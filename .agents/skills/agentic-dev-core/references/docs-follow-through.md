@@ -9,7 +9,7 @@ A doc drifts in the PR that changed the thing it describes, and it stays drifted
 | Half | Owner | What it catches |
 |---|---|---|
 | Mechanical | `bun run docs:check` (inside `repo:check`, so CI runs it, and on every push) | dead links and paths, a repo skill missing from the `.agents/instructions/agent-skills-and-mcps.md` §5 router and from the project's own rows (`agent-project.md` "Project context skills", an `AGENTS.md` router row to its `SKILL.md`) (`roster`), a `bun run <name>` quoted in a doc that `package.json` does not declare (`script`), missing page metadata, the volatile-fact families of Critical Rule #17 |
-| Mechanical | `bun run agents:compat:check` | the `CLAUDE.md` shim (exactly `@AGENTS.md` plus one newline), the skills alias, a harness command that shadows a skill, hooks, MCP parity |
+| Mechanical | `bun run agents:compat:check` | no `CLAUDE.md` hiding `AGENTS.md` (the retired `@AGENTS.md` shim included), the skills alias, a harness command that shadows a skill, hooks, MCP parity |
 | Mechanical | `scripts/lint-doc-contracts.ts` (ADR-0017, boilerplate maintainers only) | a code region marked `LINT.IfChange(<label>)` changed while a page its `LINT.ThenChange(...)` names did not (§5): warns at commit, blocks at pre-push and in CI |
 | Judgment | this reference, run by whoever makes the change, in the same PR | the sentence around each fact, a section that still describes the old behaviour, two docs that now disagree |
 
@@ -31,7 +31,7 @@ The second trigger is where the measured drift came from. A PR updates the page 
 | `README.md`, `CONTEXT.md`, `INSTALLER.md` | the command, path or skill name the change moved, and the sentence around it | enumerate the skill set: point to `.agents/skills/REGISTRY.md` |
 | `packages/decks/**`, `packages/pages-home/**` | the decks and the Pages home describe behaviour in prose; patch the sentence, the table cell or the callout that states the old behaviour (text nodes only, as for `docs/onboarding.html`) | skip them: every measured drift missed them |
 | `docs/**` | the same facts; `docs/onboarding.html` is hand-maintained HTML, so patch text nodes only (`<code>`, `<td>`, inline spans, a repo-file `href`) | touch `<head>`, `<script>`, `<style>`, the sidebar or attributes; regenerate a page |
-| `CLAUDE.md` | nothing: operational prose found there is structural drift, report it and run `bun run agents:compat` | propagate that prose anywhere |
+| `CLAUDE.md` | nothing: the repo has none, because Claude Code reads `AGENTS.md` natively; a `CLAUDE.md` found there hides `AGENTS.md`, so report it (`agents:compat:check` names it) | propagate that prose anywhere |
 | Generated files (`REGISTRY.md`, `.claude/skills`) | regenerate with their command | hand-edit |
 | `.context/` maps and roadmaps | owned by `project-context` modes | rewrite their content from here |
 | `.claude/commands/`, `.opencode/commands/` | the project's own commands, if it keeps any | name one like a skill: it hides the skill (`agents:compat` moves it to `.backups/shadowing-commands/`) |

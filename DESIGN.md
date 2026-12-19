@@ -63,7 +63,7 @@ If DESIGN.md is still a stub when one of these consumers runs, they should promp
 ## Related files
 
 - `README.md` — project overview.
-- `CLAUDE.md` — operational AI memory and skill registry.
+- `AGENTS.md` — operational AI memory and skill registry, read natively by every harness.
 - `CONTEXT.md` — Context Engineering applied in this repo (root-level canonical reference).
 - `.context/` — Context Engineering hierarchy (PRD, SRS, business maps, PBI).
 - `.agents/skills/design-system/SKILL.md` — the skill that regenerates this file.

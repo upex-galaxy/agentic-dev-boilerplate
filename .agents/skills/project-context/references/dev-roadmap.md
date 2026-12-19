@@ -202,7 +202,7 @@ There is no status table. The section holds:
 
 ## After generation
 
-- **Key paths pointer.** The shared Key paths in `.agents/instructions/agent-context-map.md` already name `.context/dev-roadmap.md` (ticket-level sequence) next to `.context/master-implementation-plan.md` (strategy). Only when this project's copy lacks it, add it to `.agents/instructions/agent-project.md` (`## Key paths (this project)`). Do not write it into `AGENTS.md`, a shared section or the `CLAUDE.md` shim.
+- **Key paths pointer.** The shared Key paths in `.agents/instructions/agent-context-map.md` already name `.context/dev-roadmap.md` (ticket-level sequence) next to `.context/master-implementation-plan.md` (strategy). Only when this project's copy lacks it, add it to `.agents/instructions/agent-project.md` (`## Key paths (this project)`). Do not write it into `AGENTS.md`, a shared section or a `CLAUDE.md` (the repo has none).
 - **UPDATE mode.** Show a diff summary scoped per section. Flag loudly any §3 edge or §5 gate the regenerated graph would drop: those are hand-authored, and the owner confirms each one.
 - Report:
   - Epics in backbone: N

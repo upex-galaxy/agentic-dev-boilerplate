@@ -182,9 +182,10 @@ const SKILLS_CANONICAL_DIR = '.agents/skills';
 
 // Generated surfaces: the sync never delivers, overwrites, or reports these, and
 // the afterApply hooks rebuild them from their sources on every run.
-//  - CLAUDE.md: the one-line `@AGENTS.md` shim (written by the cross-harness
-//    migration for legacy repos, by the scaffold for fresh ones). Its source is
-//    AGENTS.md, which IS on the watchlist.
+//  - CLAUDE.md: upstream ships none, because Claude Code reads AGENTS.md
+//    natively. A project's own CLAUDE.md is never delivered, overwritten or
+//    reported; the retired one-line `@AGENTS.md` shim is deleted by the compat
+//    repair (`removeRetiredClaudeShim`) after every sync.
 //  - .agents/skills/REGISTRY.md: built by `bun run skills:registry` from the
 //    repo's own installed skill set, including local community skills.
 // `.claude/skills` (alias) is gitignored and never in upstream, so it needs no
@@ -466,8 +467,10 @@ PREFLIGHT CROSS-HARNESS (automatico, una sola vez, ANTES de sincronizar):
   \`bun run agents:compat\`.
 
 SUPERFICIES GENERADAS (nunca se sincronizan ni se reportan como drift):
-  CLAUDE.md (shim \`@AGENTS.md\`) y .claude/skills (alias a .agents/skills).
-  Tras cada sync se regeneran con la misma logica de \`bun run agents:compat\`.
+  .claude/skills (alias a .agents/skills). Tras cada sync se regenera con la
+  misma logica de \`bun run agents:compat\`. CLAUDE.md ya no se genera: Claude
+  Code lee AGENTS.md de forma nativa, y el sync borra el shim \`@AGENTS.md\` sin
+  cambios (un CLAUDE.md propio no se toca).
   .claude/commands/ y .opencode/commands/ son del proyecto: el boilerplate no
   envia comandos (una skill se invoca por su nombre mas un modo). Un comando con
   el nombre de una skill la oculta: se mueve a ${SHADOWING_COMMANDS_BACKUP_DIR}/.
@@ -567,7 +570,7 @@ ADOPTAR UNA APP EXISTENTE (--adopt, solo la primera corrida):
   literal al skill local .agents/skills/<app>-context/ (references/
   app-instructions.md, fuera de la carga de cada sesion) con un puntero en
   .agents/instructions/agent-project.md, y se propone UN AGENTS.md = upstream + una
-  fila de router hacia ese skill, con CLAUDE.md como shim: se aplica solo con
+  fila de router hacia ese skill, sin CLAUDE.md: se aplica solo con
   un si explicito (con --auto queda guardado para revision y la fila bloquea). .mcp.json y
   opencode.jsonc se entregan si la app no los tiene. Los ADR numerados del
   boilerplate no viajan, ni en esa corrida ni en las siguientes. Escribe
@@ -1016,7 +1019,7 @@ export async function backfillProjectYamlFromSchema(
 // is synced to consumers: renaming it would orphan every existing marker.
 
 const PROTECTED_WATCHLIST: ProtectedWatchEntry[] = [
-  { path: 'AGENTS.md', reason: 'per-project AI memory (identity, env URLs, custom rules); CLAUDE.md is only a generated shim onto it', markerPath: '.template/claude-md.upstream.sha' },
+  { path: 'AGENTS.md', reason: 'per-project AI memory (identity, env URLs, custom rules), read natively by every harness, Claude Code included', markerPath: '.template/claude-md.upstream.sha' },
   // `structural`: project identity. Only keys upstream ADDED make a row
   // (informational); a value that differs from upstream's own scaffold never does.
   { path: '.agents/project.yaml', reason: 'per-project identity + env map, but upstream keeps ADDING structural blocks (e.g. git_strategy). A project scaffolded before a block existed never learns it should have one.', structural: true },
@@ -1106,8 +1109,8 @@ export function watchedForDrift(watchlist: readonly ProtectedWatchEntry[], adopt
 //    would write field IDs from a workspace it has no relation to.
 //  - `.agents/skills/REGISTRY.md`, `bun.lock` are generated artefacts;
 //    upstream's copy carries no information for a downstream repo.
-//  - `CLAUDE.md` is generated too (see GENERATED_PATHS): its only legitimate
-//    content is `@AGENTS.md`, so "drift" there is a defect, not a merge.
+//  - `CLAUDE.md` is never synced (see GENERATED_PATHS): upstream has none, and
+//    a project's own file is its business.
 //  - `CONTEXT.md` is a synced component (`context-engineering`), so it needs no
 //    advisory — it arrives on its own.
 
@@ -1357,6 +1360,9 @@ export function makeAgentCompatibilityHook(
     runFacts.compat = repair.check;
     runFacts.aliasDeferred = repair.aliasDeferred;
     runFacts.shadowingCommandsMoved = repair.shadowingCommandsMoved;
+    if (repair.removedClaudeShim) {
+      sink.step('CLAUDE.md (el shim `@AGENTS.md`) borrado: Claude Code lee AGENTS.md de forma nativa desde la v2.1.277.');
+    }
     for (const moved of repair.shadowingCommandsMoved) {
       sink.warn(`${moved} tenía el nombre de una skill y la ocultaba: movido a ${SHADOWING_COMMANDS_BACKUP_DIR}/${moved}.`);
     }
@@ -1906,7 +1912,7 @@ function runHarnessMigration(sink: ReportSink, dryRun: boolean, adopt: boolean):
     // end-of-run report and the alias deferral, so it must know what happened.
     process.env[HARNESS_MIGRATION_RESULT_ENV] = JSON.stringify(result);
     if (result.promotedInstructions) {
-      sink.step('AGENTS.md creado desde CLAUDE.md; CLAUDE.md ahora es el shim `@AGENTS.md`.');
+      sink.step('AGENTS.md creado desde CLAUDE.md; CLAUDE.md borrado (Claude Code lee AGENTS.md de forma nativa).');
     }
     if (result.movedSkills.length > 0) {
       sink.step(`${result.movedSkills.length} skill(s) movidas a ${SKILLS_CANONICAL_DIR}/: ${result.movedSkills.join(', ')}`);

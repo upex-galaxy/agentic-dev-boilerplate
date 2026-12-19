@@ -86,6 +86,7 @@ Who authors: a human architect directly, **or** an AI workflow that detected an 
 | [ADR-0023](./ADR-0023-guard-architecture.md) | GUARD (Guarded Unidirectional Agent-Ready Development) is the product architecture: four layers with one direction (`platform`, `adapters`, `features`, `app`), one door per feature, a generated `guard-manifest.json`, an inline `guard` ESLint plugin at `warn` then `error`, Critical Rule 18, and an example feature the installer pre-inserts (twin of agentic-qa ADR-0027) | Accepted | — | — |
 | [ADR-0024](./ADR-0024-oxlint-at-commit-eslint-as-gate.md) | Oxlint runs the GUARD rules at commit through the shared `guard` plugin file, ESLint stays the CI gate | Accepted | — | — |
 | [ADR-0025](./ADR-0025-orchestration-doctrine-moves-to-a-user-level-skill.md) | The orchestration doctrine moves to the user-level skill `agent-orchestration` (`upex-galaxy/agentic-user-skills`); `orca-orchestration` stays as a transition stub and this repo keeps its own parts in `agentic-dev-core/references/fleet-*.md` | Accepted | none | none |
+| [ADR-0026](./ADR-0026-agents-md-without-claude-md.md) | No `CLAUDE.md`: every harness reads `AGENTS.md` natively; `.agents/skills` is the one skills copy behind a generated link; one shell reader refuses secret reads on every harness | Accepted | ADR-0002 (the `CLAUDE.md` shim) | — |
 
 > Keep this table in sync whenever an ADR is added or its status changes. It is the fast index every session reads first.
 >

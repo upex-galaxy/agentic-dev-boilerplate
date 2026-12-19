@@ -280,7 +280,7 @@ Phrase each gap as a one-line spike: "Spike: choose payment provider (Stripe vs 
 ## After generation
 
 - **Cascade to `/project-context dev-roadmap`** (strategy to sequence). After the Master Sprint structure changes, invoke `/project-context dev-roadmap` so the ticket-level roadmap reconciles against the new grouping. The two documents sit at different altitudes: this one says why the epics run in this order, `dev-roadmap.md` says which ticket is next and what unblocks it. Skip the cascade only when no stories or links exist yet.
-- **Key paths pointer.** The shared Key paths in `.agents/instructions/agent-context-map.md` already name `.context/master-implementation-plan.md`. Only when this project's copy lacks it, add it to `.agents/instructions/agent-project.md` (`## Key paths (this project)`). Do not write it into `AGENTS.md`, a shared section or the `CLAUDE.md` shim.
+- **Key paths pointer.** The shared Key paths in `.agents/instructions/agent-context-map.md` already name `.context/master-implementation-plan.md`. Only when this project's copy lacks it, add it to `.agents/instructions/agent-project.md` (`## Key paths (this project)`). Do not write it into `AGENTS.md`, a shared section or a `CLAUDE.md` (the repo has none).
 - **UPDATE mode.** Show the diff summary and wait for explicit confirmation before overwriting. Highlight changes that promote or demote a feature across Master Sprints, since those deserve the most attention.
 - Report:
   - Master Sprint 0 features identified: N

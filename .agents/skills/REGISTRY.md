@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-18T21:44:52.454Z`
+> Generated: `2026-12-18T23:59:15.208Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-dev-core/references/skill-resolver.md`
 
@@ -459,7 +459,7 @@ Skills indexed: 24
 - Hard dependency gates stop the run with the reference's exact message (the table in Dependency gates lists them). `master-plan` needs a generated data map, which `bun run context:map business-data-context` shows by printing sections instead of the placeholder notice. A missing soft dependency is a Discovery Gap and the run continues. `dev-roadmap` needs at least one epic with child stories in the issue tracker, and `api` needs an OpenAPI spec, a route-scannable backend or a Supabase-direct API.
 - Business facts come from sources. Read every source the selected reference requires; what stays unverified goes under the output's mandatory `## Discovery Gaps`, not into the body.
 - After a map write, review that skill's `## Rules` and `references/gotchas.md` against the new map and propose any change; the rules themselves are not rewritten here.
-- After a successful artifact write, add its pointer to `.agents/instructions/agent-project.md` (`## Key paths (this project)`), and only when neither the shared Key paths in `.agents/instructions/agent-context-map.md` nor that file names it yet. `AGENTS.md` is the boilerplate-owned always-on layer and `bun sync` overwrites the shared sections (`agentic-dev-core/references/docs-follow-through.md`). `CLAUDE.md` is the generated `@AGENTS.md` shim and takes no operational prose. Placement follows `agentic-dev-core/references/instructions-doctrine.md` §4, then `bun run instructions:check`; any other instruction change runs that reference's §6 procedure.
+- After a successful artifact write, add its pointer to `.agents/instructions/agent-project.md` (`## Key paths (this project)`), and only when neither the shared Key paths in `.agents/instructions/agent-context-map.md` nor that file names it yet. `AGENTS.md` is the boilerplate-owned always-on layer and `bun sync` overwrites the shared sections (`agentic-dev-core/references/docs-follow-through.md`). There is no `CLAUDE.md`: Claude Code reads `AGENTS.md` natively. Placement follows `agentic-dev-core/references/instructions-doctrine.md` §4, then `bun run instructions:check`; any other instruction change runs that reference's §6 procedure.
 - Forward the rest of `$ARGUMENTS` (everything after the mode token) unchanged to the selected mode: project path, module filter, epic key or Master Sprint name, as each reference defines.
 - Resolve each capability in `metadata.requires_capabilities` by tool-name suffix, any prefix (`diagrams`, for the maps' figures, by the `diagram-design` skill's presence). When none is available at the step that needs it, stop as `agentic-dev-core/references/mcp-capabilities.md` §4 says; built-in `WebSearch` and `WebFetch` stand in only when the user chooses them.
 

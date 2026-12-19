@@ -835,10 +835,7 @@
             <tbody>
               <tr>
                 <td>Instrucciones</td>
-                <td>
-                  <code>CLAUDE.md</code> → <code>@AGENTS.md</code>
-                  <span class="pill gen">generado</span>
-                </td>
+                <td><code>AGENTS.md</code> nativo (v2.1.277+)</td>
                 <td><code>AGENTS.md</code> nativo</td>
                 <td><code>AGENTS.md</code> nativo</td>
                 <td><code>AGENTS.md</code> nativo</td>
@@ -929,8 +926,8 @@
         <h2><span class="num">02</span>Lo generado no se edita a mano</h2>
         <p class="sub">
           Se edita la fuente y se regenera la salida con <code>bun run agents:compat</code>. Es la
-          Critical Rule #15: escribir prosa operativa en <code>CLAUDE.md</code> o tocar el alias es
-          drift estructural, y el check lo marca.
+          Critical Rule #15: crear un <code>CLAUDE.md</code> (Claude Code lo leería en lugar de
+          <code>AGENTS.md</code>) o tocar el alias es drift estructural, y el check lo marca.
         </p>
         <div class="flow">
           <div class="step">
@@ -952,18 +949,20 @@
             <span class="n">Salida</span>
             <h4>Lo que se lee</h4>
             <p>
-              <code>CLAUDE.md</code>: shim de una línea, commiteado. <code>.claude/skills</code>:
-              symlink POSIX o junction de Windows, ignorado por git.
+              <code>.claude/skills</code>: symlink POSIX o junction de Windows, ignorado por git;
+              también lo crean <code>bun install</code> y el <code>SessionStart</code> de Claude
+              Code.
             </p>
           </div>
         </div>
         <div class="callout">
           <span class="ic">Por qué</span>
           <span
-            ><strong><code>CLAUDE.md</code> es un import documentado y no un symlink</strong> porque
-            un archivo de una línea (<code>@AGENTS.md</code> más un salto de línea) sobrevive a un
-            checkout en Windows. Nunca lleva prosa propia: todo lo que diga va en
-            <code>AGENTS.md</code> o en su sección de <code>.agents/instructions/</code>.</span
+            ><strong>No hay <code>CLAUDE.md</code></strong> porque Claude Code lee
+            <code>AGENTS.md</code> de forma nativa desde la v2.1.277, siempre que no haya un
+            <code>CLAUDE.md</code> ni un <code>CLAUDE.local.md</code> en el checkout o más arriba.
+            Las reglas van en <code>AGENTS.md</code> o en su sección de
+            <code>.agents/instructions/</code>.</span
           >
         </div>
       </section>
@@ -1559,13 +1558,11 @@
           <li>
             <strong>El bloqueo de secretos de Copilot también es un cinturón</strong>: no tiene
             config de deny, solo flags y hooks. El hook <code>preToolUse</code> rechaza lecturas
-            directas de secretos, pero los nombres de sus herramientas internas no están verificados
-            y las variantes por shell pasan.
+            directas de secretos y los comandos de shell que leen uno (<code>cat .env</code>), pero
+            los nombres de sus herramientas internas no están verificados.
           </li>
           <li>
-            <strong>Copilot carga <code>AGENTS.md</code> y el shim <code>CLAUDE.md</code></strong
-            >, así que el texto podría llegar dos veces; si deduplica, no está verificado. Un
-            servidor de la raíz <code>.mcp.json</code> con el mismo nombre que uno de
+            Un servidor de la raíz <code>.mcp.json</code> con el mismo nombre que uno de
             <code>.github/mcp.json</code> puede tener prioridad; da igual, los dos usan el mismo
             cargador.
           </li>
