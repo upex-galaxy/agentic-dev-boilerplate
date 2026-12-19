@@ -11,7 +11,9 @@ import {
   persistMarkers,
   PROJECT_PROTECTED_REASON,
   projectProtectedPaths,
+  projectRepoOnlyPatterns,
   readProjectProtectedPaths,
+  readProjectRepoOnlyPatterns,
   resolveMarkerPath,
   splitFirstProjectAdvice,
 } from './updater-drift.ts';
@@ -241,5 +243,31 @@ describe('a first-advice entry with no upstream change since the lock cursor get
     const split = splitFirstProjectAdvice(drifted, { tempDir: upstream, lockCursor: 'deadbeef'.repeat(5) });
     expect(split.advised.map(d => d.path)).toEqual(['AGENTS.md']);
     expect(split.seededNoUpstreamChange).toEqual([]);
+  });
+});
+
+describe('updater.repo_only_patterns (.agents/project.yaml)', () => {
+  test('a missing block, an empty list or an absent file yields nothing', () => {
+    expect(projectRepoOnlyPatterns(null)).toEqual({ patterns: [], rejected: [] });
+    expect(projectRepoOnlyPatterns('updater:\n  protected_paths: []\n')).toEqual({ patterns: [], rejected: [] });
+    expect(projectRepoOnlyPatterns('updater:\n  repo_only_patterns: []\n')).toEqual({ patterns: [], rejected: [] });
+    expect(readProjectRepoOnlyPatterns(temporaryRoot())).toEqual({ patterns: [], rejected: [] });
+  });
+
+  test('each entry compiles as written, with no anchoring added', () => {
+    const { patterns, rejected } = projectRepoOnlyPatterns('updater:\n  repo_only_patterns:\n    - \'ADR-\\d{4}-\'\n');
+    expect(rejected).toEqual([]);
+    expect(patterns[0]?.test('.context/ADR/ADR-0001-x.md')).toBe(true);
+  });
+
+  test('a non-list value and non-string entries are rejected with a reason', () => {
+    expect(projectRepoOnlyPatterns('updater:\n  repo_only_patterns: x\n').rejected[0]?.reason).toContain('must be a list');
+    expect(projectRepoOnlyPatterns('updater:\n  repo_only_patterns:\n    - 3\n    - \'\'\n').rejected).toHaveLength(2);
+  });
+
+  test('it is read from the project file', () => {
+    const root = temporaryRoot();
+    write(root, '.agents/project.yaml', 'updater:\n  repo_only_patterns:\n    - \'^docs/upstream/\'\n');
+    expect(readProjectRepoOnlyPatterns(root).patterns.map(re => re.source)).toEqual(['^docs\\/upstream\\/']);
   });
 });

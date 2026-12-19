@@ -22,6 +22,7 @@ import {
   isBootstrapOnlyFile,
   isLocalTemplateSource,
   isProjectLocalSkillPath,
+  isRepoOnlyForRun,
   isWithinWriteSurface,
   LAST_APPLY_FILE,
   parsePorcelainPaths,
@@ -44,6 +45,7 @@ import {
   upstreamBlobHistory,
   writeLastApply,
 } from './updater-core.ts';
+import { projectRepoOnlyPatterns } from './updater-drift.ts';
 
 const temporaryRoots: string[] = [];
 
@@ -1156,5 +1158,27 @@ describe('restoreParentOverwrittenEdits (an older parent replaced a project-edit
     expect(r.kept).toContainEqual({ path: 'cli/edited.test.ts', reason: 'edited' });
     expect(r.removed).toEqual(['cli/created.test.ts', 'cli/old.test.ts']);
     expect(restoreParentOverwrittenEdits({ ...cfg, cleanupRepoOnly: undefined }, template, repo, owned, { cli: cursor })).toEqual([]);
+  });
+});
+
+describe('updater.repo_only_patterns: paths a project never wants delivered', () => {
+  const yaml = 'updater:\n  repo_only_patterns:\n    - \'^\\.context/ADR/ADR-\\d{4}-\'\n    - \'([\'\n';
+  const parsed = projectRepoOnlyPatterns(yaml);
+  const cfg = { repoOnlyPaths: [], repoOnlyPatterns: parsed.patterns };
+
+  test('a matching path is repo-only for the run', () => {
+    expect(isRepoOnlyForRun(cfg, '.context/ADR/ADR-0042-some-decision.md')).toBe(true);
+  });
+
+  test('a non-matching path is still delivered', () => {
+    expect(isRepoOnlyForRun(cfg, '.context/ADR/README.md')).toBe(false);
+    expect(isRepoOnlyForRun(cfg, 'docs/ADR-0042.md')).toBe(false);
+  });
+
+  test('an invalid expression is ignored with a reason, the valid ones still apply', () => {
+    expect(parsed.patterns).toHaveLength(1);
+    expect(parsed.rejected).toHaveLength(1);
+    expect(parsed.rejected[0]?.value).toBe('([');
+    expect(parsed.rejected[0]?.reason).toContain('invalid regular expression');
   });
 });
