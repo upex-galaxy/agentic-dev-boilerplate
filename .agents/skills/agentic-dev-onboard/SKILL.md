@@ -258,6 +258,12 @@ A step that loads one of these says `Call the Skill tool with "<name>"` and stat
 | `domain-modeling` | upex-galaxy/agentic-user-skills | `.agents/skills/product-management/references/epic-creation.md` "When the epic is too big to plan" and `.agents/skills/project-foundation/SKILL.md` Phase 4 Step 6: settles the domain terms; when it is not installed the questions run inline |
 | `research` | upex-galaxy/agentic-user-skills | `.agents/skills/product-management/references/epic-creation.md` "When the epic is too big to plan": a `research` decision ticket given to a fresh subagent; when it is not installed the subagent researches inline |
 | `teach` | upex-galaxy/agentic-user-skills | User-invoked only. `/teach` is manual (`disable-model-invocation`), so no flow loads it; the tour tells a person to type it for a multi-session course |
+| `technical-writing` | upex-galaxy/agentic-user-skills | User-invoked only. No flow here loads it; it triggers on its own description when docs, RFCs, READMEs, PR descriptions or commit messages are written or reviewed |
+| `illustrate` | upex-galaxy/agentic-user-skills | User-invoked only. No flow here loads it; it triggers when someone asks to illustrate a topic or wants a self-contained HTML page to explain, teach or pitch an idea |
+| `showtime` | upex-galaxy/agentic-user-skills | User-invoked only. No flow here loads it; it is the live whiteboard mode of `illustrate` and runs when someone asks for a live, interruptible lesson |
+| `secret-management` | upex-galaxy/agentic-user-skills | User-invoked only. No flow here loads it; it triggers when a secret shows up in chat, a `.env` holds real values or a key must be rotated, and complements Critical Rule 1 in `AGENTS.md` |
+| `cli-expertise` | upex-galaxy/agentic-user-skills | User-invoked only. No flow here loads it; it triggers before running a command-line tool whose exact flags are unknown, or after a command fails on an unknown flag |
+| `to-questionnaire` | upex-galaxy/agentic-user-skills | User-invoked only. No flow here loads it; it triggers when a decision cannot be answered in the session and someone else must fill in a questionnaire |
 
 ---
 

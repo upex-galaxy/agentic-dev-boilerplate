@@ -378,6 +378,18 @@ export const USER_LEVEL_SKILLS: ReadonlyArray<CommunitySkill> = [
   { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'research' },
   // Generic multi-session teaching workspace for any topic, started by hand with /teach.
   { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'teach' },
+  // Cross-project writing, explanation and safety skills, all user-invoked or
+  // loaded by their own description: docs and PR prose (technical-writing),
+  // self-contained teaching pages (illustrate) and their live whiteboard mode
+  // (showtime), secrets kept out of chat and files (secret-management), CLI
+  // discovery from `--help` (cli-expertise), and a questionnaire for someone
+  // else to answer (to-questionnaire).
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'technical-writing' },
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'illustrate' },
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'showtime' },
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'secret-management' },
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'cli-expertise' },
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'to-questionnaire' },
 ];
 
 // External CLIs the boilerplate's skills depend on. Installer NEVER auto-installs
