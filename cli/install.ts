@@ -56,6 +56,7 @@
 
 import type { Harness } from './lib/harness-selection.ts';
 import type { IssueTracker } from './lib/issue-tracker.ts';
+import type { HintTool } from './lib/os-hints.ts';
 import type { RtkDeps } from './lib/rtk-setup.ts';
 import type { NextStep, Tile } from './lib/ui/events.ts';
 import type { InstallerUi } from './lib/ui/installer-run.ts';
@@ -94,6 +95,7 @@ import {
 import { createInstallerTerminal, PromptCancelled } from './lib/install-terminal.ts';
 import { GH_PROJECT_SCOPE_FIX, issueTrackerOf, parseGhAuthStatus, readIssueTrackerValue } from './lib/issue-tracker.ts';
 import { chosenOptIns, databaseProvider } from './lib/mcp-optin.ts';
+import { hintText, installHint } from './lib/os-hints.ts';
 import { offerRtk, rtkState } from './lib/rtk-setup.ts';
 import {
   ADAPTERS,
@@ -383,14 +385,16 @@ export const USER_LEVEL_SKILLS: ReadonlyArray<CommunitySkill> = [
 // Rule: any install whose command depends on the user's OS must be deferred to
 // the upstream docs (Rule 4). Single-shot cross-platform commands (e.g.
 // `bun add -g X`) MAY ship as `install`; everything else uses `docs` only.
-const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: string, purpose: string, required?: boolean }> = [
+export const EXTERNAL_CLIS: ReadonlyArray<{ name: string, tool?: HintTool, install?: string, docs: string, purpose: string, required?: boolean }> = [
   {
     name: 'bun',
+    tool: 'bun',
     docs: 'https://bun.com/',
     purpose: 'general-purpose runtime + package manager (this repo runs on bun)',
   },
   {
     name: 'gh',
+    tool: 'gh',
     docs: 'https://github.com/cli/cli#installation',
     purpose: 'GitHub CLI — repos, PRs, releases, gh api',
   },
@@ -415,6 +419,7 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
     // (docs/mcp/*.template.*), so acli is the sole default tool for Jira/
     // Confluence. Missing acli at install time is a hard abort.
     name: 'acli',
+    tool: 'acli',
     docs: 'https://developer.atlassian.com/cloud/acli/guides/install-acli/',
     purpose: 'Atlassian (Jira/Confluence) CLI — used by /acli skill',
     required: true,
@@ -430,6 +435,7 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
   },
   {
     name: 'jq',
+    tool: 'jq',
     docs: 'https://jqlang.org/',
     purpose: 'JSON processor — required by /acli skill for parsing acli --json output',
   },
@@ -2120,7 +2126,7 @@ async function gitPolicyStep(state: InstallState): Promise<void> {
         kind: 'select',
         kicker: 'Git',
         title: q.title,
-        spec: { options: q.choices.map(c => ({ value: c.value, label: c.label, desc: c.day, ...(c.rec ? { rec: true } : {}) })), ...(q.note ? { note: q.note } : {}) },
+        spec: { options: q.choices.map(c => ({ value: c.value, label: c.label, desc: c.day, ...(c.rec ? { rec: true } : {}) })), ...(q.note ? { note: q.note } : {}), ...(q.id === 'strategy' ? { preview: 'git-strategy' as const } : {}) },
         default: q.default,
       });
     }
@@ -2160,11 +2166,14 @@ interface CliResult {
   docs: string
 }
 
-function installHintForOS(cli: { name: string, install?: string }): string {
-  if (cli.install) { return cli.install; }
-  if (process.platform === 'win32') { return `winget install ${cli.name}`; }
-  if (process.platform === 'darwin') { return `brew install ${cli.name}`; }
-  return `apt install ${cli.name}`;
+/**
+ * How to install a missing CLI on THIS machine: the OS-native command from
+ * `cli/lib/os-hints.ts`, else the entry's own cross-platform command, else its
+ * official page. Never a package-manager line guessed from the tool's name.
+ */
+export function installHintForOS(cli: { name: string, tool?: HintTool, install?: string, docs: string }, platform: string = process.platform, has: (bin: string) => boolean = bin => which(bin) !== null): string {
+  if (cli.tool) { return hintText(installHint(cli.tool, { platform, has }), LANG === 'en' ? 'en' : 'es'); }
+  return cli.install ?? cli.docs;
 }
 
 function verifyExternalClis(state: InstallState): CliResult[] {
@@ -3177,7 +3186,8 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   next.push({ title: tr('Define y arma el proyecto', 'Define and scaffold the project'), text: tr('Primero el PRD y el SRS, después el backend y el frontend.', 'First the PRD and the SRS, then the backend and the frontend.'), cmd: '/project-foundation  ->  /project-bootstrap' });
   next.push({ title: tr('Mantén la documentación al día', 'Keep the docs in step'), text: tr('Cada cambio corrige los documentos que nombran lo que movió; docs:check prueba enlaces, el router de skills y los scripts citados.', 'Every change patches the docs that name what it moved; docs:check proves links, the skill router and the quoted scripts.'), cmd: 'bun run docs:check' });
   if (state.engram.status !== 'installed' && !SKIP_ENGRAM) {
-    next.push({ title: tr('Cuando quieras, instala Engram', 'When you like, install Engram'), text: tr('Y vuelve a correr el instalador: solo hace lo que falta.', 'And run the installer again: it only does what is missing.'), cmd: 'brew install gentleman-programming/tap/engram && bun setup' });
+    const engramHint = installHint('engram', { has: bin => which(bin) !== null });
+    next.push({ title: tr('Cuando quieras, instala Engram', 'When you like, install Engram'), text: tr(`Y vuelve a correr el instalador (<code>bun setup</code>): solo hace lo que falta.${engramHint.cmd === null ? ' Descarga el binario de tu sistema.' : ''}`, `And run the installer again (<code>bun setup</code>): it only does what is missing.${engramHint.cmd === null ? ' Download the binary for your system.' : ''}`), cmd: engramHint.cmd ?? engramHint.docs });
   }
   if (!state.github) {
     next.push({ title: tr('Cuando quieras, crea el repositorio', 'When you like, create the repository'), cmd: 'gh repo create --source=. --remote=origin --push' });
@@ -3188,7 +3198,7 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   }
   const missingClis = missingClisFor(TRACKER, state.externalClis);
   if (missingClis.length > 0) {
-    next.push({ title: tr('Herramientas que faltan', 'Missing tools'), text: missingClis.map(n => `<code>${n}</code>: ${EXTERNAL_CLIS.find(c => c.name === n)?.docs ?? ''}`).join('<br>') });
+    next.push({ title: tr('Herramientas que faltan', 'Missing tools'), text: missingClis.map((n) => { const cli = EXTERNAL_CLIS.find(c => c.name === n); return cli === undefined ? `<code>${n}</code>` : `<code>${n}</code>: <code>${installHintForOS(cli)}</code> · ${cli.docs}`; }).join('<br>') });
   }
   const chosenOpt = chosenOptIns(REPO_ROOT);
   const later = nextStepsVars(chosenOpt).map(s => s.name);

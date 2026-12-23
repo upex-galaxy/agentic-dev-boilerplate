@@ -5,6 +5,22 @@ All notable changes to this boilerplate are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased: installer git-strategy preview and per-OS install hints
+
+Shared installer upgrades ported from agentic-qa-boilerplate #192 (byte-identical shared files).
+
+### Changed
+
+- **The page renders `<br>` as a line break everywhere** (`cli/lib/ui/page/markup.js`): ask titles,
+  answers and phase titles go through the same limited markup instead of showing literal tags.
+- **The git strategy question shows an animated branch graph beside the options** for every
+  strategy (branches, local and remote commits, pull requests, promotions, tags, and the path of a
+  change), in Spanish and English, light and dark, with arrow-key navigation,
+  `prefers-reduced-motion` and a stacked layout on narrow windows.
+- **Every install hint names the command of the OS it runs on** (`cli/lib/os-hints.ts`: `brew` on
+  macOS, `winget` on Windows, the distro package on Linux; Engram from its own installation guide),
+  in the preflight, the missing-tools report and the closing steps.
+
 ## Unreleased: remote MCP with OAuth by default, Supabase and n8n become opt-in
 
 Owner decisions D1, D4 and D5 of the MCP auth audit (503).
