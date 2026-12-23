@@ -249,6 +249,12 @@ Notes on applying it:
 
 ---
 
+## After the pass
+
+Record the pass on the story (the `Edge-case pass (F)` line of the refinement record, `story-refinement.md` → "Order of the path") and continue with `story-refinement.md` (workflow D). This guide never changes the story status.
+
+---
+
 ## Patterns that often slip
 
 These recur across domains. Use the list as a final check.

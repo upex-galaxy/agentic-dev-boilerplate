@@ -363,8 +363,8 @@ statuses:
 
   story_default:
     description: |
-      Status a Story transitions into immediately after creation. Methodology
-      default: `shift_left_qa` (already declared under `work_types.story.required_statuses`).
+      Status the PO moves a Story into once story refinement (product-management
+      workflow D) passes, never at creation. Methodology default: `shift_left_qa` (already declared under `work_types.story.required_statuses`).
     fallback_literal: Shift-Left QA
     work_type_slug: shift_left_qa
     used_by:
@@ -487,7 +487,7 @@ work_types:
       analyze:
         from: backlog
         to: shift_left_qa
-        description: QA pulls a backlog item for early shift-left review
+        description: PO hands a refined Story to shift-left review (product-management workflow D)
 
       refined:
         from: shift_left_qa

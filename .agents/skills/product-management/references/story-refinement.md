@@ -6,8 +6,9 @@
 >
 > - `product-backlog-seed.md` / `add-feature.md`: story creation flows
 > - `epic-creation.md`: when a story turns out to be an epic
-> - `acceptance-criteria.md`: the deep AC refinement pass (after this guide)
-> - `edge-cases-enumeration.md`: the edge-case discovery pass (after this guide)
+> - `edge-cases-enumeration.md` (workflow F): the edge-case pass, before this guide, for critical stories only
+> - `acceptance-criteria.md` (workflow E): the deep AC pass, only when this guide fails on Testable
+> - `../../acli/references/critical-story-criteria.md`: which stories are critical
 > - `jira-operations.md`: primary / fallback / last-resort tool-layer decisions for every Jira operation
 > - `dependency-linking.md`: publishing Blocked By / Blocks declarations as Jira issue links
 > - `description-custom-field-dedup.md`: single-source-of-truth rule for AC / Scope / Out-of-Scope
@@ -39,11 +40,34 @@ Items 12-14 exist in mature projects and arrive after `/project-context` modes `
 
 ---
 
+## Order of the path
+
+This guide is workflow D. It is the last step of the refinement path (`../SKILL.md` → "Refinement path") and the only step that moves a story to `{{jira.statuses.story_default}}`.
+
+1. **Classify.** Check the story against every row of `../../acli/references/critical-story-criteria.md`. The declared-critical-component row applies only when the project declares such a list.
+2. **Critical: run F first.** When any row holds and no edge-case pass is recorded on the story, run `edge-cases-enumeration.md` on it, then come back.
+3. **Run this guide.** Always, critical or not.
+4. **Testable fails: run E.** Run `acceptance-criteria.md`, then come back and validate again. Any other failure is fixed here.
+5. **Record and move.** Post the refinement record, then run the status transition step.
+
+The refinement record is one story comment, updated on a re-run:
+
+```markdown
+## Refinement record
+
+- Critical: yes ({matching rows}) | no
+- Edge-case pass (F): run {YYYY-MM-DD} | not required
+- AC quality pass (E): run {YYYY-MM-DD} | not required
+- Refinement (D): passed {YYYY-MM-DD}
+```
+
+---
+
 ## What makes a good story?
 
 A good story is small enough to verify on its own, written in the user's voice, and unambiguous about "done". It tells one story (one outcome), is testable as a black box, and has its dependencies declared up front. If two engineers read it and picture different things, it is not refined yet.
 
-This guide takes a story from "exists in Jira" to "anyone on the team could pull it into a sprint". The deep AC and edge-case work happens in the companion references, after this pass.
+This guide takes a story from "exists in Jira" to "anyone on the team could pull it into a sprint", and it is the quality gate every story closes with.
 
 ---
 
@@ -82,7 +106,15 @@ Every refined story passes INVEST. It is the gate between "exists" and "ready fo
 | **V**aluable    | Delivers value to the user or the business                | Is the "so that…" clear and valuable?               |
 | **E**stimable   | Enough detail for QA to size it in shift-left             | Can QA tell Low, Medium or High?                    |
 | **S**mall       | Small enough to verify on its own                         | AI Effort High? A split may be proposed (optional). |
-| **T**estable    | Acceptance criteria are verifiable                        | Are the Scenarios clear and measurable?             |
+| **T**estable    | Acceptance criteria are verifiable                        | Concrete data, exact error messages, boundaries?    |
+
+Testable passes only when all three hold:
+
+- **Concrete data.** Every Scenario names its values (`"john@example.com"`, `8 characters`), never "a valid email" or "some amount".
+- **Exact error messages.** Every error Scenario quotes the text the persona reads and says where it appears.
+- **Boundary values.** Every numeric range, length limit or quantity rule has Scenarios at its edges (the minimum, the maximum and one value past each).
+
+The data, messages and limits come from a source (I5). A missing one is asked or, with nobody there, handled as the unattended table says.
 
 The voice check complements INVEST and applies to `{{jira.acceptance_criteria}}`, `{{jira.scope}}`, `{{jira.out_of_scope}}` and `{{jira.workflow}}`. Ask of each criterion: does it stay true after a stack swap? If endpoint paths, HTTP status codes, table or column names, framework or library names, error-code identifiers or transaction and locking patterns appear, the criterion is implementation and not behavior, so rewrite it from the persona's point of view. The exception is an API-consumer persona (DevEx, integration agent, headless client), for whom the API surface is the UX. See anti-pattern `I15` in `SKILL.md`. The voice check is a hard gate next to INVEST: failing it blocks Ready for Development.
 
@@ -97,7 +129,7 @@ Common failures and fixes:
 | **Valuable** fails (no clear "so that") | Ask product. If there is no value, do not build it                         |
 | **Estimable** fails                     | Run a spike (timeboxed investigation), then re-refine                      |
 | **Small** fails (>8 SP)                 | Split, see "Story slicing patterns" below                                  |
-| **Testable** fails                      | Rewrite ACs in Gherkin Scenario / Given-When-Then, minimum 3 scenarios     |
+| **Testable** fails                      | Run `acceptance-criteria.md` (workflow E), then come back to this guide    |
 
 ---
 
@@ -154,7 +186,7 @@ Scenario: [Descriptive name]
   Then  [Verifiable expected result]
 ```
 
-The minimum of 3 is one happy path, one validation or error, one edge case. A story with only a happy path is not refined. For deep AC work (negative paths, boundaries, equivalence partitions), hand off to `acceptance-criteria.md` and `edge-cases-enumeration.md` after this pass, and mind `references/jira-publishing-gotchas.md` when publishing.
+The minimum of 3 is one happy path, one validation or error, one edge case. A story with only a happy path is not refined. Every Scenario meets the three Testable conditions above. When they do not, run `acceptance-criteria.md` and return here, and mind `references/jira-publishing-gotchas.md` when publishing.
 
 ---
 
@@ -217,6 +249,8 @@ A story is Ready when all of these hold:
 - [ ] Scope is populated in `{{jira.scope}}` (in scope) and `{{jira.out_of_scope}}` (exclusions), never in the description body
 - [ ] INVEST: all six criteria pass
 - [ ] Acceptance Criteria: at least 3 Gherkin Scenarios (happy, error, edge) in `{{jira.acceptance_criteria}}`, each wrapped in a ` ```gherkin ` fenced code block (anti-pattern `I17`)
+- [ ] Testable: concrete data in every Scenario, the exact text in every error Scenario, and boundary Scenarios for every range, length or quantity rule
+- [ ] Critical stories: the edge-case pass (F) ran and the refinement record says so
 - [ ] Voice gate passed: AC, Scope, Out-of-Scope and Workflow describe behavior the persona can observe, with no endpoint paths, HTTP status codes, table or column names, framework names or internal algorithms (anti-pattern `I15`). Exception: API-consumer persona
 - [ ] Persona grounded: the `As a` line names a persona that exists in `.context/PRD/user-personas.md` (or, with no PRD, in the glossary or the data map's `access-control` roles), with no generic "user" or "system" actors (anti-pattern `I19`)
 - [ ] Deduplication audit passed: run the audit in `references/description-custom-field-dedup.md`. The description body has no AC / Scope / OOS H2 sections, and that content lives in `{{jira.acceptance_criteria}}`, `{{jira.scope}}`, `{{jira.out_of_scope}}`. A duplicate is stripped from the description, and the custom field stays canonical
@@ -228,6 +262,7 @@ A story is Ready when all of these hold:
 - [ ] Technical notes cover any non-obvious implementation considerations
 - [ ] 3-amigos done if triggered (AI Effort High or integration-heavy)
 - [ ] Definition of Done is present and project-standard
+- [ ] Refinement record comment posted on the story
 - [ ] Status transitioned to `{{jira.statuses.story_default}}` (literal default `Shift-Left QA`), see "Status transition step" below
 
 When all are checked, the story can enter a sprint.
@@ -244,7 +279,7 @@ A dependency agreed in conversation is not enough. It has to exist as a Jira iss
 
 ### Status transition step
 
-If the story is not yet at `{{jira.statuses.story_default}}` (literal default `Shift-Left QA`), transition it with `[ISSUE_TRACKER_TOOL]` using the transition resolved from `.agents/jira-workflows.json`. Make this the final action of refinement, since it signals to the team that the story cleared the Ready gate. When the workspace overrides the slug to a non-standard status, the override wins. The safe default applies only when the slug is unset.
+This is the only place in the skill that moves a story to `{{jira.statuses.story_default}}`. When every other checklist item holds and the story is not yet there (literal default `Shift-Left QA`), transition it with `[ISSUE_TRACKER_TOOL]` using the transition resolved from `.agents/jira-workflows.json`. Make this the final action of refinement, since it signals to the team that the story cleared the Ready gate. When the workspace overrides the slug to a non-standard status, the override wins. The safe default applies only when the slug is unset.
 
 ---
 
@@ -392,23 +427,26 @@ Scenario: Discount code applies before tax calculation
 
 When a story passes the Ready checklist:
 
-1. Hand off to `acceptance-criteria.md` for deep AC refinement (refine each Scenario, add negative paths, boundary conditions, equivalence partitions). Mind `references/jira-publishing-gotchas.md` when writing the deepened AC back to `{{jira.acceptance_criteria}}`.
-2. Hand off to `edge-cases-enumeration.md` for systematic edge-case discovery.
-3. Confirm the status transition step ran (the story sits at `{{jira.statuses.story_default}}`).
-4. Confirm the dependency-link verification step ran (Jira issue links match the local declarations).
-5. Once both refinement passes are complete, the story can be pulled into a sprint and moved to "In Progress". Sprint sequencing (`references/sprint-sequencing.md`) can then consume the link graph this story contributes to.
+1. Confirm the refinement record is on the story.
+2. Confirm the status transition step ran (the story sits at `{{jira.statuses.story_default}}`). QA picks it for shift-left from there.
+3. Confirm the dependency-link verification step ran (Jira issue links match the local declarations).
+4. After QA's shift-left pass the story can be pulled into a sprint. Sprint sequencing (`references/sprint-sequencing.md`) consumes the link graph this story contributes to.
 
 ---
 
 ## With nobody at the keyboard
 
-Refinement often runs inside a discovery run or a routine. The 3-amigos section has its own unattended path (skip the meeting, interview with `grilling`'s unattended line), and the slice quiz follows `epic-creation.md` Step 0. The other points that wait for a person:
+Refinement often runs inside a discovery run (`/autonomous-delivery discovery`) or a routine, and the whole path, F and E included, completes with no person. In discovery mode the dispatch is the approval to write to Jira, the status transition included. The 3-amigos section has its own unattended path (skip the meeting, interview with `grilling`'s unattended line), and the slice quiz follows `epic-creation.md` Step 0. The other points that wait for a person:
 
 | Point                                      | Person present         | Nobody there                                                                                                  |
 | ------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Valuable fails (no "so that")              | Ask product            | Leave the story out of Ready, record why in the run report, take the next story                               |
 | Dependency matrix confirmed with the user  | Confirm the matrix     | Keep only explicit feature-level edges, publish those, list the whole matrix in the run report for the veto   |
 | Jira link with no row in the matrix        | Ask for triage         | Leave the link in place and list it in the run report                                                         |
+| 3-amigos triggered                         | Hold the session       | Skip it, take the `grilling` unattended path, and count the checklist item as done                            |
+| Error message text with no source          | Ask the PO             | Write a proposed text, record it under `## Open questions` and the run report as an assumption to veto        |
+| Limit or business rule with no source      | Ask the PO             | Report a `gap` (I5), leave the story out of Ready and in its current status                                   |
+| F or E confirmation point                  | Confirm                | Follow that guide's unattended path; the discovery dispatch covers its Jira writes                            |
 
 A worker under a conductor hands the same questions to the conductor, who holds the gate. Everything else follows `agentic-dev-core/references/decision-protocol.md`. A story that cannot honestly pass the checklist stays out of Ready, and the report names the item that stopped it.
 

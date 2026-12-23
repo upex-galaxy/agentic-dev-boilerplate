@@ -233,6 +233,10 @@ Walk through INVEST once more after writing the scenarios. The common failures:
 - Small fails when an AC has several `Then` clauses testing different behaviors. Split it.
 - Testable fails when a `Then` refers to mood, satisfaction or "good UX". Replace it with an observable signal.
 
+### Back to story refinement
+
+When workflow D sent you here because Testable failed, return to `story-refinement.md` once the scenarios are published. This guide never changes the story status.
+
 ### Ready for development
 
 Use this checklist as the gate from refinement to sprint:

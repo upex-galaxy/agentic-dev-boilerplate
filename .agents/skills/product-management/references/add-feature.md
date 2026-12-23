@@ -213,9 +213,9 @@ Procedure:
 
 ADF note: when you write several rich-text custom fields in one update batch, split them per field or pre-convert with `md-to-adf.ts`. See `references/jira-publishing-gotchas.md`.
 
-### Step 3: Transition the story to the default status
+### Step 3: Leave the story in its creation status
 
-Ask `[ISSUE_TRACKER_TOOL]` to move the story to the status in `{{jira.statuses.story_default}}` (the literal default is `Shift-Left QA` when the slug is not configured). If the project's workflow does not offer that transition from the initial status (`To Do`), report the gap and leave the story where it is. Do not force an arbitrary transition.
+Creating a story does not move it to `{{jira.statuses.story_default}}` (I22). Only workflow D does, in Step 9.
 
 ### Step 3.5: Active dependency discovery (mandatory, before linking)
 
@@ -427,9 +427,13 @@ bun run jira:sync-issues pull
 
 Never append the story to the tree by hand.
 
+### Step 9: Run the refinement path
+
+Run `references/story-refinement.md` (workflow D) on the story. It classifies it against `../../acli/references/critical-story-criteria.md`, runs the edge-case pass (F) first when the story is critical, runs the AC pass (E) only if Testable fails, and moves the story to `{{jira.statuses.story_default}}`.
+
 ### Phase 2A is done when
 
-- The story exists in Jira with its real key and sits in `{{jira.statuses.story_default}}`.
+- The story exists in Jira with its real key, and it went through the refinement path: it sits in `{{jira.statuses.story_default}}` with its refinement record, or it stayed in its creation status and the report names what stopped it.
 - Confirmed dependencies are published as Jira issue links, when there were any.
 - The sync produced the story folder with the canonical name, `story.md` and the per-field files, with no AC, Scope or Out-of-Scope duplicated.
 - The parent `epic.md` and `epic-tree.md` are refreshed through the sync.
@@ -524,9 +528,9 @@ Procedure: create each story linked to the new epic, populate the slug-resolved 
 
 ADF note: split multi-field updates per field or pre-convert them. See `references/jira-publishing-gotchas.md`.
 
-### Step 7: Transition the stories to the default status
+### Step 7: Leave the stories in their creation status
 
-For every story created in Step 6, ask `[ISSUE_TRACKER_TOOL]` to move it to the status in `{{jira.statuses.story_default}}` (the literal default is `Shift-Left QA`).
+Creating a story does not move it to `{{jira.statuses.story_default}}` (I22). Only workflow D does, in Step 13.5.
 
 ### Step 7.5: Active dependency discovery (mandatory, before linking)
 
@@ -620,6 +624,10 @@ bun run jira:sync-issues pull
 
 The regenerated `.context/PBI/epic-tree.md` reflects the live Jira backlog graph (epics, child stories, statuses, priorities). Never append the epic to the tree by hand.
 
+### Step 13.5: Run the refinement path for every story
+
+For each story, run `references/story-refinement.md` (workflow D): it classifies it, runs F first on a critical one, runs E only if Testable fails, and moves it to `{{jira.statuses.story_default}}`.
+
 ### Step 14 (final): Sprint sequencing
 
 Once all stories exist, all dependency links are published, and the overlap check passed or was resolved, run sprint sequencing. The Kahn algorithm, cycle detection and output schema are in `references/sprint-sequencing.md`.
@@ -635,7 +643,7 @@ The rules, summarized from `sprint-sequencing.md`:
 ### Phase 2B is done when
 
 - The epic exists in Jira with its real key, in `{{jira.statuses.epic_default}}`, and its local cache is materialized through the sync.
-- Every story exists in Jira with its real key, in `{{jira.statuses.story_default}}`.
+- Every story exists in Jira with its real key and went through the refinement path: in `{{jira.statuses.story_default}}`, or still in its creation status with the reason reported.
 - Dependencies are published as issue links, with the matrix reported.
 - The scope overlap check is complete, and the user resolved every alert.
 - The story caches are synced with no AC, Scope or Out-of-Scope duplicated, and `epic.md` and `epic-tree.md` are re-synced.
@@ -874,7 +882,7 @@ Before creating in Jira:
 After creating in Jira:
 
 - You captured the real Jira key, and the epic link is correct.
-- Every required field is populated (slug-resolved), and the status is the default (`story_default` or `epic_default`).
+- Every required field is populated (slug-resolved). An epic is in `epic_default`; a story is in `story_default` only after workflow D.
 - Dependencies are published as issue links.
 - For Level 2, the Scope overlap check passed and sprint sequencing wrote `.context/dev-roadmap.md` §4 through `/project-context dev-roadmap`.
 

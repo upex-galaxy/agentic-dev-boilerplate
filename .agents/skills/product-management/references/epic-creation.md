@@ -167,6 +167,8 @@ With nobody at the keyboard there is no quiz. Write the three questions with you
 
 Source: https://github.com/mattpocock/skills (engineering/to-tickets), MIT, (c) 2026 Matt Pocock. Adapted by UPEX Galaxy.
 
+Each child story created from this cut takes the refinement path (`../SKILL.md` → "Refinement path"): it stays in its creation status until workflow D moves it.
+
 ### Step 1: Create the epic in the issue tracker
 
 Use `[ISSUE_TRACKER_TOOL]` to create the epic. `references/jira-operations.md` has the pseudo-code patterns (create / transition / link). Description fields are rich text, so read `references/jira-publishing-gotchas.md` before publishing the body.

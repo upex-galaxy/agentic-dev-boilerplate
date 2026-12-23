@@ -30,6 +30,7 @@ compact_rules: |
   - **I19.** Never use a generic actor ("the user", "the customer", "the system") in the `As a` line of a story. The persona resolves to a named entity in `.context/PRD/user-personas.md` (a business-maps project with no PRD: an actor the domain glossary or the data map's `access-control` section names). When no persona matches, surface a `gap` and never invent one.
   - **I20.** Never write the `As a … I want to … so that …` sentence as the story summary. The summary is `{Feature} | {Action}` (see Story title format) and the full sentence lives only in the description's `## User story` section. Persona and benefit never appear in the title. Domain-entity prefixes that collide with agile or QA vocabulary carry the `TMS-` (project-domain) tag; cross-cutting features stay plain. Epics keep noun-phrase titles (no pipe, no verb).
   - **I21.** Never publish Jira content whose domain entity, process or state names diverge from `.context/business/domain-glossary.md`, and never use a term its anti-glossary bans (use the prescribed replacement). A needed term missing from the glossary is a `gap` for the PM to add through the glossary's change protocol, never a term to invent mid-story.
+  - **I22.** Never move a Story to `{{jira.statuses.story_default}}` outside workflow D (`references/story-refinement.md`). Creating a Story leaves it in its creation status, then: a critical Story (`../acli/references/critical-story-criteria.md`) runs F and records it, D always runs, and E runs only when D fails on Testable, returning to D.
   - **Capabilities** (`metadata.requires_capabilities`): resolve each by tool-name suffix, any prefix. When none is available at the step that needs it, stop per `agentic-dev-core/references/mcp-capabilities.md` §4 and never substitute silently (the built-in `WebSearch` or `WebFetch` only when the user chooses it).
 metadata:
   kind: workflow
@@ -229,6 +230,16 @@ After the write, before the next field or story:
 
 ## Main workflows
 
+### Refinement path (binding for every Story)
+
+Every Story created by A, B or C, and every Story still waiting in `{{jira.status.story.backlog}}`, takes this path (I22):
+
+1. Creation leaves the Story in its creation status. It is not moved to `{{jira.statuses.story_default}}`.
+2. When it meets any row of `../acli/references/critical-story-criteria.md`, run F on it and record that it went through F.
+3. Always finish with D, which checks concrete data, exact error messages and boundary values.
+4. Run E only when D fails on Testable, then return to D.
+5. Only D moves the Story to `{{jira.statuses.story_default}}`, and QA picks shift-left work only from there.
+
 ### A. Initial backlog seeding (one-time, from a PRD)
 
 With a fresh PRD/SRS and no issues in Jira, create the initial backlog tree (epics and their foundational stories) in Jira, then materialize the local read-only cache under `.context/PBI/` with the sync script. Read `references/product-backlog-seed.md`.
@@ -251,21 +262,21 @@ Output: the epic and its child stories under `{{PROJECT_KEY}}`, then `bun run ji
 
 ### D. Story refinement (per story)
 
-A story exists in Jira but is not yet ready for development. Validate INVEST, optionally run a 3-amigos session, check the slicing and confirm the ready-for-development checklist. Read `references/story-refinement.md`.
+A story exists in Jira but is not yet ready for development. Classify it against the critical-Story criteria (running F first when it matches), validate INVEST, optionally run a 3-amigos session, check the slicing, confirm the ready-for-development checklist and move the story to `{{jira.statuses.story_default}}`. It is the last step of the refinement path above and it runs with nobody at the keyboard. Read `references/story-refinement.md`.
 
 Open questions that decide the story's scope go through the "grilling" skill the way workflow B describes, with the same fallback and the same nobody-present path.
 
-Output: a refined story with INVEST validated, optional 3-amigos notes appended and the checklist confirmed.
+Output: a refined story with INVEST validated, optional 3-amigos notes appended, the checklist confirmed, the refinement record comment posted and the status moved.
 
 ### E. AC quality refinement (per story)
 
-A story has rough acceptance criteria (vague conditions, missing data, no error scenarios, no boundaries) and they need to become concrete Gherkin scenarios. Read `references/acceptance-criteria.md`.
+A story has rough acceptance criteria (vague conditions, missing data, no error scenarios, no boundaries) and they need to become concrete Gherkin scenarios. In the refinement path it runs only when D fails on Testable, and control returns to D. Read `references/acceptance-criteria.md`.
 
 Output: AC in Gherkin with concrete data, error scenarios and boundary scenarios. The scenarios go to `{{jira.acceptance_criteria}}` and unresolved questions go to a structured story comment (`## Open questions`). Re-sync with `bun run jira:sync-issues get <KEY> --include-comments` to read them back (`.agents/instructions/agent-local-context-pbi.md` §9: never hand-write a cache file). Memory topic key `pbi/{ticket}/spec`.
 
 ### F. Edge-case enumeration (per feature or epic)
 
-Enumerate failure modes, boundary conditions, integration risks and unusual user paths while designing or refining a feature. The reference also holds the rule for what becomes AC and what stays a test-only concern. Read `references/edge-cases-enumeration.md`.
+Enumerate failure modes, boundary conditions, integration risks and unusual user paths while designing or refining a feature. In the refinement path it runs before D for every critical Story. The reference also holds the rule for what becomes AC and what stays a test-only concern. Read `references/edge-cases-enumeration.md`.
 
 Output: a catalog of edge cases with criticality and a decision. High criticality with a clearly defined behaviour is promoted into AC as scenarios in `{{jira.acceptance_criteria}}`; the rest is test-only and goes to a structured comment (`## Edge cases (test-only)`) on the story or epic for the QA hand-off. Re-sync to read it back (`agent-local-context-pbi.md` §9). Memory topic key `pbi/{ticket}/edge-cases`.
 
@@ -336,7 +347,7 @@ When the PM artifacts are ready, the next skills are:
 
 ## The invariants
 
-I1 to I21 are the rules this skill holds on every Jira write. They live in the `compact_rules` frontmatter and nowhere else, so there is one copy to keep right. Other files cite them by code.
+I1 to I22 are the rules this skill holds on every Jira write. They live in the `compact_rules` frontmatter and nowhere else, so there is one copy to keep right. Other files cite them by code.
 
 ## Variables consumed
 
@@ -349,7 +360,7 @@ Standard `.agents/project.yaml` variables, resolved at runtime:
 Every Jira-side identifier (custom field, status, link type) goes through slug indirection, with `.agents/jira-required.yaml` as the canonical slug catalog:
 
 - `{{jira.<slug>}}`: custom-field IDs resolved through `.agents/jira-required.yaml` and `.agents/jira-fields.json`. Examples: `{{jira.acceptance_criteria}}`, `{{jira.scope}}`, `{{jira.out_of_scope}}`, `{{jira.business_rules_specification}}`, `{{jira.workflow}}`, `{{jira.weblink}}`, `{{jira.mockup}}`.
-- `{{jira.statuses.<slug>}}`: default statuses for new items. Examples: `{{jira.statuses.epic_default}}` (default literal `Planning`), `{{jira.statuses.story_default}}` (default literal `Shift-Left QA`).
+- `{{jira.statuses.<slug>}}`: methodology default statuses. `story_default` is the status workflow D moves a refined Story to. Examples: `{{jira.statuses.epic_default}}` (default literal `Planning`), `{{jira.statuses.story_default}}` (default literal `Shift-Left QA`).
 - `{{jira.link_types.<slug>}}`: link-type names resolved through `.agents/jira-link-types.json`, with the sub-fields `.outward`, `.inward` and `.fallback`. Examples: `{{jira.link_types.dependencies}}`, `{{jira.link_types.dependencies.outward}}` (`depends on`), `{{jira.link_types.dependencies.inward}}` (`is dependency for`), `{{jira.link_types.dependencies.fallback}}` (`relates`).
 
 When these are unset the agentic layer is not installed: `bunx create-agentic-dev@latest <name>` for a new project, or `bunx create-agentic-dev@latest --adopt` then `/project-adoption` for an existing app (`agentic-dev-core`, Install model).

@@ -100,11 +100,12 @@ The seed runs one epic at a time, which keeps token use bounded and the context 
    - 2.1 create the epic via `[ISSUE_TRACKER_TOOL]` and capture the real issue key;
    - 2.2 transition the epic to its default status (`{{jira.statuses.epic_default}}`, fallback `Planning`);
    - 2.3 create the child stories via `[ISSUE_TRACKER_TOOL]`, INVEST-validated and slug-populated, linked to the epic;
-   - 2.4 transition each story to its default status (`{{jira.statuses.story_default}}`, fallback `Shift-Left QA`);
+   - 2.4 leave each story in its creation status;
    - 2.5 materialize the epic and its stories into the read-only cache: `bun run jira:sync-issues pull --epic {PROJECT_KEY}-{ISSUE_NUM}`;
    - 2.6 check the epic's stories for overlapping scope.
 4. Phase 3: with all epics and stories in place, link the dependencies in Jira, then re-sync.
-5. Phase 4: derive the execution-sprint sequence from the dependency graph.
+5. Phase 3.5: run the refinement path on every story; workflow D moves it to `{{jira.statuses.story_default}}`.
+6. Phase 4: derive the execution-sprint sequence from the dependency graph.
 
 The phases describe what each operation does. The owning tool skill (`/acli` first, MCP as fallback, REST as a last resort, per `references/jira-operations.md`) owns the exact command syntax.
 
@@ -266,11 +267,9 @@ AC, Scope, Out-of-Scope and Business Rules must come from observable evidence: t
 
 Capture every story's real issue key, in creation order. The epic's synced `epic.md` child-story list (materialized in 2.5) shows these keys once the stories are linked to the epic in Jira, so it is never typed by hand.
 
-### 2.4 Transition each story to its default status
+### 2.4 Leave each story in its creation status
 
-For every story created in 2.3, transition it via `[ISSUE_TRACKER_TOOL]` (routing: `references/jira-operations.md`, operation "transition status") to `{{jira.statuses.story_default}}`. If the slug is unset, use `Shift-Left QA`.
-
-A story that lands in the workflow's first column hides that it is pre-refinement work for the team to triage, so moving it states that intent. If the target does not exist, report the gap, leave the story where it landed, and continue.
+Creating a story does not move it to `{{jira.statuses.story_default}}` (I22). Only workflow D does, in Phase 3.5.
 
 ### 2.5 Materialize the epic and story cache
 
@@ -340,6 +339,12 @@ After linking, show the user a dependency matrix (`from → to → type → sour
 
 ---
 
+## Phase 3.5: run the refinement path
+
+For every story of the seed, one at a time, run `references/story-refinement.md` (workflow D). It classifies the story against `../../acli/references/critical-story-criteria.md`, runs the edge-case pass (F) first on a critical one, runs the AC pass (E) only if Testable fails, and moves the story to `{{jira.statuses.story_default}}` (fallback `Shift-Left QA`). A story that cannot pass stays in its creation status and the report names what stopped it. If the target status does not exist, report the gap and leave the story where it is.
+
+---
+
 ## Phase 4: sprint sequencing (closing artifact)
 
 This phase starts when Phase 3 is complete and every dependency link is published in Jira. It derives an execution-sprint plan (a topological sort of the dependency graph) that answers "which stories can start in parallel?". The plan is an input to the human sprint-planning meeting, never a commitment, and it should be presented that way.
@@ -372,7 +377,8 @@ The confirmation points in this workflow are the Phase 1 tree review, each overl
 When the seed completes, check that:
 
 - [ ] Every epic in the tree exists in Jira with a real key, in `{{jira.statuses.epic_default}}` (or the fallback).
-- [ ] Every foundational story exists in Jira with a real key, in `{{jira.statuses.story_default}}` (or the fallback), with AC, Scope and Out-of-Scope populated and INVEST validated.
+- [ ] Every foundational story exists in Jira with a real key, with AC, Scope and Out-of-Scope populated and INVEST validated.
+- [ ] Every story went through the refinement path: in `{{jira.statuses.story_default}}` (or the fallback) with its refinement record, or listed in the report with what stopped it.
 - [ ] Voice gate: every AC, Scope bullet, Out-of-Scope bullet and Workflow narrative is in persona-observable language, with no endpoint paths, HTTP status codes, DB table or column names, framework names or internal algorithms (anti-pattern `I15`). The API-consumer persona is the exception.
 - [ ] Gherkin fence: every scenario in `{{jira.acceptance_criteria}}` is in a ` ```gherkin ` fenced code block (anti-pattern `I17`).
 - [ ] Persona grounding: every `As a` line names a persona that exists in `.context/PRD/user-personas.md` (anti-pattern `I19`).
