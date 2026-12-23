@@ -204,7 +204,7 @@
       ]
     },
     "communityUserSkills": {
-      "count": 16,
+      "count": 22,
       "items": [
         {
           "name": "find-skills",
@@ -284,6 +284,36 @@
         {
           "name": "teach",
           "purpose": "Multi-session teaching workspace for any topic, started with /teach.",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "technical-writing",
+          "purpose": "Community skill: technical-writing",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "illustrate",
+          "purpose": "Community skill: illustrate",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "showtime",
+          "purpose": "Community skill: showtime",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "secret-management",
+          "purpose": "Community skill: secret-management",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "cli-expertise",
+          "purpose": "Community skill: cli-expertise",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "to-questionnaire",
+          "purpose": "Community skill: to-questionnaire",
           "source": "https://github.com/upex-galaxy/agentic-user-skills"
         }
       ]
