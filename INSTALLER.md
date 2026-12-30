@@ -89,6 +89,18 @@ The page code lives in `cli/lib/ui/` and is byte-identical in this repo and agen
 
 `bun setup` assumes a few tools already exist on `PATH` and that you've already installed **at least one** AI agent: Claude Code, OpenCode, Codex, Pi, Google Antigravity or GitHub Copilot CLI. The unified front-of-house checklist lives in [README → Prerequisites](README.md#prerequisites); this is the same list with installer-flavored detail. The preflight shows every row with the command or URL that fixes it before anything is written, so you can also just run `bun setup` and read it.
 
+### Windows
+
+**SSL errors behind a corporate proxy or an antivirus that inspects HTTPS.** `git push` fails with `SSL certificate problem: unable to get local issuer certificate` while `gh` works: the inspecting tool signs with its own CA, installed in the Windows certificate store, which `gh` reads and Git's bundled OpenSSL list does not. Tell Git to use the Windows store (`schannel`), which keeps full certificate verification:
+
+```powershell
+git -c http.sslBackend=schannel push -u origin main   # try it once
+git config --global http.sslBackend schannel          # keep it
+bun setup                                             # a pending push is retried
+```
+
+`bun setup` detects this case, retries with `schannel`, saves it in the repository's own config and asks before touching your global one. Bun and Node keep their own certificate list: if the preflight says Bun does not trust a certificate, export that CA to a file and set `NODE_EXTRA_CA_CERTS` to its path. An error naming `CRYPT_E_NO_REVOCATION_CHECK` means the network blocks revocation checks; that one is for IT. Never turn TLS verification off (`http.sslVerify=false`, `GIT_SSL_NO_VERIFY`, `NODE_TLS_REJECT_UNAUTHORIZED=0`).
+
 ### Harness detection (Team phase)
 
 The installer detects every harness and lets you pick which to configure (Pi and Antigravity and Copilot CLI included). Everything detected is pre-checked; you untick whatever you do not want. `INSTALL_AGENTS=claude-code,opencode,codex,pi,antigravity,copilot` (any subset) overrides the question, which is also what a non-TTY run falls back to: without `INSTALL_AGENTS`, a non-interactive run declares a detected harness only if this repo has its files.

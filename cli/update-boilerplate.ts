@@ -36,6 +36,7 @@ import { ADOPT_REPO_ONLY_PATTERNS, BOILERPLATE_TEST_PATHS, BOILERPLATE_TEST_PATT
 import {
   buildPairedDiff,
   cleanupTempDir,
+  cloneFailure,
   createBackupDir,
   isLocalTemplateSource,
   isRepoOnlyPath,
@@ -717,7 +718,7 @@ async function updateMcpTemplateForAgent(agent: McpAgent): Promise<void> {
     execSync(`gh repo clone ${TEMPLATE_REPO} "${TEMP_DIR}" -- --depth 1 --quiet`, { stdio: ['pipe', 'pipe', 'pipe'], timeout: 60000 });
   }
   catch (err) {
-    tui.log.error(`Error clonando: ${err instanceof Error ? err.message : String(err)}`);
+    tui.log.error(`Error clonando: ${cloneFailure((err as { stderr?: Buffer }).stderr?.toString() ?? '').message}`);
     process.exit(1);
   }
   const fileName = MCP_TEMPLATE_FILE[agent];
