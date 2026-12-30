@@ -34,7 +34,7 @@ afterEach(async () => {
   }
 }, 15_000);
 
-async function start(o: { argv?: string[], interactive?: boolean, terminal?: InstallerTerminal, tty?: boolean, fallbackAfterMs?: number } = {}): Promise<{ ui: InstallerUi, said: string[], repoRoot: string }> {
+async function start(o: { argv?: string[], interactive?: boolean, terminal?: InstallerTerminal, tty?: boolean, fallbackAfterMs?: number, lang?: string } = {}): Promise<{ ui: InstallerUi, said: string[], repoRoot: string }> {
   const said: string[] = [];
   const repoRoot = mkdtempSync(join(tmpdir(), 'ui-setup-'));
   const ui = await startInstallerUi({
@@ -45,7 +45,7 @@ async function start(o: { argv?: string[], interactive?: boolean, terminal?: Ins
     interactive: o.interactive ?? true,
     terminal: o.terminal ?? fakeTerminal(),
     say: l => said.push(l),
-    env: { LANG: 'es_ES.UTF-8', UPEX_UI_NO_OPEN: '1' },
+    env: { LANG: o.lang ?? 'es_ES.UTF-8', UPEX_UI_NO_OPEN: '1' },
     stdinTTY: o.tty ?? true,
     stdoutTTY: o.tty ?? true,
     platform: 'darwin',
@@ -115,6 +115,18 @@ describe('the surface', () => {
     expect(await p).toEqual(['Acme Shop']);
     expect(term.asked).toEqual([]);
     ctrl.abort();
+  });
+
+  test.each([
+    ['en_US.UTF-8', 'Information, not an error', 'Do NOT kill this process and do NOT switch to --non-interactive'],
+    ['es_ES.UTF-8', 'no es un error', 'NO cierres este proceso ni cambies a --non-interactive'],
+  ])('the 10 s notice reads as waiting, never as a failure (%s)', async (LANG, informative, keepRunning) => {
+    const { ui, said } = await start({ lang: LANG, fallbackAfterMs: 20 });
+    ui.start();
+    await Bun.sleep(60);
+    const notice = said.find(line => line.includes('10 s'));
+    expect(notice).toContain(informative);
+    expect(notice).toContain(keepRunning);
   });
 
   test('Q6: with no page connected, the terminal takes the question after the window', async () => {
