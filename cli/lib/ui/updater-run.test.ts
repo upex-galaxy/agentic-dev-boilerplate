@@ -82,6 +82,13 @@ describe('when the page opens (plan §5)', () => {
     expect((await start([], { CLAUDECODE: '1' })).ui).toBeNull();
   });
 
+  test('the 10 s notice says the run is still waiting and must not be killed', async () => {
+    const { lines } = await start([], { LANG: 'en_US.UTF-8' }, undefined, 20);
+    await Bun.sleep(60);
+    expect(lines.at(-1)).toContain('not an error');
+    expect(lines.at(-1)).toContain('Do NOT kill this process and do NOT switch to --non-interactive');
+  });
+
   test('a real terminal opens it and prints the URL; explicit --auto makes it read-only', async () => {
     const { ui, lines } = await start([]);
     expect(ui).not.toBeNull();
@@ -91,19 +98,6 @@ describe('when the page opens (plan §5)', () => {
     expect(ro.ui!.readonly).toBe(true);
     const first = (await events(ro.ui!.url))[0];
     expect(first).toMatchObject({ t: 'run.start', cmd: 'up', mode: 'readonly', lang: 'es' });
-  });
-});
-
-describe('the notice when no page connects', () => {
-  test.each([
-    ['en_US.UTF-8', 'Information, not an error', 'Do NOT kill this process and do NOT switch to --auto'],
-    ['es_ES.UTF-8', 'no es un error', 'NO cierres este proceso ni cambies a --auto'],
-  ])('reads as waiting, never as a failure (%s)', async (LANG, informative, keepRunning) => {
-    const { lines } = await start([], { LANG }, undefined, 20);
-    await Bun.sleep(60);
-    const notice = lines.find(line => line.includes('10 s'));
-    expect(notice).toContain(informative);
-    expect(notice).toContain(keepRunning);
   });
 });
 

@@ -12,7 +12,7 @@ An agent running the `--ui` installer could read "no page connected within 10 s"
 ### Changed
 
 - **The Orca tab is revealed** (`cli/lib/ui/open-browser.ts`): `orca tab create` now passes `--focus`, so the page no longer opens behind the visible tab.
-- **The 10-second notice is informational** (`installer-run.ts`, `updater-run.ts`, ES and EN): it says the process is still waiting for the user and must not be killed or switched to `--non-interactive` (`--auto` for `bun sync`).
+- **The 10-second notice is informational** (`installer-run.ts`, `updater-run.ts`, ES and EN): it says the process is still waiting for the user and must not be killed or switched to `--non-interactive`.
 
 ## Unreleased: Windows SSL auto-recovery and honest git failure messages
 

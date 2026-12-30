@@ -4,8 +4,7 @@
  *
  * Moved here from `scripts/docs-serve.ts` because `cli/` is import-closed and
  * cannot import from `scripts/`. The Orca branch follows the `mkd` skill
- * (`orca tab create --url <url> --worktree path:<checkout> --focus`; without
- * `--focus` the tab opens behind the visible one), and resolves the
+ * (`orca tab create --url <url> --worktree path:<checkout> --focus`), and resolves the
  * binary the same way Orca's own CLI guide does.
  *
  * A launcher that "succeeds" without a display is silent, so the caller never

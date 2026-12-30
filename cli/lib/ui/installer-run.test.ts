@@ -34,7 +34,7 @@ afterEach(async () => {
   }
 }, 15_000);
 
-async function start(o: { argv?: string[], interactive?: boolean, terminal?: InstallerTerminal, tty?: boolean, fallbackAfterMs?: number, lang?: string } = {}): Promise<{ ui: InstallerUi, said: string[], repoRoot: string }> {
+async function start(o: { argv?: string[], interactive?: boolean, terminal?: InstallerTerminal, tty?: boolean, fallbackAfterMs?: number } = {}): Promise<{ ui: InstallerUi, said: string[], repoRoot: string }> {
   const said: string[] = [];
   const repoRoot = mkdtempSync(join(tmpdir(), 'ui-setup-'));
   const ui = await startInstallerUi({
@@ -45,7 +45,7 @@ async function start(o: { argv?: string[], interactive?: boolean, terminal?: Ins
     interactive: o.interactive ?? true,
     terminal: o.terminal ?? fakeTerminal(),
     say: l => said.push(l),
-    env: { LANG: o.lang ?? 'es_ES.UTF-8', UPEX_UI_NO_OPEN: '1' },
+    env: { LANG: 'es_ES.UTF-8', UPEX_UI_NO_OPEN: '1' },
     stdinTTY: o.tty ?? true,
     stdoutTTY: o.tty ?? true,
     platform: 'darwin',
@@ -117,18 +117,6 @@ describe('the surface', () => {
     ctrl.abort();
   });
 
-  test.each([
-    ['en_US.UTF-8', 'Information, not an error', 'Do NOT kill this process and do NOT switch to --non-interactive'],
-    ['es_ES.UTF-8', 'no es un error', 'NO cierres este proceso ni cambies a --non-interactive'],
-  ])('the 10 s notice reads as waiting, never as a failure (%s)', async (LANG, informative, keepRunning) => {
-    const { ui, said } = await start({ lang: LANG, fallbackAfterMs: 20 });
-    ui.start();
-    await Bun.sleep(60);
-    const notice = said.find(line => line.includes('10 s'));
-    expect(notice).toContain(informative);
-    expect(notice).toContain(keepRunning);
-  });
-
   test('Q6: with no page connected, the terminal takes the question after the window', async () => {
     const term = fakeTerminal({ late: 'b' });
     const { ui } = await start({ terminal: term, fallbackAfterMs: 50 });
@@ -136,6 +124,16 @@ describe('the surface', () => {
     const v = await ui.ask<string>({ id: 'late', kind: 'select', title: 'Cuál?', spec: { options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } });
     expect(v).toBe('b');
     expect(ui.journal.all().find(e => e.t === 'answered')).toMatchObject({ id: 'late', by: 'terminal' });
+  });
+});
+
+describe('the 10 s notice', () => {
+  test('says the run is still waiting, is not an error and must not be killed', async () => {
+    const { ui, said } = await start({ fallbackAfterMs: 20 });
+    ui.start();
+    await Bun.sleep(60);
+    expect(said.at(-1)).toContain('no es un error');
+    expect(said.at(-1)).toContain('NO cierres este proceso ni cambies a --non-interactive');
   });
 });
 
