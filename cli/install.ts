@@ -82,7 +82,7 @@ import {
   toSiteSlug,
   writeAtlassianUrlToYaml,
 } from './lib/atlassian-instance.ts';
-import { classifyGitFailure, gitFailureMessage, gitWithSchannelRetry, handshakeSucceeded, schannelActivated } from './lib/git-errors.ts';
+import { gitFailureMessage, publishBranch, remoteBranchState } from './lib/git-errors.ts';
 import { HARNESS_LEVEL_MCPS, OPT_IN_REMOTE_MCPS, remoteMcpCommands } from './lib/harness-level-mcps.ts';
 import {
   declaredHarnesses,
@@ -1912,73 +1912,23 @@ function sanitizeRepoName(name: string): string {
     .slice(0, 100);
 }
 
-export type RemoteBranch = 'present' | 'absent' | 'unknown';
+const gitRunner = (step?: StepHandle) => async (args: string[], timeoutMs: number): Promise<StreamResult> =>
+  runStreamed('git', args, { step, timeoutMs });
 
-export interface GitDeps {
-  run?: typeof runStreamed
-  platform?: string
-  env?: Record<string, string | undefined>
-  step?: StepHandle
-}
+const schannelOptions = (): { platform: string, env: NodeJS.ProcessEnv } => ({ platform: process.platform, env: process.env });
 
-async function gitRecovering(args: string[], timeoutMs: number, deps: GitDeps): Promise<StreamResult> {
-  const run = deps.run ?? runStreamed;
-  const env = deps.env ?? process.env;
-  return gitWithSchannelRetry(async a => run('git', a, { step: deps.step, timeoutMs, env: env as NodeJS.ProcessEnv }), args, { platform: deps.platform ?? process.platform, env });
-}
-
-/** Whether `origin` has `branch`, read from the remote itself; `unknown` when the remote could not be asked. */
-export async function remoteBranchState(branch: string, deps: GitDeps = {}): Promise<RemoteBranch> {
-  const r = await gitRecovering(['ls-remote', '--heads', 'origin', branch], 15_000, { ...deps, step: undefined });
-  if (r.code !== 0) { return 'unknown'; }
-  return r.stdout.trim().length > 0 ? 'present' : 'absent';
-}
-
-/**
- * `git push -u origin <branch>` with the Windows `schannel` recovery. A push that
- * exited 0 counts as landed unless the remote answers that the branch is not there.
- */
-export async function pushBranch(branch: string, deps: GitDeps = {}): Promise<{ push: StreamResult, landed: boolean, verified: boolean, schannel: boolean }> {
-  const run = deps.run ?? runStreamed;
-  const env = deps.env ?? process.env;
-  const push = await gitRecovering(['push', '-u', 'origin', branch], 600_000, deps);
-  const schannel = schannelActivated(env) && handshakeSucceeded(push);
-  // Repo-scoped, so the person's own next `git push` works too.
-  if (schannel) { await run('git', ['config', '--local', 'http.sslBackend', 'schannel'], { env: env as NodeJS.ProcessEnv }); }
-  if (push.code !== 0) { return { push, landed: false, verified: false, schannel }; }
-  const remote = await remoteBranchState(branch, deps);
-  return { push, landed: remote !== 'absent', verified: remote === 'present', schannel };
-}
-
-/** The user-wide setting is the person's to decide: never written without a yes. */
+/** `--global` reaches every repository of this person, so it is asked, never assumed. */
 async function offerGlobalSchannel(): Promise<void> {
-  if (NON_INTERACTIVE) { return; }
-  const current = tryRun('git', ['config', '--global', '--get', 'http.sslBackend']);
-  if (current.stdout.trim() === 'schannel') { return; }
-  const yes = await askConfirm(tr(
-    'Este repositorio ya usa el almacén de certificados de Windows. Aplicarlo a todos tus repositorios (git config --global http.sslBackend schannel)?',
-    'This repository now uses the Windows certificate store. Apply it to all your repositories (git config --global http.sslBackend schannel)?',
-  ), false);
+  if (NON_INTERACTIVE || tryRun('git', ['config', '--global', '--get', 'http.sslBackend']).stdout.trim() === 'schannel') { return; }
+  const yes = await ask<boolean>({
+    id: 'git-schannel-global',
+    kind: 'confirm',
+    kicker: 'Git',
+    title: tr('Usamos los certificados de Windows en todos tus repositorios?', 'Use the Windows certificates in all your repositories?'),
+    spec: { yes: tr('Sí, guardarlo global', 'Yes, save it globally'), no: tr('No, solo este', 'No, only this one') },
+    default: false,
+  });
   if (yes) { tryRun('git', ['config', '--global', 'http.sslBackend', 'schannel']); }
-}
-
-/** Pushes and closes the step row with what actually happened. */
-async function pushStep(state: InstallState, branch: string, step: StepHandle, key: string, context: string): Promise<void> {
-  const r = await pushBranch(branch, { step });
-  if (r.landed) {
-    state.github!.pushed = true;
-    markStepDone(state, key);
-    if (r.verified) { step.end('ok', state.github!.url); }
-    else { step.end('warn', tr(`La subida terminó bien, pero no se pudo confirmar en GitHub. Compruébalo en ${state.github!.url}`, `The push succeeded, but it could not be confirmed on GitHub. Check ${state.github!.url}`)); }
-  }
-  else {
-    saveState(state);
-    const why = r.push.code === 0
-      ? tr(`Git terminó sin error, pero la rama ${branch} no está en el remoto.`, `Git exited without an error, but the ${branch} branch is not on the remote.`)
-      : gitFailureMessage(classifyGitFailure(r.push.stderr, r.push.timedOut), LANG === 'en' ? 'en' : 'es', r.push.stderr);
-    step.end('failed', `${context} ${why} ${tr(`Después corre <code>git push -u origin ${branch}</code>, o vuelve a correr el instalador.`, `Then run <code>git push -u origin ${branch}</code>, or run the installer again.`)}`);
-  }
-  if (r.schannel) { await offerGlobalSchannel(); }
 }
 
 function writeTemplateMarker(): void {
@@ -1989,6 +1939,8 @@ function writeTemplateMarker(): void {
   }
   catch { /* best effort */ }
 }
+
+const unverifiedNote = (url: string): string => tr(`${url} (subida hecha; no se pudo releer el remoto)`, `${url} (pushed; the remote could not be read back)`);
 
 async function setupGithubRemote(state: InstallState): Promise<void> {
   const key = 'githubRemoteRanAt';
@@ -2001,7 +1953,17 @@ async function setupGithubRemote(state: InstallState): Promise<void> {
   // A recorded repo whose push never landed: retry the push only (analysis §8 #7).
   if (state.github && state.github.pushed === false) {
     const step = UI!.step({ phase: 'github', title: tr(`Subir la rama ${currentBranch}`, `Push the ${currentBranch} branch`) });
-    await pushStep(state, currentBranch, step, key, tr('El repositorio existe pero la subida falló.', 'The repository exists but the push failed.'));
+    const push = await publishBranch(gitRunner(step), currentBranch, schannelOptions());
+    if (push.pushed) {
+      state.github.pushed = true;
+      markStepDone(state, key);
+      step.end('ok', push.verified ? state.github.url : unverifiedNote(state.github.url));
+      if (push.schannel) { await offerGlobalSchannel(); }
+    }
+    else {
+      saveState(state);
+      step.end('failed', tr(`El repositorio existe pero la subida falló. ${gitFailureMessage(push.failure, 'es', push.stderr)} Después corre <code>git push -u origin ${currentBranch}</code>.`, `The repository exists but the push failed. ${gitFailureMessage(push.failure, 'en', push.stderr)} Then run <code>git push -u origin ${currentBranch}</code>.`));
+    }
     return;
   }
 
@@ -2025,7 +1987,7 @@ async function setupGithubRemote(state: InstallState): Promise<void> {
       const match = url.match(/github\.com[:/]([^/]+)\/([^/.]+)(?:\.git)?$/);
       if (match) {
         const [, account, repo] = match;
-        state.github = { account, repo, visibility: 'unknown', url: `https://github.com/${account}/${repo}`, createdAt: 'pre-existing', pushed: await remoteBranchState(currentBranch) === 'present' };
+        state.github = { account, repo, visibility: 'unknown', url: `https://github.com/${account}/${repo}`, createdAt: 'pre-existing', pushed: await remoteBranchState(gitRunner(), currentBranch, schannelOptions()) === 'present' };
         markStepDone(state, key);
         skip(tr(`ya tiene remoto: ${state.github.url}`, `already has a remote: ${state.github.url}`));
         return;
@@ -2116,7 +2078,17 @@ async function setupGithubRemote(state: InstallState): Promise<void> {
   create.end('ok', url);
 
   const push = UI!.step({ phase: 'github', title: tr(`Subir la rama ${currentBranch}`, `Push the ${currentBranch} branch`), detail: tr('los hooks pre-push corren sus comprobaciones', 'the pre-push hooks run their checks') });
-  await pushStep(state, currentBranch, push, key, tr('El repositorio se creó pero la subida falló.', 'The repository was created but the push failed.'));
+  const pushRes = await publishBranch(gitRunner(push), currentBranch, schannelOptions());
+  if (pushRes.pushed) {
+    state.github.pushed = true;
+    markStepDone(state, key);
+    push.end('ok', pushRes.verified ? url : unverifiedNote(url));
+    if (pushRes.schannel) { await offerGlobalSchannel(); }
+  }
+  else {
+    saveState(state);
+    push.end('failed', tr(`El repositorio se creó pero la subida falló. ${gitFailureMessage(pushRes.failure, 'es', pushRes.stderr)} Después corre <code>git push -u origin ${currentBranch}</code>, o vuelve a correr el instalador.`, `The repository was created but the push failed. ${gitFailureMessage(pushRes.failure, 'en', pushRes.stderr)} Then run <code>git push -u origin ${currentBranch}</code>, or run the installer again.`));
+  }
 }
 
 // LINT.IfChange(git-policy-setup)

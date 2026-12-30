@@ -2285,13 +2285,6 @@ export function isLocalTemplateSource(templateRepo: string): boolean {
     || /^\.{1,2}[\\/]/.test(templateRepo);
 }
 
-/** `CLONE_FAILED` with git's own `stderr` kept and the reason spelled out. */
-export function cloneFailure(stderr: string, env: Record<string, string | undefined> = process.env): Error & { stderr: string } {
-  const lang = (env.LC_ALL || env.LC_MESSAGES || env.LANG || '').toLowerCase().startsWith('en') ? 'en' : 'es';
-  const reason = gitFailureMessage(classifyGitFailure(stderr, false), lang, stderr).replace(/<\/?(?:code|b)>/g, '');
-  return Object.assign(new Error(`CLONE_FAILED: ${reason}`), { stderr });
-}
-
 /**
  * Shared clone step for both acquisition strategies. GitHub handles go through
  * `gh repo clone` (which resolves the URL and reuses the `gh` credential);
@@ -2322,6 +2315,15 @@ function cloneTemplate(templateRepo: string, dest: string, gitArgs: string[], vi
     if (err.killed) { throw new Error('CLONE_TIMEOUT'); }
     throw cloneFailure(err.stderr?.toString() ?? '');
   }
+}
+
+export function cloneFailure(stderr: string): Error & { stderr: string } {
+  const reason = gitFailureMessage(classifyGitFailure(stderr, false), 'es', stderr)
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+  return Object.assign(new Error(`CLONE_FAILED: ${reason}`), { stderr });
 }
 
 // ============================================================================
