@@ -5,6 +5,15 @@ All notable changes to this boilerplate are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased: the installer page opens in front, and the 10-second notice no longer reads as a failure
+
+An agent running the `--ui` installer could read "no page connected within 10 s" as an error, kill the server and fall back to a non-interactive run. Shared files are byte-identical with agentic-qa-boilerplate.
+
+### Changed
+
+- **The Orca tab is revealed** (`cli/lib/ui/open-browser.ts`): `orca tab create` now passes `--focus`, so the page no longer opens behind the visible tab.
+- **The 10-second notice is informational** (`installer-run.ts`, `updater-run.ts`, ES and EN): it says the process is still waiting for the user and must not be killed or switched to `--non-interactive` (`--auto` for `bun sync`).
+
 ## Unreleased: Windows SSL auto-recovery and honest git failure messages
 
 A `git push` that failed on an HTTPS certificate was reported as a failing `pre-push` hook that had never run. Shared files are byte-identical with agentic-qa-boilerplate.

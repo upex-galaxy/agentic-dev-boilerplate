@@ -75,8 +75,8 @@ The run ends with **one report**: tiles for what was done, skipped or warned, fa
 | Linux without `DISPLAY` / `WAYLAND_DISPLAY` (WSL without WSLg too) | terminal |
 | otherwise | the page |
 
-- Inside Orca the page opens as a browser tab bound to the worktree; elsewhere in the system browser. The address is always printed in the terminal.
-- The terminal always shows the full log; only the questions move to the page. If no page connects within 10 seconds, the questions go back to the terminal for the rest of the run.
+- Inside Orca the page opens as a browser tab bound to the worktree and brought to the front (`--focus`); elsewhere in the system browser. The address is always printed in the terminal.
+- The terminal always shows the full log; only the questions move to the page. If no page connects within 10 seconds, the questions go back to the terminal for the rest of the run. That notice is information, not an error: the process keeps waiting, so do not kill it and do not switch to another mode.
 - The page speaks Spanish or English, from `LC_ALL` / `LC_MESSAGES` / `LANG` (Spanish when unsure).
 - When a page run ends, a static copy of it is saved under `.session/runs/` (gitignored; the oldest copies are pruned) and the open page shows its path. No secret value reaches the page, the log or that copy.
 - `bun sync --auto`, typed by a person on a real terminal, opens a read-only page: no question cards, the deferred items listed in the report. An `--auto` implied by "no terminal" never opens it. `bun setup` has no `--auto`.
