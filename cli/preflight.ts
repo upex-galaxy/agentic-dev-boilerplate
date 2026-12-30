@@ -38,6 +38,7 @@ import process from 'node:process';
 
 import { pathToFileURL } from 'node:url';
 
+import { activateSchannel, classifyGitFailure, gitFailureMessage, SCHANNEL_ARGS } from './lib/git-errors.ts';
 import { GH_PROJECT_SCOPE_FIX, issueTrackerOf, parseGhAuthStatus } from './lib/issue-tracker.ts';
 import { hintText, installHint, upgradeHint } from './lib/os-hints.ts';
 import { playwrightBrowsersInstalled, playwrightCacheCandidates } from './lib/playwright-cache.ts';
@@ -136,6 +137,38 @@ export function verdictOf(checks: Check[]): Verdict {
   return 'clear';
 }
 
+const SCHANNEL_FIX = 'git config --global http.sslBackend schannel';
+
+const TLS_TEXT = {
+  es: {
+    schannel: `Git no reconoce el certificado de github.com con OpenSSL; esta ejecución usa el almacén de certificados de Windows (<code>schannel</code>). Para dejarlo fijo: <code>${SCHANNEL_FIX}</code>.`,
+    cert: (host: string): string => `El servidor ${host} responde, pero Bun no confía en su certificado (proxy corporativo o antivirus que inspecciona HTTPS). Exporta esa CA y define <code>NODE_EXTRA_CA_CERTS</code> con su ruta.`,
+  },
+  en: {
+    schannel: `Git does not trust the github.com certificate with OpenSSL; this run uses the Windows certificate store (<code>schannel</code>). To keep it: <code>${SCHANNEL_FIX}</code>.`,
+    cert: (host: string): string => `${host} answers, but Bun does not trust its certificate (a corporate proxy or antivirus that inspects HTTPS). Export that CA and set <code>NODE_EXTRA_CA_CERTS</code> to its path.`,
+  },
+} as const;
+
+/**
+ * Windows only: finds a certificate Git's bundle does not trust before the skills
+ * download or the push hit it, and switches this run to `schannel` when that works.
+ * Credential helpers are off, so the probe can never open a sign-in window.
+ */
+export function gitTlsCheck(o: { run: typeof runCmd, platform: string, env: Record<string, string | undefined>, lang: Lang, group: string }): PreflightCheck | null {
+  if (o.platform !== 'win32') { return null; }
+  const probe = ['-c', 'credential.helper=', 'ls-remote', `https://github.com/${BRAND.templateRepo}`, 'HEAD'];
+  const first = o.run('git', probe, { timeoutMs: 8000 });
+  if (first.ok || classifyGitFailure(first.stderr, first.timedOut) !== 'tls') { return null; }
+  const retry = o.run('git', [...SCHANNEL_ARGS, ...probe], { timeoutMs: 8000 });
+  const row = { id: 'git-tls', group: o.group, label: 'git TLS', state: 'warn' as const, neededBy: 'install', fix: SCHANNEL_FIX };
+  if (retry.ok) {
+    activateSchannel(o.env);
+    return { ...row, value: 'schannel', msg: TLS_TEXT[o.lang].schannel };
+  }
+  return { ...row, value: '-', msg: gitFailureMessage(classifyGitFailure(retry.stderr, retry.timedOut), o.lang, retry.stderr) };
+}
+
 export async function runUpPreflight(o: UpPreflightOptions): Promise<PreflightResult> {
   const t0 = Date.now();
   const L = T[o.lang];
@@ -224,7 +257,13 @@ export async function runUpPreflight(o: UpPreflightOptions): Promise<PreflightRe
     const r = await net;
     checks.push(r.ok
       ? { id: 'net-github', group: L.net, label: 'github.com', value: `${r.ms} ms`, state: 'ok', neededBy: 'fetch' }
-      : { id: 'net-github', group: L.net, label: 'github.com', value: '-', state: 'block', msg: L.netMsg, neededBy: 'fetch' });
+      : r.tls
+        ? { id: 'net-github', group: L.net, label: 'github.com', value: 'TLS', state: 'warn', msg: TLS_TEXT[o.lang].cert('github.com'), neededBy: 'fetch' }
+        : { id: 'net-github', group: L.net, label: 'github.com', value: '-', state: 'block', msg: L.netMsg, neededBy: 'fetch' });
+    if (git.ok) {
+      const tls = gitTlsCheck({ run: runCmd, platform: process.platform, env: process.env, lang: o.lang, group: L.net });
+      if (tls) { checks.push(tls); }
+    }
   }
 
   checks.push(...(o.extra ?? []));
@@ -247,7 +286,7 @@ export interface SetupPreflightOptions {
   lang: Lang
   env?: Record<string, string | undefined>
   /** HEAD probe; injectable so tests never touch the network. */
-  reach?: (url: string, timeoutMs: number) => Promise<{ ok: boolean, ms: number }>
+  reach?: (url: string, timeoutMs: number) => Promise<{ ok: boolean, ms: number, tls?: boolean }>
   /** Command probe; injectable for tests. */
   run?: typeof runCmd
   platform?: string
@@ -631,14 +670,20 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
   ]);
   checks.push(npm.ok
     ? { id: 'net-npm', group: L.net, label: 'registry.npmjs.org', value: `${npm.ms} ms`, state: 'ok', neededBy: 'install' }
-    : { id: 'net-npm', group: L.net, label: 'registry.npmjs.org', value: '-', state: needsSkills ? 'block' : 'warn', msg: L.npmMsg(needsSkills), neededBy: 'install' });
+    : npm.tls
+      ? { id: 'net-npm', group: L.net, label: 'registry.npmjs.org', value: 'TLS', state: 'warn', msg: TLS_TEXT[o.lang].cert('registry.npmjs.org'), neededBy: 'install' }
+      : { id: 'net-npm', group: L.net, label: 'registry.npmjs.org', value: '-', state: needsSkills ? 'block' : 'warn', msg: L.npmMsg(needsSkills), neededBy: 'install' });
   checks.push(gh.ok
     ? { id: 'net-github', group: L.net, label: 'github.com', value: `${gh.ms} ms`, state: 'ok', neededBy: 'install' }
-    : { id: 'net-github', group: L.net, label: 'github.com', value: '-', state: needsSkills ? 'block' : 'warn', msg: L.githubMsg(needsSkills), neededBy: needsSkills ? 'install' : 'github' });
+    : gh.tls
+      ? { id: 'net-github', group: L.net, label: 'github.com', value: 'TLS', state: 'warn', msg: TLS_TEXT[o.lang].cert('github.com'), neededBy: 'install' }
+      : { id: 'net-github', group: L.net, label: 'github.com', value: '-', state: needsSkills ? 'block' : 'warn', msg: L.githubMsg(needsSkills), neededBy: needsSkills ? 'install' : 'github' });
   if (pw) {
     checks.push(pw.ok
       ? { id: 'net-playwright', group: L.net, label: 'cdn.playwright.dev', value: `${pw.ms} ms`, state: 'ok', neededBy: 'install' }
-      : { id: 'net-playwright', group: L.net, label: 'cdn.playwright.dev', value: '-', state: 'block', msg: L.pwMsg, neededBy: 'install' });
+      : pw.tls
+        ? { id: 'net-playwright', group: L.net, label: 'cdn.playwright.dev', value: 'TLS', state: 'warn', msg: TLS_TEXT[o.lang].cert('cdn.playwright.dev'), neededBy: 'install' }
+        : { id: 'net-playwright', group: L.net, label: 'cdn.playwright.dev', value: '-', state: 'block', msg: L.pwMsg, neededBy: 'install' });
   }
   else if (BRAND.setupDownloads.includes('chromium')) {
     checks.push({ id: 'net-playwright', group: L.net, label: 'Chromium', value: L.pwCached, state: 'ok', neededBy: 'install' });
@@ -647,7 +692,13 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
     const host = site.replace(/^https?:\/\//, '');
     checks.push(siteR.ok
       ? { id: 'net-atlassian', group: L.net, label: host, value: `${siteR.ms} ms`, state: 'ok', neededBy: 'jira' }
-      : { id: 'net-atlassian', group: L.net, label: host, value: '-', state: 'warn', msg: L.atlassianMsg(host), neededBy: 'jira' });
+      : siteR.tls
+        ? { id: 'net-atlassian', group: L.net, label: host, value: 'TLS', state: 'warn', msg: TLS_TEXT[o.lang].cert(host), neededBy: 'jira' }
+        : { id: 'net-atlassian', group: L.net, label: host, value: '-', state: 'warn', msg: L.atlassianMsg(host), neededBy: 'jira' });
+  }
+  if (onPath(run, 'git')) {
+    const tls = gitTlsCheck({ run, platform, env, lang: o.lang, group: L.net });
+    if (tls) { checks.push(tls); }
   }
 
   const verdict = verdictOf(checks);

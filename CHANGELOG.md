@@ -5,6 +5,25 @@ All notable changes to this boilerplate are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased: Windows SSL auto-recovery and honest git failure messages
+
+A `git push` that failed on an HTTPS certificate was reported as a failing `pre-push` hook that had never run. Shared files are byte-identical with agentic-qa-boilerplate.
+
+### Changed
+
+- **Git failures are classified** (`cli/lib/git-errors.ts`): certificate, revocation, credentials,
+  `workflow` scope, rejected ref, network, timeout and hook each get their own message. A hook is
+  blamed only when a hook stopped the push.
+- **Windows retries with `schannel`** on a certificate failure (push and `ls-remote`): on success the
+  setting is saved for the repository, inherited by the rest of the run through `GIT_CONFIG_*`, and
+  offered as a global setting only in an interactive run. Verification is never turned off.
+- **The preflight detects it first** (`bun setup` and `bun sync`), and a server whose certificate Bun
+  does not trust is a warning about the certificate, not "GitHub does not answer".
+- **`bun sync` shows why a clone failed** instead of a bare `CLONE_FAILED`.
+- **A push that succeeded is no longer reported as failed** when the check against the remote could
+  not run.
+- **`INSTALLER.md` has a Windows SSL troubleshooting note.**
+
 ## Unreleased: installer git-strategy preview and per-OS install hints
 
 Shared installer upgrades ported from agentic-qa-boilerplate #192 (byte-identical shared files).

@@ -14,6 +14,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statfsSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 
+import { isCertificateError } from './git-errors.ts';
+
 export interface CmdResult {
   ok: boolean
   /** The binary is not on PATH. */
@@ -50,15 +52,15 @@ export function versionAtLeast(v: [number, number, number] | null, min: [number,
   return true;
 }
 
-/** HEAD request with a timeout. Any HTTP answer counts as reachable; only a network failure does not. */
-export async function reachable(url: string, timeoutMs = 3000): Promise<{ ok: boolean, ms: number }> {
+/** HEAD request with a timeout. Any HTTP answer counts as reachable; `tls` marks a server that answered with a certificate this runtime does not trust. */
+export async function reachable(url: string, timeoutMs = 3000): Promise<{ ok: boolean, ms: number, tls?: boolean }> {
   const t0 = Date.now();
   try {
     await fetch(url, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
     return { ok: true, ms: Date.now() - t0 };
   }
-  catch {
-    return { ok: false, ms: Date.now() - t0 };
+  catch (error) {
+    return { ok: false, ms: Date.now() - t0, ...(isCertificateError(error) ? { tls: true } : {}) };
   }
 }
 

@@ -61,6 +61,7 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { CONTEXT_MAP_SKILLS } from './context-maps';
+import { classifyGitFailure, gitFailureMessage } from './git-errors.ts';
 import { detectHookManager, scriptCoversUpstream } from './hook-manager';
 import { harvestSecretValues, holdsEnvValues, redactAll } from './ui/redaction.ts';
 import { applyIgnoreAppend, computeBlobSha, detectIgnoreDelta } from './updater-ignore';
@@ -2284,6 +2285,13 @@ export function isLocalTemplateSource(templateRepo: string): boolean {
     || /^\.{1,2}[\\/]/.test(templateRepo);
 }
 
+/** `CLONE_FAILED` with git's own `stderr` kept and the reason spelled out. */
+export function cloneFailure(stderr: string, env: Record<string, string | undefined> = process.env): Error & { stderr: string } {
+  const lang = (env.LC_ALL || env.LC_MESSAGES || env.LANG || '').toLowerCase().startsWith('en') ? 'en' : 'es';
+  const reason = gitFailureMessage(classifyGitFailure(stderr, false), lang, stderr).replace(/<\/?(?:code|b)>/g, '');
+  return Object.assign(new Error(`CLONE_FAILED: ${reason}`), { stderr });
+}
+
 /**
  * Shared clone step for both acquisition strategies. GitHub handles go through
  * `gh repo clone` (which resolves the URL and reuses the `gh` credential);
@@ -2310,9 +2318,9 @@ function cloneTemplate(templateRepo: string, dest: string, gitArgs: string[], vi
     execSync(command, { stdio: ['pipe', 'pipe', 'pipe'], timeout: 60000 });
   }
   catch (error) {
-    const err = error as { killed?: boolean };
+    const err = error as { killed?: boolean, stderr?: Buffer | string };
     if (err.killed) { throw new Error('CLONE_TIMEOUT'); }
-    throw new Error('CLONE_FAILED');
+    throw cloneFailure(err.stderr?.toString() ?? '');
   }
 }
 

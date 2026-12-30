@@ -9,7 +9,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { BRAND } from './lib/ui/brand.ts';
 
-import { exitCodeOf, plainMsg, preflightJson, pythonCheck, readYamlScalars, runSetupGate, runSetupPreflight, runUpPreflight, verdictOf } from './preflight.ts';
+import { exitCodeOf, gitTlsCheck, plainMsg, preflightJson, pythonCheck, readYamlScalars, runSetupGate, runSetupPreflight, runUpPreflight, verdictOf } from './preflight.ts';
 
 function repo(): string {
   const root = mkdtempSync(join(tmpdir(), 'preflight-'));
@@ -347,5 +347,31 @@ describe('install hints follow the OS (bun setup)', () => {
     const r = await runUpPreflight({ cwd: repo(), templateRepo: LOCAL, lockFile: 'x.json', lang: 'en', minFreeBytes: 1 });
     const text = r.checks.map(c => plainMsg(c.msg ?? '')).join('\n');
     expect(text).not.toMatch(/winget[^\n]*brew|brew[^\n]*winget/);
+  });
+});
+
+describe('a certificate this machine does not trust', () => {
+  const TLS = 'fatal: unable to access: SSL certificate problem: unable to get local issuer certificate';
+  const result = (ok: boolean) => ({ ok, missing: false, stdout: '', stderr: ok ? '' : TLS, timedOut: false });
+
+  test('on Windows, git that works with schannel switches the run to it', () => {
+    const env: Record<string, string | undefined> = {};
+    const row = gitTlsCheck({ run: (_c, args) => result(args.includes('http.sslBackend=schannel')), platform: 'win32', env, lang: 'en', group: 'Network' });
+    expect(row).toMatchObject({ id: 'git-tls', state: 'warn', value: 'schannel' });
+    expect(env.GIT_CONFIG_VALUE_0).toBe('schannel');
+  });
+
+  test('elsewhere nothing is probed', () => {
+    expect(gitTlsCheck({ run: () => result(false), platform: 'darwin', env: {}, lang: 'en', group: 'Network' })).toBeNull();
+  });
+
+  test('a TLS answer is a warning about the certificate, never an unreachable block', async () => {
+    const r = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(), reach: async () => ({ ok: false, ms: 1, tls: true }), env: { HOME: '/nowhere', PLAYWRIGHT_BROWSERS_PATH: '/definitely/not/here' }, disk: BIG, platform: 'darwin' });
+    const rows = r.checks.filter(c => c.id.startsWith('net-'));
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      expect(row.state).toBe('warn');
+      expect(row.msg).toContain('NODE_EXTRA_CA_CERTS');
+    }
   });
 });
