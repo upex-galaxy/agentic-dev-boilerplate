@@ -194,8 +194,9 @@ export const PHASE_STEPS: Record<string, StepSpec[]> = {
     { step: 'GitHub Projects access', what: 'Only when issue_tracker is github, in place of the Jira steps: checks gh is signed in and its active account holds the project scope; when it does not, prints gh auth refresh -h github.com -s project for the account owner.', probes: ['githubTrackerStep('] },
   ],
   github: [
-    { step: 'GitHub repository', what: 'Optional: creates the remote with gh (account, visibility, name) and pushes the first commit, after the background downloads finish.', probes: ['setupGithubRemote('], prompts: ['gh-create', 'gh-account', 'gh-visibility', 'gh-name', 'git-schannel-global'] },
+    { step: 'GitHub repository', what: 'Optional: creates the remote with gh (account, visibility, name) and pushes the first commit, after the background downloads finish. With no commit it offers to make one first.', probes: ['setupGithubRemote('], prompts: ['gh-create', 'gh-initial-commit', 'gh-account', 'gh-visibility', 'gh-name', 'git-schannel-global'] },
     { step: 'Git strategy and GitHub configuration', what: 'Asks the branching strategy, who confirms a push and how a pull request is merged, writes them to .agents/project.yaml, and prints the GitHub plan and a read-only permission preflight through bun run git:policy setup --plan-only. It never writes to GitHub: applying the plan, or the hand-off for an admin, is bun run git:policy setup in a terminal.', probes: ['gitPolicyStep('], prompts: ['git-*'] },
+    { step: 'Push the installer configuration', what: 'Offers to commit and push what the installer wrote (.agents, .template, env schemas, CODEOWNERS), so the remote matches the folder.', probes: ['syncInstallerConfig('], prompts: ['gh-config-commit'] },
   ],
   verify: [
     { step: 'Command-line tools', what: 'Reports which external CLIs are on PATH (information only; nothing is installed).', probes: ['verifyExternalClis('] },

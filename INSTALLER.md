@@ -42,6 +42,11 @@ The `acli` session, then one question that picks the catalog source for the whol
 
 Optional: creates the repository with `gh` and pushes, or records an existing remote. It waits for the Install lane, and the push is confirmed with `git ls-remote`.
 
+- **No commit, no repository.** With zero commits the installer offers to make the first one (`git config user.name` and `user.email` must be set, and `.gitignore` must exclude `.env`). Declined or impossible, it creates and pushes nothing.
+- **An existing `origin`.** A GitHub repository of yours is recorded as it is. The boilerplate's own repository does not count: after you confirm, it is renamed to `upstream` and your repository is created. An `origin` on another host stops the step.
+- **Visibility.** `internal` is offered only under an organization. On GitHub Free a private repository has neither Branch Rulesets nor auto-merge, and `bun run git:policy setup` reports that as a blocker.
+- **Your configuration.** After the git strategy questions the installer offers to commit and push what it wrote under `.agents/`, `.template/`, the env schemas and `CODEOWNERS`.
+
 ### Git strategy and GitHub configuration
 
 Right after the GitHub step the installer asks three questions: the branching strategy (with an animated branch graph beside the options that follows the arrow keys, honours `prefers-reduced-motion` and stacks above the list on a narrow window), who confirms a push to a protected branch, and how a pull request is merged. Each option says what it changes in your day, and Enter keeps the recommended one (`forbidden` for pushes, the PR flow, with `evidence` as a deliberate solo-main opt-in; `auto` for merges). The answers go to `git_strategy` in `.agents/project.yaml`, together with the merge method: a merge commit unless the project already chose one (`bun run git:policy setup --feature-merge` picks another). For `gitlab-flow` the production branch becomes `production`, and `main`, `pre-production` and `production` are protected. The installer then runs `bun run git:policy setup --plan-only`, which prints what the GitHub repository needs (ruleset, required checks, repository settings, the Actions approval switch) and a read-only check of your permissions.
