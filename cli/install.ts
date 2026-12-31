@@ -115,6 +115,7 @@ import { startInstallerUi } from './lib/ui/installer-run.ts';
 import { pickLang } from './lib/ui/strings.ts';
 import { devLinkedDestinations } from './lib/user-skills-update.ts';
 import { nextStepsVars, VAR_MANIFEST, varsFor, whyWeAsk } from './lib/variables-manifest.ts';
+import { agentOpeners, pendingMcps } from './lib/wrap-up.ts';
 import { runSetupPreflight } from './preflight.ts';
 
 // ============================================================================
@@ -3288,8 +3289,21 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
     next.push({ title: tr('Valida el manifiesto de Jira', 'Validate the Jira manifest'), cmd: 'bun run jira:check' });
   }
   next.push({ title: tr('Variables de entorno (.env local y Vercel)', 'Environment variables (local .env and Vercel)'), text: tr(`Completa <code>.env</code> y sube ${varsFor('vercel').length} variable(s) de la app a Vercel. Necesita <code>vercel login</code> y <code>vercel link</code>; <code>--dry-run</code> para ver antes.`, `Fills <code>.env</code> and pushes ${varsFor('vercel').length} app variable(s) to Vercel. Needs <code>vercel login</code> and <code>vercel link</code>; <code>--dry-run</code> to preview.`), cmd: 'bun setup --variables' });
-  const opener = state.agents.includes('claude-code') ? 'claude' : state.agents.includes('codex') ? 'codex' : state.agents.includes('opencode') ? 'opencode' : state.agents.includes('pi') ? 'pi' : state.agents.includes('antigravity') ? 'agy' : 'copilot';
-  next.push({ title: tr('Abre tu agente en esta carpeta', 'Open your agent in this folder'), text: tr('Ábrelo directo, sin envolverlo en otro comando: cada servidor MCP lee <code>.env</code> por su cuenta, así ningún secreto entra a la sesión del agente.', 'Open it directly, without wrapping it in another command: every MCP server reads <code>.env</code> itself, so no secret enters the agent session.'), cmd: opener });
+  const openers = agentOpeners(state.agents);
+  const openText = tr('Ábrelo directo, sin envolverlo en otro comando: cada servidor MCP lee <code>.env</code> por su cuenta, así ningún secreto entra a la sesión del agente.', 'Open it directly, without wrapping it in another command: every MCP server reads <code>.env</code> itself, so no secret enters the agent session.');
+  next.push(openers.length === 1
+    ? { title: tr('Abre tu agente en esta carpeta', 'Open your agent in this folder'), text: openText, cmd: openers[0].cmd }
+    : { title: tr('Abre en esta carpeta el agente que prefieras', 'Open whichever agent you prefer in this folder'), text: `${openText}${openers.length ? `<br>${openers.map(o => `${o.label}: <code>${o.cmd}</code>`).join(' · ')}` : ''}` });
+  const envNow = existsSync(ENV_PATH) ? parseEnvFile(readFileSync(ENV_PATH, 'utf8')) : {};
+  const waiting = pendingMcps(CANONICAL_MCPS, state.mcps, MCP_SERVER_SECRETS, name => (envNow[name] ?? '').trim().length > 0);
+  if (waiting.length > 0) {
+    const ready = CANONICAL_MCPS.length - waiting.length;
+    const list = waiting.map(w => `<b>${w.id}</b>${w.purpose ? ` (${tr(w.purpose.es, w.purpose.en)})` : ''}${w.missing.length ? `: ${w.missing.join(', ')}` : ''}`).join('<br>');
+    next.push({
+      title: tr(`Servidores MCP: ${ready} de ${CANONICAL_MCPS.length} listos`, `MCP servers: ${ready} of ${CANONICAL_MCPS.length} ready`),
+      text: tr(`Un servidor MCP le da a tu agente una herramienta extra. La instalación no falló: a estos les faltan datos de tu proyecto.<br>${list}<br>Si los quieres, escribe esas variables en <code>.env</code> y reinicia la sesión del agente. Si no, puedes dejarlos así.`, `An MCP server gives your agent an extra tool. The install did not fail: these still lack data from your project.<br>${list}<br>If you want them, write those variables in <code>.env</code> and restart the agent session. Otherwise you can leave them as they are.`),
+    });
+  }
   if (state.agents.includes('pi')) {
     next.push({ title: tr('Confía esta carpeta en Pi', 'Trust this folder in Pi'), text: tr('Sin esa confianza, Pi carga <code>AGENTS.md</code> y nada más: ni skills, ni MCP, ni el adaptador. Dentro de Pi: <code>/trust</code>.', 'Without it, Pi loads <code>AGENTS.md</code> and nothing else: no skills, no MCP, no adapter. Inside Pi: <code>/trust</code>.') });
   }
@@ -3691,8 +3705,8 @@ async function main(): Promise<void> {
     const configured = CANONICAL_MCPS.filter(id => state.mcps[id] === 'configured-with-key' || state.mcps[id] === 'configured-no-key');
     const placeholder = CANONICAL_MCPS.filter(id => state.mcps[id] === 'placeholder');
     step.end(configured.length === CANONICAL_MCPS.length ? 'ok' : 'warn', tr(
-      `${configured.length} de ${CANONICAL_MCPS.length} listos${placeholder.length ? ` · esperan sus variables: ${placeholder.join(', ')}` : ''}`,
-      `${configured.length} of ${CANONICAL_MCPS.length} ready${placeholder.length ? ` · waiting for their variables: ${placeholder.join(', ')}` : ''}`,
+      `${configured.length} de ${CANONICAL_MCPS.length} listos${placeholder.length ? ` · esperan sus variables en .env: ${placeholder.join(', ')} (el resumen final explica cómo completarlos)` : ''}`,
+      `${configured.length} of ${CANONICAL_MCPS.length} ready${placeholder.length ? ` · waiting for their variables in .env: ${placeholder.join(', ')} (the final summary says how to complete them)` : ''}`,
     ));
   }
   {
