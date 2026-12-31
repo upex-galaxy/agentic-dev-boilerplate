@@ -121,6 +121,19 @@ import { runSetupPreflight } from './preflight.ts';
 
 export type AgentId = 'claude-code' | 'opencode' | 'codex' | 'pi' | 'antigravity' | 'copilot';
 
+const SKILLS_CLI_AGENTS: Record<AgentId, readonly string[]> = {
+  'claude-code': ['claude-code'],
+  'opencode': ['opencode'],
+  'codex': ['codex'],
+  'pi': ['pi'],
+  'antigravity': ['antigravity', 'antigravity-cli'],
+  'copilot': ['github-copilot'],
+};
+
+function skillsCliAgents(agents: readonly AgentId[]): string[] {
+  return [...new Set(agents.flatMap(agent => SKILLS_CLI_AGENTS[agent]))];
+}
+
 type InstallStatus = 'installed' | 'skipped' | 'failed' | 'declined';
 
 type McpStatus = 'configured-with-key' | 'configured-no-key' | 'placeholder' | 'skipped-by-user';
@@ -255,6 +268,7 @@ export async function addCommunitySkill(
 ): Promise<{ devLinks: string[], result: StreamResult | null }> {
   const devLinks = devLinkedDestinations(item.skill, level, base, env, item.package);
   if (devLinks.length > 0) { return { devLinks, result: null }; }
+  if (level === 'global' && skillsCliAgents(agents).length === 0) { return { devLinks, result: null }; }
   return { devLinks, result: await run(buildCommunitySkillArgs(item, level, agents)) };
 }
 
@@ -280,7 +294,7 @@ export function buildCommunitySkillArgs(
   if (item.skill && item.skill !== '*') { args.push('--skill', item.skill); }
   if (level === 'global') {
     args.push('--global');
-    for (const agent of agents) { args.push('--agent', agent); }
+    for (const agent of skillsCliAgents(agents)) { args.push('--agent', agent); }
   }
   else {
     args.push('--agent', 'universal');
@@ -746,7 +760,7 @@ export async function runStreamed(
  */
 export function failureReason(output: string): string {
   const lines = output.replace(ANSI, '').split(/\r?\n|\r/).map(l => l.replace(/^[\s│└┌◇◒◐◓◑]+/, '').trim()).filter(Boolean);
-  const named = lines.filter(l => /error|fail|not found|no valid|no skills|denied|timed? ?out|could not|cannot/i.test(l));
+  const named = lines.filter(l => /error|fail|invalid|not found|no valid|no skills|denied|timed? ?out|could not|cannot/i.test(l));
   return (named.at(-1) ?? lines.at(-1) ?? 'unknown error').slice(0, 160);
 }
 
@@ -1248,12 +1262,15 @@ export function partitionDeclinedSkills(
 const SKILL_STEP_KEY = { project: 'communitySkillsProjectRanAt', global: 'communitySkillsGlobalRanAt' } as const;
 
 /**
- * User-level skills with no entry at all in `state.skills` (never installed,
- * declined, failed or skipped): the ones added to the list after the stamped
- * first run. They are offered again even when the step is already stamped.
+ * User-level skills with no entry in `state.skills` (added to the list after the
+ * stamped first run) or recorded as `failed`. They are offered again even when
+ * the step is already stamped.
  */
 export function pendingUserSkills(list: ReadonlyArray<CommunitySkill>, skills: Record<string, string>): CommunitySkill[] {
-  return list.filter(item => skills[`community:global:${describeSkill(item)}`] === undefined);
+  return list.filter((item) => {
+    const status = skills[`community:global:${describeSkill(item)}`];
+    return status === undefined || status === 'failed';
+  });
 }
 
 /**
@@ -1262,7 +1279,7 @@ export function pendingUserSkills(list: ReadonlyArray<CommunitySkill>, skills: R
  * so the downloads can start without waiting for anyone. Null = nothing to ask.
  */
 async function askUserLevelSkills(state: InstallState, agents: AgentId[]): Promise<CommunitySkill[] | null> {
-  if (SKIP_COMMUNITY || USER_LEVEL_SKILLS.length === 0) { return null; }
+  if (SKIP_COMMUNITY || USER_LEVEL_SKILLS.length === 0 || skillsCliAgents(agents).length === 0) { return null; }
   const stamped = Boolean(state.steps?.[SKILL_STEP_KEY.global]) && !FORCE_COMMUNITY_SKILLS;
   const pending = pendingUserSkills(USER_LEVEL_SKILLS, state.skills);
   if (stamped && pending.length === 0) { return null; }
@@ -1349,6 +1366,10 @@ async function runCommunityStep(
     return;
   }
   if (list.length === 0) { step.end('skipped', tr('ninguna configurada', 'none configured')); return; }
+  if (level === 'global' && skillsCliAgents(agents).length === 0) {
+    step.end('skipped', tr('ningún agente seleccionado, no se instala a ciegas en todos (usa INSTALL_AGENTS)', 'no agent selected, not installing blindly into all of them (set INSTALL_AGENTS)'));
+    return;
+  }
   const newUserSkills = level === 'global' && (picked?.length ?? 0) > 0;
   if (state.steps?.[key] && !FORCE_COMMUNITY_SKILLS && !newUserSkills) {
     step.end('skipped', tr('ya instaladas en una corrida anterior (INSTALL_FORCE_COMMUNITY_SKILLS=1 para repetir)', 'already installed in an earlier run (INSTALL_FORCE_COMMUNITY_SKILLS=1 to repeat)'));

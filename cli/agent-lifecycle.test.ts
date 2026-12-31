@@ -24,6 +24,7 @@ import {
   describeAgentDetection,
   detectAgents,
   discoverRequiredEnvVars,
+  failureReason,
   harnessOfAgent,
   mergedHarnesses,
   migrateAgentIds,
@@ -341,7 +342,37 @@ describe('user-level skill selection', () => {
     expect(declined).toEqual([]);
   });
 
-  test('only skills with no state entry are pending, whatever their recorded value', () => {
+  test('global installs pass the skills CLI agent ids, never the installer ids', () => {
+    const item = { package: 'owner/repo', skill: 'example' };
+    const agentFlags = (agents: Parameters<typeof buildCommunitySkillArgs>[2]) =>
+      buildCommunitySkillArgs(item, 'global', agents).slice(6, -1);
+    expect(agentFlags(['copilot'])).toEqual(['--agent', 'github-copilot']);
+    expect(agentFlags(['antigravity'])).toEqual(['--agent', 'antigravity', '--agent', 'antigravity-cli']);
+    const all = agentFlags(['claude-code', 'opencode', 'codex', 'pi', 'antigravity', 'copilot']);
+    expect(all).toContain('github-copilot');
+    expect(all).not.toContain('copilot');
+  });
+
+  test('a global install with no agent never invokes the skills CLI', async () => {
+    let calls = 0;
+    const { result } = await addCommunitySkill({ package: 'owner/repo', skill: 'example' }, 'global', [], async () => {
+      calls += 1;
+      return { code: 0, stdout: '', stderr: '', timedOut: false };
+    }, temporaryRoot(), {});
+    expect(calls).toBe(0);
+    expect(result).toBeNull();
+  });
+
+  test('failureReason surfaces the invalid-agent line, not the list of valid ones', () => {
+    expect(failureReason('Invalid agents: copilot\nValid agents: aider-desk, amp')).toBe('Invalid agents: copilot');
+  });
+
+  test('a failed user skill is pending again', () => {
+    const [first] = USER_LEVEL_SKILLS;
+    expect(pendingUserSkills(USER_LEVEL_SKILLS, { [`community:global:${first.skill}`]: 'failed' })).toContain(first);
+  });
+
+  test('only skills with no state entry or a failed one are pending', () => {
     const [first, second, ...rest] = USER_LEVEL_SKILLS;
     const pending = pendingUserSkills(USER_LEVEL_SKILLS, {
       [`community:global:${first.skill}`]: 'declined',
