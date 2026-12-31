@@ -5,6 +5,17 @@ All notable changes to this boilerplate are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased: user-level skills install again with Copilot selected
+
+`bun setup` passed its own agent ids to `skills add --global`. `copilot` is not one of the skills CLI's ids, so the CLI rejected the whole list and no user skill was installed.
+
+### Fixed
+
+- **Agent ids are mapped** (`cli/install.ts`): `copilot` becomes `github-copilot`, and `antigravity` becomes `antigravity` plus `antigravity-cli`. The installer's own ids do not change.
+- **No agent, no global install**: the user-skills step is skipped instead of calling `skills add --global --yes` with no `--agent`, which can install into every agent.
+- **The real error is shown**: an `Invalid agents: ...` line is no longer replaced by the truncated list of valid ones.
+- **Failed user skills are retried** by the next `bun setup`. After `bun sync`, run it to install the ones that failed.
+
 ## Unreleased: the installer page opens in front, and the 10-second notice no longer reads as a failure
 
 An agent running the `--ui` installer could read "no page connected within 10 s" as an error, kill the server and fall back to a non-interactive run. Shared files are byte-identical with agentic-qa-boilerplate.
