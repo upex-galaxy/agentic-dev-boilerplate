@@ -5,6 +5,21 @@ All notable changes to this boilerplate are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased: the installer no longer pushes a repository with no commit
+
+`bun setup` could create the GitHub repository and then fail the push with `src refspec main does not match any`, blaming a `pre-push` hook. Shared files are byte-identical with agentic-qa-boilerplate.
+
+### Fixed
+
+- **No commit, no push** (`cli/install.ts`, `cli/lib/git-state.ts`): the installer offers the first commit, and stops with the `git config` commands when git has no identity.
+- **The error is classified** (`cli/lib/git-errors.ts`): a new `no-commits` class covers it, and a hook failure now says "probably" and shows what git printed.
+- **`origin` handling**: repository names with dots work, the boilerplate's own repository is not taken as yours, and no repository is created when `origin` points at another host.
+
+### Changed
+
+- **The installer commits and pushes its own configuration** after asking.
+- **Visibility**: `internal` is hidden for personal accounts, the private option warns about GitHub Free, and `git:policy setup` reports the plan's HTTP 403 on rulesets as a blocker.
+
 ## Unreleased: user-level skills install again with Copilot selected
 
 `bun setup` passed its own agent ids to `skills add --global`. `copilot` is not one of the skills CLI's ids, so the CLI rejected the whole list and no user skill was installed.

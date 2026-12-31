@@ -54,6 +54,7 @@
  *   INSTALL_SKIP_JIRA=1               Skip the Jira phase
  */
 
+import type { GitExec } from './lib/git-state.ts';
 import type { Harness } from './lib/harness-selection.ts';
 import type { IssueTracker } from './lib/issue-tracker.ts';
 import type { HintTool } from './lib/os-hints.ts';
@@ -83,6 +84,7 @@ import {
   writeAtlassianUrlToYaml,
 } from './lib/atlassian-instance.ts';
 import { gitFailureMessage, publishBranch, remoteBranchState } from './lib/git-errors.ts';
+import { commitPaths, createInitialCommit, currentBranch, hasCommits, IDENTITY_COMMANDS, pendingConfigPaths, readOrigin, releaseTemplateOrigin, visibilitiesFor } from './lib/git-state.ts';
 import { HARNESS_LEVEL_MCPS, OPT_IN_REMOTE_MCPS, remoteMcpCommands } from './lib/harness-level-mcps.ts';
 import {
   declaredHarnesses,
@@ -1963,18 +1965,78 @@ function writeTemplateMarker(): void {
 
 const unverifiedNote = (url: string): string => tr(`${url} (subida hecha; no se pudo releer el remoto)`, `${url} (pushed; the remote could not be read back)`);
 
+const repoGit: GitExec = args => tryRun('git', ['-C', REPO_ROOT, ...args]);
+const escapeMarkup = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+async function ensureInitialCommit(): Promise<boolean> {
+  if (hasCommits(repoGit)) { return true; }
+  const title = tr('Primer commit', 'First commit');
+  const end = (status: 'ok' | 'skipped' | 'failed', note?: string): void => { UI!.step({ phase: 'github', title }).end(status, note); };
+  const later = tr('Haz el commit y vuelve a correr el instalador.', 'Commit and run the installer again.');
+  const go = !NON_INTERACTIVE && await ask<boolean>({
+    id: 'gh-initial-commit',
+    kind: 'confirm',
+    kicker: 'Git',
+    title: tr('El proyecto no tiene ningún commit. Lo creamos ahora?', 'The project has no commit yet. Create it now?'),
+    why: tr('Sin un commit no hay nada que subir. Incluye todo lo que <code>.gitignore</code> no excluye.', 'Without a commit there is nothing to push. It includes everything <code>.gitignore</code> does not exclude.'),
+    spec: { yes: tr('Sí, crearlo', 'Yes, create it'), no: tr('No', 'No') },
+    default: true,
+  });
+  if (!go) { end('skipped', tr(`Sin commits no se sube nada. ${later}`, `Nothing is pushed without a commit. ${later}`)); return false; }
+  const res = createInitialCommit(repoGit, () => existsSync(join(REPO_ROOT, '.gitignore')));
+  if (res.ok) { end('ok'); return true; }
+  const why = res.reason === 'identity'
+    ? tr(`git no sabe quién eres. Corre ${res.missing.map(k => `<code>${IDENTITY_COMMANDS[k]}</code>`).join(' y ')}.`, `git does not know who you are. Run ${res.missing.map(k => `<code>${IDENTITY_COMMANDS[k]}</code>`).join(' and ')}.`)
+    : res.reason === 'gitignore'
+      ? tr('Falta un <code>.gitignore</code> que excluya <code>.env</code>; no se agrega nada para no subir secretos.', 'No <code>.gitignore</code> excludes <code>.env</code>; nothing is staged so no secret gets pushed.')
+      : res.reason === 'env-tracked'
+        ? tr('<code>.env</code> está en el índice de git. Sácalo con <code>git rm --cached .env</code>.', '<code>.env</code> is in the git index. Remove it with <code>git rm --cached .env</code>.')
+        : escapeMarkup(res.detail);
+  end('failed', `${why} ${later}`);
+  return false;
+}
+
+async function syncInstallerConfig(state: InstallState): Promise<void> {
+  if (NON_INTERACTIVE || !state.github?.pushed || !hasCommits(repoGit)) { return; }
+  const paths = pendingConfigPaths(repoGit);
+  if (paths.length === 0) { return; }
+  const branch = currentBranch(repoGit);
+  const title = tr('Subir la configuración del instalador', 'Push the installer configuration');
+  const manual = tr(`Después: <code>git add .agents</code>, <code>git commit</code> y <code>git push -u origin ${branch}</code>.`, `Later: <code>git add .agents</code>, <code>git commit</code> and <code>git push -u origin ${branch}</code>.`);
+  const list = paths.map(p => `<code>${escapeMarkup(p)}</code>`).join(', ');
+  const go = await ask<boolean>({
+    id: 'gh-config-commit',
+    kind: 'confirm',
+    kicker: 'Git',
+    title: tr('Hacemos commit de la configuración y la subimos?', 'Commit the configuration and push it?'),
+    why: tr(`El remoto todavía no la tiene: ${list}.`, `The remote does not have it yet: ${list}.`),
+    spec: { yes: tr('Sí, subirla', 'Yes, push it'), no: tr('Después', 'Later') },
+    default: true,
+  });
+  const step = UI!.step({ phase: 'github', title });
+  if (!go) { step.end('skipped', manual); return; }
+  const commit = commitPaths(repoGit, paths);
+  if (!commit.ok) { step.end('failed', `${escapeMarkup(commit.detail.slice(-300))} ${manual}`); return; }
+  const push = await publishBranch(gitRunner(step), branch, schannelOptions());
+  if (push.pushed) { step.end('ok', state.github.url); return; }
+  step.end('failed', tr(`El commit quedó local y la subida falló. ${gitFailureMessage(push.failure, 'es', push.stderr)} Después: <code>git push -u origin ${branch}</code>.`, `The commit stayed local and the push failed. ${gitFailureMessage(push.failure, 'en', push.stderr)} Later: <code>git push -u origin ${branch}</code>.`));
+}
+
 async function setupGithubRemote(state: InstallState): Promise<void> {
   const key = 'githubRemoteRanAt';
   const title = tr('Repositorio en GitHub', 'GitHub repository');
   const skip = (note: string): void => { UI!.step({ phase: 'github', why: 'gh', title }).end('skipped', note); };
 
-  const branchRes = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' });
-  const currentBranch = branchRes.status === 0 ? branchRes.stdout.trim() : 'main';
+  let origin = readOrigin(repoGit, TEMPLATE_MARKER);
+  if (origin.kind === 'template' && state.github && `${state.github.account}/${state.github.repo}`.toLowerCase() === TEMPLATE_MARKER) { delete state.github; }
+  let branch = currentBranch(repoGit);
 
   // A recorded repo whose push never landed: retry the push only (analysis §8 #7).
   if (state.github && state.github.pushed === false) {
-    const step = UI!.step({ phase: 'github', title: tr(`Subir la rama ${currentBranch}`, `Push the ${currentBranch} branch`) });
-    const push = await publishBranch(gitRunner(step), currentBranch, schannelOptions());
+    if (!await ensureInitialCommit()) { return; }
+    branch = currentBranch(repoGit);
+    const step = UI!.step({ phase: 'github', title: tr(`Subir la rama ${branch}`, `Push the ${branch} branch`) });
+    const push = await publishBranch(gitRunner(step), branch, schannelOptions());
     if (push.pushed) {
       state.github.pushed = true;
       markStepDone(state, key);
@@ -1983,7 +2045,7 @@ async function setupGithubRemote(state: InstallState): Promise<void> {
     }
     else {
       saveState(state);
-      step.end('failed', tr(`El repositorio existe pero la subida falló. ${gitFailureMessage(push.failure, 'es', push.stderr)} Después corre <code>git push -u origin ${currentBranch}</code>.`, `The repository exists but the push failed. ${gitFailureMessage(push.failure, 'en', push.stderr)} Then run <code>git push -u origin ${currentBranch}</code>.`));
+      step.end('failed', tr(`El repositorio existe pero la subida falló. ${gitFailureMessage(push.failure, 'es', push.stderr)} Después corre <code>git push -u origin ${branch}</code>.`, `The repository exists but the push failed. ${gitFailureMessage(push.failure, 'en', push.stderr)} Then run <code>git push -u origin ${branch}</code>.`));
     }
     return;
   }
@@ -2000,20 +2062,16 @@ async function setupGithubRemote(state: InstallState): Promise<void> {
   }
 
   // An `origin` this installer did not create (a manual `gh repo create`, a clone): record it, create nothing.
-  if (!state.github) {
-    const originUrl = tryRun('git', ['remote', 'get-url', 'origin']);
-    if (originUrl.ok) {
-      const url = originUrl.stdout.trim();
-      // SSH (git@github.com:owner/repo.git) and HTTPS (https://github.com/owner/repo[.git]).
-      const match = url.match(/github\.com[:/]([^/]+)\/([^/.]+)(?:\.git)?$/);
-      if (match) {
-        const [, account, repo] = match;
-        state.github = { account, repo, visibility: 'unknown', url: `https://github.com/${account}/${repo}`, createdAt: 'pre-existing', pushed: await remoteBranchState(gitRunner(), currentBranch, schannelOptions()) === 'present' };
-        markStepDone(state, key);
-        skip(tr(`ya tiene remoto: ${state.github.url}`, `already has a remote: ${state.github.url}`));
-        return;
-      }
-    }
+  if (!state.github && origin.kind === 'own') {
+    const { account, repo } = origin;
+    state.github = { account, repo, visibility: 'unknown', url: `https://github.com/${account}/${repo}`, createdAt: 'pre-existing', pushed: hasCommits(repoGit) && await remoteBranchState(gitRunner(), branch, schannelOptions()) === 'present' };
+    markStepDone(state, key);
+    skip(tr(`ya tiene remoto: ${state.github.url}`, `already has a remote: ${state.github.url}`));
+    return;
+  }
+  if (origin.kind === 'foreign') {
+    skip(tr(`<code>origin</code> ya apunta a <code>${escapeMarkup(origin.url)}</code>, fuera de GitHub: no se crea otro repositorio.`, `<code>origin</code> already points at <code>${escapeMarkup(origin.url)}</code>, outside GitHub: no other repository is created.`));
+    return;
   }
 
   const gh = detectGh();
@@ -2030,6 +2088,8 @@ async function setupGithubRemote(state: InstallState): Promise<void> {
     default: true,
   });
   if (!want) { skip(tr('solo local. Después: <code>gh repo create --source=. --remote=origin --push</code>', 'local only. Later: <code>gh repo create --source=. --remote=origin --push</code>')); return; }
+  if (!await ensureInitialCommit()) { return; }
+  branch = currentBranch(repoGit);
 
   let defaultRepoName = 'my-project';
   try {
@@ -2065,10 +2125,10 @@ async function setupGithubRemote(state: InstallState): Promise<void> {
     title: tr('Quién puede verlo?', 'Who can see it?'),
     spec: {
       options: [
-        { value: 'private', label: tr('Privado', 'Private'), desc: tr('Solo quien invites.', 'Only the people you invite.'), rec: true },
-        { value: 'public', label: tr('Público', 'Public'), desc: tr('Cualquiera en internet.', 'Anyone on the internet.') },
-        { value: 'internal', label: tr('Interno', 'Internal'), desc: tr('Toda la organización (solo organizaciones).', 'The whole organization (organizations only).') },
-      ],
+        { value: 'private' as const, label: tr('Privado', 'Private'), desc: tr('Solo quien invites. Ojo: en GitHub Free un repo privado no admite Branch Rulesets ni auto-merge.', 'Only the people you invite. Note: on GitHub Free a private repository supports neither Branch Rulesets nor auto-merge.'), rec: true },
+        { value: 'public' as const, label: tr('Público', 'Public'), desc: tr('Cualquiera en internet.', 'Anyone on the internet.') },
+        { value: 'internal' as const, label: tr('Interno', 'Internal'), desc: tr('Toda la organización (solo organizaciones).', 'The whole organization (organizations only).') },
+      ].filter(o => visibilitiesFor(account, userLogin).includes(o.value)),
     },
     default: 'private',
   });
@@ -2087,6 +2147,11 @@ async function setupGithubRemote(state: InstallState): Promise<void> {
   if (!repoName) { skip(tr('nombre de repositorio inválido', 'invalid repository name')); return; }
 
   const create = UI!.step({ phase: 'github', title: tr(`Crear <code>${account}/${repoName}</code> (${visibility})`, `Create <code>${account}/${repoName}</code> (${visibility})`) });
+  if (origin.kind === 'template' && !releaseTemplateOrigin(repoGit)) {
+    create.end('failed', tr('<code>origin</code> apunta a la plantilla y no se pudo liberar. Corre <code>git remote remove origin</code>.', '<code>origin</code> points at the template and could not be freed. Run <code>git remote remove origin</code>.'));
+    return;
+  }
+  origin = { kind: 'none' };
   const createRes = await runStreamed('gh', ['repo', 'create', `${account}/${repoName}`, `--${visibility}`, '--source=.', '--remote=origin'], { step: create, timeoutMs: 120_000 });
   if (createRes.code !== 0) {
     create.end('failed', tr('No se creó el remoto; los archivos locales quedan intactos. Puedes reintentar después.', 'The remote was NOT created; local files are intact. You can retry later.'));
@@ -2098,8 +2163,8 @@ async function setupGithubRemote(state: InstallState): Promise<void> {
   saveState(state);
   create.end('ok', url);
 
-  const push = UI!.step({ phase: 'github', title: tr(`Subir la rama ${currentBranch}`, `Push the ${currentBranch} branch`), detail: tr('los hooks pre-push corren sus comprobaciones', 'the pre-push hooks run their checks') });
-  const pushRes = await publishBranch(gitRunner(push), currentBranch, schannelOptions());
+  const push = UI!.step({ phase: 'github', title: tr(`Subir la rama ${branch}`, `Push the ${branch} branch`), detail: tr('los hooks pre-push corren sus comprobaciones', 'the pre-push hooks run their checks') });
+  const pushRes = await publishBranch(gitRunner(push), branch, schannelOptions());
   if (pushRes.pushed) {
     state.github.pushed = true;
     markStepDone(state, key);
@@ -2108,7 +2173,7 @@ async function setupGithubRemote(state: InstallState): Promise<void> {
   }
   else {
     saveState(state);
-    push.end('failed', tr(`El repositorio se creó pero la subida falló. ${gitFailureMessage(pushRes.failure, 'es', pushRes.stderr)} Después corre <code>git push -u origin ${currentBranch}</code>, o vuelve a correr el instalador.`, `The repository was created but the push failed. ${gitFailureMessage(pushRes.failure, 'en', pushRes.stderr)} Then run <code>git push -u origin ${currentBranch}</code>, or run the installer again.`));
+    push.end('failed', tr(`El repositorio se creó pero la subida falló. ${gitFailureMessage(pushRes.failure, 'es', pushRes.stderr)} Después corre <code>git push -u origin ${branch}</code>, o vuelve a correr el instalador.`, `The repository was created but the push failed. ${gitFailureMessage(pushRes.failure, 'en', pushRes.stderr)} Then run <code>git push -u origin ${branch}</code>, or run the installer again.`));
   }
 }
 
@@ -3615,6 +3680,7 @@ async function main(): Promise<void> {
   }
   await setupGithubRemote(state);
   await gitPolicyStep(state);
+  await syncInstallerConfig(state);
   ui.phaseEnd('github');
 
   // ── verify ─────────────────────────────────────────────────────────────
