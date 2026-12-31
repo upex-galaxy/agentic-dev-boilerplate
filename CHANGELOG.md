@@ -11,10 +11,11 @@ Shared files are byte-identical with agentic-qa-boilerplate.
 
 ### Changed
 
+- **Jira catalogs** (`cli/install.ts`): `Skip` is now the default and recommended option, and the card says to choose the UPEX catalog for a UPEX project.
 - **Engram**: the preflight no longer warns when Engram is not installed. An installed Engram older than 3.0 still warns, and the install and memory wiring are unchanged.
 - **Git strategy names** now say what each one does; the stored slugs do not change.
 - **Final summary** (`cli/install.ts`, `cli/lib/wrap-up.ts`): it no longer picks one agent over the others you selected, and it explains a partial MCP count: which servers are pending, what each is for and which variables it lacks.
-- **Copy error**: the installer page has a one-click copy button on failed or warned steps, failure cards and error notices.
+- **Copy error**: the installer page has a one-click copy button on failed or warned steps, failure cards and error notices. It stays usable after a failure card is answered.
 
 ## Unreleased: the installer no longer pushes a repository with no commit
 

@@ -3091,7 +3091,6 @@ async function jiraCatalogsStep(state: InstallState): Promise<void> {
   let key = '';
   try { key = readProjectValues().key; }
   catch { key = ''; }
-  // Without the site or the pair there is no own catalog to read: the reference one is the useful default.
   reloadDotEnv();
   let siteKnown = true;
   try { resolveAtlassianInstance(); }
@@ -3103,16 +3102,16 @@ async function jiraCatalogsStep(state: InstallState): Promise<void> {
     kicker: tr('Catálogos', 'Catalogs'),
     title: tr('De dónde traemos los campos y flujos de Jira?', 'Where do we get the Jira fields and workflows from?'),
     g: 'jira',
-    why: tr('Las skills mueven tickets entre estados y llenan campos. Necesitan saber cómo se llaman en tu Jira.', 'The skills move tickets between statuses and fill fields. They need to know what they are called in your Jira.'),
+    why: tr('Las skills mueven tickets entre estados y llenan campos. Necesitan saber cómo se llaman en tu Jira.<br><b>Si tu proyecto es de UPEX, elegí el catálogo UPEX.</b>', 'The skills move tickets between statuses and fill fields. They need to know what they are called in your Jira.<br><b>If your project is a UPEX project, choose the UPEX catalog.</b>'),
     spec: {
       options: [
-        { value: 'own', label: key ? tr(`De mi proyecto ${key}`, `From my ${key} project`) : tr('De mi propio Jira', 'From my own Jira'), desc: credsReady ? tr('Lee tu Jira real. Necesita permiso de administrador del proyecto.', 'Reads your real Jira. Needs project administrator permission.') : tr('Lee tu Jira real. Faltan el sitio, el correo o el token de Atlassian.', 'Reads your real Jira. The Atlassian site, email or token is missing.'), rec: credsReady },
-        { value: 'upex', label: tr('El catálogo de referencia de UPEX', 'The UPEX reference catalog'), desc: tr('Se descarga de GitHub. Sin permiso de administrador.', 'Downloads from GitHub. No administrator permission.'), rec: !credsReady },
-        { value: 'skip', label: tr('Saltar', 'Skip'), desc: tr('Lo corres después con <code>bun run jira:sync-fields</code>.', 'Run it later with <code>bun run jira:sync-fields</code>.') },
+        { value: 'own', label: key ? tr(`De mi proyecto ${key}`, `From my ${key} project`) : tr('De mi propio Jira', 'From my own Jira'), desc: credsReady ? tr('Lee tu Jira real. Necesita permiso de administrador del proyecto.', 'Reads your real Jira. Needs project administrator permission.') : tr('Lee tu Jira real. Faltan el sitio, el correo o el token de Atlassian.', 'Reads your real Jira. The Atlassian site, email or token is missing.') },
+        { value: 'upex', label: tr('El catálogo de referencia de UPEX', 'The UPEX reference catalog'), desc: tr('Se descarga de GitHub. Sin permiso de administrador.', 'Downloads from GitHub. No administrator permission.') },
+        { value: 'skip', label: tr('Saltar', 'Skip'), desc: tr('Lo corres después con <code>bun run jira:sync-fields</code>.', 'Run it later with <code>bun run jira:sync-fields</code>.'), rec: true },
       ],
       cta: tr('Traer catálogos', 'Get catalogs'),
     },
-    default: credsReady ? 'own' : 'upex',
+    default: 'skip',
   });
   if (mode === 'own') {
     // own — live-fetch from the person's site: credentials first.
